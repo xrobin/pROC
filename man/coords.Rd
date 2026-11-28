@@ -360,12 +360,18 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 \examples{
 data(aSAH)
 roc1 <- roc(aSAH$outcome, aSAH$ndka)
+roc2 <- roc(aSAH$outcome, aSAH$wfns)
 
 # Coordinates at a threshold
 coords(roc1, 10)
 
 # At a given sensitivity. 'input' can be abbreviated: "se"
 coords(roc1, 0.5, input = "sensitivity")
+# A sensitivity between two points of the curve is interpolated, without
+# threshold. "conservative" returns the point with the best specificity
+# among those with a sensitivity of at least 0.5
+coords(roc2, 0.5, input = "sensitivity")
+coords(roc2, 0.5, input = "sensitivity", interpolate = "conservative")
 
 # All the thresholds
 head(coords(roc1, "all"))
@@ -384,7 +390,6 @@ coords(roc1, "best", ret = "all")
 coords(smooth(roc1), 0.9, "specificity")
 
 # Ordered predictors keep their levels as thresholds, given as characters
-roc2 <- roc(aSAH$outcome, aSAH$wfns)
 coords(roc2, "3")
 
 # Precision-recall curve
