@@ -369,9 +369,11 @@ coords(roc1, 10)
 coords(roc1, 0.5, input = "sensitivity")
 # A sensitivity between two points of the curve is interpolated, without
 # threshold. "conservative" returns the point with the best specificity
-# among those with a sensitivity of at least 0.5
+# among those with a sensitivity of at least 0.5, and "nearest" the point
+# with the closest sensitivity
 coords(roc2, 0.5, input = "sensitivity")
 coords(roc2, 0.5, input = "sensitivity", interpolate = "conservative")
+coords(roc2, 0.5, input = "sensitivity", interpolate = "nearest")
 
 # All the thresholds
 head(coords(roc1, "all"))
