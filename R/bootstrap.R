@@ -512,8 +512,10 @@ bootstrap.thresholds <- function(resampled, thresholds, direction) {
 # curve, where "best" is searched: the smoothing of the resample does not set
 # it (roc_utils_resmooth() drops the AUC). An empirical resample keeps the auc
 # of the original curve, and its range.
+# precision.recall: x holds the recalls of coords(x = "precision-recall"),
+# with its limit of the precision at recall 0.
 bootstrap.coords <- function(curve, x, input, ret, best.method, best.weights,
-                             best.policy, window = NULL) {
+                             best.policy, window = NULL, precision.recall = FALSE) {
   if (!is.null(window)) {
     # uncorrected: only the range is used
     curve$auc <- do.call(auc.roc, c(list(curve), window))
@@ -531,6 +533,11 @@ bootstrap.coords <- function(curve, x, input, ret, best.method, best.weights,
     x = x, input = input, ret = ret,
     best.method = best.method, best.weights = best.weights
   )
+  if (precision.recall && any(x == 0)) {
+    # The point without any positive prediction is the last one
+    pr <- coords(curve, "precision-recall", ret = ret, ignore.partial.auc = TRUE)
+    res[x == 0, ] <- pr[nrow(pr), ]
+  }
   ci_coords_numeric_columns(enforce.best.policy.if.needed(res, x, best.policy))
 }
 

@@ -58,7 +58,11 @@ sides = c("two.sided", "lower", "upper"), ...)
   }
   \item{x, ret, best.method, best.weights}{Arguments passed to \code{\link{coords}}.
     See there for more details. The only difference is on the \code{x} argument which cannot be
-    \dQuote{all} or \dQuote{local maximas}.
+    \dQuote{all} or \dQuote{local maximas}. With
+    \dQuote{precision-recall}, the confidence interval is computed at each
+    recall of the precision-recall curve, and \code{ret} defaults
+    to \dQuote{precision}. Not available on smoothed curves and with
+    observation weights.
   }
   \item{input}{Passed to \code{\link{coords}}. Defaults to
     \dQuote{threshold} for \code{roc} curves. Smoothed curves have no
@@ -88,7 +92,8 @@ sides = c("two.sided", "lower", "upper"), ...)
     of \code{\link{ci.auc}}. The other bound is the limit of the values
     the coordinate can take: 0, and 1 (or 100 if \code{percent}) for
     rates, the size of the class for counts (of the sample if
-    \code{boot.stratified=FALSE}), \code{Inf} for \code{lr_pos} and
+    \code{boot.stratified=FALSE}; with observation weights, times the largest
+    weight of the class, or of the sample), \code{Inf} for \code{lr_pos} and
     \code{lr_neg}, \code{-Inf} and \code{Inf} for \code{threshold},
     and the value at a sensitivity and specificity of 1 for
     \code{youden}, or of 0 for \code{closest.topleft}.

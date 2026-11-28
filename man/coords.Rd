@@ -37,8 +37,10 @@ transpose = FALSE, as.matrix=FALSE, ...)
 		labels when \code{input="threshold"} on an ordered ROC curve),
 		or one of \dQuote{all} (all
 		the points of the ROC curve), \dQuote{local maximas} (the local
-		maximas of the ROC curve; not available on smoothed curves) or \dQuote{best} (see \code{best.method}
-		argument). If missing or \code{NULL}, defaults to \dQuote{all}.
+		maximas of the ROC curve; not available on smoothed curves), \dQuote{best} (see \code{best.method}
+		argument) or \dQuote{precision-recall} (the points of the
+		precision-recall curve, see \sQuote{Precision-recall curve}; not
+		available on smoothed curves and with observation weights). If missing or \code{NULL}, defaults to \dQuote{all}.
 		Numeric \code{x} is not allowed with \code{input="threshold"} on
 		an ordered ROC curve; pass the level as character or ordered.
 		A missing value (\code{NA}) in \code{x} gives a row of \code{NA},
@@ -108,10 +110,12 @@ transpose = FALSE, as.matrix=FALSE, ...)
   If \code{input="threshold"}, the coordinates for the threshold
   are reported, even if the exact threshold do not define the ROC
   curve. The following convenience characters are allowed: \dQuote{all},
-  \dQuote{local maximas} and \dQuote{best}. They will return all the
-  thresholds, only the local maximas, or only the threshold(s)
-  corresponding to the best sum of sensitivity + specificity
-  respectively. Among the thresholds considered (the whole curve, or only
+  \dQuote{local maximas}, \dQuote{best} and \dQuote{precision-recall}.
+  They will return all the
+  thresholds, only the local maximas, only the threshold(s)
+  corresponding to the best sum of sensitivity + specificity, or the
+  points of the precision-recall curve (see \sQuote{Precision-recall
+  curve}) respectively. Among the thresholds considered (the whole curve, or only
   those within the partial AUC unless \code{ignore.partial.auc=TRUE}), a
   threshold is a local maximum if, for some weighting of sensitivity
   against specificity, it is strictly better than each of its neighbouring
@@ -123,7 +127,8 @@ transpose = FALSE, as.matrix=FALSE, ...)
   necessarily to the whole curve.
 
   On an ordered ROC curve a character \code{x} is resolved in this order:
-  an exact keyword (\dQuote{all}, \dQuote{local maximas}, \dQuote{best}),
+  an exact keyword (\dQuote{all}, \dQuote{local maximas}, \dQuote{best},
+  \dQuote{precision-recall}),
   then an exact threshold level, then a unique keyword prefix. If a
   string is both a keyword and a level, the keyword wins and a warning
   is issued. Pass an ordered value such as
@@ -209,6 +214,28 @@ transpose = FALSE, as.matrix=FALSE, ...)
   positives). With other weights, ties are decided in floating point.
 }
 
+\subsection{Precision-recall curve}{
+  The precision is not linear between two points of the ROC curve, and
+  the points of a precision-recall curve must not be joined with straight
+  lines (Davis and Goadrich, 2006). This matters where the number of true
+  positives changes by more than one between two adjacent points.
+
+  With \code{x="precision-recall"}, which can be shortened to
+  \dQuote{pr}, \code{coords} returns the points of
+  \dQuote{all} and, between two adjacent points \eqn{A} and \eqn{B} with
+  \eqn{TP_A < TP_B}{TP.A < TP.B}, one point at each whole number of true
+  positives \eqn{TP_A < TP < TP_B}{TP.A < TP < TP.B}, with
+
+  \deqn{FP = FP_A + (TP - TP_A) \frac{FP_B - FP_A}{TP_B - TP_A}}{FP = FP.A + (TP - TP.A) * (FP.B - FP.A) / (TP.B - TP.A)}
+
+  and \code{NA} as threshold. The other coordinates are computed from
+  these counts, and \code{ret} defaults to
+  \code{c("recall", "precision")}. At the point without any positive
+  prediction, where the precision is not defined (\code{NaN} with
+  \dQuote{all}), the precision is its limit, the precision of the next
+  point of the curve.
+}
+
 \subsection{Available coordinates}{
 
 	The following table lists the coordinates that are available in the \code{ret}
@@ -275,12 +302,17 @@ transpose = FALSE, as.matrix=FALSE, ...)
   and interpolation was required, threshold is returned as \code{NA}.
 
   Note that if giving a character as \code{x} (\dQuote{all},
-  \dQuote{local maximas} or \dQuote{best}), you cannot predict the dimension of
+  \dQuote{local maximas}, \dQuote{best} or \dQuote{precision-recall}), you cannot predict the dimension of
   the return value. Even \dQuote{best} may return more than one value (for
   example if the ROC curve is below the identity line, both extreme points). 
 }
 
 \references{
+  Jesse Davis and Mark Goadrich (2006) ``The relationship between
+  Precision-Recall and ROC curves''. \emph{Proceedings of the 23rd
+  International Conference on Machine Learning}, 233--240. DOI:
+  \doi{10.1145/1143844.1143874}.
+
   Neil J. Perkins, Enrique F. Schisterman (2006) ``The Inconsistency of "Optimal" Cutpoints
   Obtained using Two Criteria based on the Receiver Operating
   Characteristic Curve''. \emph{American Journal of Epidemiology}
@@ -330,7 +362,7 @@ roc2 <- roc(aSAH$outcome, aSAH$wfns)
 coords(roc2, "3")
 
 # Precision-recall curve
-plot(precision ~ recall, coords(roc1, "all", ret = c("recall", "precision")),
+plot(precision ~ recall, coords(roc2, "precision-recall"),
      type = "l", ylim = c(0, 1))
 }
 

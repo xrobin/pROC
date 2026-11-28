@@ -449,6 +449,29 @@ test_that("ci.coords takes auc objects of smoothed curves", {
   expect_true(all(ci.auc.obj$specificity >= 0.9))
 })
 
+test_that("ci.coords 'precision-recall' is the CI of the precision at the recalls of coords", {
+  recalls <- (41:0) / 41
+  expect_equal(unique(coords(r.wfns, "pr")$recall), recalls)
+  for (stratified in c(TRUE, FALSE)) {
+    set.seed(42)
+    obtained <- ci.coords(r.wfns, "pr", boot.n = 20, boot.stratified = stratified, progress = "none")
+    set.seed(42)
+    expected <- ci.coords(r.wfns, recalls, input = "recall", ret = "precision", boot.n = 20, boot.stratified = stratified, progress = "none")
+    expect_equal(attr(obtained, "x"), recalls)
+    expect_equal(obtained$precision[-42, ], expected$precision[-42, ])
+    # At recall 0 the precision is 0 / 0: its limit in each resample
+    expect_true(all(is.na(expected$precision[42, ])))
+    expect_false(anyNA(obtained$precision))
+  }
+  # Other coordinates
+  expect_named(ci.coords(r.wfns, "pr", ret = c("recall", "fdr"), boot.n = 2, progress = "none"), c("recall", "fdr"))
+  # Within the partial AUC
+  obtained <- ci.coords(r.wfns.partial1, "precision-recall", boot.n = 2, progress = "none")
+  expect_equal(attr(obtained, "x"), coords(r.wfns.partial1, "pr")$recall)
+  # Not on smoothed curves
+  expect_error(ci.coords(smooth(r.s100b), "precision-recall", boot.n = 2), "not available for smoothed curves")
+})
+
 test_that("ci.coords is one-sided with sides", {
   boot.ci <- function(roc, ...) {
     set.seed(42) # the same replicates for each side
@@ -490,4 +513,15 @@ test_that("ci.coords is one-sided with sides", {
 test_that("every coordinate has an upper limit for one-sided CIs", {
   expect_setequal(names(pROC:::coord.upper.limit), c("threshold", pROC:::roc.utils.valid.coords))
   expect_true(all(pROC:::coord.upper.limit %in% c("rate", "cases", "controls", "weighted", "unbounded")))
+})
+
+test_that("ci.coords 'precision-recall' takes 'sides'", {
+  for (r in list(r.wfns, r.wfns.percent)) {
+    scale <- ifelse(r$percent, 100, 1)
+    lower <- ci.coords(r, "pr", sides = "lower", boot.n = 5, progress = "none")
+    expect_identical(attr(lower, "sides"), "lower")
+    expect_true(all(lower$precision[, 3] == scale))
+    upper <- ci.coords(r, "pr", sides = "upper", boot.n = 5, progress = "none")
+    expect_true(all(upper$precision[, 1] == 0))
+  }
 })

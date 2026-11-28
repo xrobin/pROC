@@ -121,11 +121,10 @@ ci_sp <- ci.sp(roc1, sensitivities = seq(0, 1, .01), boot.n = 10)}
 plot(roc1, panel.first = polygon_ci(ci_sp, col = "lightblue"))
 
 # CI of a precision-recall curve
-co <- coords(roc1, x = "all", input = "recall", ret = c("recall", "precision"))
+co <- coords(roc1, x = "precision-recall")
 \dontrun{
-ci_pr <- ci.coords(roc1, x = seq(0, 1, .05), input = "recall", ret = "precision")}\dontshow{
-ci_pr <- ci.coords(roc1, x = seq(0, 1, .05), input = "recall", ret = "precision",
-                   boot.n = 10)}
+ci_pr <- ci.coords(roc1, x = "precision-recall")}\dontshow{
+ci_pr <- ci.coords(roc1, x = "precision-recall", boot.n = 10)}
 plot(co, type = "l", ylim = c(0, 1))
 plot(ci_pr, type = "shape")
 lines(co)

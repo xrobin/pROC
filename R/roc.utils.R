@@ -158,6 +158,15 @@ roc_utils_threshold_rank <- function(threshold, direction) {
   as.integer(threshold) - (direction == ">")
 }
 
+# scale * count / total. With fractional weights and scale = 100 this is not
+# always exactly 100 for count == total: the ends of the curve are set
+# exactly.
+roc_utils_weighted_rate <- function(count, total, scale) {
+  rate <- scale * count / total
+  rate[count == total] <- scale
+  rate
+}
+
 roc_utils_sesp_from_ranks <- function(thr_i, ctrl_i, case_i, direction, scale = 1,
                                       weights.controls = NULL, weights.cases = NULL) {
   if (direction == ">") {
@@ -242,8 +251,8 @@ roc_utils_perfs_all <- function(thresholds, controls, cases, direction, scale = 
   }
   ncases <- tp[length(tp)]
   ncontrols <- fp[length(fp)]
-  se <- scale * tp / ncases
-  sp <- scale * (ncontrols - fp) / ncontrols
+  se <- roc_utils_weighted_rate(tp, ncases, scale)
+  sp <- roc_utils_weighted_rate(ncontrols - fp, ncontrols, scale)
   # filter duplicate thresholds
   dups.pred <- rev(duplicated(rev(predictor.sorted)))
   dups.sesp <- duplicated(se) & duplicated(sp)
@@ -295,7 +304,10 @@ roc_utils_perfs_all_ordered <- function(thresholds, controls, cases, direction, 
   if (is.null(weights.cases)) {
     return(list(se = scale * tp / length(case_i), sp = scale * tn / length(ctrl_i)))
   }
-  return(list(se = scale * tp / case_le[nbins + 1L], sp = scale * tn / ctrl_le[nbins + 1L]))
+  return(list(
+    se = roc_utils_weighted_rate(tp, case_le[nbins + 1L], scale),
+    sp = roc_utils_weighted_rate(tn, ctrl_le[nbins + 1L], scale)
+  ))
 }
 
 roc_utils_fun_sesp <- function(...) {
@@ -488,6 +500,40 @@ roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, 
   dtp <- c(0, diff(tp[o]), -1)
   local.maximas[o[dtn[1:n] * dtp[2:(n + 1)] - dtp[1:n] * dtn[2:(n + 1)] < 0]] <- TRUE
   return(local.maximas)
+}
+
+# Add the interpolated points of Davis and Goadrich (2006) to the points of
+# a curve: between two adjacent points A and B, one point at each whole
+# number of true positives (TP_A + 1, TP_A + 2, ... from a point of the
+# curve), with the true negatives (hence the false positives) changing
+# linearly.
+# Input: coords: the data.frame of roc_utils_coords_basic(), specificity
+#        increasing. Its rows with a threshold are points of the empirical
+#        curve (see 'exact' in roc_utils_calc_coords).
+# Output: the same data.frame with the interpolated rows, threshold NA.
+roc_utils_interpolate_tp <- function(roc, coords) {
+  sizes <- roc_utils_class_sizes(roc)
+  scale <- ifelse(roc$percent, 100, 1)
+  exact <- !is.na(coords$threshold)
+  tp <- coords$sensitivity / scale * sizes[["cases"]]
+  tp[exact] <- round(tp[exact])
+  tn <- coords$specificity / scale * sizes[["controls"]]
+  tn[exact] <- round(tn[exact])
+
+  # tp decreases along the rows: A is the row after B
+  n <- length(tp)
+  d.tp <- tp[-n] - tp[-1]
+  n.new <- pmax(ceiling(tp[-n]) - floor(tp[-1]) - 1, 0, na.rm = TRUE)
+  b <- rep(seq_len(n - 1), n.new)
+  new.tp <- floor(tp[b + 1]) + sequence(n.new, from = n.new, by = -1)
+  new <- roc_utils_coords_basic(
+    roc_utils_na_thresholds(length(b), coords$threshold),
+    scale * (tn[b + 1] + (new.tp - tp[b + 1]) * (tn[b] - tn[b + 1]) / d.tp[b]) / sizes[["controls"]],
+    scale * new.tp / sizes[["cases"]]
+  )
+  coords <- rbind(coords, new)[order(c(seq_len(n), b + 0.5)), ]
+  rownames(coords) <- NULL
+  coords
 }
 
 # sort roc curve. Make sure specificities are increasing.
@@ -1258,6 +1304,10 @@ roc_utils_marked_thresholds <- function(curve, thresholds, best.method, best.wei
     stop("Only 'best' 'thresholds' can be marked on a smoothed ROC curve: it has no thresholds.", call. = FALSE)
   }
   co <- coords(curve, thresholds, best.method = best.method, best.weights = best.weights)
+  if (!smoothed && !is.null(co) && is.null(co$threshold)) {
+    # Only "precision-recall" has no threshold by default
+    stop("The points of the precision-recall curve ('thresholds = \"precision-recall\"') cannot be marked.", call. = FALSE)
+  }
   if (is.null(co)) { # no coordinates (e.g. no point in the partial AUC window)
     co <- data.frame(threshold = numeric(0), specificity = numeric(0), sensitivity = numeric(0))
   } else if (smoothed) {
@@ -1378,13 +1428,20 @@ roc_utils_ci_quantile <- function(x, conf.level, sides, range) {
 
 # Range of the values the coordinates 'ret' of a curve can take, with ret in
 # columns: the limits of a one-sided CI. Counts are limited by the size of
-# their class, which is the whole sample in a non-stratified bootstrap.
+# their class, which is the whole sample in a non-stratified bootstrap. With
+# observation weights a resample can draw the largest weight every time: the
+# size times the largest weight.
 roc_utils_coords_range <- function(ret, roc, best.weights, stratified) {
   max <- ifelse(roc$percent, 100, 1)
   r <- (1 - best.weights[2]) / (best.weights[1] * best.weights[2])
+  weights <- roc_utils_class_weights(roc)
   n <- c(cases = length(roc$cases), controls = length(roc$controls))
   if (!stratified) {
     n[] <- sum(n)
+    weights$cases <- weights$controls <- unlist(weights)
+  }
+  if (!is.null(weights)) {
+    n <- n * vapply(weights[names(n)], max, numeric(1))
   }
   upper <- c(n, rate = max, weighted = max * (1 + r), unbounded = Inf)[coord.upper.limit[ret]]
   range <- rbind(ifelse(ret == "threshold", -Inf, 0), upper)

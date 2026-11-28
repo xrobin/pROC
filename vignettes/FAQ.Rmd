@@ -431,38 +431,65 @@ The 95% bootstrap confidence interval of the optimal threshold is 0.155-0.485.
 
 ## Can pROC plot precision-recall curves?
 
-`coords` returns the precision and recall at each threshold, which can be
-plotted:
+Yes. `coords` returns the precision and recall at each threshold (since pROC
+1.10.0), and with `x = "precision-recall"` the precision-recall curve with
+its interpolated points (since pROC 1.20).
+
+Between two points of the curve, the precision is not linear in the recall:
+joining the observed points with straight lines can give a wrong curve and
+area where the number of true positives changes by more than one between two
+adjacent points, that is where several cases share the same value of the
+predictor (Davis and Goadrich, 2006). `coords(x = "precision-recall")` adds
+the interpolated points of Davis and Goadrich, one for each additional true
+positive, and returns the recall and precision by default. With a predictor
+with few levels such as the WFNS score, the difference is visible. The grey
+line is the precision without discrimination, the proportion of cases, as the
+diagonal of a ROC curve:
 
 ```{r precision-recall, fig.width=5, fig.height=5, fig.align='center'}
-pr <- coords(rocobj, "all", ret = c("recall", "precision"))
+roc.wfns <- roc(aSAH$outcome, aSAH$wfns)
+pr <- coords(roc.wfns, "precision-recall")
+observed <- coords(roc.wfns, "all", ret = c("recall", "precision"))
 plot(precision ~ recall, pr, type = "l", ylim = c(0, 1))
+prevalence <- length(roc.wfns$cases) / length(c(roc.wfns$cases, roc.wfns$controls))
+abline(h = prevalence, col = "darkgrey")
+lines(precision ~ recall, observed, lty = 2)
+points(precision ~ recall, observed)
+legend("bottomleft", c("Davis and Goadrich", "Straight lines"), lty = 1:2)
 ```
 
-`ci.coords` computes the confidence interval of the precision at given recalls:
-
-```{r, eval = FALSE}
-ci.coords(rocobj, x = c(0.25, 0.5, 0.75), input = "recall", ret = "precision")
-# 95% CI (2000 stratified bootstrap replicates):
-#  recall precision.low precision.median precision.high
-#    0.25        0.5062           1.0000         1.0000
-#    0.50        0.4713           0.6381         0.8723
-#    0.75        0.3796           0.4749         0.7193
-```
-
-pROC has no function for the area under the precision-recall curve, but the
-trapezoid rule gives it from the coordinates:
+At a recall of 0, where no observation is classified as positive, the
+precision is not defined: `coords` gives the precision of the next point of
+the curve, its limit. The trapezoid rule then gives the area under the
+precision-recall curve:
 
 ```{r precision-recall-auc}
-pr <- na.omit(pr)
 with(pr, -sum(diff(recall) * (head(precision, -1) + tail(precision, -1)) / 2))
 ```
 
-This is the area from the lowest observed recall: the precision is not defined
-at a recall of 0, where no observation is classified as positive. Straight
-lines between the points, in the plot and in this area, are optimistic when
-several cases and controls share the same value of the predictor (Davis and
-Goadrich, 2006).
+`ci.coords` computes the confidence interval of the precision at every recall
+of this curve, which can be plotted as a band, here for the S100B marker:
+
+```{r precision-recall-ci, fig.width=5, fig.height=5, fig.align='center'}
+roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
+pr.s100b <- coords(roc.s100b, "precision-recall")
+ci.pr <- ci.coords(roc.s100b, "precision-recall")
+plot(precision ~ recall, pr.s100b, type = "n", ylim = c(0, 1))
+plot(ci.pr, type = "shape", col = "lightblue")
+abline(h = prevalence, col = "darkgrey")
+lines(precision ~ recall, pr.s100b)
+```
+
+or at given recalls:
+
+```{r, eval = FALSE}
+ci.coords(roc.wfns, x = c(0.25, 0.5, 0.75), input = "recall", ret = "precision")
+# 95% CI (2000 stratified bootstrap replicates):
+#  recall precision.low precision.median precision.high
+#    0.25        0.6556           0.8235         0.9545
+#    0.50        0.5761           0.7606         0.9319
+#    0.75        0.5060           0.5963         0.7773
+```
 
 ## How do I use pROC in a dplyr pipeline, or with column names stored in variables?
 

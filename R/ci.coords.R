@@ -99,6 +99,9 @@ ci.coords.smooth.roc <- function(smooth.roc,
     if (x == "all" || x == "local maximas") {
       stop("'all' and 'local maximas' are not available for confidence intervals.")
     }
+    if (x == "precision-recall") {
+      stop("'precision-recall' is not available for smoothed curves.")
+    }
   }
 
   roc_utils_stop_if_numeric_density(smooth.roc, "CI of")
@@ -178,10 +181,19 @@ ci.coords.roc <- function(roc,
 
   best.policy <- match.arg(best.policy)
   special <- coords_special_x(x, roc = roc)
+  precision.recall <- identical(special, "precision-recall")
   if (!is.na(special)) {
     x <- special
     if (x == "all" || x == "local maximas") {
       stop("'all' and 'local maximas' are not available for confidence intervals.")
+    }
+    if (x == "precision-recall") {
+      # At the recalls of coords()
+      x <- unique(coords(roc, "precision-recall", ret = "recall")$recall)
+      input <- "recall"
+      if (missing(ret)) {
+        ret <- "precision"
+      }
     }
   }
 
@@ -212,7 +224,7 @@ ci.coords.roc <- function(roc,
     roc = roc, stratified = boot.stratified,
     statistic = bootstrap.coords, x = x, input = input, ret = ret,
     best.method = best.method, best.weights = best.weights,
-    best.policy = best.policy, na = na,
+    best.policy = best.policy, precision.recall = precision.recall, na = na,
     FUN.VALUE = as.matrix(na), progress = progress, cl = cl
   )
   # An array of length(x) x length(ret) x boot.n suited for summary (each
