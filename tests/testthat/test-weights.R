@@ -314,3 +314,19 @@ test_that("what has no weighted version is refused", {
   expect_error(power.roc.test(r.ndka, r.w), refused)
   expect_error(multiclass.roc(aSAH$gos6, aSAH$s100b, weights = w), "not implemented")
 })
+
+test_that("weighted percent curves end exactly on 0 and 100", {
+  # 100 * W / W is not always 100 with fractional weights
+  w <- c(0.3, 1 / 3, 0.7, 0.2, 1 / 3, 1.1, 0.7, 0.3)
+  response <- c(0, 0, 0, 1, 1, 1, 1, 0)
+  predictor <- c(1, 2, 3, 2, 3, 4, 5, 1)
+  for (r in list(
+    roc(response, predictor, weights = w, percent = TRUE, direction = "<", quiet = TRUE),
+    roc(response, -predictor, weights = w, percent = TRUE, direction = ">", quiet = TRUE),
+    roc(response, ordered(predictor), weights = w, percent = TRUE, direction = "<", quiet = TRUE)
+  )) {
+    expect_identical(range(r$specificities), c(0, 100))
+    expect_identical(range(r$sensitivities), c(0, 100))
+    expect_false(is.unsorted(rev(r$sensitivities)))
+  }
+})

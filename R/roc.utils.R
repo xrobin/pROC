@@ -158,6 +158,15 @@ roc_utils_threshold_rank <- function(threshold, direction) {
   as.integer(threshold) - (direction == ">")
 }
 
+# scale * count / total. With fractional weights and scale = 100 this is not
+# always exactly 100 for count == total: the ends of the curve are set
+# exactly.
+roc_utils_weighted_rate <- function(count, total, scale) {
+  rate <- scale * count / total
+  rate[count == total] <- scale
+  rate
+}
+
 roc_utils_sesp_from_ranks <- function(thr_i, ctrl_i, case_i, direction, scale = 1,
                                       weights.controls = NULL, weights.cases = NULL) {
   if (direction == ">") {
@@ -242,8 +251,8 @@ roc_utils_perfs_all <- function(thresholds, controls, cases, direction, scale = 
   }
   ncases <- tp[length(tp)]
   ncontrols <- fp[length(fp)]
-  se <- scale * tp / ncases
-  sp <- scale * (ncontrols - fp) / ncontrols
+  se <- roc_utils_weighted_rate(tp, ncases, scale)
+  sp <- roc_utils_weighted_rate(ncontrols - fp, ncontrols, scale)
   # filter duplicate thresholds
   dups.pred <- rev(duplicated(rev(predictor.sorted)))
   dups.sesp <- duplicated(se) & duplicated(sp)
@@ -295,7 +304,10 @@ roc_utils_perfs_all_ordered <- function(thresholds, controls, cases, direction, 
   if (is.null(weights.cases)) {
     return(list(se = scale * tp / length(case_i), sp = scale * tn / length(ctrl_i)))
   }
-  return(list(se = scale * tp / case_le[nbins + 1L], sp = scale * tn / ctrl_le[nbins + 1L]))
+  return(list(
+    se = roc_utils_weighted_rate(tp, case_le[nbins + 1L], scale),
+    sp = roc_utils_weighted_rate(tn, ctrl_le[nbins + 1L], scale)
+  ))
 }
 
 roc_utils_fun_sesp <- function(...) {
