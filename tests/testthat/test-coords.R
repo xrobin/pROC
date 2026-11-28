@@ -815,6 +815,92 @@ test_that("coords returns the threshold of exact points with any numeric input",
   expect_equal(coords(r.wfns, co$tn[3], input = "tn", ret = "threshold")$threshold, co$threshold[3])
 })
 
+test_that("coords interpolate = 'nearest' moves the input to the nearest point of the curve", {
+  ret <- c("threshold", "specificity", "sensitivity")
+  # s100b has 72 controls: specificities 67/72 and 69/72 around 0.94 and 0.95
+  expect_equal(coords(r.s100b, c(0.94, 0.95), input = "specificity", ret = ret, interpolate = "nearest")$specificity, c(67, 69) / 72)
+  # Exact points and NA are the same as with the default
+  expect_identical(
+    coords(r.s100b, c(69 / 72, NA), input = "specificity", ret = ret, interpolate = "nearest"),
+    coords(r.s100b, c(69 / 72, NA), input = "specificity", ret = ret)
+  )
+  # The point is real: its threshold gives back the same coordinates
+  co <- coords(r.s100b, c(0.91, 0.5), input = "sensitivity", ret = "all", interpolate = "nearest")
+  expect_equal(coords(r.s100b, co$threshold, ret = "all"), co, ignore_attr = TRUE)
+
+  # Exactly between two points, the one on the better side
+  # Counts: tp 7, fp 4 and fn 34
+  expect_equal(coords(r.s100b, 7, input = "tp", ret = "tp", interpolate = "nearest")$tp, 8)
+  expect_equal(coords(r.s100b, 4, input = "fp", ret = "fp", interpolate = "nearest")$fp, 3)
+  expect_equal(coords(r.s100b, 34, input = "fn", ret = "fn", interpolate = "nearest")$fn, 33)
+  expect_equal(coords(r.s100b, 34.4, input = "fn", ret = "fn", interpolate = "nearest")$fn, 35)
+  # Rates: a typed midpoint
+  for (percent in c(FALSE, TRUE)) {
+    r <- roc(controls = 1:30, cases = 1:30 + 0.5, direction = "<", percent = percent, quiet = TRUE)
+    scale <- if (percent) 100 else 1
+    mids <- scale * seq(1, 59, 2) / 60 # one rounding, as typed decimals
+    expect_equal(coords(r, mids, input = "specificity", ret = "specificity", interpolate = "nearest")$specificity, scale * (1:30) / 30)
+    expect_equal(coords(r, mids, input = "fpr", ret = "fpr", interpolate = "nearest")$fpr, scale * (0:29) / 30)
+    expect_equal(coords(r, mids, input = "sensitivity", ret = "sensitivity", interpolate = "nearest")$sensitivity, scale * (1:30) / 30)
+    expect_equal(coords(r, mids, input = "1-sensitivity", ret = "1-sensitivity", interpolate = "nearest")$`1-sensitivity`, scale * (0:29) / 30)
+  }
+  expect_equal(coords(r.s100b, 68 / 72, input = "specificity", ret = "specificity", interpolate = "nearest")$specificity, 69 / 72)
+  expect_equal(coords(r.s100b.percent, 3700 / 72, input = "specificity", ret = "specificity", interpolate = "nearest")$specificity, 3900 / 72)
+
+  # Smoothed curve: a point of the smoothed curve
+  s <- smooth(r.s100b)
+  expect_true(coords(s, 0.91, input = "specificity", ret = "sensitivity", interpolate = "nearest")$sensitivity %in% s$sensitivities)
+})
+
+test_that("coords interpolate = 'conservative' returns the best point that meets the input", {
+  ret <- c("threshold", "specificity", "sensitivity")
+  expect_equal(coords(r.s100b, c(0.9, 0.91, 0.95), input = "specificity", ret = "threshold", interpolate = "conservative")$threshold, c(0.435, 0.475, 0.475))
+  # The upper-left end of a flat bit, including from an exact point
+  expect_equal(coords(r.s100b, c(0.01, 1 / 41), input = "sensitivity", ret = "threshold", interpolate = "conservative")$threshold, c(0.51, 0.51))
+  expect_identical(
+    coords(r.s100b, NA_real_, input = "specificity", ret = ret, interpolate = "conservative"),
+    coords(r.s100b, NA_real_, input = "specificity", ret = ret)
+  )
+
+  # Among the points on the better side of x, the best other coordinate, then
+  # the best input coordinate
+  check_conservative <- function(r) {
+    all <- coords(r, "all", ret = "all")
+    for (inp in names(pROC:::coord.higher.is.better)) {
+      higher <- pROC:::coord.higher.is.better[[inp]]
+      other <- if (pROC:::coord.class[[inp]] == "cases") "specificity" else "sensitivity"
+      values <- sort(unique(all[[inp]]))
+      for (value in c(values, (values[-1] + values[-length(values)]) / 2)) {
+        meets <- all[if (higher) all[[inp]] >= value else all[[inp]] <= value, ]
+        meets <- meets[meets[[other]] == max(meets[[other]]), ]
+        expected <- meets[which.max(if (higher) meets[[inp]] else -meets[[inp]]), c("threshold", inp)]
+        res <- coords(r, value, input = inp, ret = c("threshold", inp), interpolate = "conservative")
+        expect_identical(as.list(res), as.list(expected), info = paste(inp, value))
+      }
+    }
+  }
+  check_conservative(r.s100b)
+  check_conservative(r.s100b.percent)
+  check_conservative(r.wfns)
+  check_conservative(roc(aSAH$outcome, aSAH$s100b, direction = ">", quiet = TRUE))
+
+  # Smoothed curve: meets x
+  expect_gt(coords(smooth(r.s100b), 0.91, input = "specificity", ret = "specificity", interpolate = "conservative")$specificity, 0.91)
+})
+
+test_that("coords interpolate is checked and passed on", {
+  ret <- c("threshold", "specificity", "sensitivity")
+  expect_identical(
+    coords(r.s100b, 0.91, input = "specificity", ret = ret),
+    coords(r.s100b, 0.91, input = "specificity", ret = ret, interpolate = "linear")
+  )
+  expect_error(coords(smooth(r.s100b), "best", interpolate = "bogus"))
+  expect_identical(
+    coords(auc(r.s100b), 0.91, input = "specificity", interpolate = "conservative"),
+    coords(r.s100b, 0.91, input = "specificity", interpolate = "conservative")
+  )
+})
+
 test_that("coords.auc passes its arguments", {
   a <- auc(r.s100b)
   expect_equal(coords(a, "best", ret = "threshold"), coords(r.s100b, "best", ret = "threshold"))

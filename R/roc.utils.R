@@ -1025,6 +1025,55 @@ coord.is.decreasing <- c(
   "closest.topleft" = NA
 )
 
+# Which side of a monotone (input) coordinate is better: the side
+# coords(interpolate = "conservative") meets
+coord.higher.is.better <- c(
+  "sensitivity" = TRUE,
+  "specificity" = TRUE,
+  "tn" = TRUE,
+  "tp" = TRUE,
+  "fn" = FALSE,
+  "fp" = FALSE,
+  "tpr" = TRUE,
+  "tnr" = TRUE,
+  "fpr" = FALSE,
+  "fnr" = FALSE,
+  "1-specificity" = FALSE,
+  "1-sensitivity" = FALSE,
+  "recall" = TRUE
+)
+
+# The class each monotone (input) coordinate counts
+coord.class <- c(
+  "sensitivity" = "cases",
+  "specificity" = "controls",
+  "tn" = "controls",
+  "tp" = "cases",
+  "fn" = "cases",
+  "fp" = "controls",
+  "tpr" = "cases",
+  "tnr" = "controls",
+  "fpr" = "controls",
+  "fnr" = "cases",
+  "1-specificity" = "controls",
+  "1-sensitivity" = "cases",
+  "recall" = "cases"
+)
+
+# The midpoint of two neighbouring values of an input coordinate, where
+# coords(interpolate = "nearest") breaks ties. The rates of an empirical
+# curve with counts are scale * k / n (roc_utils_perfs_all): build the
+# midpoint the same way, with one rounding, so that a typed midpoint matches
+# it exactly. Counts are exact already.
+roc_utils_input_midpoint <- function(roc, input, below, above) {
+  if (coord.upper.limit[[input]] == "rate" && !methods::is(roc, "smooth.roc") && roc_utils_has_counts(roc)) {
+    n <- roc_utils_class_sizes(roc)[[coord.class[[input]]]]
+    scale <- if (roc$percent) 100 else 1
+    return(scale * (round(below * n / scale) + round(above * n / scale)) / (2 * n))
+  }
+  (below + above) / 2
+}
+
 # Get response and predictor(s) from a formula.
 # This function takes care of all the logic to handle
 # weights, subset, na.action etc. It handles formulas with

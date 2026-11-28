@@ -515,7 +515,8 @@ bootstrap.thresholds <- function(resampled, thresholds, direction) {
 # precision.recall: x holds the recalls of coords(x = "precision-recall"),
 # with its limit of the precision at recall 0.
 bootstrap.coords <- function(curve, x, input, ret, best.method, best.weights,
-                             best.policy, window = NULL, precision.recall = FALSE) {
+                             best.policy, interpolate = "linear", window = NULL,
+                             precision.recall = FALSE) {
   if (!is.null(window)) {
     # uncorrected: only the range is used
     curve$auc <- do.call(auc.roc, c(list(curve), window))
@@ -531,7 +532,8 @@ bootstrap.coords <- function(curve, x, input, ret, best.method, best.weights,
   }
   res <- coords(curve,
     x = x, input = input, ret = ret,
-    best.method = best.method, best.weights = best.weights
+    best.method = best.method, best.weights = best.weights,
+    interpolate = interpolate
   )
   if (precision.recall && any(x == 0)) {
     # The point without any positive prediction is the last one

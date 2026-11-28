@@ -76,11 +76,13 @@ ci.coords.smooth.roc <- function(smooth.roc,
                                  progress = getOption("pROCProgress", interactive()),
                                  cl = NULL,
                                  sides = c("two.sided", "lower", "upper"),
+                                 interpolate = c("linear", "conservative", "nearest"),
                                  ...) {
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
     stop("'conf.level' must be a single number within the interval [0,1].")
   }
   sides <- match.arg(sides)
+  interpolate <- match.arg(interpolate)
 
   if (roc_utils_is_perfect_curve(smooth.roc)) {
     warning("ci.coords() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
@@ -121,7 +123,7 @@ ci.coords.smooth.roc <- function(smooth.roc,
     roc = roc, stratified = boot.stratified,
     statistic = bootstrap.coords, x = x, input = input, ret = ret,
     best.method = best.method, best.weights = best.weights,
-    best.policy = best.policy, window = auc.args, na = na,
+    best.policy = best.policy, interpolate = interpolate, window = auc.args, na = na,
     smoothing.args = smooth.roc$smoothing.args,
     FUN.VALUE = as.matrix(na), progress = progress, cl = cl
   )
@@ -147,6 +149,7 @@ ci.coords.smooth.roc <- function(smooth.roc,
   attr(ci, "best.method") <- best.method
   attr(ci, "best.weights") <- best.weights
   attr(ci, "best.policy") <- best.policy
+  attr(ci, "interpolate") <- interpolate
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
   attr(ci, "boot.n") <- boot.n
@@ -166,11 +169,13 @@ ci.coords.roc <- function(roc,
                           progress = getOption("pROCProgress", interactive()),
                           cl = NULL,
                           sides = c("two.sided", "lower", "upper"),
+                          interpolate = c("linear", "conservative", "nearest"),
                           ...) {
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
     stop("'conf.level' must be a single number within the interval [0,1].")
   }
   sides <- match.arg(sides)
+  interpolate <- match.arg(interpolate)
 
   if (roc_utils_is_perfect_curve(roc)) {
     warning("ci.coords() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
@@ -191,17 +196,23 @@ ci.coords.roc <- function(roc,
       # At the recalls of coords()
       x <- unique(coords(roc, "precision-recall", ret = "recall")$recall)
       input <- "recall"
+      # interpolate applies to a numeric x only
+      interpolate <- "linear"
       if (missing(ret)) {
         ret <- "precision"
       }
     }
   }
 
-  if (missing(ret) && (input != "threshold" || roc_utils_is_ordered_roc(roc))) {
+  # A point of the curve, with its threshold, is returned for "best", a
+  # threshold input, or when interpolate moves a numeric x to a point
+  moved <- is.numeric(x) && interpolate != "linear"
+  real.threshold <- identical(x, "best") || input == "threshold" || moved
+  if (missing(ret) && ((input != "threshold" && !moved) || roc_utils_is_ordered_roc(roc))) {
     # Don't show NA thresholds by default (including ordered curves, where
     # a threshold interval cannot be computed).
     ret <- roc_utils_match_coords_ret_args(setdiff(ret, "threshold"), threshold = FALSE)
-  } else if (identical(ret, "all") && !(identical(x, "best") || input == "threshold")) {
+  } else if (identical(ret, "all") && !real.threshold) {
     # No threshold interval for a non-threshold input (see the check below):
     # "all" means all the other coordinates, as for smoothed curves
     ret <- roc_utils_match_coords_ret_args(ret, threshold = FALSE)
@@ -212,8 +223,8 @@ ci.coords.roc <- function(roc,
     }
   }
 
-  if ("threshold" %in% ret && !(identical(x, "best") || input == "threshold")) {
-    stop("'threshold' output is only supported for best ROC point ('x = \"best\"') or if \"threshold\" was given as input.")
+  if ("threshold" %in% ret && !real.threshold) {
+    stop("'threshold' output is only supported for best ROC point ('x = \"best\"'), if \"threshold\" was given as input, or with 'interpolate' \"conservative\" or \"nearest\".")
   }
 
   ci_coords_check_count_input(roc, x, input)
@@ -224,7 +235,7 @@ ci.coords.roc <- function(roc,
     roc = roc, stratified = boot.stratified,
     statistic = bootstrap.coords, x = x, input = input, ret = ret,
     best.method = best.method, best.weights = best.weights,
-    best.policy = best.policy, precision.recall = precision.recall, na = na,
+    best.policy = best.policy, interpolate = interpolate, precision.recall = precision.recall, na = na,
     FUN.VALUE = as.matrix(na), progress = progress, cl = cl
   )
   # An array of length(x) x length(ret) x boot.n suited for summary (each
@@ -249,6 +260,7 @@ ci.coords.roc <- function(roc,
   attr(ci, "best.method") <- best.method
   attr(ci, "best.weights") <- best.weights
   attr(ci, "best.policy") <- best.policy
+  attr(ci, "interpolate") <- interpolate
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
   attr(ci, "boot.n") <- boot.n

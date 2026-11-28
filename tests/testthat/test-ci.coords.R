@@ -25,6 +25,36 @@ test_that("ci.coords accepts threshold output with x=best or if input was thresh
   )
 })
 
+test_that("ci.coords with interpolate gives the coordinates of a real point", {
+  # Each resample moves to a point with a real threshold, at least as specific as x
+  ci <- ci.coords(r.s100b, c(0.91, 0.5), input = "specificity", interpolate = "conservative", boot.n = 20, progress = "none")
+  expect_identical(attr(ci, "ret"), c("threshold", "specificity", "sensitivity"))
+  expect_identical(attr(ci, "interpolate"), "conservative")
+  expect_false(anyNA(unlist(ci)))
+  expect_true(all(ci$specificity >= c(0.91, 0.5)))
+  ci <- ci.coords(r.wfns, 0.1, input = "fpr", ret = c("fpr", "sensitivity"), interpolate = "conservative", boot.n = 20, progress = "none")
+  expect_true(all(ci$fpr <= 0.1))
+  ci <- ci.coords(r.s100b, 0.91, input = "specificity", ret = "threshold", interpolate = "nearest", boot.n = 20, progress = "none")
+  expect_false(anyNA(unlist(ci)))
+  # Only a numeric x is moved
+  expect_identical(
+    attr(ci.coords(r.s100b, "best", input = "specificity", interpolate = "conservative", boot.n = 1), "ret"),
+    attr(ci.coords(r.s100b, "best", input = "specificity", boot.n = 1), "ret")
+  )
+  # A keyword x is not moved
+  set.seed(42)
+  pr.conservative <- ci.coords(r.s100b, "precision-recall", interpolate = "conservative", boot.n = 5, progress = "none")
+  set.seed(42)
+  pr.linear <- ci.coords(r.s100b, "precision-recall", boot.n = 5, progress = "none")
+  expect_identical(pr.conservative, pr.linear)
+  # Linear: still no threshold
+  expect_identical(attr(ci.coords(r.s100b, 0.91, input = "specificity", boot.n = 1), "ret"), c("specificity", "sensitivity"))
+  expect_error(ci.coords(r.s100b, 0.91, input = "specificity", ret = "threshold", interpolate = "linear", boot.n = 1))
+  # Smoothed curves
+  ci <- ci.coords(smooth(r.s100b), 0.91, input = "specificity", interpolate = "conservative", boot.n = 20, progress = "none")
+  expect_true(all(ci$specificity >= 0.91))
+})
+
 test_that("ci.coords merges identical best points from empty ordered levels", {
   # Level 2 is unused: thresholds 2 and 3 are the same point in every replicate,
   # and clearly the best one, so that "stop" fails deterministically
