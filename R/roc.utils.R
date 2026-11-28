@@ -1428,13 +1428,20 @@ roc_utils_ci_quantile <- function(x, conf.level, sides, range) {
 
 # Range of the values the coordinates 'ret' of a curve can take, with ret in
 # columns: the limits of a one-sided CI. Counts are limited by the size of
-# their class, which is the whole sample in a non-stratified bootstrap.
+# their class, which is the whole sample in a non-stratified bootstrap. With
+# observation weights a resample can draw the largest weight every time: the
+# size times the largest weight.
 roc_utils_coords_range <- function(ret, roc, best.weights, stratified) {
   max <- ifelse(roc$percent, 100, 1)
   r <- (1 - best.weights[2]) / (best.weights[1] * best.weights[2])
+  weights <- roc_utils_class_weights(roc)
   n <- c(cases = length(roc$cases), controls = length(roc$controls))
   if (!stratified) {
     n[] <- sum(n)
+    weights$cases <- weights$controls <- unlist(weights)
+  }
+  if (!is.null(weights)) {
+    n <- n * vapply(weights[names(n)], max, numeric(1))
   }
   upper <- c(n, rate = max, weighted = max * (1 + r), unbounded = Inf)[coord.upper.limit[ret]]
   range <- rbind(ifelse(ret == "threshold", -Inf, 0), upper)

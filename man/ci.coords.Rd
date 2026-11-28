@@ -92,7 +92,8 @@ sides = c("two.sided", "lower", "upper"), ...)
     of \code{\link{ci.auc}}. The other bound is the limit of the values
     the coordinate can take: 0, and 1 (or 100 if \code{percent}) for
     rates, the size of the class for counts (of the sample if
-    \code{boot.stratified=FALSE}), \code{Inf} for \code{lr_pos} and
+    \code{boot.stratified=FALSE}; with observation weights, times the largest
+    weight of the class, or of the sample), \code{Inf} for \code{lr_pos} and
     \code{lr_neg}, \code{-Inf} and \code{Inf} for \code{threshold},
     and the value at a sensitivity and specificity of 1 for
     \code{youden}, or of 0 for \code{closest.topleft}.

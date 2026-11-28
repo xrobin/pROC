@@ -330,3 +330,18 @@ test_that("weighted percent curves end exactly on 0 and 100", {
     expect_false(is.unsorted(rev(r$sensitivities)))
   }
 })
+
+test_that("one-sided CIs of counts are bounded by the total weight of the class", {
+  r <- roc(aSAH$outcome, aSAH$s100b, weights = rep(2, nrow(aSAH)), quiet = TRUE)
+  ci <- ci.coords(r, 0.5, input = "sp", ret = c("tp", "fp"), sides = "lower", boot.n = 5, progress = "none")
+  expect_equal(unname(ci$tp[, 3]), 82)
+  expect_equal(unname(ci$fp[, 3]), 144)
+  ci <- ci.coords(r, 0.5, input = "sp", ret = "tp", sides = "lower", boot.n = 5, boot.stratified = FALSE, progress = "none")
+  expect_equal(unname(ci$tp[, 3]), 226)
+  # Unequal weights: a resample can reach the class size times the largest weight
+  r <- roc(aSAH$outcome, aSAH$s100b, weights = rep(c(1, 3), length.out = 113), quiet = TRUE)
+  ci <- ci.coords(r, 0, input = "sp", ret = c("tp", "fp"), sides = "lower", boot.n = 5, progress = "none")
+  expect_equal(unname(c(ci$tp[, 3], ci$fp[, 3])), c(41, 72) * 3)
+  ci <- ci.coords(r, 0, input = "sp", ret = c("tp", "fp"), sides = "lower", boot.n = 5, boot.stratified = FALSE, progress = "none")
+  expect_equal(unname(c(ci$tp[, 3], ci$fp[, 3])), c(113, 113) * 3)
+})
