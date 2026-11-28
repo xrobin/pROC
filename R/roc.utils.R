@@ -563,7 +563,8 @@ roc.utils.valid.coords <- c(
   "fpr", "tpr", "tnr", "fnr",
   "1-specificity", "1-sensitivity", "1-accuracy", "1-npv", "1-ppv",
   "precision", "recall", "lr_pos", "lr_neg",
-  "youden", "closest.topleft"
+  "youden", "closest.topleft",
+  "precision.gain", "recall.gain"
 )
 
 # Arguments which can be returned by coords
@@ -584,14 +585,16 @@ roc_utils_match_coords_ret_args <- function(x, threshold = TRUE) {
   x <- replace(x, x == "t", "threshold")
   x <- replace(x, x == "npe", "1-npv")
   x <- replace(x, x == "ppe", "1-ppv")
+  x <- replace(x, x == "precG", "precision.gain")
+  x <- replace(x, x == "recG", "recall.gain")
   # match.arg(several.ok = TRUE) silently drops the elements that don't match
   unknown <- x[is.na(pmatch(x, valid.ret.args, duplicates.ok = TRUE))]
   if (length(unknown) > 0) {
     quoted <- paste0("'", unknown, "'", collapse = ", ")
     if (length(unknown) == length(x)) {
-      stop(simpleError(sprintf("Invalid coordinate(s) in 'ret': %s.", quoted), sys.call(-1)))
+      stop(simpleError(sprintf("Invalid or ambiguous coordinate(s) in 'ret': %s.", quoted), sys.call(-1)))
     }
-    warning(simpleWarning(sprintf("Invalid coordinate(s) in 'ret' ignored: %s.", quoted), sys.call(-1)))
+    warning(simpleWarning(sprintf("Invalid or ambiguous coordinate(s) in 'ret' ignored: %s.", quoted), sys.call(-1)))
   }
   matched <- match.arg(x, valid.ret.args, several.ok = TRUE)
   return(matched)
@@ -608,6 +611,8 @@ roc_utils_match_coords_input_args <- function(x, threshold = TRUE) {
   x <- replace(x, x == "t", "threshold")
   x <- replace(x, x == "npe", "1-npv")
   x <- replace(x, x == "ppe", "1-ppv")
+  x <- replace(x, x == "precG", "precision.gain")
+  x <- replace(x, x == "recG", "recall.gain")
   matched <- match.arg(x, valid.args, several.ok = FALSE)
   # We only handle monotone coords
   if (!coord.is.monotone[matched]) {
@@ -748,6 +753,10 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   tnr <- sp
   fnr <- substr.percent * fn / ncases
   fdr <- substr.percent * fp / (tp + fp)
+  # Flach and Kull (2015), eq. 4: 1 - pi / (1 - pi) * fp / tp and
+  # 1 - pi / (1 - pi) * fn / tp, with pi / (1 - pi) = ncases / ncontrols
+  precision.gain <- substr.percent * (tp * ncontrols - fp * ncases) / (tp * ncontrols)
+  recall.gain <- substr.percent * (tp * ncontrols - fn * ncases) / (tp * ncontrols)
   youden <- roc_utils_optim_crit(se, sp, substr.percent, best.weights, "youden")
   closest.topleft <- -roc_utils_optim_crit(se, sp, substr.percent, best.weights, "closest.topleft") / substr.percent
 
@@ -777,7 +786,9 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
     "lr_pos" = tp * ncontrols / (fp * ncases),
     "lr_neg" = fn * ncontrols / (tn * ncases),
     youden = youden,
-    closest.topleft = closest.topleft
+    closest.topleft = closest.topleft,
+    precision.gain = precision.gain,
+    recall.gain = recall.gain
   ), check.names = FALSE))
 }
 
@@ -962,11 +973,13 @@ coord.is.monotone <- c(
   "lr_pos" = FALSE,
   "lr_neg" = FALSE,
   "youden" = FALSE,
-  "closest.topleft" = FALSE
+  "closest.topleft" = FALSE,
+  "precision.gain" = FALSE,
+  "recall.gain" = TRUE
 )
 
 # What limits each coordinate from above (roc_utils_coords_range). They are
-# all limited by 0 from below, except threshold.
+# all limited by 0 from below, except threshold and the gains (-Inf).
 coord.upper.limit <- c(
   "threshold" = "unbounded",
   "sensitivity" = "rate",
@@ -993,7 +1006,9 @@ coord.upper.limit <- c(
   "lr_pos" = "unbounded",
   "lr_neg" = "unbounded",
   "youden" = "weighted",
-  "closest.topleft" = "weighted"
+  "closest.topleft" = "weighted",
+  "precision.gain" = "gain",
+  "recall.gain" = "gain"
 )
 
 coord.is.decreasing <- c(
@@ -1022,7 +1037,9 @@ coord.is.decreasing <- c(
   "lr_pos" = NA,
   "lr_neg" = NA,
   "youden" = NA,
-  "closest.topleft" = NA
+  "closest.topleft" = NA,
+  "precision.gain" = NA,
+  "recall.gain" = TRUE
 )
 
 # Which side of a monotone (input) coordinate is better: the side
@@ -1040,7 +1057,8 @@ coord.higher.is.better <- c(
   "fnr" = FALSE,
   "1-specificity" = FALSE,
   "1-sensitivity" = FALSE,
-  "recall" = TRUE
+  "recall" = TRUE,
+  "recall.gain" = TRUE
 )
 
 # The class each monotone (input) coordinate counts
@@ -1057,7 +1075,8 @@ coord.class <- c(
   "fnr" = "cases",
   "1-specificity" = "controls",
   "1-sensitivity" = "cases",
-  "recall" = "cases"
+  "recall" = "cases",
+  "recall.gain" = "cases"
 )
 
 # The midpoint of two neighbouring values of an input coordinate, where
@@ -1072,6 +1091,14 @@ roc_utils_input_midpoint <- function(roc, input, below, above) {
     return(scale * (round(below * n / scale) + round(above * n / scale)) / (2 * n))
   }
   (below + above) / 2
+}
+
+# The sensitivity at a recall gain v (see roc_utils_calc_coords), solved
+# for se: n1 / (n1 + n0 * (1 - v)), on the scale of the curve
+roc_utils_recall_gain_se <- function(roc, v) {
+  sizes <- roc_utils_class_sizes(if (methods::is(roc, "smooth.roc")) attr(roc, "roc") else roc)
+  scale <- if (roc$percent) 100 else 1
+  scale * sizes[["cases"]] / (sizes[["cases"]] + sizes[["controls"]] * (1 - v / scale))
 }
 
 # Get response and predictor(s) from a formula.
@@ -1492,8 +1519,8 @@ roc_utils_coords_range <- function(ret, roc, best.weights, stratified) {
   if (!is.null(weights)) {
     n <- n * vapply(weights[names(n)], max, numeric(1))
   }
-  upper <- c(n, rate = max, weighted = max * (1 + r), unbounded = Inf)[coord.upper.limit[ret]]
-  range <- rbind(ifelse(ret == "threshold", -Inf, 0), upper)
+  upper <- c(n, rate = max, gain = max, weighted = max * (1 + r), unbounded = Inf)[coord.upper.limit[ret]]
+  range <- rbind(ifelse(ret == "threshold" | coord.upper.limit[ret] == "gain", -Inf, 0), upper)
   colnames(range) <- ret
   range
 }

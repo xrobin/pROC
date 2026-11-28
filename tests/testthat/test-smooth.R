@@ -444,7 +444,7 @@ test_that("smooth with reuse.ci skips a stored ci.coords of thresholds", {
   r <- r.s100b
   # default ret of x = "best": the threshold is ignored, as in ci.coords(<smoothed curve>)
   r$ci <- ci.coords(r, "best", best.policy = "random", boot.n = 2, progress = "none")
-  expect_warning(s <- smooth(r, reuse.ci = TRUE), "Invalid coordinate(s) in 'ret' ignored: 'threshold'.", fixed = TRUE)
+  expect_warning(s <- smooth(r, reuse.ci = TRUE), "Invalid or ambiguous coordinate(s) in 'ret' ignored: 'threshold'.", fixed = TRUE)
   expect_s3_class(s$ci, "ci.coords")
   expect_identical(names(s$ci), c("specificity", "sensitivity"))
   # only the threshold: nothing left to compute

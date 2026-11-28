@@ -424,6 +424,44 @@ expected.coords <-
       0x1.751c7a70ffd9p-1, 0x1.8abc890faf974p-1, 0x1.a0f889aba1948p-1,
       0x1.b7d07c44d5d0dp-1, 0x1.cf4460db4c4c2p-1, 0x1.e754376f05068p-1,
       0x1p+0
+    ),
+    precision.gain = c(
+      0x0p+0, -0x1.999999999999ap-6, 0x1.7a4fa4fa4fa5p-5,
+      0x1.6c16c16c16c17p-4, 0x1.e0b60b60b60b6p-4, 0x1.1ae82b0d11ae8p-3,
+      0x1.ac3f35ba78195p-3, 0x1.0d62b80d62b81p-2, 0x1.5dc71c71c71c7p-2,
+      0x1.9344d1344d134p-2, 0x1.7e93e93e93e94p-2, 0x1.8f3cf3cf3cf3dp-2,
+      0x1.ce7c5010db20bp-2, 0x1.126fabb85cb53p-1, 0x1.2af0af0af0af1p-1,
+      0x1.415e15e15e15ep-1, 0x1.4c94c94c94c95p-1, 0x1.6302302302302p-1,
+      0x1.5cba987654321p-1, 0x1.55ed097b425edp-1, 0x1.6212f684bda13p-1,
+      0x1.5b352dc22a0c6p-1, 0x1.53b79890cede6p-1, 0x1.4b8362e0d8b83p-1,
+      0x1.5965965965966p-1, 0x1.5111111111111p-1, 0x1.573465cd19734p-1,
+      0x1.5e06522c3f35cp-1, 0x1.6e38e38e38e39p-1, 0x1.65a5a5a5a5a5ap-1,
+      0x1.76cc2176cc217p-1, 0x1.6e38e38e38e39p-1, 0x1.8071c71c71c72p-1,
+      0x1.6e38e38e38e39p-1, 0x1.830c30c30c30cp-1, 0x1.97df7df7df7dfp-1,
+      0x1.c186186186186p-1, 0x1.d325325325325p-1, 0x1.cf684bda12f68p-1,
+      0x1p+0, 0x1p+0, 0x1p+0,
+      0x1p+0, 0x1p+0, 0x1p+0,
+      0x1p+0, 0x1p+0, 0x1p+0,
+      0x1p+0, 0x1p+0, NaN
+    ),
+    recall.gain = c(
+      0x1p+0, 0x1.f8b60b60b60b6p-1, 0x1.f8b60b60b60b6p-1,
+      0x1.f8b60b60b60b6p-1, 0x1.f8b60b60b60b6p-1, 0x1.e07b00c4ce07bp-1,
+      0x1.d781948b0fcd7p-1, 0x1.c3f94ea3f94eap-1, 0x1.aep-1,
+      0x1.a1f3277487ccap-1, 0x1.9518a6dfc3519p-1, 0x1.78a28a28a28a3p-1,
+      0x1.68d2b3183afefp-1, 0x1.68d2b3183afefp-1, 0x1.57cb7cb7cb7cbp-1,
+      0x1.57cb7cb7cb7cbp-1, 0x1.57cb7cb7cb7cbp-1, 0x1.57cb7cb7cb7cbp-1,
+      0x1.456789abcdf01p-1, 0x1.317b425ed097bp-1, 0x1.317b425ed097bp-1,
+      0x1.1bd37a6f4de9cp-1, 0x1.0433b79890ceep-1, 0x1.d4a7f529fd4a8p-2,
+      0x1.d4a7f529fd4a8p-2, 0x1.9bbbbbbbbbbbcp-2, 0x1.5cd1973465cd2p-2,
+      0x1.16e9e06522c3fp-2, 0x1.16e9e06522c3fp-2, 0x1.9191919191919p-3,
+      0x1.9191919191919p-3, 0x1.c38e38e38e38ep-4, 0x1.c38e38e38e38ep-4,
+      -0x1.9249249249249p-4, -0x1.9249249249249p-4, -0x1.9249249249249p-4,
+      -0x1.9249249249249p-4, -0x1.cfdcfdcfdcfddp-3, -0x1.812f684bda12fp-2,
+      -0x1.812f684bda12fp-2, -0x1.1b26c9b26c9b2p-1, -0x1.87d27d27d27d2p-1,
+      -0x1.06522c3f35ba8p+0, -0x1.5955555555555p+0, -0x1.292f684bda12fp+1,
+      -0x1.8cccccccccccdp+1, -0x1.111c71c71c71cp+2, -0x1.8da12f684bda1p+2,
+      -0x1.4355555555555p+3, -0x1.5c71c71c71c72p+4, -Inf
     )
   ), class = "data.frame", row.names = c(NA, -51L))
 r.s100b.reversed <- roc(aSAH$outcome, aSAH$s100b, direction = ">", quiet = TRUE)
@@ -504,4 +542,10 @@ expected.coords.reverse <-
   ), closest.topleft = c(
     0x1.eda663ae3ac1p-1,
     0x1.eda663ae3ac1p-1, 0x1.0d125b0df7abdp+0, 0x1.126d582d13f33p+0
+  ), precision.gain = c(
+    -0x1.c71c71c71c71cp+1, -0x1.c71c71c71c71cp+1,
+    -0x1.33ac901e573adp+0, -0x1.7777777777777p-2
+  ), recall.gain = c(
+    -0x1.5c71c71c71c72p+4, -0x1.5c71c71c71c72p+4,
+    0x1.a8c536fe1a8c5p-7, 0x1.9518a6dfc3519p-1
   )), class = "data.frame", row.names = c(NA, -4L))

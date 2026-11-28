@@ -459,7 +459,12 @@ coords.roc <- function(roc,
         } else {
           idx.next <- match(TRUE, input_values > value)
         }
-        proportion <- (value - input_values[idx.next]) / (input_values[idx.next - 1] - input_values[idx.next])
+        if (input == "recall.gain") {
+          # Not linear in the counts: interpolate at the sensitivity it denotes
+          proportion <- (roc_utils_recall_gain_se(roc, value) - se[idx.next]) / (se[idx.next - 1] - se[idx.next])
+        } else {
+          proportion <- (value - input_values[idx.next]) / (input_values[idx.next - 1] - input_values[idx.next])
+        }
         int.se <- se[idx.next] + proportion * (se[idx.next - 1] - se[idx.next])
         int.sp <- sp[idx.next] + proportion * (sp[idx.next - 1] - sp[idx.next])
         res.se[i] <- int.se
@@ -489,7 +494,7 @@ coords.roc <- function(roc,
       empty <- roc$sensitivities == 0 & roc$specificities == scale
       res.empty <- res$sensitivity == 0 & res$specificity == scale
       if (any(res.empty)) {
-        limit <- c("ppv", "precision", "fdr", "1-ppv")
+        limit <- c("ppv", "precision", "fdr", "1-ppv", "precision.gain")
         nxt <- max(which(!empty))
         res[res.empty, limit] <- roc_utils_calc_coords(roc, roc$thresholds[nxt], roc$sensitivities[nxt], roc$specificities[nxt],
           best.weights,
