@@ -1121,3 +1121,104 @@ test_that("best with other best.weights is selected on roc_utils_optim_crit", {
     }
   }
 })
+
+test_that("coords 'precision-recall' gives Table 1 of Davis and Goadrich (2006)", {
+  # 20 positives and 2000 negatives, A: TP = 5, FP = 5; B: TP = 10, FP = 30
+  response <- rep(c(1, 0, 1, 0, 1, 0), c(5, 5, 5, 25, 10, 1970))
+  predictor <- rep(c(3, 3, 2, 2, 1, 1), c(5, 5, 5, 25, 10, 1970))
+  for (percent in c(FALSE, TRUE)) {
+    r <- roc(response, predictor, percent = percent, quiet = TRUE)
+    obtained <- coords(r, "precision-recall", ret = c("threshold", "tp", "fp", "recall", "precision"))
+    a.to.b <- obtained[obtained$tp >= 5 & obtained$tp <= 10, ]
+    scale <- ifelse(percent, 100, 1)
+    expect_equal(a.to.b$threshold, c(1.5, NA, NA, NA, NA, 2.5))
+    expect_equal(a.to.b$tp, 10:5)
+    expect_equal(a.to.b$fp, c(30, 25, 20, 15, 10, 5))
+    expect_equal(a.to.b$recall, scale * c(0.50, 0.45, 0.40, 0.35, 0.30, 0.25))
+    expect_equal(a.to.b$precision, scale * c(10 / 40, 9 / 34, 8 / 28, 7 / 22, 6 / 16, 5 / 10))
+    # The points of "all" are kept
+    expect_equal(
+      obtained[!is.na(obtained$threshold), -5],
+      coords(r, "all", ret = c("threshold", "tp", "fp", "recall")),
+      check.attributes = FALSE
+    )
+  }
+})
+
+test_that("coords 'precision-recall' has one point per true positive", {
+  ret <- c("recall", "precision", "tp", "fp")
+  for (r in list(r.wfns, r.wfns.percent, r.s100b)) {
+    obtained <- coords(r, "precision-recall", ret = ret)
+    expect_equal(sort(unique(obtained$tp)), 0:length(r$cases))
+    # The interpolated points are those of a numeric x
+    interpolated <- obtained[is.na(coords(r, "precision-recall", ret = "threshold")$threshold), ]
+    expect_equal(interpolated, coords(r, interpolated$recall, input = "recall", ret = ret),
+      check.attributes = FALSE
+    )
+    # The precision of the first point holds down to recall 0, where "all"
+    # has 0 / 0
+    all.precision <- coords(r, "all", ret = ret)$precision
+    expect_identical(tail(all.precision, 1), NaN)
+    expect_equal(tail(obtained$precision, 2), rep(tail(all.precision, 2)[1], 2))
+    expect_equal(tail(coords(r, "pr", ret = c("fdr", "1-ppv", "ppv")), 1), tail(coords(r, "pr", ret = c("fdr", "1-ppv", "ppv")), 2)[1, ], check.attributes = FALSE)
+  }
+  # No ties, no interpolated points
+  ret <- c("threshold", "specificity", "sensitivity", "tp", "fp")
+  expect_identical(coords(r.ndka, "precision-recall", ret = ret), coords(r.ndka, "all", ret = ret))
+})
+
+test_that("coords 'precision-recall' works with partial AUC", {
+  obtained <- coords(r.wfns.percent.partial1, "precision-recall", ret = c("threshold", "specificity", "tp", "fp"))
+  expect_equal(range(obtained$specificity), c(90, 99))
+  # The points of the whole curve in the window, and its boundaries
+  expect_equal(obtained$threshold, ordered(c(NA, NA, NA, NA, "5", rep(NA, 15)), levels = levels(r.wfns$thresholds)))
+  expect_equal(obtained$tp, c(21.2, 21:18, 17:4, 3.24))
+  expect_equal(obtained$fp, c(7.2, 7:4, c(17:4, 3.24) * 4 / 18))
+})
+
+test_that("coords and ci.coords 'precision-recall' are not available with weights", {
+  r <- roc(aSAH$outcome, aSAH$wfns, weights = rep(1, nrow(aSAH)), quiet = TRUE)
+  expect_error(coords(r, "precision-recall"), "not supported for ROC curves with observation weights")
+  expect_error(ci.coords(r, "pr", boot.n = 2, progress = "none"), "not supported for ROC curves with observation weights")
+})
+
+test_that("coords 'precision-recall' can be shortened and returns the recall and precision", {
+  expect_identical(coords(r.wfns, "pr"), coords(r.wfns, "precision-recall", ret = c("recall", "precision")))
+  expect_identical(coords(auc(r.wfns), "pr"), coords(r.wfns, "pr"))
+  expect_named(coords(r.wfns, "pr", ret = "fdr"), "fdr")
+  expect_error(coords(smooth(r.s100b), "precision-recall"))
+  expect_error(pROC:::roc_utils_marked_thresholds(r.s100b, "pr", "youden", c(1, 0.5)), "cannot be marked")
+})
+
+test_that("coords 'precision-recall' gives the area of PRROC", {
+  trapezoid <- function(r) {
+    pr <- coords(r, "pr", ret = c("recall", "precision", "tp", "fp"))
+    pr <- pr[order(pr$tp, pr$fp), ]
+    sum(diff(pr$recall) * (head(pr$precision, -1) + tail(pr$precision, -1)) / 2)
+  }
+  # auc.davis.goadrich of PRROC::pr.curve (PRROC 1.4)
+  expect_equal(trapezoid(r.wfns), 0.7089875, tolerance = 1e-7)
+  # Top-ranked case, then top-ranked control: precision 1 and 0 at recall 0
+  top.case <- roc(c(1, 0, 1, 1, 0, 0), 6:1, levels = c(0, 1), direction = "<", quiet = TRUE)
+  expect_equal(tail(coords(top.case, "pr"), 1)$precision, 1)
+  expect_equal(trapezoid(top.case), 0.7638889, tolerance = 1e-7)
+  top.control <- roc(c(0, 1, 1, 0, 1, 0), 6:1, levels = c(0, 1), direction = "<", quiet = TRUE)
+  expect_equal(tail(coords(top.control, "pr"), 2)$precision, c(0, 0))
+  expect_equal(trapezoid(top.control), 0.4611111, tolerance = 1e-7)
+})
+
+test_that("coords 'precision-recall' takes the limit of the precision at every point without positive prediction", {
+  # Unused top level: two such points
+  predictor <- ordered(c("low", "low", "mid", "mid", "high", "high"), levels = c("low", "mid", "high", "very high"))
+  r <- roc(c(0, 0, 0, 1, 1, 1), predictor, quiet = TRUE)
+  obtained <- coords(r, "pr", ret = c("tp", "fp", "precision"))
+  expect_equal(tail(obtained, 3), data.frame(tp = c(1, 0, 0), fp = c(0, 0, 0), precision = c(1, 1, 1)), check.attributes = FALSE)
+  # In percent
+  expect_equal(tail(coords(r.wfns.percent, "pr"), 1)$precision, 100 * 18 / 22)
+  # direction ">" mirrors "<"
+  lower <- roc(aSAH$outcome, -as.numeric(aSAH$wfns), direction = ">", quiet = TRUE)
+  expect_equal(coords(lower, "pr"), coords(r.wfns.num, "pr"))
+  # A window with that point only
+  r <- roc(aSAH$outcome, aSAH$wfns, partial.auc = c(1, 1), quiet = TRUE)
+  expect_equal(coords(r, "pr")$precision, 18 / 22)
+})
