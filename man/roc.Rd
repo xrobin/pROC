@@ -266,9 +266,9 @@ weights = NULL)
 
   With \code{direction="auto"}, the weighted medians are compared.
   With weights that are not whole numbers, the ties of
-  \code{\link{coords}} (\dQuote{best}, \dQuote{local maximas} and the
-  matching of an input value to a point of the curve) are decided in
-  floating point.
+  \code{\link{coords}} (\dQuote{best}, \dQuote{local maximas}, the
+  matching of an input value to a point of the curve and
+  \code{interpolate="nearest"}) are decided in floating point.
 
   The DeLong, Obuchowski and Venkatraman methods, smoothing,
   \code{\link{power.roc.test}}, \code{\link{multiclass.roc}} and the

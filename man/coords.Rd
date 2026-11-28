@@ -18,11 +18,13 @@ coords(...)
 \S3method{coords}{roc}(roc, x, input="threshold", ret=c("threshold",
 "specificity", "sensitivity"),  ignore.partial.auc=FALSE,
 as.list=FALSE, drop=TRUE, best.method=c("youden", "closest.topleft"),
-best.weights=c(1, 0.5), transpose = FALSE, as.matrix=FALSE, ...)
+best.weights=c(1, 0.5), transpose = FALSE, as.matrix=FALSE,
+interpolate=c("linear", "conservative", "nearest"), ...)
 \S3method{coords}{smooth.roc}(smooth.roc, x, input, ret=c("specificity",
 "sensitivity"), ignore.partial.auc=FALSE, as.list=FALSE, drop=TRUE, 
 best.method=c("youden", "closest.topleft"), best.weights=c(1, 0.5), 
-transpose = FALSE, as.matrix=FALSE, ...)
+transpose = FALSE, as.matrix=FALSE,
+interpolate=c("linear", "conservative", "nearest"), ...)
 }
 		   
 \arguments{
@@ -94,6 +96,28 @@ transpose = FALSE, as.matrix=FALSE, ...)
     repeatedly. With an ordered predictor, the matrix is a character
     matrix, as the thresholds are level labels.
   }
+  \item{interpolate}{how to handle a numeric \code{x} with an
+    \code{input} other than \dQuote{threshold}.
+    \dQuote{linear} (default): if \code{x} falls between two points of the
+    curve, the other coordinates are interpolated linearly between them,
+    with \code{NA} as threshold.
+    \dQuote{nearest}: if \code{x} falls between two points, the nearest
+    one, or the one on the better side of \code{input} if \code{x} is
+    exactly between them.
+    \dQuote{conservative}: among the points on the better side of
+    \code{x}, including \code{x} itself, the one with the highest
+    specificity if \code{input} is a coordinate of the cases
+    (\dQuote{sensitivity}, \dQuote{fnr}, \dQuote{tp}, \dQuote{fn} and
+    their synonyms), or the highest sensitivity if it is a coordinate of the
+    controls (\dQuote{specificity}, \dQuote{fpr}, \dQuote{tn},
+    \dQuote{fp} and their synonyms).
+    The better side is the higher values of \dQuote{sensitivity},
+    \dQuote{specificity}, \dQuote{tp}, \dQuote{tn} and their synonyms, and
+    the lower values of \dQuote{fpr}, \dQuote{fnr}, \dQuote{fp},
+    \dQuote{fn} and their synonyms.
+    \dQuote{nearest} and \dQuote{conservative} return a point of the
+    curve, with its threshold (\code{NA} on smoothed curves).
+  }
   \item{\dots}{further arguments passed from other methods. For
     \code{coords.auc}, the arguments of \code{coords.roc} or
     \code{coords.smooth.roc}, passed on with the curve of the \code{auc}.
@@ -145,11 +169,13 @@ transpose = FALSE, as.matrix=FALSE, ...)
   For a numeric \code{x} with any other \code{input} than
   \dQuote{threshold} (\dQuote{specificity}, \dQuote{sensitivity},
   \dQuote{fpr}, \dQuote{tp}, ...), the function checks if the value is
-  one of the points of the ROC curve. More than one point may
+  one of the points of the ROC curve (except with
+  \code{interpolate="conservative"}, which chooses among all the points
+  that meet the value: see \code{interpolate}). More than one point may
   match (in \emph{step} curves), then only the upper-left-most point
-  coordinates are returned. Otherwise, the point is interpolated
-  between the two neighbouring points of the curve and \code{NA} is returned
-  as threshold.
+  coordinates are returned. Otherwise, \code{interpolate} decides how
+  the value is handled. The points chosen by \code{interpolate} follow the
+  same upper-left-most rule.
   The points are matched exactly (\code{==}), as \code{\link{match}} does.
   An empirical curve stores \eqn{k / n} (\eqn{100 k / n} with
   \code{percent=TRUE}), so a typed decimal such as 0.575 or 57.5 matches
@@ -299,7 +325,7 @@ transpose = FALSE, as.matrix=FALSE, ...)
   the \code{threshold} column is ordered (levels plus the Inf sentinel).
   
   In all cases where \code{input} is not \dQuote{threshold}
-  and interpolation was required, threshold is returned as \code{NA}.
+  and the value was interpolated linearly, threshold is returned as \code{NA}.
 
   Note that if giving a character as \code{x} (\dQuote{all},
   \dQuote{local maximas}, \dQuote{best} or \dQuote{precision-recall}), you cannot predict the dimension of
@@ -334,12 +360,20 @@ transpose = FALSE, as.matrix=FALSE, ...)
 \examples{
 data(aSAH)
 roc1 <- roc(aSAH$outcome, aSAH$ndka)
+roc2 <- roc(aSAH$outcome, aSAH$wfns)
 
 # Coordinates at a threshold
 coords(roc1, 10)
 
 # At a given sensitivity. 'input' can be abbreviated: "se"
 coords(roc1, 0.5, input = "sensitivity")
+# A sensitivity between two points of the curve is interpolated, without
+# threshold. "conservative" returns the point with the best specificity
+# among those with a sensitivity of at least 0.5, and "nearest" the point
+# with the closest sensitivity
+coords(roc2, 0.5, input = "sensitivity")
+coords(roc2, 0.5, input = "sensitivity", interpolate = "conservative")
+coords(roc2, 0.5, input = "sensitivity", interpolate = "nearest")
 
 # All the thresholds
 head(coords(roc1, "all"))
@@ -358,7 +392,6 @@ coords(roc1, "best", ret = "all")
 coords(smooth(roc1), 0.9, "specificity")
 
 # Ordered predictors keep their levels as thresholds, given as characters
-roc2 <- roc(aSAH$outcome, aSAH$wfns)
 coords(roc2, "3")
 
 # Precision-recall curve

@@ -27,7 +27,8 @@ best.policy = c("unique.stop", "stop", "omit", "random"),
 conf.level=0.95, boot.n=2000,
 boot.stratified=TRUE,
 progress = getOption("pROCProgress", interactive()), cl = NULL,
-sides = c("two.sided", "lower", "upper"), ...) 
+sides = c("two.sided", "lower", "upper"),
+interpolate = c("linear", "conservative", "nearest"), ...) 
 \S3method{ci.coords}{formula}(formula, data, ..., subset, na.action)
 \S3method{ci.coords}{smooth.roc}(smooth.roc, x,
 input, ret=c("specificity", "sensitivity"),
@@ -36,7 +37,8 @@ best.policy = c("unique.stop", "stop", "omit", "random"),
 conf.level=0.95, boot.n=2000,
 boot.stratified=TRUE,
 progress = getOption("pROCProgress", interactive()), cl = NULL,
-sides = c("two.sided", "lower", "upper"), ...)
+sides = c("two.sided", "lower", "upper"),
+interpolate = c("linear", "conservative", "nearest"), ...)
 \S3method{ci.coords}{default}(response, predictor, ...)
 }
 		   
@@ -56,7 +58,7 @@ sides = c("two.sided", "lower", "upper"), ...)
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
   }
-  \item{x, ret, best.method, best.weights}{Arguments passed to \code{\link{coords}}.
+  \item{x, ret, best.method, best.weights, interpolate}{Arguments passed to \code{\link{coords}}.
     See there for more details. The only difference is on the \code{x} argument which cannot be
     \dQuote{all} or \dQuote{local maximas}. With
     \dQuote{precision-recall}, the confidence interval is computed at each
@@ -137,8 +139,14 @@ sides = c("two.sided", "lower", "upper"), ...)
 
   This function creates \code{boot.n} bootstrap replicate of the ROC
   curve, and evaluates the coordinates specified by the \code{x}, \code{input},
-  \code{ret}, \code{best.method} and \code{best.weights} arguments. Then it computes the
+  \code{ret}, \code{best.method}, \code{best.weights} and \code{interpolate} arguments. Then it computes the
   confidence interval as the percentiles given by \code{conf.level}.
+
+  A confidence interval of the \code{threshold} needs a point of the curve
+  in each replicate: \code{x="best"}, \code{input="threshold"}, or a
+  numeric \code{x} with \code{interpolate} \dQuote{conservative} or
+  \dQuote{nearest}. Otherwise \code{threshold} is not in the default
+  \code{ret}, and cannot be requested.
   
   When \code{x="best"}, the best threshold is determined at each bootstrap 
   iteration, effectively assessing the confidence interval of choice of the "best"
@@ -199,8 +207,10 @@ sides = c("two.sided", "lower", "upper"), ...)
   \item{x}{the coordinates used to calculate the CI, as given in argument.}
   \item{ret}{the return values, as given in argument or substituted by
   	\code{\link{coords}}.}
-  \item{best.method, best.weights, best.policy}{the corresponding
-    arguments, as given in argument (\code{best.policy} matched).}
+  \item{best.method, best.weights, best.policy, interpolate}{the corresponding
+    arguments, as given in argument (\code{best.policy} and
+    \code{interpolate} matched; \code{interpolate} is \dQuote{linear}
+    with \code{x="precision-recall"}).}
   \item{roc}{the object of class \dQuote{\link{roc}} that was used to
 	compute the CI.
   }

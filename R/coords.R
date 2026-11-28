@@ -68,6 +68,7 @@ coords.smooth.roc <- function(smooth.roc,
                               best.weights = c(1, 0.5),
                               transpose = FALSE,
                               as.matrix = FALSE,
+                              interpolate = c("linear", "conservative", "nearest"),
                               ...) {
   # make sure x was provided
   if (missing(x) || is.null(x) || (length(x) == 0 && !is.numeric(x))) {
@@ -83,6 +84,7 @@ coords.smooth.roc <- function(smooth.roc,
 
   # match return
   ret <- roc_utils_match_coords_ret_args(ret, threshold = FALSE)
+  interpolate <- match.arg(interpolate)
 
   if (is.character(x)) {
     x <- match.arg(x, c("all", "best")) # no thresholds in smoothed roc: only best or all are possible
@@ -173,7 +175,7 @@ coords.smooth.roc <- function(smooth.roc,
     smooth.roc$thresholds <- rep(NA, length(smooth.roc$specificities))
     res <- coords.roc(smooth.roc,
       x = x, input = input, ret = ret, drop = FALSE,
-      best.weights = best.weights, ...
+      best.weights = best.weights, interpolate = interpolate, ...
     )
   }
 
@@ -210,6 +212,7 @@ coords.roc <- function(roc,
                        best.weights = c(1, 0.5),
                        transpose = FALSE,
                        as.matrix = FALSE,
+                       interpolate = c("linear", "conservative", "nearest"),
                        ...) {
   # make sure x was provided
   if (missing(x) || is.null(x) || (length(x) == 0 && !is.numeric(x))) {
@@ -225,6 +228,7 @@ coords.roc <- function(roc,
 
   # match input
   input <- roc_utils_match_coords_input_args(input)
+  interpolate <- match.arg(interpolate)
   # make sure the sort of roc is correct
   roc <- sort_roc(roc)
 
@@ -423,7 +427,22 @@ coords.roc <- function(roc,
         ))
       }
 
-      idx <- which(input_values == value)
+      if (interpolate == "conservative") {
+        # The points that meet x, with the best other coordinate
+        meets <- if (coord.higher.is.better[[input]]) input_values >= value else input_values <= value
+        other <- if (coord.class[[input]] == "cases") sp else se
+        idx <- which(meets & other == max(other[meets]))
+      } else {
+        idx <- which(input_values == value)
+      }
+      if (length(idx) == 0 && interpolate == "nearest") {
+        below <- max(input_values[input_values < value])
+        above <- min(input_values[input_values > value])
+        mid <- roc_utils_input_midpoint(roc, input, below, above)
+        # The nearest neighbour, or the one on the better side at the midpoint
+        up <- if (value == mid) coord.higher.is.better[[input]] else value > mid
+        idx <- which(input_values == if (up) above else below)
+      }
       if (length(idx) > 1) {
         # More than one to pick from. Need to take the upper-left-most point.
         idx <- idx[which.max(se[idx] + sp[idx])]

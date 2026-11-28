@@ -405,10 +405,16 @@ candidates <- all_coords[all_coords$sensitivity >= 0.75, ]
 candidates[which.max(candidates$specificity), ]
 ```
 
-Asking for a sensitivity of exactly 75% with
-`coords(rocobj, 0.75, input = "sensitivity")` returns a `threshold` of `NA`
-instead: no threshold has this sensitivity, and the point is interpolated
-between the two closest points of the curve.
+For this constraint, `interpolate = "conservative"` returns the same point
+directly:
+
+```{r coords-conservative}
+coords(rocobj, 0.75, input = "sensitivity", interpolate = "conservative")
+```
+
+Without it, asking for a sensitivity of exactly 75% returns a `threshold` of
+`NA`: no threshold has this sensitivity, and the point is interpolated between
+the two closest points of the curve.
 
 The thresholds reported by pROC are half-way between two consecutive values of
 the predictor, so that no observation is equal to a threshold. The best
