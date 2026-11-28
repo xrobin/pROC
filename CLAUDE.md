@@ -61,6 +61,7 @@ testthat edition with helpers in `tests/testthat/helper-*.R`:
 - Wrap expensive tests in `skip_slow()`, which runs only if `RUN_SLOW_TESTS=true` or `run_slow_tests <- TRUE` in the global env. Use `expect_doppelganger` / `expect_ggroc_doppelganger` from `helper-vdiffr.R`; they skip when vdiffr/ggplot2 are missing.
 - CI (GitHub Actions `check-standard.yaml`, AppVeyor on Windows, codecov) runs with `RUN_SLOW_TESTS=true`.
 - Tests that use a Suggests package (ggplot2, vdiffr, MASS, logcondens, ...) need `skip_if_not_installed()`. The `depends-only` CI job runs without Suggests.
+- `test-parallel.R` needs pROC installed from the tree under test. PSOCK workers are fresh R processes that load the *installed* pROC namespace; under `devtools::test()`/`load_all` they never see the working tree (fork clusters do). With pROC not installed, the PSOCK tests error with `could not find function "bootstrap.resampled.curve"`. With an older pROC installed, they run that version's code on the workers. Neither is a pROC bug, and CRAN skips these tests anyway. Trust only results from `R CMD check`, or from installing the tree before testing.
 - Test hygiene:
   - no mocking of foreign classes or of `interactive()`;
   - no `recordPlot` internals;
