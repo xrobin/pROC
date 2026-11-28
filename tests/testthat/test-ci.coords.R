@@ -514,3 +514,14 @@ test_that("every coordinate has an upper limit for one-sided CIs", {
   expect_setequal(names(pROC:::coord.upper.limit), c("threshold", pROC:::roc.utils.valid.coords))
   expect_true(all(pROC:::coord.upper.limit %in% c("rate", "cases", "controls", "weighted", "unbounded")))
 })
+
+test_that("ci.coords 'precision-recall' takes 'sides'", {
+  for (r in list(r.wfns, r.wfns.percent)) {
+    scale <- ifelse(r$percent, 100, 1)
+    lower <- ci.coords(r, "pr", sides = "lower", boot.n = 5, progress = "none")
+    expect_identical(attr(lower, "sides"), "lower")
+    expect_true(all(lower$precision[, 3] == scale))
+    upper <- ci.coords(r, "pr", sides = "upper", boot.n = 5, progress = "none")
+    expect_true(all(upper$precision[, 1] == 0))
+  }
+})
