@@ -157,7 +157,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     d <- as.numeric(roc1)
     sig <- sqrt(var(roc1, boot.n = boot.n, boot.stratified = boot.stratified, progress = progress, cl = cl))
     htest$estimate <- htest$null.value <- stats::setNames(d, labels$area)
-    htest$null.value[] <- if (class(roc1) == "aupr") roc_utils_prevalence(roc) else 0
+    htest$null.value[] <- if (inherits(roc1, "aupr")) roc_utils_prevalence(roc) else 0
     htest$method <- sprintf("Bootstrap test for one %s curve", labels$curve)
     htest$statistic <- c(D = roc_test_normal_stat(d - unname(htest$null.value), sig))
     htest$roc1 <- roc
