@@ -126,6 +126,10 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
         # input on a smoothed curve)
         args$input <- NULL
       }
+      if (methods::is(roc$ci, "ci.coords") && "threshold" %in% args$ret) {
+        warning("'threshold' is not available for smoothed ROC curves: it is not re-used in 'ci.coords'.")
+        args$ret <- setdiff(args$ret, "threshold")
+      }
       args$smooth.roc <- sesp
       sesp$ci <- do.call(paste(class(roc$ci)[1], "smooth.roc", sep = "."), args)
     }

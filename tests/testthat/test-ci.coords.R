@@ -328,19 +328,13 @@ test_that("ci.coords of a smoothed curve with a corrected partial AUC does not w
   expect_no_warning(ci.coords(s, x = 0.95, input = "specificity", boot.n = 50), message = "Partial AUC correction not defined")
 })
 
-test_that("ci.coords warns about unknown or misspelt 'ret' elements", {
-  set.seed(42)
-  expect_warning(
-    res <- ci.coords(r.s100b, 0.9, input = "specificity", ret = c("sensitivity", "Youden"), boot.n = 3),
-    "Youden"
-  )
-  expect_equal(names(res), "sensitivity")
-  w <- tryCatch(ci.coords(r.s100b, 0.9, input = "specificity", ret = c("sensitivity", "Youden"), boot.n = 3), warning = identity)
-  expect_identical(conditionMessage(w), "Invalid coordinate(s) in 'ret' ignored: 'Youden'.")
-  expect_identical(w$call[[1]], as.name("ci.coords.roc"))
+test_that("ci.coords stops on unknown, misspelt or ambiguous 'ret' elements", {
+  e <- tryCatch(ci.coords(r.s100b, 0.9, input = "specificity", ret = c("sensitivity", "Youden"), boot.n = 3), error = identity)
+  expect_identical(conditionMessage(e), "Invalid or ambiguous coordinate(s) in 'ret': 'Youden'.")
+  expect_identical(e$call[[1]], as.name("ci.coords.roc"))
   # nothing matches: a clear error
-  expect_error(ci.coords(r.s100b, 0.9, input = "specificity", ret = "bogus", boot.n = 3), "Invalid coordinate(s) in 'ret': 'bogus'.", fixed = TRUE)
-  expect_error(ci.coords(smooth(r.s100b), "best", ret = "threshold", boot.n = 3), "Invalid coordinate(s) in 'ret': 'threshold'.", fixed = TRUE)
+  expect_error(ci.coords(r.s100b, 0.9, input = "specificity", ret = "bogus", boot.n = 3), "Invalid or ambiguous coordinate(s) in 'ret': 'bogus'.", fixed = TRUE)
+  expect_error(ci.coords(smooth(r.s100b), "best", ret = "threshold", boot.n = 3), "Invalid or ambiguous coordinate(s) in 'ret': 'threshold'.", fixed = TRUE)
   # the default ret does not warn when the threshold is dropped
   expect_no_warning(
     ci.coords(r.s100b, 0.9, input = "specificity", boot.n = 3),
@@ -356,18 +350,11 @@ test_that("ci.coords on a smoothed curve has no threshold column, as coords", {
   expect_false("threshold" %in% names(res))
   expect_true(all(res$sensitivity >= 0 & res$sensitivity <= 1))
   expect_true(all(res$tp >= 0 & res$tp <= length(r.s100b$cases)))
-  # "threshold" is ignored with a warning, the other columns are unchanged
-  set.seed(42)
-  expect_warning(
-    res.thr <- ci.coords(s, 0.9, input = "specificity", ret = c("threshold", "sensitivity", "youden"), boot.n = 5),
-    "threshold"
-  )
-  set.seed(42)
-  res.nothr <- ci.coords(s, 0.9, input = "specificity", ret = c("sensitivity", "youden"), boot.n = 5)
-  expect_equal(res.thr, res.nothr)
-  # only "threshold": an error, as coords
-  expect_error(ci.coords(s, 0.9, input = "specificity", ret = "threshold", boot.n = 5))
-  expect_error(coords(s, 0.9, input = "specificity", ret = "threshold"))
+  # "threshold" is an error, alone or not, as in coords
+  for (ret in list("threshold", c("threshold", "sensitivity", "youden"))) {
+    expect_error(ci.coords(s, 0.9, input = "specificity", ret = ret, boot.n = 5), "Invalid or ambiguous coordinate(s) in 'ret': 'threshold'.", fixed = TRUE)
+    expect_error(coords(s, 0.9, input = "specificity", ret = ret), "Invalid or ambiguous coordinate(s) in 'ret': 'threshold'.", fixed = TRUE)
+  }
 })
 
 test_that("ci.coords of a smoothed curve with numeric x uses best.weights", {
@@ -519,6 +506,7 @@ test_that("ci.coords is one-sided with sides", {
         cases = c(0, 41),
         controls = c(0, 72),
         weighted = c(0, 3 * max),
+        gain = c(-Inf, max),
         unbounded = c(if (ret == "threshold") -Inf else 0, Inf)
       )
       expect_equal(lower[[ret]][, 1:2], two.sided[[ret]][, 1:2], check.attributes = FALSE, info = ret)
@@ -542,7 +530,7 @@ test_that("ci.coords is one-sided with sides", {
 
 test_that("every coordinate has an upper limit for one-sided CIs", {
   expect_setequal(names(pROC:::coord.upper.limit), c("threshold", pROC:::roc.utils.valid.coords))
-  expect_true(all(pROC:::coord.upper.limit %in% c("rate", "cases", "controls", "weighted", "unbounded")))
+  expect_true(all(pROC:::coord.upper.limit %in% c("rate", "cases", "controls", "weighted", "gain", "unbounded")))
 })
 
 test_that("ci.coords 'precision-recall' takes 'sides'", {
@@ -553,5 +541,18 @@ test_that("ci.coords 'precision-recall' takes 'sides'", {
     expect_true(all(lower$precision[, 3] == scale))
     upper <- ci.coords(r, "pr", sides = "upper", boot.n = 5, progress = "none")
     expect_true(all(upper$precision[, 1] == 0))
+  }
+})
+
+test_that("ci.coords takes the recall gain as input", {
+  # Every resample has the recall gain 0 between its points of no positive
+  # prediction (-Inf) and of all positive predictions (1)
+  for (stratified in c(TRUE, FALSE)) {
+    obtained <- ci.coords(r.wfns, 0, input = "recall.gain", ret = c("recall.gain", "tp"), boot.n = 20, boot.stratified = stratified, progress = "none")
+    expect_equal(unname(obtained$recall.gain[1, ]), c(0, 0, 0))
+    if (stratified) {
+      # TP = n1^2 / n, with the class sizes of the sample
+      expect_equal(unname(obtained$tp[1, ]), rep(41^2 / 113, 3))
+    }
   }
 })
