@@ -105,6 +105,10 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   in the region and max is the maximum possible AUC in the region. With this correction, the AUC
   will be 0.5 if non discriminant and 1.0 if maximal, whatever the region
   defined. This correction is fully compatible with \code{percent}.
+  The corrected pAUC still depends on the region: corrected pAUCs over
+  different regions are not comparable. For a concave ROC curve and a
+  region of high specificity starting at 100\%, the corrected pAUC increases
+  as the region widens (Ma \emph{et al.}, 2013, Proposition 2).
   
   Note that this correction is undefined for curves below the diagonal (auc < min). Attempting
   to correct such an AUC will return \code{NA} with a warning.
@@ -170,6 +174,11 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   Curve''. \emph{Medical Decision Making} \bold{9}(3), 190--195. DOI:
   \doi{10.1177/0272989X8900900307}.
   
+  Hua Ma, Andriy I. Bandos, Howard E. Rockette and David Gur (2013)
+  ``On use of partial area under the ROC curve for evaluation of
+  diagnostic performance''. \emph{Statistics in Medicine} \bold{32}(20),
+  3449--3458. DOI: \doi{10.1002/sim.5777}.
+
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
   compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
