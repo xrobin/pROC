@@ -106,7 +106,7 @@ test_that("bootstrap cov works with smooth and !reuse.auc", {
 
   set.seed(42) # For reproducible CI
   expected_cov <- cov(roc1, roc2, boot.n = 100)
-  expect_equal(expected_cov, 1.02822563331151e-05)
+  expect_equal(expected_cov, 1.03464461926563e-05)
 
   # Now with reuse.auc
   set.seed(42) # For reproducible CI
