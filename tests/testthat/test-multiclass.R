@@ -21,7 +21,6 @@ test_that("univariate multiclass roc works with formula", {
 
   expect_warning(uv.mr <- multiclass.roc(gos6 ~ s100b, aSAH, subset = (gender == "Female")), "2")
   expect_equal(length(uv.mr$response), sum(aSAH$gender == "Female"))
-  expect_error(multiclass.roc(gos6 ~ s100b, aSAH, weights = age))
 })
 
 test_that("univariate multiclass roc/auc works with percent=TRUE", {
@@ -58,15 +57,15 @@ test_that("univariate multiclass roc/auc works with partial.auc", {
 
 test_that("univariate multiclass roc/auc works with directions", {
   expect_warning(uv.mr <- multiclass.roc(aSAH$gos6, aSAH$s100b, direction = "auto"), "2")
-  expect_equal(sapply(uv.mr$rocs, "[[", "direction"), c("<", ">", ">", ">", ">", ">"))
+  expect_equal(unname(sapply(uv.mr$rocs, "[[", "direction")), c("<", ">", ">", ">", ">", ">"))
   expect_equal(as.numeric(uv.mr$auc), 0.6539999352)
 
   expect_warning(uv.mr <- multiclass.roc(aSAH$gos6, aSAH$s100b, direction = "<"), "2")
-  expect_equal(sapply(uv.mr$rocs, "[[", "direction"), rep("<", 6))
+  expect_equal(unname(sapply(uv.mr$rocs, "[[", "direction")), rep("<", 6))
   expect_equal(as.numeric(uv.mr$auc), 0.3487473175)
 
   expect_warning(uv.mr <- multiclass.roc(aSAH$gos6, aSAH$s100b, direction = ">"), "2")
-  expect_equal(sapply(uv.mr$rocs, "[[", "direction"), rep(">", 6))
+  expect_equal(unname(sapply(uv.mr$rocs, "[[", "direction")), rep(">", 6))
   expect_equal(as.numeric(uv.mr$auc), 0.6512526825)
 })
 
@@ -334,10 +333,6 @@ test_that("CI functions give a clear error for multivariate multiclass curves", 
   predictor <- matrix(c(9:1, 1:3, 1:12, 12:1), ncol = 3, dimnames = list(NULL, c("a", "b", "c")))
   mv.mr <- multiclass.roc(response, predictor)
   mv.auc <- auc(mv.mr)
-  expect_error(ci(mv.mr), "multiclass ROC curve not implemented")
-  expect_error(ci(mv.auc), "multiclass AUC not implemented")
-  expect_error(ci.auc(mv.mr), "multiclass ROC curve not implemented")
-  expect_error(ci.auc(mv.auc), "multiclass AUC not implemented")
   for (f in c("ci.se", "ci.sp", "ci.thresholds", "ci.coords")) {
     expect_error(match.fun(f)(mv.mr), "not available for multiclass ROC curves")
     expect_error(match.fun(f)(mv.auc), "not available for multiclass ROC curves")
@@ -364,9 +359,9 @@ test_that("multiclass.roc with ci gives a clear error and ignores auc", {
   set.seed(42)
   gos <- droplevels(aSAH$gos6)
   m <- cbind("1" = aSAH$s100b, "3" = aSAH$ndka, "4" = aSAH$age, "5" = as.numeric(aSAH$wfns))
-  expect_error(multiclass.roc(gos, aSAH$s100b, ci = TRUE, quiet = TRUE), "CI of a multiclass ROC curve not implemented")
-  expect_error(multiclass.roc(gos ~ s100b, data = cbind(aSAH, gos = gos), ci = TRUE, quiet = TRUE), "CI of a multiclass ROC curve not implemented")
-  expect_error(multiclass.roc(gos, m, ci = TRUE), "CI of a multiclass ROC curve not implemented")
+  expect_error(multiclass.roc(gos, aSAH$s100b, ci = TRUE, quiet = TRUE), "'ci = TRUE' is not available in 'multiclass.roc'")
+  expect_error(multiclass.roc(gos ~ s100b, data = cbind(aSAH, gos = gos), ci = TRUE, quiet = TRUE), "'ci = TRUE' is not available in 'multiclass.roc'")
+  expect_error(multiclass.roc(gos, m, ci = TRUE), "'ci = TRUE' is not available in 'multiclass.roc'")
   # The AUC is always computed
   expected <- as.numeric(multiclass.roc(gos, aSAH$s100b, quiet = TRUE)$auc)
   for (auc in c(TRUE, FALSE)) {
@@ -401,4 +396,248 @@ test_that("multivariate multiclass.roc says when only one column matches a level
   p <- matrix(c(.9, .8, .1, .2, .1, .3, .1, .2, .8, .7, .1, .2, 0, 0, .1, .1, .8, .5), ncol = 3, dimnames = list(NULL, c("a", "B", "C")))
   expect_error(multiclass.roc(y, p), "Only one column of 'predictor' ('a') could be matched", fixed = TRUE)
   expect_error(multiclass.roc(y, p[, "a", drop = FALSE]), "For a single decision value, please provide 'predictor' as a vector.", fixed = TRUE)
+})
+
+test_that("the pairwise curves are named by pair of levels", {
+  expect_named(mc.uv.ovo$rocs, c("a/b", "a/c", "b/c"))
+  expect_named(mc.ovo$rocs, c("a/b", "a/c", "b/c"))
+  expect_equal(mc.ovo$versus, "one")
+  # the flat list of a multivariate curve names the class of the column first
+  curves <- multiclass_curves(mc.ovo)
+  expect_named(curves$rocs, c("a/b", "b/a", "a/c", "c/a", "b/c", "c/b"))
+  expect_equal(curves$unit, rep(1:3, each = 2))
+  expect_equal(curves$unit.names, c("a/b", "a/c", "b/c"))
+  expect_equal(curves$weights, rep(1 / 6, 6))
+  expect_identical(curves$rocs[["b/a"]], mc.ovo$rocs[["a/b"]][[2]])
+})
+
+test_that("auc keeps the AUC of each pair or class", {
+  expect_equal(attr(mc.uv.ovo$auc, "aucs"), sapply(mc.uv.ovo$rocs, function(r) as.numeric(auc(r))))
+  expect_equal(attr(mc.ovo$auc, "aucs"), sapply(mc.ovo$rocs, function(pair) mean(sapply(pair, auc))))
+  expect_equal(attr(mc.ovo$auc, "aucs"), c("a/b" = 0.91, "a/c" = 0.918, "b/c" = 0.922666666667))
+  # scikit-learn 1.9.1: roc_auc_score(multi_class = "ovr", average = None)
+  expect_equal(attr(mc.ovr$auc, "aucs"), c(a = 0.9125, b = 0.915555555556, c = 0.923428571429))
+  expect_equal(attr(auc(mc.ovr, partial.auc = c(1, .8)), "aucs"), sapply(mc.ovr$rocs, function(r) as.numeric(auc(r, partial.auc = c(1, .8)))))
+})
+
+test_that("one-vs-rest builds one curve per class", {
+  expect_s3_class(mc.ovr, "mv.multiclass.roc")
+  expect_s3_class(mc.ovr$auc, "mv.multiclass.auc")
+  expect_s3_class(mc.uv.ovr, "multiclass.roc")
+  expect_s3_class(mc.uv.ovr$auc, "multiclass.auc")
+  expect_equal(mc.ovr$versus, "rest")
+  expect_named(mc.ovr$rocs, c("a", "b", "c"))
+  for (level in c("a", "b", "c")) {
+    expect_equal_roc_formula(mc.ovr$rocs[[level]], roc(mc.response == level, mc.scores[, level], levels = c(FALSE, TRUE), direction = "<", auc = FALSE))
+    expect_equal_roc_formula(mc.uv.ovr$rocs[[level]], roc(mc.response == level, mc.marker, levels = c(FALSE, TRUE), auc = FALSE, quiet = TRUE))
+  }
+  expect_equal(sapply(mc.uv.ovr$rocs, "[[", "direction"), c(a = ">", b = "<", c = "<"))
+  expect_error(multiclass.roc(mc.response, mc.scores, versus = "all"), "'arg' should be one of")
+})
+
+test_that("direction of a multivariate one-vs-rest curve reads as for the pairwise curves", {
+  # with ">", the default, a class has higher values in its own column
+  expect_equal(sapply(mc.ovr$rocs, "[[", "direction"), c(a = "<", b = "<", c = "<"))
+  reversed <- multiclass.roc(mc.response, -mc.scores, versus = "rest", direction = "<")
+  expect_equal(sapply(reversed$rocs, "[[", "direction"), c(a = ">", b = ">", c = ">"))
+  expect_equal(as.numeric(reversed$auc), as.numeric(mc.ovr$auc))
+  expect_equal(as.numeric(multiclass.roc(mc.response, mc.scores, versus = "rest", direction = "<")$auc), 1 - as.numeric(mc.ovr$auc))
+})
+
+test_that("auc averages as scikit-learn's roc_auc_score", {
+  # scikit-learn 1.9.1, multi_class = "ovo" / "ovr"; yardstick 1.5.0 gives the
+  # same hand_till, macro and macro_weighted
+  expect_equal(as.numeric(auc(mc.ovo)), 0.9168888889)
+  expect_equal(as.numeric(auc(mc.ovo, average = "macro")), 0.9168888889)
+  expect_equal(as.numeric(auc(mc.ovo, average = "weighted")), 0.9172222222)
+  expect_equal(as.numeric(auc(mc.ovr)), 0.9171613757)
+  expect_equal(as.numeric(auc(mc.ovr, average = "weighted")), 0.9178174603)
+  expect_equal(as.numeric(auc(mc.ovr, average = "micro")), 0.9204166667)
+  expect_equal(attr(auc(mc.ovr, average = "weighted"), "average"), "weighted")
+  expect_equal(attr(mc.ovr$auc, "average"), "macro")
+  expect_null(attr(auc(mc.ovr, average = "micro"), "aucs"))
+  expect_error(auc(mc.ovr, average = "mean"), "'arg' should be one of")
+})
+
+test_that("auc averages a single predictor", {
+  aucs <- attr(mc.uv.ovo$auc, "aucs")
+  expect_equal(as.numeric(auc(mc.uv.ovo)), mean(aucs))
+  # pairs weighted by their share of the observations
+  expect_equal(as.numeric(auc(mc.uv.ovo, average = "weighted")), weighted.mean(aucs, c(35, 45, 40)))
+  aucs <- attr(mc.uv.ovr$auc, "aucs")
+  expect_equal(as.numeric(auc(mc.uv.ovr)), mean(aucs))
+  expect_equal(as.numeric(auc(mc.uv.ovr, average = "weighted")), weighted.mean(aucs, c(20, 15, 25)))
+})
+
+test_that("a marker separating ordered classes has a middle class at 0.5 against the rest", {
+  ordered.mc <- multiclass.roc(rep(1:3, each = 5), 1:15, versus = "rest", quiet = TRUE)
+  expect_equal(attr(ordered.mc$auc, "aucs"), c("1" = 1, "2" = 0.5, "3" = 1))
+})
+
+test_that("the micro average is refused where it is not defined", {
+  expect_error(auc(mc.ovo, average = "micro"), "The micro-average is only available for one-vs-rest curves")
+  expect_error(auc(mc.uv.ovo, average = "micro"), "The micro-average is only available for one-vs-rest curves")
+  expect_error(auc(mc.uv.ovr, average = "micro"), "The micro-average needs a 'predictor' with one column per class")
+})
+
+test_that("the micro average is the AUC of the pooled curve", {
+  pooled <- roc(as.vector(outer(as.character(mc.response), c("a", "b", "c"), "==")), as.vector(mc.scores), direction = "<", quiet = TRUE)
+  expect_equal(as.numeric(auc(mc.ovr, average = "micro")), as.numeric(pooled$auc))
+  expect_equal(
+    as.numeric(auc(mc.ovr, average = "micro", partial.auc = c(1, .8), partial.auc.correct = TRUE)),
+    as.numeric(auc(pooled, partial.auc = c(1, .8), partial.auc.correct = TRUE))
+  )
+  # a data.frame predictor, in percent, with columns in another order
+  mc.df <- multiclass.roc(mc.response, as.data.frame(mc.scores)[c("c", "a", "b")], versus = "rest", percent = TRUE)
+  expect_equal(as.numeric(auc(mc.df, average = "micro")), 92.04166667)
+})
+
+test_that("one-vs-rest drops the observations of the classes left out", {
+  sub <- mc.response %in% c("a", "c")
+  mc.sub <- multiclass.roc(mc.response, mc.scores, levels = c("a", "c"), versus = "rest")
+  mc.ref <- multiclass.roc(droplevels(mc.response[sub]), mc.scores[sub, c("a", "c")], versus = "rest")
+  for (average in c("macro", "weighted", "micro")) {
+    expect_equal(as.numeric(auc(mc.sub, average = average)), as.numeric(auc(mc.ref, average = average)))
+  }
+  uv.sub <- multiclass.roc(mc.response, mc.marker, levels = c("a", "c"), versus = "rest", quiet = TRUE)
+  uv.ref <- multiclass.roc(droplevels(mc.response[sub]), mc.marker[sub], versus = "rest", quiet = TRUE)
+  expect_equal(as.numeric(auc(uv.sub, average = "weighted")), as.numeric(auc(uv.ref, average = "weighted")))
+})
+
+test_that("one-vs-rest and averages ignore missing values", {
+  response <- mc.response
+  response[c(3, 30)] <- NA
+  scores <- mc.scores
+  marker <- mc.marker
+  marker[7] <- NA
+  complete <- !is.na(response)
+  for (average in c("macro", "weighted", "micro")) {
+    expect_equal(
+      as.numeric(auc(multiclass.roc(response, scores, versus = "rest"), average = average)),
+      as.numeric(auc(multiclass.roc(response[complete], scores[complete, ], versus = "rest"), average = average))
+    )
+  }
+  complete <- complete & !is.na(marker)
+  for (versus in c("one", "rest")) {
+    expect_equal(
+      as.numeric(auc(multiclass.roc(response, marker, versus = versus, quiet = TRUE), average = "weighted")),
+      as.numeric(auc(multiclass.roc(response[complete], marker[complete], versus = versus, quiet = TRUE), average = "weighted"))
+    )
+  }
+})
+
+test_that("multiclass curves built by pROC 1.19.1 still work", {
+  old <- mc.uv.ovo
+  old$versus <- NULL
+  names(old$rocs) <- NULL
+  expect_equal(as.numeric(auc(old)), as.numeric(auc(mc.uv.ovo)))
+  expect_equal(attr(auc(old), "aucs"), attr(mc.uv.ovo$auc, "aucs"))
+  expect_equal(as.numeric(auc(old, average = "weighted")), as.numeric(auc(mc.uv.ovo, average = "weighted")))
+  attr(old$auc, "aucs") <- attr(old$auc, "average") <- NULL
+  expect_output(print(old), "Multi-class area under the curve: 0.7989", fixed = TRUE)
+  old.mv <- mc.ovo
+  old.mv$versus <- NULL
+  expect_equal(as.numeric(auc(old.mv, average = "weighted")), as.numeric(auc(mc.ovo, average = "weighted")))
+})
+
+test_that("has.partial.auc works on multiclass curves", {
+  expect_false(has.partial.auc(mc.ovo))
+  expect_false(has.partial.auc(mc.uv.ovr))
+  expect_false(has.partial.auc(mc.ovo$auc))
+  expect_true(has.partial.auc(auc(mc.ovr, partial.auc = c(1, .9))))
+  expect_true(has.partial.auc(auc(mc.uv.ovo, partial.auc = c(1, .9))))
+  expect_true(has.partial.auc(multiclass.roc(mc.response, mc.scores, partial.auc = c(1, .9))))
+})
+
+test_that("functions without a multiclass method fail cleanly", {
+  for (mc in list(mc.ovo, mc.uv.ovo, mc.ovr, mc.uv.ovr)) {
+    for (f in c("smooth", "coords", "power.roc.test", "text", "points")) {
+      expect_error(match.fun(f)(mc), sprintf("'%s' not available for multiclass ROC curves.", f), fixed = TRUE)
+    }
+    for (f in c("coords", "power.roc.test", "points")) {
+      expect_error(match.fun(f)(mc$auc), sprintf("'%s' not available for multiclass ROC curves.", f), fixed = TRUE)
+    }
+  }
+})
+
+test_that("pairs of levels with the same name are not merged", {
+  levels <- c("T1", "T1/T2", "T2/T3", "T3")
+  response <- factor(rep(levels, each = 10), levels = levels)
+  marker <- as.integer(response) + rep(c(-1.4, -.7, 0, .7, 1.4, 2, -2, .3, -.3, 1), 4)
+  mc <- multiclass.roc(response, marker, direction = "<")
+  expect_length(attr(mc$auc, "aucs"), 6)
+  expect_equal(as.numeric(mc$auc), mean(sapply(mc$rocs, auc)))
+  scores <- sapply(1:4, function(k) exp(-abs(marker - k)))
+  colnames(scores) <- levels
+  mv <- multiclass.roc(response, scores)
+  expect_equal(as.numeric(mv$auc), mean(sapply(unlist(mv$rocs, recursive = FALSE), auc)))
+  expect_equal(as.numeric(auc(mv, average = "weighted")), as.numeric(mv$auc))
+})
+
+test_that("auc takes the partial AUC by position", {
+  expect_equal(auc(mc.uv.ovo, c(1, .9)), auc(mc.uv.ovo, partial.auc = c(1, .9)))
+  expect_equal(auc(mc.ovo, c(1, .9)), auc(mc.ovo, partial.auc = c(1, .9)))
+})
+
+test_that("average is not an argument of multiclass.roc", {
+  expect_error(multiclass.roc(mc.response, mc.scores, average = "weighted"), "'average' is an argument of 'auc'")
+  expect_error(multiclass.roc(mc.response ~ mc.marker, average = "weighted", quiet = TRUE), "'average' is an argument of 'auc'")
+})
+
+test_that("plot draws the curves of a multiclass curve", {
+  skip_if(getRversion() < "4.1")
+  expect_doppelganger("multiclass-rest-micro", function() plot(mc.ovr, micro = TRUE))
+  expect_doppelganger("multiclass-one-multivariate", function() plot(mc.ovo))
+  expect_doppelganger("multiclass-one-univariate", function() plot(mc.uv.ovo, legacy.axes = TRUE, col = c("red", "blue", "darkgreen")))
+  expect_doppelganger("multiclass-lines", function() {
+    plot(mc.uv.ovr, legend = FALSE, lwd = 1)
+    lines(mc.ovr, lty = 3)
+  })
+})
+
+test_that("plot and lines of a multiclass curve return it invisibly", {
+  pdf(NULL)
+  on.exit(dev.off())
+  for (mc in list(mc.ovo, mc.ovr, mc.uv.ovo, mc.uv.ovr)) {
+    expect_identical(expect_invisible(plot(mc)), mc)
+    expect_identical(expect_invisible(lines(mc)), mc)
+    expect_identical(expect_invisible(plot.roc(mc, add = TRUE)), mc)
+    expect_identical(expect_invisible(lines.roc(mc)), mc)
+  }
+  expect_error(plot(mc.ovo, micro = TRUE), "The micro-average is only available for one-vs-rest curves")
+  expect_error(plot(mc.uv.ovr, micro = TRUE), "The micro-average needs a 'predictor' with one column per class")
+})
+
+test_that("ggroc draws the curves of a multiclass curve", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  expect_ggroc_doppelganger("ggroc-multiclass-rest-micro", function() print(ggroc(mc.ovr, micro = TRUE)))
+  expect_ggroc_doppelganger("ggroc-multiclass-one-multivariate", function() print(ggroc(mc.ovo, legacy.axes = TRUE)))
+  # one line per curve
+  expect_equal(levels(ggroc(mc.uv.ovo)$data$name), c("a/b", "a/c", "b/c"))
+  expect_equal(levels(ggroc(mc.uv.ovr)$data$name), c("a", "b", "c"))
+  gg <- ggroc(mc.ovo)
+  expect_equal(levels(gg$data$name), c("a/b", "b/a", "a/c", "c/a", "b/c", "c/b"))
+  curves <- unique(gg$data[c("name", "pair", "column")])
+  expect_equal(as.character(curves$name), c("a/b", "b/a", "a/c", "c/a", "b/c", "c/b"))
+  expect_equal(as.character(curves$pair), rep(c("a/b", "a/c", "b/c"), each = 2))
+  expect_equal(as.character(curves$column), rep(c("first class", "second class"), 3))
+  expect_error(ggroc(mc.ovo, micro = TRUE), "The micro-average is only available for one-vs-rest curves")
+  # aes maps to the curves, except for the pairs of curves
+  expect_equal(rlang::as_label(ggroc(mc.ovr, "linetype")$mapping$linetype), "name")
+  expect_error(ggroc(mc.ovo, aes = "linetype"), "'aes' is not available for one-vs-one curves with one column per class")
+})
+
+test_that("multiclass plots handle many classes and classes named as curves", {
+  levels <- c("a", "a/b", "b", "micro", "e", "f")
+  response <- factor(rep(levels, each = 6), levels = levels)
+  scores <- sapply(seq_along(levels), function(k) cos(seq_len(36) * k) + (as.integer(response) == k))
+  colnames(scores) <- levels
+  mc <- multiclass.roc(response, scores, versus = "rest")
+  expect_equal(names(multiclass_plot_curves(mc, micro = TRUE)$rocs), c(levels, "micro.1"))
+  skip_if(getRversion() < "4.1")
+  expect_doppelganger("multiclass-many-pairs", function() plot(multiclass.roc(response, scores[, 1], quiet = TRUE)))
+  expect_doppelganger("multiclass-class-named-micro", function() plot(mc, micro = TRUE))
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  expect_equal(levels(ggroc(mc, micro = TRUE)$data$name), c(levels, "micro.1"))
+  expect_equal(nlevels(ggroc(multiclass.roc(response, scores))$data$name), 30)
 })

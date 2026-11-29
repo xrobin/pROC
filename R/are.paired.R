@@ -33,6 +33,9 @@ are.paired.roc <- function(roc1, roc2,
                            return.paired.rocs = FALSE,
                            reuse.auc = TRUE, reuse.ci = FALSE, reuse.smooth = TRUE,
                            ...) {
+  if (is_multiclass(roc2)) {
+    return(FALSE)
+  }
   paired <- roc_utils_can_pair(roc1, roc2, return.paired.rocs, reuse.auc, reuse.ci, reuse.smooth, given.only = TRUE)
   attr(paired, "different.weights") <- NULL
   paired

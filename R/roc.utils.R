@@ -111,6 +111,20 @@ roc_utils_weighted_median <- function(x, weights = NULL) {
   (x[match(TRUE, cumulated >= half)] + x[match(TRUE, cumulated > half)]) / 2
 }
 
+# Validates the observation weights of 'response' (roc, multiclass.roc) and
+# returns them as double: integer sums overflow. The errors are those of
+# the caller.
+roc_utils_check_weights <- function(weights, response) {
+  if (!is.numeric(weights) || length(weights) != length(response)) {
+    stop(simpleError("'weights' must be a numeric vector of the same length as 'response'.", sys.call(-1)))
+  }
+  weights <- as.numeric(weights)
+  if (any(weights < 0, na.rm = TRUE) || is.infinite(sum(weights, na.rm = TRUE))) {
+    stop(simpleError("'weights' must be non-negative, with a finite sum.", sys.call(-1)))
+  }
+  weights
+}
+
 # Observation weights: the weights of the controls and of the cases of a curve or of
 # a resample (roc_utils_resample()), NULL without weights
 roc_utils_class_weights <- function(roc) {

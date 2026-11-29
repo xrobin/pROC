@@ -270,7 +270,8 @@ cov(...)
 }
 
 \seealso{
-  \code{\link{roc}}, \code{\link{var.roc}}  
+  \code{\link{roc}}, \code{\link{var.roc}},
+  \code{\link{cov.multiclass.roc}}
 }
 
 \examples{

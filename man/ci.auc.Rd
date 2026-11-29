@@ -6,8 +6,6 @@
 \alias{ci.auc.formula}
 \alias{ci.auc.roc}
 \alias{ci.auc.smooth.roc}
-\alias{ci.auc.multiclass.roc}
-\alias{ci.auc.multiclass.auc}
 
 \title{
   Compute the confidence interval of the AUC
@@ -29,8 +27,6 @@ boot.stratified=TRUE, reuse.auc=TRUE,
 progress = getOption("pROCProgress", interactive()), parallel=FALSE, cl = NULL,
 sides = c("two.sided", "lower", "upper"), ...,
 method = NULL, scale = c("auc", "logit"))
-\S3method{ci.auc}{multiclass.roc}(multiclass.roc, ...)
-\S3method{ci.auc}{multiclass.auc}(multiclass.auc, ...)
 \S3method{ci.auc}{auc}(auc, ...)
 \S3method{ci.auc}{formula}(formula, data, ..., subset, na.action)
 \S3method{ci.auc}{default}(response, predictor, ...)
@@ -42,7 +38,6 @@ method = NULL, scale = c("auc", "logit"))
 	\code{\link[=smooth.roc]{smooth}} function.
   }
   \item{auc}{an \dQuote{auc} object from the \code{\link{auc}} function.}
-  \item{multiclass.roc, multiclass.auc}{not implemented.}
   \item{response, predictor}{arguments for the \code{\link{roc}} function.
     Superseded: build the curve with \code{\link{roc}} first (see
     \link{all_in_one_calls}).}
@@ -160,8 +155,8 @@ method = NULL, scale = c("auc", "logit"))
   and, like this one-sided test, it is only valid with an explicit
   \code{direction} in \code{\link{roc}}.
 
-  CI of multiclass ROC curves and AUC is not implemented yet. Attempting to call these
-  methods returns an error.
+  For the CI of a multiclass AUC, see
+  \code{\link{ci.auc.multiclass.roc}}.
 }
 
 \section{AUC specification}{

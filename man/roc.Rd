@@ -271,9 +271,8 @@ weights = NULL)
   \code{interpolate="nearest"}) are decided in floating point.
 
   The DeLong, Obuchowski and Venkatraman methods, smoothing,
-  \code{\link{power.roc.test}}, \code{\link{multiclass.roc}} and the
-  precision-recall curve of \code{\link{coords}} are not available with
-  observation weights.
+  \code{\link{power.roc.test}} and the precision-recall curve of
+  \code{\link{coords}} are not available with observation weights.
 }
 
 \section{Shortcuts}{

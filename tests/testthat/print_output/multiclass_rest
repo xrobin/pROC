@@ -1,0 +1,9 @@
+
+Call:
+multiclass.roc.default(response = mc.response, predictor = mc.marker,     versus = "rest", quiet = TRUE)
+
+Data: mc.marker with 3 levels of mc.response: a, b, c.
+Multi-class area under the curve (one-vs-rest): 0.7143
+AUC of each class:
+     a      b      c 
+  0.84 0.4652 0.8377 

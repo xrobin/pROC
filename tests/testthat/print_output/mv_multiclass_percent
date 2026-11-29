@@ -4,3 +4,6 @@ multiclass.roc.default(response = responses, predictor = predictor,     percent 
 
 Data: multivariate predictor predictor with 3 levels of responses: X1, X2, X3.
 Multi-class area under the curve: 66.68%
+AUC of each pair (%):
+X1/X2 X1/X3 X2/X3 
+86.71 63.31 50.03 

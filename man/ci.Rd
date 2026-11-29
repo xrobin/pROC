@@ -5,8 +5,6 @@
 \alias{ci.formula}
 \alias{ci.roc}
 \alias{ci.smooth.roc}
-\alias{ci.multiclass.roc}
-\alias{ci.multiclass.auc}
 
 \title{
   Compute the confidence interval of a ROC curve
@@ -19,8 +17,6 @@
 ci(...)
 \S3method{ci}{roc}(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...)
 \S3method{ci}{smooth.roc}(smooth.roc, of = c("auc", "sp", "se", "coords"), ...)
-\S3method{ci}{multiclass.roc}(multiclass.roc, of = "auc", ...)
-\S3method{ci}{multiclass.auc}(multiclass.auc, of = "auc", ...)
 \S3method{ci}{formula}(formula, data, ..., subset, na.action)
 \S3method{ci}{default}(response, predictor, ...)
 }
@@ -30,7 +26,6 @@ ci(...)
 	\code{\link{roc}} function, or a \dQuote{smooth.roc} object from the
 	\code{\link[=smooth.roc]{smooth}} function.
   }
-  \item{multiclass.roc, multiclass.auc}{not implemented.}
   \item{response, predictor}{arguments for the \code{\link{roc}} function.
     Superseded: build the curve with \code{\link{roc}} first (see
     \link{all_in_one_calls}).}
@@ -73,8 +68,8 @@ ci(...)
   not properly assess the variance in this case. This result is misleading, as the variance is of course not null.
   A \code{\link{warning}} will be displayed to inform of this condition, and of the misleading output.
   
-  CI of multiclass ROC curves and AUC is not implemented yet. Attempting to call these
-  methods returns an error.
+  For multiclass ROC curves, only the CI of the AUC is available: see
+  \code{\link{ci.auc.multiclass.roc}}.
 }
 
 \value{

@@ -10,13 +10,19 @@
     - 'power.roc.test' with a single ROC curve gives the power of 'roc.test'
     - 'coords' and 'ci.coords' stop on any invalid or ambiguous 'ret' element instead of dropping it
   * Bumped dependencies to R >= 4.0.0, and ggplot2 >= 4.0.0
-  * Added the 'weights' argument of 'roc' (issue #96)
+  * Added the 'weights' argument of 'roc' and 'multiclass.roc' (issue #96)
   * Added the 'interpolate' argument of 'coords' and 'ci.coords'
   * Bootstrap operations can run in parallel with the new 'cl' argument (issue #46)
   * Restored progress bars in bootstrap operations
   * Documented the justification of the stratified bootstrap (issue #131)
   * 'coords' and 'ci.coords' use the Davis–Goadrich interpolation with 'x = "precision-recall"' (issue #171)
   * Added the "precision.gain" and "recall.gain" coordinates (issue #173)
+  * 'multiclass.roc' (issue #175):
+    - Added one-vs-rest curves with 'versus = "rest"'
+    - Added weighted and micro averages with the 'average' argument of 'auc'
+    - The pairwise curves are named, and the AUC of each pair or class is kept and printed
+    - Added 'plot', 'lines' and 'ggroc' methods (issue #56)
+    - Added 'ci', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)

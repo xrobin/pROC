@@ -36,3 +36,8 @@ has.partial.auc.smooth.roc <- function(roc) {
 has.partial.auc.roc <- function(roc) {
   return(has.partial.auc.auc(roc$auc))
 }
+
+has.partial.auc.multiclass.auc <- has.partial.auc.auc
+has.partial.auc.mv.multiclass.auc <- has.partial.auc.auc
+has.partial.auc.multiclass.roc <- has.partial.auc.roc
+has.partial.auc.mv.multiclass.roc <- has.partial.auc.roc

@@ -70,7 +70,8 @@ are.paired(...)
 }
 
 \seealso{
-\code{\link{roc}}, \code{\link{roc.test}}
+\code{\link{roc}}, \code{\link{roc.test}},
+\code{\link{are.paired.multiclass.roc}}
 }
 
 \examples{

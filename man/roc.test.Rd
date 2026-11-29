@@ -493,7 +493,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 }
 
 \seealso{
-  \code{\link{roc}}, \code{\link{power.roc.test}}
+  \code{\link{roc}}, \code{\link{power.roc.test}},
+  \code{\link{roc.test.multiclass.roc}}
 }
 
 \examples{

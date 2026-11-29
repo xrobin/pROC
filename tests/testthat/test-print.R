@@ -244,3 +244,14 @@ test_that("print.ci.coords works with a repeated x", {
   expect_true(any(grepl("accuracy.high", out2)))
   expect_false(any(grepl("X0.9", out2, fixed = TRUE)))
 })
+
+test_that("print.multiclass.roc shows one-vs-rest and the average", {
+  expect_known_output(print(mc.ovr), "print_output/mv_multiclass_rest")
+  expect_known_output(print(mc.uv.ovr), "print_output/multiclass_rest")
+  expect_output(print(auc(mc.ovo, average = "weighted")), "Multi-class area under the curve (weighted average): 0.9172", fixed = TRUE)
+  expect_output(
+    print(auc(multiclass.roc(mc.response, mc.scores, versus = "rest", percent = TRUE), average = "micro", partial.auc = c(100, 80), partial.auc.correct = TRUE)),
+    "Multi-class corrected partial area under the curve (specificity 100%-80%, one-vs-rest, micro average): 82.1%",
+    fixed = TRUE
+  )
+})

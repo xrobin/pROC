@@ -78,6 +78,10 @@ cov.roc <- function(roc1, roc2,
                     paired = NULL,
                     cl = NULL,
                     ...) {
+  if (is_multiclass(roc2)) {
+    # never paired with a multiclass curve
+    return(0)
+  }
   # If roc2 is an auc, take the roc but keep the auc specifications
   if (methods::is(roc2, "auc")) {
     auc2 <- roc2

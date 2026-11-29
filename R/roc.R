@@ -228,14 +228,7 @@ roc.default <- function(response, predictor,
       stop("Response and predictor must be vectors of the same length.")
     }
     if (!is.null(weights)) {
-      if (!is.numeric(weights) || length(weights) != length(response)) {
-        stop("'weights' must be a numeric vector of the same length as 'response'.")
-      }
-      # as double: integer sums overflow
-      weights <- as.numeric(weights)
-      if (any(weights < 0, na.rm = TRUE) || is.infinite(sum(weights, na.rm = TRUE))) {
-        stop("'weights' must be non-negative, with a finite sum.")
-      }
+      weights <- roc_utils_check_weights(weights, response)
       if (smooth) {
         roc_utils_stop_if_weighted(list(weights = weights), "Smoothing")
       }
@@ -257,7 +250,7 @@ roc.default <- function(response, predictor,
       }
     } else if (any(is.na(predictor[response %in% levels[1]])) ||
       any(is.na(predictor[response %in% levels[2]])) ||
-      any(is.na(response)) || anyNA(weights)) { # Unable to compute anything if there is any NA in the response or in the predictor data we want to consider !
+      any(is.na(response)) || anyNA(weights[response %in% levels])) { # Unable to compute anything if there is any NA in the response or in the predictor data we want to consider !
       return(NA)
     }
     # An observation with a weight of 0 is not in the curve

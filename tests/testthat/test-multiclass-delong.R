@@ -1,0 +1,164 @@
+library(pROC)
+
+context("multiclass-delong")
+
+# Xu (2024), Algorithm 1, written as in the paper: the structural components
+# of each ordered pair of classes (i, j), on the column of i, stacked by class
+xu_covariance <- function(response, scores1, scores2 = scores1) {
+  classes <- levels(response)
+  kernel <- function(x, y) (x > y) + (x == y) / 2
+  components <- function(scores) {
+    M <- lapply(classes, function(class) matrix(0, 0, sum(response == class)))
+    names(M) <- classes
+    for (i in classes) {
+      for (j in setdiff(classes, i)) {
+        phi <- outer(scores[response == i, i], scores[response == j, i], kernel)
+        M[[i]] <- rbind(M[[i]], rowMeans(phi) - mean(phi))
+        M[[j]] <- rbind(M[[j]], colMeans(phi) - mean(phi))
+      }
+    }
+    M
+  }
+  M1 <- components(scores1)
+  M2 <- components(scores2)
+  pairs <- length(classes) * (length(classes) - 1)
+  sum(sapply(classes, function(class) {
+    n <- sum(response == class)
+    sum(M1[[class]] %*% t(M2[[class]])) / (n - 1) / pairs^2 / n
+  }))
+}
+
+mc.scores2 <- (mc.scores^2 + 0.3 * abs(matrix(cos(1:180), 60)))[, c("c", "a", "b")]
+mc.ovo2 <- multiclass.roc(mc.response, mc.scores2)
+
+test_that("the DeLong variance of a multiclass AUC is that of Xu (2024)", {
+  expect_equal(var(mc.ovo), xu_covariance(mc.response, mc.scores))
+  expect_equal(var(mc.ovo, method = "delong"), xu_covariance(mc.response, mc.scores))
+  expect_equal(var(mc.ovo$auc), xu_covariance(mc.response, mc.scores))
+  expect_equal(var(mc.ovo2), xu_covariance(mc.response, mc.scores2))
+  expect_message(covariance <- cov(mc.ovo, mc.ovo2), "Setting paired: TRUE")
+  expect_equal(covariance, xu_covariance(mc.response, mc.scores, mc.scores2))
+  expect_equal(cov(mc.ovo2, mc.ovo, paired = TRUE), covariance)
+  expect_equal(cov(mc.ovo, mc.ovo, paired = TRUE), var(mc.ovo))
+  # with ties, and classes of different sizes in another order
+  response <- factor(rep(c("x", "y", "z", "t"), c(8, 5, 12, 6)), levels = c("x", "y", "z", "t"))
+  scores <- sapply(c(x = 1, y = 2, z = 3, t = 4), function(k) round(sin(seq_len(31) * k) + (as.integer(response) == k), 1))
+  expect_equal(var(multiclass.roc(response, scores[, c("t", "y", "x", "z")])), xu_covariance(response, scores))
+})
+
+test_that("with two classes it is the DeLong variance of the ROC curve", {
+  two <- mc.response != "c"
+  response <- droplevels(mc.response[two])
+  p1 <- plogis(mc.marker[two] - 1.5)
+  p2 <- plogis(4 * mc.scores[two, "b"])
+  mc1 <- multiclass.roc(response, cbind(a = 1 - p1, b = p1))
+  mc2 <- multiclass.roc(response, cbind(a = 1 - p2, b = p2))
+  roc1 <- roc(response, p1, direction = "<", quiet = TRUE)
+  roc2 <- roc(response, p2, direction = "<", quiet = TRUE)
+  expect_equal(as.numeric(mc1$auc), as.numeric(roc1$auc))
+  expect_equal(var(mc1), var(roc1))
+  expect_equal(as.numeric(ci(mc1, scale = "auc")), as.numeric(ci(roc1, scale = "auc")))
+  expect_equal(as.numeric(ci(mc1, scale = "logit")), as.numeric(ci(roc1, scale = "logit")))
+  expect_equal(
+    as.numeric(ci(mc1, conf.level = 0.9, sides = "lower", scale = "auc")),
+    as.numeric(ci(roc1, conf.level = 0.9, sides = "lower", scale = "auc"))
+  )
+  expect_equal(cov(mc1, mc2, paired = TRUE), cov(roc1, roc2, paired = TRUE))
+  ht.mc <- roc.test(mc1, mc2, paired = TRUE)
+  ht.roc <- roc.test(roc1, roc2, paired = TRUE)
+  expect_equal(ht.mc$statistic, ht.roc$statistic)
+  expect_equal(ht.mc$p.value, ht.roc$p.value)
+  expect_equal(ht.mc$conf.int, ht.roc$conf.int)
+  ht.mc <- roc.test(mc1, mc2, paired = FALSE, alternative = "less")
+  ht.roc <- roc.test(roc1, roc2, paired = FALSE, alternative = "less")
+  expect_equal(ht.mc$statistic, ht.roc$statistic)
+  expect_equal(ht.mc$p.value, ht.roc$p.value)
+  expect_equal(ht.mc$conf.int, ht.roc$conf.int)
+})
+
+test_that("ci.auc and roc.test of a multiclass curve use the DeLong variance", {
+  ci.mc <- ci(mc.ovo)
+  expect_s3_class(ci.mc, "ci.auc")
+  expect_equal(attr(ci.mc, "method"), "delong")
+  expect_equal(attr(ci.mc, "scale"), "auc")
+  ci.logit <- ci(mc.ovo, scale = "logit")
+  expect_equal(attr(ci.logit, "scale"), "logit")
+  expect_equal(as.numeric(ci.logit), plogis(qlogis(as.numeric(mc.ovo$auc)) + qnorm(c(.025, .5, .975)) * sqrt(var(mc.ovo)) / (as.numeric(mc.ovo$auc) * (1 - as.numeric(mc.ovo$auc)))))
+  expect_warning(ci.boot <- ci(mc.ovo, method = "bootstrap", scale = "logit", boot.n = 20), "'scale' is ignored with the bootstrap method.", fixed = TRUE)
+  expect_null(attr(ci.boot, "scale"))
+  # boot.n is not used
+  expect_equal(as.numeric(ci(mc.ovo, boot.n = -1)), as.numeric(ci.mc))
+  se <- sqrt(xu_covariance(mc.response, mc.scores))
+  expect_equal(as.numeric(ci.mc), as.numeric(mc.ovo$auc) + qnorm(c(.025, .5, .975)) * se)
+  expect_output(print(ci.mc), "95% CI: 0.8671-0.9667 (DeLong)", fixed = TRUE)
+  expect_equal(as.numeric(ci(mc.ovo, sides = "upper")), c(0, as.numeric(mc.ovo$auc), as.numeric(mc.ovo$auc) + qnorm(.95) * se))
+
+  ht <- roc.test(mc.ovo, mc.ovo2, paired = TRUE)
+  expect_s3_class(ht, "htest")
+  expect_equal(ht$method, "DeLong's test for two correlated multiclass ROC curves")
+  expect_null(ht$parameter)
+  d <- as.numeric(mc.ovo$auc) - as.numeric(mc.ovo2$auc)
+  sig <- sqrt(var(mc.ovo) + var(mc.ovo2) - 2 * cov(mc.ovo, mc.ovo2, paired = TRUE))
+  expect_equal(ht$statistic, c(Z = d / sig))
+  expect_equal(ht$p.value, 2 * pnorm(-abs(d / sig)))
+  expect_equal(as.numeric(ht$conf.int), d + qnorm(c(.025, .975)) * sig)
+  expect_equal(ht$estimate, c("AUC of roc1" = as.numeric(mc.ovo$auc), "AUC of roc2" = as.numeric(mc.ovo2$auc)))
+
+  ht <- roc.test(mc.ovo, mc.ovo2, paired = FALSE)
+  expect_equal(ht$method, "DeLong's test for two multiclass ROC curves")
+  expect_equal(ht$statistic, c(D = d / sqrt(var(mc.ovo) + var(mc.ovo2))))
+})
+
+test_that("the DeLong variance of a multiclass AUC in percent is scaled", {
+  percent <- multiclass.roc(mc.response, mc.scores, percent = TRUE)
+  percent2 <- multiclass.roc(mc.response, mc.scores2, percent = TRUE)
+  expect_equal(var(percent), var(mc.ovo) * 100^2)
+  expect_equal(cov(percent, percent2, paired = TRUE), cov(mc.ovo, mc.ovo2, paired = TRUE) * 100^2)
+  expect_equal(as.numeric(ci(percent)), as.numeric(ci(mc.ovo)) * 100)
+  ht <- roc.test(percent, percent2, paired = TRUE)
+  ht.fraction <- roc.test(mc.ovo, mc.ovo2, paired = TRUE)
+  expect_equal(ht$statistic, ht.fraction$statistic)
+  expect_equal(as.numeric(ht$conf.int), as.numeric(ht.fraction$conf.int) * 100)
+})
+
+test_that("the bootstrap is the method where the DeLong variance does not apply", {
+  scores.na <- mc.scores
+  scores.na[7, "b"] <- NA
+  others <- list(
+    mc.ovr, mc.uv.ovo, mc.uv.ovr,
+    auc(mc.ovo, average = "weighted"), auc(mc.ovo, partial.auc = c(1, .8)),
+    multiclass.roc(mc.response, mc.scores, weights = mc.weights),
+    multiclass.roc(mc.response, scores.na)
+  )
+  for (mc in others) {
+    expect_equal(attr(ci(mc, boot.n = 20), "method"), "bootstrap")
+    expect_error(ci(mc, method = "delong"), "DeLong's method is not supported for multiclass AUCs other than", fixed = TRUE)
+    expect_error(var(mc, method = "delong"), "DeLong's method is not supported for multiclass AUCs other than", fixed = TRUE)
+    expect_error(roc.test(mc.ovo, mc, method = "delong", paired = FALSE), "DeLong's method is not supported for multiclass AUCs other than", fixed = TRUE)
+  }
+  expect_equal(roc.test(mc.ovo, mc.uv.ovo, boot.n = 20, paired = TRUE)$method, "Bootstrap test for two correlated multiclass ROC curves")
+  expect_error(cov(mc.ovo, mc.ovr, method = "delong", paired = TRUE), "DeLong's method is not supported for multiclass AUCs other than", fixed = TRUE)
+  expect_error(ci(mc.ovo, method = "obuchowski"), "'arg' should be one of")
+  # the bootstrap can be asked for
+  expect_equal(attr(ci(mc.ovo, method = "bootstrap", boot.n = 20), "method"), "bootstrap")
+  expect_equal(roc.test(mc.ovo, mc.ovo2, method = "bootstrap", boot.n = 20, paired = TRUE)$method, "Bootstrap test for two correlated multiclass ROC curves")
+})
+
+test_that("curves paired on the observations they share have a DeLong variance", {
+  scores.na <- mc.scores
+  scores.na[7, ] <- NA
+  ht <- roc.test(multiclass.roc(mc.response, scores.na), mc.ovo2, paired = TRUE)
+  expect_equal(ht$method, "DeLong's test for two correlated multiclass ROC curves")
+  expect_equal(ht$statistic, roc.test(multiclass.roc(mc.response[-7], mc.scores[-7, ]), multiclass.roc(mc.response[-7], mc.scores2[-7, ]), paired = TRUE)$statistic)
+})
+
+test_that("a class with a single observation has no DeLong variance", {
+  single <- multiclass.roc(mc.response[-(2:20)], mc.scores[-(2:20), ])
+  expect_identical(var(single), NA_real_)
+  for (scale in c("auc", "logit")) {
+    for (sides in c("two.sided", "lower", "upper")) {
+      expect_equal(as.numeric(ci(single, scale = scale, sides = sides)), rep(NA_real_, 3))
+    }
+  }
+  expect_true(is.na(roc.test(single, single, paired = TRUE)$p.value))
+})
