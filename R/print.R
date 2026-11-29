@@ -239,11 +239,17 @@ print_ci_level <- function(x) {
   cat(attr(x, "conf.level") * 100, "% ", if (one.sided) "one-sided ", "CI", sep = "")
 }
 
-print.ci.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+# The area (auc, aupr or auprg object) of a ci.auc, ci.aupr or ci.auprg
+roc_utils_ci_area <- function(ci) {
+  attr(ci, sub("ci.", "", class(ci)[1], fixed = TRUE))
+}
+
+print.ci.auc <- print.ci.aupr <- print.ci.auprg <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   signif.ci <- signif(x, digits = digits)
+  percent <- ifelse(attr(roc_utils_ci_area(x), "percent"), "%", "")
   print_ci_level(x)
   cat(": ")
-  cat(signif.ci[1], ifelse(attr(attr(x, "auc"), "percent"), "%", ""), "-", signif.ci[3], ifelse(attr(attr(x, "auc"), "percent"), "%", ""), sep = "")
+  cat(signif.ci[1], percent, "-", signif.ci[3], percent, sep = "")
   # The logit scale is shown; the AUC scale, the default, is not
   logit <- ifelse(identical(attr(x, "scale"), "logit"), ", logit scale", "")
   if (attr(x, "method") == "delong") {

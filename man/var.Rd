@@ -3,13 +3,16 @@
 \alias{var}
 \alias{var.roc}
 \alias{var.auc}
+\alias{var.aupr}
+\alias{var.auprg}
 \alias{var.smooth.roc}
 \alias{var.default}
 \title{
  Variance of a ROC curve
 }
 \description{
- These functions compute the variance of the AUC of a ROC curve.
+ These functions compute the variance of the AUC of a ROC curve, or of
+ the area under its precision-recall or precision-recall-gain curve.
 }
 \usage{
 var(...)
@@ -19,6 +22,10 @@ var(...)
 boot.n = 2000, boot.stratified = TRUE, reuse.auc=TRUE, 
 progress = getOption("pROCProgress", interactive()), parallel=FALSE, cl = NULL, ...)
 \S3method{var}{smooth.roc}(smooth.roc, ...)
+\S3method{var}{aupr}(aupr, method = "bootstrap", boot.n = 2000, boot.stratified = TRUE,
+progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
+\S3method{var}{auprg}(auprg, method = "bootstrap", boot.n = 2000, boot.stratified = TRUE,
+progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
 }
 
 \arguments{
@@ -26,6 +33,9 @@ progress = getOption("pROCProgress", interactive()), parallel=FALSE, cl = NULL, 
 	\code{\link{roc}} function, a \dQuote{smooth.roc} object from the
 	\code{\link[=smooth.roc]{smooth}} function or an \dQuote{auc} object from
 	the \code{\link{auc}} function.
+  }
+  \item{aupr, auprg}{an \dQuote{aupr} or \dQuote{auprg} object from the
+    \code{\link{aupr}} or \code{\link{auprg}} function.
   }
   \item{method}{the method to use, either \dQuote{delong},
     \dQuote{bootstrap}, \dQuote{obuchowski} or \dQuote{ml}. The first letter is
@@ -98,6 +108,13 @@ progress = getOption("pROCProgress", interactive()), parallel=FALSE, cl = NULL, 
   \code{\link[stats:cor]{var}} function in the \pkg{stats} package, so
   that other code relying on \code{var} should continue to function
   normally.
+}
+
+\section{Areas under the precision-recall and precision-recall-gain curves}{
+  The variance of an \code{\link{aupr}} or \code{\link{auprg}} object
+  is the variance of the area in \code{boot.n} bootstrap replicates, as
+  described in \code{\link{ci.aupr}}: only \code{method="bootstrap"}
+  is available.
 }
 
 \section{AUC specification}{

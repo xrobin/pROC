@@ -604,6 +604,21 @@ ci_auc_bootstrap <- function(roc, conf.level, sides, boot.n, boot.stratified, pr
   roc_utils_ci_quantile(aucs, conf.level, sides, roc_utils_auc_range(roc$auc))
 }
 
+##########  Area under the PR or PRG curve (ci.aupr, ci.auprg, var)  ##########
+
+# The areas of the resampled curves of 'area', an aupr or auprg object, on
+# the scale of the curve, without the NA replicates
+bootstrap.pr.area <- function(area, boot.n, boot.stratified, progress = FALSE, cl = NULL) {
+  areas <- roc_utils_drop_na_replicates(
+    bootstrap.replicates(boot.n, bootstrap.replicate,
+      roc = attr(area, "roc"), stratified = boot.stratified,
+      statistic = roc_utils_pr_statistic(class(area)), na = NA_real_,
+      FUN.VALUE = NA_real_, progress = progress, cl = cl
+    )
+  )
+  areas * ifelse(attr(area, "percent"), 100, 1)
+}
+
 # "best" can match several points; the policy decides which one the replicate
 # contributes. Only reachable when x is the single value "best".
 enforce.best.policy.if.needed <- function(res, x, best.policy) {

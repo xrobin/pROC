@@ -29,24 +29,40 @@ auprg <- function(roc) {
 }
 
 aupr.roc <- function(roc) {
-  roc_utils_pr_area(roc, roc_utils_aupr, "aupr")
+  roc_utils_pr_area(roc, "aupr")
 }
 
 auprg.roc <- function(roc) {
-  roc_utils_pr_area(roc, roc_utils_auprg, "auprg")
+  roc_utils_pr_area(roc, "auprg")
 }
 
-# The area object of class 'type', with the fraction 'statistic(roc)' on
-# the scale of the curve. Without cases or controls there is no area.
+# The area object of class 'type' ("aupr" or "auprg"), on the scale of the
+# curve. Without cases or controls there is no area.
 # The class has no "numeric": power.roc.test() would take the area as an
 # expected AUC.
-roc_utils_pr_area <- function(roc, statistic, type) {
-  area <- if (any(roc_utils_class_sizes(roc) == 0)) NA_real_ else statistic(roc)
+roc_utils_pr_area <- function(roc, type) {
+  area <- if (any(roc_utils_class_sizes(roc) == 0)) NA_real_ else roc_utils_pr_statistic(type)(roc)
   area <- area * ifelse(roc$percent, 100, 1)
   attr(area, "percent") <- roc$percent
   attr(area, "roc") <- roc
   class(area) <- type
   area
+}
+
+# The area under the PR or PRG curve as a function of the curve, for the
+# class 'type' of the area ("aupr" or "auprg")
+roc_utils_pr_statistic <- function(type) {
+  switch(type,
+    aupr = roc_utils_aupr,
+    auprg = roc_utils_auprg
+  )
+}
+
+# Only the bootstrap is available for the areas under the PR and PRG curves
+roc_utils_pr_method <- function(method) {
+  tryCatch(match.arg(method, "bootstrap"), error = function(e) {
+    stop("Only method = \"bootstrap\" is available for the areas under the precision-recall and precision-recall-gain curves.", call. = FALSE)
+  })
 }
 
 # The prevalence: the (weighted) share of the cases, on the scale of the

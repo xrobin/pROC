@@ -92,7 +92,8 @@ auprg(roc)
 }
 
 \seealso{
-  \code{\link{roc}}, \code{\link{coords}}, \code{\link{auc}}
+  \code{\link{roc}}, \code{\link{coords}}, \code{\link{auc}}, \code{\link{ci.aupr}},
+  \code{\link[=var.roc]{var}}
 }
 \examples{
 data(aSAH)

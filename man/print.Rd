@@ -5,6 +5,8 @@
 \alias{print.multiclass.roc}
 \alias{print.mv.multiclass.roc}
 \alias{print.ci.auc}
+\alias{print.ci.aupr}
+\alias{print.ci.auprg}
 \alias{print.ci.thresholds}
 \alias{print.ci.coords}
 \alias{print.ci.se}
@@ -33,6 +35,8 @@ call=TRUE, ...)
 \S3method{print}{aupr}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{auprg}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.auc}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{ci.aupr}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{ci.auprg}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.thresholds}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.se}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.sp}(x, digits=max(3, getOption("digits") - 3), ...)

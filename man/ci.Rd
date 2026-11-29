@@ -70,6 +70,9 @@ ci(...)
   
   For multiclass ROC curves, only the CI of the AUC is available: see
   \code{\link{ci.auc.multiclass.roc}}.
+
+  With an \dQuote{\link{aupr}} or \dQuote{\link{auprg}} object, see
+  \code{\link{ci.aupr}}.
 }
 
 \value{
@@ -87,7 +90,8 @@ The return value of the specific \code{ci} functions
 
 \seealso{
   \code{\link{roc}}, \code{\link{auc}}, \code{\link{ci.auc}},
-  \code{\link{ci.thresholds}}, \code{\link{ci.sp}}, \code{\link{ci.se}}, \code{\link{ci.coords}}
+  \code{\link{ci.thresholds}}, \code{\link{ci.sp}}, \code{\link{ci.se}}, \code{\link{ci.coords}},
+  \code{\link{ci.aupr}}
 }
 
 \examples{
