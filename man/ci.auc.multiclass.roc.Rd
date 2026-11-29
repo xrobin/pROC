@@ -32,23 +32,23 @@
   These functions compute the confidence interval and the variance of
   the AUC of a \code{\link{multiclass.roc}} curve, and the covariance
   and the test of the difference between the AUCs of two of them, with
-  the bootstrap.
+  the bootstrap or a generalisation of the method of DeLong.
 }
 \usage{
 \S3method{ci}{multiclass.roc}(multiclass.roc, of = c("auc", "thresholds", "sp", "se",
   "coords"), ...)
 \S3method{ci.auc}{multiclass.roc}(multiclass.roc, conf.level = 0.95,
-  method = "bootstrap", boot.n = 2000, boot.stratified = TRUE,
-  progress = getOption("pROCProgress", interactive()), cl = NULL,
-  sides = c("two.sided", "lower", "upper"), ...)
-\S3method{var}{multiclass.roc}(multiclass.roc, method = "bootstrap", boot.n = 2000,
-  boot.stratified = TRUE,
+  method = c("delong", "bootstrap"), boot.n = 2000,
+  boot.stratified = TRUE, progress = getOption("pROCProgress", interactive()), cl = NULL,
+  sides = c("two.sided", "lower", "upper"), ..., scale = c("auc", "logit"))
+\S3method{var}{multiclass.roc}(multiclass.roc, method = c("delong", "bootstrap"),
+  boot.n = 2000, boot.stratified = TRUE,
   progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
-\S3method{cov}{multiclass.roc}(roc1, roc2, method = "bootstrap", boot.n = 2000,
-  boot.stratified = TRUE, boot.return = FALSE,
+\S3method{cov}{multiclass.roc}(roc1, roc2, method = c("delong", "bootstrap"),
+  boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
   cl = NULL, ...)
-\S3method{roc.test}{multiclass.roc}(roc1, roc2, method = "bootstrap",
+\S3method{roc.test}{multiclass.roc}(roc1, roc2, method = c("delong", "bootstrap"),
   alternative = c("two.sided", "less", "greater"), paired = NULL,
   boot.n = 2000, boot.stratified = TRUE,
   progress = getOption("pROCProgress", interactive()), conf.level = 0.95,
@@ -65,11 +65,15 @@
     \code{\link{auc}}.
   }
   \item{of}{only \dQuote{auc} is available for multiclass curves.}
-  \item{conf.level, sides}{the width and the sides of the confidence
-    interval, as in \code{\link{ci.auc}}.
+  \item{conf.level, sides, scale}{the width, the sides and the scale of
+    the confidence interval, as in \code{\link{ci.auc}}.
   }
-  \item{method}{the method to use: only \dQuote{bootstrap}.}
-  \item{boot.n}{the number of bootstrap replicates.}
+  \item{method}{the method to use: \dQuote{delong} or
+    \dQuote{bootstrap}. By default \dQuote{delong} where it is available
+    (see \sQuote{Details}), \dQuote{bootstrap} otherwise.
+  }
+  \item{boot.n}{the number of bootstrap replicates, with
+    \code{method="bootstrap"}.}
   \item{boot.stratified}{if \code{TRUE} (default), each replicate
     contains the same number of observations of each class as the
     original sample. Otherwise the observations are resampled
@@ -94,6 +98,32 @@
 }
 
 \details{
+  \subsection{DeLong}{
+  Xu (2024) generalises the variance of DeLong \emph{et al.} (1988) to
+  the measure \eqn{M} of Hand and Till (2001): the macro-average of the
+  full AUCs of one-vs-one curves with one column of predictions per
+  class (see \code{\link{multiclass.roc}}). The variance of \eqn{M},
+  and the covariance of the \eqn{M} of two paired curves, are computed
+  from the placements of the observations in the pairwise curves (Xu's
+  equations 29 and 30). It is an approximation that neglects terms in
+  \eqn{1/(n_i n_j)}{1/(n_i n_j)}, with \eqn{n_i} the number of
+  observations of a class. With two classes and complementary columns,
+  such as probabilities, it is the variance of DeLong.
+
+  \code{ci.auc} returns the normal confidence interval of \eqn{M} with
+  this variance, on the \code{scale} described in
+  \code{\link{ci.auc}}, and \code{roc.test} compares
+  \deqn{Z=\frac{M1-M2}{\sqrt{var(M1)+var(M2)-2cov(M1,M2)}}}{Z=(M1-M2)/sqrt(var(M1)+var(M2)-2cov(M1,M2))}
+  to the normal distribution, without the covariance for unpaired
+  curves.
+
+  This method is not available for one-vs-rest curves, for a single
+  predictor, for the other averages, for partial AUCs, with observation
+  weights or with missing values in some columns of the predictor: the
+  bootstrap is used instead.
+  }
+
+  \subsection{Bootstrap}{
   Hand and Till (2001) recommend the bootstrap for the multiclass AUC.
   In each bootstrap replicate the observations are resampled once and
   all the curves of the multiclass curve are built again on them. The
@@ -111,7 +141,13 @@
 
   Observations are resampled with their weight (see the
   \sQuote{Observation weights} section of \code{\link{roc}}).
+  A replicate in which a curve has no observation left in one of its
+  classes is ignored with a warning: this can happen with
+  \code{boot.stratified=FALSE}, or with missing values in some columns
+  of the predictor.
+  }
 
+  \subsection{Paired curves}{
   Two multiclass curves are paired if they were built on the same
   response with the same levels and the same weights. As for two ROC
   curves, they are then
@@ -121,11 +157,7 @@
   of the classes are not paired.
   Paired curves are resampled together. The covariance of unpaired
   curves is 0. A multiclass curve is never paired with a ROC curve.
-
-  A replicate in which a curve has no observation left in one of its
-  classes is ignored with a warning: this can happen with
-  \code{boot.stratified=FALSE}, or with missing values in some columns
-  of the predictor.
+  }
 }
 
 \value{
@@ -141,6 +173,16 @@
   the Area Under the ROC Curve for Multiple Class Classification
   Problems. \emph{Machine Learning} \bold{45}(2), p. 171--186. DOI:
   \doi{10.1023/A:1010920819831}.
+
+  Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson
+  (1988) ``Comparing the areas under two or more correlated receiver
+  operating characteristic curves: a nonparametric
+  approach''. \emph{Biometrics} \bold{44}, 837--845.
+
+  Jingyan Xu (2024) ``Comparing multi-class classifier performance by
+  multi-class ROC analysis: A nonparametric approach''.
+  \emph{Neurocomputing} \bold{583}, 127520. DOI:
+  \doi{10.1016/j.neucom.2024.127520}.
 }
 
 \seealso{
@@ -170,6 +212,22 @@ cov(mroc1, mroc2)
 ci(mroc1, boot.n = 10)
 roc.test(mroc1, mroc2, boot.n = 10)
 }
+
+# With one column of predictions per class, the DeLong method is the default
+n <- c(100, 80, 150)
+responses <- factor(c(rep("X1", n[1]), rep("X2", n[2]), rep("X3", n[3])))
+preds <- lapply(n, function(x) runif(x, 0.4, 0.6))
+predictor <- as.matrix(data.frame(
+                "X1" = c(preds[[1]], runif(n[2] + n[3], 0, 0.7)),
+                "X2" = c(runif(n[1], 0.1, 0.4), preds[[2]], runif(n[3], 0.2, 0.8)),
+                "X3" = c(runif(n[1] + n[2], 0.3, 0.7), preds[[3]])
+             ))
+mroc <- multiclass.roc(responses, predictor)
+ci(mroc)
+var(mroc)
+# Compare with noisier predictions
+mroc.noisy <- multiclass.roc(responses, predictor + runif(length(predictor), 0, 0.3))
+roc.test(mroc, mroc.noisy)
 }
 
 \keyword{univar}

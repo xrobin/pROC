@@ -557,6 +557,62 @@ bootstrap.multiclass <- function(mcs, boot.n, boot.stratified, paired = FALSE, p
   roc_utils_drop_na_replicates(matrix(aucs, nrow = length(mcs)), margin = 2L)
 }
 
+##########  DeLong-type variance of M (Xu 2024)  ##########
+
+# Whether the variance of Xu (2024) applies to the AUC of a multiclass curve:
+# Hand and Till's M (the macro-average of full AUCs of one-vs-one curves with
+# one column per class), without observation weights, with every observation
+# in all the curves of its class (no missing value)
+multiclass_has_delong <- function(mc) {
+  inherits(mc, "mv.multiclass.roc") && multiclass_versus(mc) == "one" &&
+    multiclass_average(mc$auc) == "macro" && !has.partial.auc(mc) && is.null(mc$weights) &&
+    !anyNA(mc$predictor[multiclass_rows(mc), as.character(mc$levels)])
+}
+
+# The method of ci.auc, var, cov and roc.test for the multiclass curves 'mcs':
+# DeLong where it applies to all of them, the bootstrap otherwise
+multiclass_method <- function(method, mcs) {
+  has.delong <- all(vapply(mcs, multiclass_has_delong, logical(1)))
+  if (is.null(method)) {
+    return(if (has.delong) "delong" else "bootstrap")
+  }
+  method <- match.arg(method, c("delong", "bootstrap"))
+  if (method == "delong" && !has.delong) {
+    stop(roc_utils_no_delong("multiclass AUCs other than the macro-average full AUC of one-vs-one curves with one column per class, without observation weights or missing values"), call. = FALSE)
+  }
+  method
+}
+
+# The centred placements of the observations of each level in M, in
+# fraction: Xu (2024), Algorithm 1. An observation gets the sum of its
+# placements in the curves of its class, as control (the curves on the column
+# of its class) and as case, divided by the number of curves.
+multiclass_delong_placements <- function(mc) {
+  curves <- multiclass_curves(mc)$rocs
+  placements <- lapply(curves, function(roc) {
+    roc$auc <- auc(roc)
+    delongPlacements(roc)
+  })
+  # the levels of the controls and of the cases of each curve
+  pairs <- utils::combn(seq_along(mc$levels), 2)
+  controls <- as.vector(pairs)
+  cases <- as.vector(pairs[2:1, , drop = FALSE])
+  centred <- lapply(seq_along(mc$levels), function(level) {
+    Reduce(`+`, c(
+      lapply(placements[controls == level], function(V) V$Y - V$theta),
+      lapply(placements[cases == level], function(V) V$X - V$theta)
+    )) / length(curves)
+  })
+  names(centred) <- mc$levels
+  centred
+}
+
+# Variance of M from its placements, or covariance of the M of two paired
+# curves, in fraction: Xu (2024), equations 29 and 30
+multiclass_delong_cov <- function(V1, V2 = V1) {
+  sum(mapply(function(v1, v2) stats::cov(v1, v2) / length(v1), V1, V2[names(V1)]))
+}
+
 ##########  CI and variance  ##########
 
 ci.multiclass.roc <- function(multiclass.roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) {
@@ -566,44 +622,62 @@ ci.multiclass.roc <- function(multiclass.roc, of = c("auc", "thresholds", "sp", 
 
 ci.auc.multiclass.roc <- function(multiclass.roc,
                                   conf.level = 0.95,
-                                  method = "bootstrap",
+                                  method = c("delong", "bootstrap"),
                                   boot.n = 2000,
                                   boot.stratified = TRUE,
                                   progress = getOption("pROCProgress", interactive()),
                                   cl = NULL,
                                   sides = c("two.sided", "lower", "upper"),
-                                  ...) {
+                                  ...,
+                                  scale = c("auc", "logit")) {
   multiclass_stop_if_dots(...)
   multiclass.roc <- multiclass_from_auc(multiclass.roc)
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
     stop("conf.level must be a single number within the interval [0,1].")
   }
   sides <- match.arg(sides)
-  method <- match.arg(method)
+  scale.given <- !missing(scale)
+  scale <- match.arg(scale)
+  method <- multiclass_method(if (!missing(method)) method, list(multiclass.roc))
+  roc_utils_warn_scale_bootstrap(method, scale.given)
   if (multiclass_is_perfect(multiclass.roc)) {
     warning("ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.")
   }
-  boot.n <- roc_utils_check_boot_n(boot.n)
-  aucs <- bootstrap.multiclass(list(multiclass.roc), boot.n, boot.stratified, progress = progress, cl = cl)
-  # the limits of a one-sided CI, from the partial AUC range in fraction
-  scale <- ifelse(multiclass.roc$percent, 100, 1)
-  auc.fraction <- multiclass.roc$auc
-  if (has.partial.auc(auc.fraction)) {
-    attr(auc.fraction, "partial.auc") <- attr(auc.fraction, "partial.auc") / scale
+  percent <- ifelse(multiclass.roc$percent, 100, 1)
+  if (method == "delong") {
+    variance <- multiclass_delong_cov(multiclass_delong_placements(multiclass.roc))
+    ci <- if (is.na(variance)) {
+      # a single observation in a class: no variance (as ci_auc_delong)
+      rep(NA_real_, 3)
+    } else {
+      roc_utils_auc_ci(as.numeric(multiclass.roc$auc) / percent, sqrt(variance), conf.level, scale, sides) * percent
+    }
+  } else {
+    boot.n <- roc_utils_check_boot_n(boot.n)
+    aucs <- bootstrap.multiclass(list(multiclass.roc), boot.n, boot.stratified, progress = progress, cl = cl)
+    # the limits of a one-sided CI, from the partial AUC range in fraction
+    auc.fraction <- multiclass.roc$auc
+    if (has.partial.auc(auc.fraction)) {
+      attr(auc.fraction, "partial.auc") <- attr(auc.fraction, "partial.auc") / percent
+    }
+    ci <- roc_utils_ci_quantile(aucs[1, ], conf.level, sides, roc_utils_auc_range(auc.fraction) * percent)
   }
-  ci <- roc_utils_ci_quantile(aucs[1, ], conf.level, sides, roc_utils_auc_range(auc.fraction) * scale)
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
   attr(ci, "method") <- method
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
+  # The bootstrap percentiles have no scale
+  if (method != "bootstrap") {
+    attr(ci, "scale") <- scale
+  }
   attr(ci, "auc") <- multiclass.roc$auc
   class(ci) <- c("ci.auc", "ci", class(ci))
   ci
 }
 
 var.multiclass.roc <- function(multiclass.roc,
-                               method = "bootstrap",
+                               method = c("delong", "bootstrap"),
                                boot.n = 2000,
                                boot.stratified = TRUE,
                                progress = getOption("pROCProgress", interactive()),
@@ -611,9 +685,12 @@ var.multiclass.roc <- function(multiclass.roc,
                                ...) {
   multiclass_stop_if_dots(...)
   multiclass.roc <- multiclass_from_auc(multiclass.roc)
-  method <- match.arg(method)
+  method <- multiclass_method(if (!missing(method)) method, list(multiclass.roc))
   if (multiclass_is_perfect(multiclass.roc)) {
     warning("var() of a ROC curve with AUC == 1 is always 0 and can be misleading.")
+  }
+  if (method == "delong") {
+    return(multiclass_delong_cov(multiclass_delong_placements(multiclass.roc)) * ifelse(multiclass.roc$percent, 100^2, 1))
   }
   aucs <- bootstrap.multiclass(list(multiclass.roc), boot.n, boot.stratified, progress = progress, cl = cl)
   var(aucs[1, ])
@@ -702,19 +779,19 @@ multiclass_warn_different_auc <- function(mc1, mc2) {
 }
 
 cov.multiclass.roc <- function(roc1, roc2,
-                               method = "bootstrap",
+                               method = c("delong", "bootstrap"),
                                boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                                progress = getOption("pROCProgress", interactive()),
                                paired = NULL,
                                cl = NULL,
                                ...) {
   multiclass_stop_if_dots(...)
-  method <- match.arg(method)
   if (!is_multiclass(roc2)) {
     # never paired with a ROC curve, as in cov.roc
     return(0)
   }
   mcs <- multiclass_two_curves(roc1, roc2, paired)
+  method <- multiclass_method(if (!missing(method)) method, mcs[1:2])
   if (!mcs$paired) {
     return(0)
   }
@@ -722,6 +799,10 @@ cov.multiclass.roc <- function(roc1, roc2,
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
   }
   multiclass_warn_different_auc(mcs[[1]], mcs[[2]])
+  if (method == "delong") {
+    covariance <- multiclass_delong_cov(multiclass_delong_placements(mcs[[1]]), multiclass_delong_placements(mcs[[2]]))
+    return(covariance * ifelse(mcs[[1]]$percent, 100, 1) * ifelse(mcs[[2]]$percent, 100, 1))
+  }
   aucs <- bootstrap.multiclass(mcs[1:2], boot.n, boot.stratified, paired = TRUE, progress = progress, cl = cl)
   cov <- stats::cov(aucs[1, ], aucs[2, ])
   if (boot.return) {
@@ -731,7 +812,7 @@ cov.multiclass.roc <- function(roc1, roc2,
 }
 
 roc.test.multiclass.roc <- function(roc1, roc2,
-                                    method = "bootstrap",
+                                    method = c("delong", "bootstrap"),
                                     alternative = c("two.sided", "less", "greater"),
                                     paired = NULL,
                                     boot.n = 2000, boot.stratified = TRUE,
@@ -742,32 +823,46 @@ roc.test.multiclass.roc <- function(roc1, roc2,
   multiclass_stop_if_dots(...)
   data.names <- roc_test_data_names(substitute(roc1), substitute(roc2))
   multiclass_stop_if_not_multiclass(roc2)
-  method <- match.arg(method)
   alternative <- match.arg(alternative)
   roc_test_check_conf_level(conf.level)
-  boot.n <- roc_utils_check_boot_n(boot.n)
   mcs <- multiclass_two_curves(roc1, roc2, paired)
+  method <- multiclass_method(if (!missing(method)) method, mcs[1:2])
   if (multiclass_is_perfect(mcs[[1]]) && multiclass_is_perfect(mcs[[2]])) {
     warning("roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
   }
   multiclass_warn_different_auc(mcs[[1]], mcs[[2]])
 
-  aucs <- bootstrap.multiclass(mcs[1:2], boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)
   estimate <- c(as.numeric(mcs[[1]]$auc), as.numeric(mcs[[2]]$auc))
   names(estimate) <- c(roc_test_auc_name(mcs[[1]]$auc, "roc1"), roc_test_auc_name(mcs[[2]]$auc, "roc2"))
   d <- unname(estimate[1] - estimate[2])
-  sig <- sd(aucs[1, ] - aucs[2, ])
+  if (method == "delong") {
+    # in fraction, as the placements
+    scales <- ifelse(c(mcs[[1]]$percent, mcs[[2]]$percent), 100, 1)
+    V1 <- multiclass_delong_placements(mcs[[1]])
+    V2 <- multiclass_delong_placements(mcs[[2]])
+    variance <- multiclass_delong_cov(V1) * scales[1]^2 + multiclass_delong_cov(V2) * scales[2]^2 -
+      if (mcs$paired) 2 * multiclass_delong_cov(V1, V2) * prod(scales) else 0
+    sig <- sqrt(variance)
+  } else {
+    boot.n <- roc_utils_check_boot_n(boot.n)
+    aucs <- bootstrap.multiclass(mcs[1:2], boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)
+    sig <- sd(aucs[1, ] - aucs[2, ])
+  }
   stat <- roc_test_normal_stat(d, sig)
 
   htest <- list(
-    statistic = c(D = stat),
-    parameter = c(boot.n = boot.n, boot.stratified = boot.stratified),
+    # named as in the tests of two ROC curves
+    statistic = stats::setNames(stat, if (method == "delong" && mcs$paired) "Z" else "D"),
+    parameter = if (method == "bootstrap") c(boot.n = boot.n, boot.stratified = boot.stratified),
     p.value = roc_test_normal_pvalue(stat, alternative),
     conf.int = roc_test_ci_normal(d, sig, conf.level, alternative),
     estimate = estimate,
     null.value = c("difference in AUC" = 0),
     alternative = alternative,
-    method = paste("Bootstrap test for two", if (mcs$paired) "correlated multiclass" else "multiclass", "ROC curves"),
+    method = paste(
+      if (method == "delong") "DeLong's" else "Bootstrap", "test for two",
+      if (mcs$paired) "correlated multiclass" else "multiclass", "ROC curves"
+    ),
     data.names = data.names,
     data.name = data.names,
     roc1 = mcs[[1]],

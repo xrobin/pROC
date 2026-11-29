@@ -94,7 +94,7 @@ test_that("paired curves are resampled together", {
 
 test_that("ci.auc of a multiclass curve is a bootstrap ci.auc", {
   for (mc in mc.all) {
-    ci.mc <- ci.auc(mc, boot.n = 20)
+    ci.mc <- ci.auc(mc, method = "bootstrap", boot.n = 20)
     expect_s3_class(ci.mc, c("ci.auc", "ci", "numeric"), exact = TRUE)
     expect_length(ci.mc, 3)
     expect_false(is.unsorted(ci.mc))
@@ -136,11 +136,11 @@ test_that("ci.auc of a multiclass curve follows the seed and the AUC", {
 })
 
 test_that("one-sided ci.auc of a multiclass curve extends to the limit of the AUC", {
-  expect_equal(ci(mc.ovo, boot.n = 20, sides = "lower")[3], c("100%" = 1))
-  expect_equal(ci(mc.ovo, boot.n = 20, sides = "upper")[1], c("0%" = 0))
+  expect_equal(ci(mc.ovo, method = "bootstrap", boot.n = 20, sides = "lower")[3], c("100%" = 1))
+  expect_equal(ci(mc.ovo, method = "bootstrap", boot.n = 20, sides = "upper")[1], c("0%" = 0))
   expect_equal(ci(auc(mc.ovo, partial.auc = c(1, .8)), boot.n = 20, sides = "lower")[3], c("100%" = 0.2))
   mc.percent <- multiclass.roc(mc.response, mc.scores, percent = TRUE)
-  expect_equal(ci(mc.percent, boot.n = 20, sides = "lower")[3], c("100%" = 100))
+  expect_equal(ci(mc.percent, method = "bootstrap", boot.n = 20, sides = "lower")[3], c("100%" = 100))
   expect_equal(ci(auc(mc.percent, partial.auc = c(100, 80)), boot.n = 20, sides = "lower")[3], c("100%" = 20))
   # McClish: 0.5 with the area of the diagonal, 0.02
   expect_equal(ci(auc(mc.ovo, partial.auc = c(1, .8), partial.auc.correct = TRUE), boot.n = 20, sides = "upper")[1], c("0%" = (1 - 0.02 / 0.18) / 2))
@@ -155,10 +155,14 @@ test_that("a perfect multiclass curve has no variance, with a warning", {
     multiclass.roc(response, outer(response, c(a = "a", b = "b", c = "c"), "==") + 0, versus = "rest")
   )
   for (mc in perfect) {
-    expect_warning(ci.mc <- ci(mc, boot.n = 20), "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
+    expect_warning(ci.mc <- ci(mc, method = "bootstrap", boot.n = 20), "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
     expect_equal(as.numeric(ci.mc), c(1, 1, 1))
-    expect_warning(expect_equal(var(mc, boot.n = 20), 0), "var() of a ROC curve with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)
+    expect_warning(expect_equal(var(mc, method = "bootstrap", boot.n = 20), 0), "var() of a ROC curve with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)
   }
+  # DeLong
+  expect_warning(ci.mc <- ci(perfect[[2]]), "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
+  expect_equal(as.numeric(ci.mc), c(1, 1, 1))
+  expect_warning(expect_equal(var(perfect[[2]]), 0), "var() of a ROC curve with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)
   expect_warning(expect_equal(cov(perfect[[1]], perfect[[2]], boot.n = 20, paired = TRUE), 0), "cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)
   expect_warning(ht <- roc.test(perfect[[1]], perfect[[2]], boot.n = 20, paired = TRUE), "roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.", fixed = TRUE)
   expect_equal(ht$p.value, 1)
@@ -275,9 +279,9 @@ test_that("cov of two multiclass curves is the covariance of their paired replic
   expect_equal(dim(aucs), c(2, 20))
   expect_equal(as.numeric(covariance), stats::cov(aucs[1, ], aucs[2, ]))
   set.seed(42)
-  expect_equal(cov(mc.ovo, mc.ovo, boot.n = 20, paired = TRUE), var(aucs[1, ]))
+  expect_equal(cov(mc.ovo, mc.ovo, method = "bootstrap", boot.n = 20, paired = TRUE), var(aucs[1, ]))
   set.seed(42)
-  expect_equal(var(mc.ovo, boot.n = 20), var(aucs[1, ]))
+  expect_equal(var(mc.ovo, method = "bootstrap", boot.n = 20), var(aucs[1, ]))
   # unpaired curves have no covariance
   expect_identical(cov(mc.ovo, mc.uv.ovo, paired = FALSE), 0)
   unpaired <- multiclass.roc(mc.response[-1], mc.scores[-1, ])
@@ -288,7 +292,7 @@ test_that("paired = TRUE needs multiclass curves of the same observations", {
   unpaired <- multiclass.roc(mc.response[-1], mc.scores[-1, ])
   expect_error(roc.test(mc.ovo, unpaired, paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
   expect_error(cov(mc.ovo, unpaired, paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
-  expect_message(ht <- roc.test(mc.ovo, unpaired, boot.n = 20), "Setting paired: FALSE")
+  expect_message(ht <- roc.test(mc.ovo, unpaired, method = "bootstrap", boot.n = 20), "Setting paired: FALSE")
   expect_equal(ht$method, "Bootstrap test for two multiclass ROC curves")
 })
 
