@@ -328,16 +328,10 @@ test_that("ci.coords of a smoothed curve with a corrected partial AUC does not w
   expect_no_warning(ci.coords(s, x = 0.95, input = "specificity", boot.n = 50), message = "Partial AUC correction not defined")
 })
 
-test_that("ci.coords warns about unknown or misspelt 'ret' elements", {
-  set.seed(42)
-  expect_warning(
-    res <- ci.coords(r.s100b, 0.9, input = "specificity", ret = c("sensitivity", "Youden"), boot.n = 3),
-    "Youden"
-  )
-  expect_equal(names(res), "sensitivity")
-  w <- tryCatch(ci.coords(r.s100b, 0.9, input = "specificity", ret = c("sensitivity", "Youden"), boot.n = 3), warning = identity)
-  expect_identical(conditionMessage(w), "Invalid or ambiguous coordinate(s) in 'ret' ignored: 'Youden'.")
-  expect_identical(w$call[[1]], as.name("ci.coords.roc"))
+test_that("ci.coords stops on unknown, misspelt or ambiguous 'ret' elements", {
+  e <- tryCatch(ci.coords(r.s100b, 0.9, input = "specificity", ret = c("sensitivity", "Youden"), boot.n = 3), error = identity)
+  expect_identical(conditionMessage(e), "Invalid or ambiguous coordinate(s) in 'ret': 'Youden'.")
+  expect_identical(e$call[[1]], as.name("ci.coords.roc"))
   # nothing matches: a clear error
   expect_error(ci.coords(r.s100b, 0.9, input = "specificity", ret = "bogus", boot.n = 3), "Invalid or ambiguous coordinate(s) in 'ret': 'bogus'.", fixed = TRUE)
   expect_error(ci.coords(smooth(r.s100b), "best", ret = "threshold", boot.n = 3), "Invalid or ambiguous coordinate(s) in 'ret': 'threshold'.", fixed = TRUE)
@@ -356,18 +350,11 @@ test_that("ci.coords on a smoothed curve has no threshold column, as coords", {
   expect_false("threshold" %in% names(res))
   expect_true(all(res$sensitivity >= 0 & res$sensitivity <= 1))
   expect_true(all(res$tp >= 0 & res$tp <= length(r.s100b$cases)))
-  # "threshold" is ignored with a warning, the other columns are unchanged
-  set.seed(42)
-  expect_warning(
-    res.thr <- ci.coords(s, 0.9, input = "specificity", ret = c("threshold", "sensitivity", "youden"), boot.n = 5),
-    "threshold"
-  )
-  set.seed(42)
-  res.nothr <- ci.coords(s, 0.9, input = "specificity", ret = c("sensitivity", "youden"), boot.n = 5)
-  expect_equal(res.thr, res.nothr)
-  # only "threshold": an error, as coords
-  expect_error(ci.coords(s, 0.9, input = "specificity", ret = "threshold", boot.n = 5))
-  expect_error(coords(s, 0.9, input = "specificity", ret = "threshold"))
+  # "threshold" is an error, alone or not, as in coords
+  for (ret in list("threshold", c("threshold", "sensitivity", "youden"))) {
+    expect_error(ci.coords(s, 0.9, input = "specificity", ret = ret, boot.n = 5), "Invalid or ambiguous coordinate(s) in 'ret': 'threshold'.", fixed = TRUE)
+    expect_error(coords(s, 0.9, input = "specificity", ret = ret), "Invalid or ambiguous coordinate(s) in 'ret': 'threshold'.", fixed = TRUE)
+  }
 })
 
 test_that("ci.coords of a smoothed curve with numeric x uses best.weights", {

@@ -591,10 +591,7 @@ roc_utils_match_coords_ret_args <- function(x, threshold = TRUE) {
   unknown <- x[is.na(pmatch(x, valid.ret.args, duplicates.ok = TRUE))]
   if (length(unknown) > 0) {
     quoted <- paste0("'", unknown, "'", collapse = ", ")
-    if (length(unknown) == length(x)) {
-      stop(simpleError(sprintf("Invalid or ambiguous coordinate(s) in 'ret': %s.", quoted), sys.call(-1)))
-    }
-    warning(simpleWarning(sprintf("Invalid or ambiguous coordinate(s) in 'ret' ignored: %s.", quoted), sys.call(-1)))
+    stop(simpleError(sprintf("Invalid or ambiguous coordinate(s) in 'ret': %s.", quoted), sys.call(-1)))
   }
   matched <- match.arg(x, valid.ret.args, several.ok = TRUE)
   return(matched)
