@@ -107,12 +107,13 @@ interpolate=c("linear", "conservative", "nearest"), ...)
     \dQuote{conservative}: among the points on the better side of
     \code{x}, including \code{x} itself, the one with the highest
     specificity if \code{input} is a coordinate of the cases
-    (\dQuote{sensitivity}, \dQuote{fnr}, \dQuote{tp}, \dQuote{fn} and
-    their synonyms), or the highest sensitivity if it is a coordinate of the
+    (\dQuote{sensitivity}, \dQuote{fnr}, \dQuote{tp}, \dQuote{fn},
+    \dQuote{recall.gain} and their synonyms), or the highest sensitivity if it is a coordinate of the
     controls (\dQuote{specificity}, \dQuote{fpr}, \dQuote{tn},
     \dQuote{fp} and their synonyms).
     The better side is the higher values of \dQuote{sensitivity},
-    \dQuote{specificity}, \dQuote{tp}, \dQuote{tn} and their synonyms, and
+    \dQuote{specificity}, \dQuote{tp}, \dQuote{tn}, \dQuote{recall.gain}
+    and their synonyms, and
     the lower values of \dQuote{fpr}, \dQuote{fnr}, \dQuote{fp},
     \dQuote{fn} and their synonyms.
     \dQuote{nearest} and \dQuote{conservative} return a point of the
@@ -262,6 +263,25 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   point of the curve.
 }
 
+\subsection{Precision-recall-gain curve}{
+  The precision gain and recall gain of Flach and Kull (2015, eq. 4)
+  rescale the precision and the recall harmonically between the
+  proportion of cases \eqn{\pi}{pi} and 1:
+
+  \deqn{precision.gain = 1 - \frac{\pi}{1 - \pi} \frac{FP}{TP}}{precision.gain = 1 - pi / (1 - pi) * FP / TP}
+  \deqn{recall.gain = 1 - \frac{\pi}{1 - \pi} \frac{FN}{TP}}{recall.gain = 1 - pi / (1 - pi) * FN / TP}
+
+  with \eqn{\pi}{pi} and the counts weighted with observation weights.
+  The gains are returned as computed: negative below \eqn{\pi}{pi},
+  and \code{-Inf} or \code{NaN} without true positives. A
+  precision-recall-gain curve plots \code{precision.gain} against
+  \code{recall.gain} in the unit square. A linear interpolation between
+  two points of the ROC curve, as \code{coords} does with
+  \code{interpolate="linear"} or \code{x="precision-recall"}, is a
+  straight line in this space (Flach and Kull, 2015, theorem 1), so the
+  points of the curve can be joined with straight lines.
+}
+
 \subsection{Available coordinates}{
 
 	The following table lists the coordinates that are available in the \code{ret}
@@ -294,12 +314,20 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 		\code{closest.topleft} \tab Weighted squared distance to the top left corner of the ROC space \tab 
 			(1 - se)^2 + r * (1 - sp)^2
 			\tab - \tab No \cr
+		\code{precision.gain} \tab Precision gain \tab
+			1 - (n_cases / n_controls) * fp / tp
+			\tab - \tab No \cr
+		\code{recall.gain} \tab Recall gain \tab
+			1 - (n_cases / n_controls) * fn / tp
+			\tab - \tab Yes \cr
 	}
 	
 	The value \dQuote{threshold} is not allowed in \code{coords.smooth.roc}.
 	
-	Values can be shortened (for example to \dQuote{thr}, \dQuote{sens} and \dQuote{spec}, or even to
-	\dQuote{se}, \dQuote{sp} or \dQuote{1-np}). In addition, some values can be prefixed with
+	Values can be shortened as long as they are not ambiguous (for example
+	to \dQuote{thr}, \dQuote{sens} and \dQuote{spec}, or even to
+	\dQuote{se}, \dQuote{sp} or \dQuote{1-np}, but not \dQuote{prec},
+	which matches both \dQuote{precision} and \dQuote{precision.gain}). In addition, some values can be prefixed with
 	\code{1-} to get their complement:
 	\code{1-specificity}, \code{1-sensitivity}, \code{1-accuracy}, \code{1-npv}, \code{1-ppv}.
 	
@@ -308,6 +336,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 	as is in the output, but as \code{1-npv} and \code{1-ppv} instead).
 	These must be used verbatim in ROC curves with \code{percent=TRUE} 
 	(ie. \dQuote{100-ppv} is never accepted).
+	Likewise, \code{precG} and \code{recG} are replaced with
+	\code{precision.gain} and \code{recall.gain}.
 	
 	The \dQuote{youden} and \dQuote{closest.topleft} are weighted with \code{r}, 
 	according to the value of the \code{best.weights} argument. See the 
@@ -338,6 +368,11 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   Precision-Recall and ROC curves''. \emph{Proceedings of the 23rd
   International Conference on Machine Learning}, 233--240. DOI:
   \doi{10.1145/1143844.1143874}.
+
+  Peter A. Flach and Meelis Kull (2015) ``Precision-Recall-Gain Curves:
+  PR Analysis Done Right''. \emph{Advances in Neural Information
+  Processing Systems} \bold{28}.
+  \url{https://proceedings.neurips.cc/paper/2015/hash/33e8075e9970de0cfea955afd4644bb2-Abstract.html}.
 
   Neil J. Perkins, Enrique F. Schisterman (2006) ``The Inconsistency of "Optimal" Cutpoints
   Obtained using Two Criteria based on the Receiver Operating
@@ -397,6 +432,10 @@ coords(roc2, "3")
 # Precision-recall curve
 plot(precision ~ recall, coords(roc2, "precision-recall"),
      type = "l", ylim = c(0, 1))
+
+# Precision-recall-gain curve, in the unit square
+plot(precision.gain ~ recall.gain, coords(roc2, ret = c("recG", "precG")),
+     type = "l", xlim = c(0, 1), ylim = c(0, 1))
 }
 
 \keyword{univar}

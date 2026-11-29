@@ -8,6 +8,7 @@
     - Binormal smoothed curves hold 'binormal' (a, b) instead of the 'lm' 'model'
     - 'are.paired', 'roc.test', 'cov' and 'power.roc.test' no longer pair curves built from 'controls' and 'cases' automatically (pass 'paired = TRUE')
     - 'power.roc.test' with a single ROC curve gives the power of 'roc.test'
+    - 'coords' and 'ci.coords' stop on any invalid or ambiguous 'ret' element instead of dropping it
   * Bumped dependencies to R >= 4.0.0, and ggplot2 >= 4.0.0
   * Added the 'weights' argument of 'roc' (issue #96)
   * Added the 'interpolate' argument of 'coords' and 'ci.coords'
@@ -15,6 +16,7 @@
   * Restored progress bars in bootstrap operations
   * Documented the justification of the stratified bootstrap (issue #131)
   * 'coords' and 'ci.coords' use the Davis–Goadrich interpolation with 'x = "precision-recall"' (issue #171)
+  * Added the "precision.gain" and "recall.gain" coordinates (issue #173)
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)

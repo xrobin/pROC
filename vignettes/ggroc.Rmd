@@ -22,7 +22,7 @@ knitr::opts_chunk$set(
 
 This vignette recreates the six classic `plot.roc` figures from the
 [pROC screenshots gallery](https://xrobin.github.io/pROC/screenshots.html)
-using `ggroc` and the ggplot2 layers introduced in pROC 1.20.0.
+using `ggroc` and the ggplot2 layers.
 
 Bootstrap confidence intervals use `boot.n = 100` here so the vignette
 stays fast. The gallery uses the default `boot.n = 2000`.

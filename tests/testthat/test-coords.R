@@ -54,7 +54,7 @@ test_that("coords with transpose = TRUE works", {
 
 test_that("coords with ret='all' works", {
   obtained <- coords(r.s100b, "all", ret = "all")
-  expect_equal(dim(obtained), c(51, 26))
+  expect_equal(dim(obtained), c(51, 28))
   expect_equal(obtained[, colnames(expected.coords)], expected.coords)
 })
 
@@ -66,7 +66,7 @@ test_that("coords with ret='all' doesn't accept additional options", {
 
 test_that("coords with percent works", {
   return.rows <- "all"
-  percent.cols <- c("specificity", "sensitivity", "accuracy", "npv", "ppv", "1-specificity", "1-sensitivity", "1-accuracy", "1-npv", "1-ppv", "youden", "closest.topleft", "fdr", "fpr", "tpr", "tnr", "fnr", "precision", "recall")
+  percent.cols <- c("specificity", "sensitivity", "accuracy", "npv", "ppv", "1-specificity", "1-sensitivity", "1-accuracy", "1-npv", "1-ppv", "youden", "closest.topleft", "fdr", "fpr", "tpr", "tnr", "fnr", "precision", "recall", "precision.gain", "recall.gain")
   obtained.percent <- coords(r.s100b.percent, "all", ret = return.rows)
   # Adjust for percent
   obtained.percent[, percent.cols] <- obtained.percent[, percent.cols] / 100
@@ -257,16 +257,17 @@ test_that("coords works with smooth.roc and x = 'best' and transpose=TRUE", {
       0.44814090019569469, 0.1704761549238647, 0.44814090019569469,
       0.27122177046497115, 0.23526115247320459, 0.35169355618590847,
       0.64830644381409164, 0.55185909980430525, 3.2371629923889809,
-      0.54023871990631378, 1.3813829448804404, 0.22989238582583316
+      0.54023871990631378, 1.3813829448804404, 0.22989238582583316,
+      0.69108753488142627, 0.53757880220646181
     ), dim = c(
-      25L,
+      27L,
       1L
     ), dimnames = list(c(
       "specificity", "sensitivity", "accuracy",
       "tn", "tp", "fn", "fp", "npv", "ppv", "fdr", "fpr", "tpr", "tnr",
       "fnr", "1-specificity", "1-sensitivity", "1-accuracy", "1-npv",
       "1-ppv", "precision", "recall", "lr_pos", "lr_neg", "youden",
-      "closest.topleft"
+      "closest.topleft", "precision.gain", "recall.gain"
     ), NULL))
 
 
@@ -317,16 +318,17 @@ test_that("coords works with smooth.roc", {
       0.44814090019569469, 0.1704761549238647, 0.44814090019569469,
       0.27122177046497115, 0.23526115247320459, 0.35169355618590847,
       0.64830644381409164, 0.55185909980430525, 3.2371629923889809,
-      0.54023871990631378, 1.3813829448804404, 0.22989238582583316
+      0.54023871990631378, 1.3813829448804404, 0.22989238582583316,
+      0.69108753488142627, 0.53757880220646181
     ), dim = c(
-      25L,
+      27L,
       1L
     ), dimnames = list(c(
       "specificity", "sensitivity", "accuracy",
       "tn", "tp", "fn", "fp", "npv", "ppv", "fdr", "fpr", "tpr", "tnr",
       "fnr", "1-specificity", "1-sensitivity", "1-accuracy", "1-npv",
       "1-ppv", "precision", "recall", "lr_pos", "lr_neg", "youden",
-      "closest.topleft"
+      "closest.topleft", "precision.gain", "recall.gain"
     ), NULL))
 
 
@@ -394,7 +396,8 @@ test_that("coords works with smooth.roc and x = numeric", {
     ), recall = c(0.77006540227840148, 0.4680738161588649), lr_pos = c(1.540130804556803, 4.6807381615886472), lr_neg = c(
       0.45986919544319704,
       0.59102909315681684
-    ), youden = c(1.2700654022784015, 1.3680738161588648), closest.topleft = c(0.30286991922939333, 0.29294546505579305)
+    ), youden = c(1.2700654022784015, 1.3680738161588648), closest.topleft = c(0.30286991922939333, 0.29294546505579305),
+    precision.gain = c(0.35070450052971913, 0.78635848332735936), recall.gain = c(0.82996901449218008, 0.35287469672524086)
   ), class = "data.frame", row.names = c(NA, -2L))
 
   reduced.cols <- c("specificity", "sensitivity", "youden")
@@ -444,7 +447,8 @@ test_that("coords works with smooth.roc and x = numeric and input = 'se'", {
     ), lr_neg = c(0.57064350154896926, 0.50497925265075294), youden = c(1.3762037921097625, 1.0980279377322473), closest.topleft = c(
       0.2653255010880029,
       0.65315918865799227
-    )
+    ),
+    precision.gain = c(0.75240758422771981, 0.1089199308212405), recall.gain = c(0.43055555555555558, 0.93672839506172845)
   ), class = "data.frame", row.names = c(
     NA,
     -2L
@@ -971,28 +975,34 @@ test_that("coords keeps the names of threshold x as row names whatever ret", {
   expect_equal(rownames(coords(r, x, input = "threshold", ret = c("threshold", "accuracy"), best.weights = c(2, 0.3))), c("low", "high"))
 })
 
-test_that("coords warns about unknown or misspelt 'ret' elements", {
-  expect_warning(
-    res <- coords(r.s100b, "best", ret = c("threshold", "specifcity", "sensitivity")),
-    "specifcity"
+test_that("coords stops on unknown, misspelt or ambiguous 'ret' elements", {
+  expect_error(
+    coords(r.s100b, "best", ret = c("threshold", "specifcity", "sensitivity")),
+    "Invalid or ambiguous coordinate(s) in 'ret': 'specifcity'.",
+    fixed = TRUE
   )
-  expect_equal(res, coords(r.s100b, "best", ret = c("threshold", "sensitivity")))
-  expect_warning(
+  expect_error(
     coords(r.s100b, 0.9, input = "specificity", ret = c("sensitivity", "ppv", "npV")),
-    "npV"
+    "Invalid or ambiguous coordinate(s) in 'ret': 'npV'.",
+    fixed = TRUE
   )
-  expect_warning(
+  expect_error(
     coords(smooth(r.s100b), "best", ret = c("threshold", "sensitivity")),
-    "threshold"
+    "Invalid or ambiguous coordinate(s) in 'ret': 'threshold'.",
+    fixed = TRUE
+  )
+  expect_error(
+    coords(r.wfns, "best", ret = c("threshold", "prec", "rec")),
+    "Invalid or ambiguous coordinate(s) in 'ret': 'prec', 'rec'.",
+    fixed = TRUE
   )
   # nothing matches: a clear error, naming the calling function
-  expect_error(coords(r.s100b, "best", ret = c("bogus", "x")), "Invalid coordinate(s) in 'ret': 'bogus', 'x'.", fixed = TRUE)
-  expect_error(coords(smooth(r.s100b), "best", ret = "threshold"), "Invalid coordinate(s) in 'ret': 'threshold'.", fixed = TRUE)
+  expect_error(coords(r.s100b, "best", ret = c("bogus", "x")), "Invalid or ambiguous coordinate(s) in 'ret': 'bogus', 'x'.", fixed = TRUE)
+  expect_error(coords(smooth(r.s100b), "best", ret = "threshold"), "Invalid or ambiguous coordinate(s) in 'ret': 'threshold'.", fixed = TRUE)
   e <- tryCatch(coords(r.s100b, "best", ret = "specifcity"), error = identity)
   expect_identical(e$call[[1]], as.name("coords.roc"))
-  w <- tryCatch(coords(r.s100b, "best", ret = c("specifcity", "se")), warning = identity)
-  expect_identical(conditionMessage(w), "Invalid coordinate(s) in 'ret' ignored: 'specifcity'.")
-  expect_identical(w$call[[1]], as.name("coords.roc"))
+  e <- tryCatch(coords(r.s100b, "best", ret = c("specifcity", "se")), error = identity)
+  expect_identical(e$call[[1]], as.name("coords.roc"))
   # valid, abbreviated and alias elements don't warn
   expect_no_warning(coords(r.s100b, "best", ret = c("t", "se", "sp", "npe", "topleft")))
   expect_no_warning(coords(r.s100b, "best", ret = "all"))
@@ -1307,4 +1317,121 @@ test_that("coords 'precision-recall' takes the limit of the precision at every p
   # A window with that point only
   r <- roc(aSAH$outcome, aSAH$wfns, partial.auc = c(1, 1), quiet = TRUE)
   expect_equal(coords(r, "pr")$precision, 18 / 22)
+})
+
+test_that("coords gives the precision and recall gains of Flach and Kull (2015)", {
+  # Exact on the counts: 41 cases and 72 controls
+  obtained <- coords(r.wfns, "all", ret = c("tp", "fp", "fn", "precision.gain", "recall.gain"))
+  expect_identical(obtained$precision.gain[2], (39 * 72 - 35 * 41) / (39 * 72))
+  expect_identical(obtained$recall.gain[2], (39 * 72 - 2 * 41) / (39 * 72))
+  # The always-positive classifier, and no positive prediction
+  expect_identical(unlist(obtained[1, 4:5]), c(precision.gain = 0, recall.gain = 1))
+  expect_identical(unlist(obtained[6, 4:5]), c(precision.gain = NaN, recall.gain = -Inf))
+  # Eq. 4: (prec - pi) / ((1 - pi) prec) and (rec - pi) / ((1 - pi) rec)
+  pi <- 41 / 113
+  prec.rec <- coords(r.wfns, "all", ret = c("precision", "recall"))
+  expect_equal(obtained$precision.gain, (prec.rec$precision - pi) / ((1 - pi) * prec.rec$precision))
+  expect_equal(obtained$recall.gain, (prec.rec$recall - pi) / ((1 - pi) * prec.rec$recall))
+  # In percent
+  obtained.percent <- coords(r.wfns.percent, "all", ret = c("precG", "recG"))
+  expect_identical(obtained.percent$precision.gain[2], 100 * (39 * 72 - 35 * 41) / (39 * 72))
+  expect_equal(obtained.percent, obtained[, 4:5] * 100)
+  # Smoothed curves
+  smoothed <- coords(smooth(r.s100b), "all", ret = c("precision", "recall", "precision.gain", "recall.gain"))
+  expect_equal(smoothed$precision.gain, (smoothed$precision - pi) / ((1 - pi) * smoothed$precision))
+  expect_equal(smoothed$recall.gain, (smoothed$recall - pi) / ((1 - pi) * smoothed$recall))
+})
+
+test_that("coords gains use the weighted proportion of cases", {
+  w <- rep(1:3, length.out = nrow(aSAH))
+  weighted <- roc(aSAH$outcome, aSAH$s100b, weights = w, quiet = TRUE)
+  replicated <- roc(rep(aSAH$outcome, w), rep(aSAH$s100b, w), quiet = TRUE)
+  ret <- c("precision.gain", "recall.gain")
+  expect_identical(coords(weighted, "all", ret = ret), coords(replicated, "all", ret = ret))
+})
+
+test_that("coords gives the PRG curve of the authors' code", {
+  # Example of create_prg_curve and calc_auprg in the authors' prg.R
+  # (http://www.cs.bris.ac.uk/~flach/PRGcurves/)
+  r <- roc(c(1, 1, 0, 0, 1, 0), c(0.8, 0.8, 0.6, 0.4, 0.4, 0.2), levels = c(0, 1), direction = "<", quiet = TRUE)
+  ret <- c("tp", "fp", "precision.gain", "recall.gain")
+  obtained <- coords(r, "all", ret = ret)
+  expect_equal(obtained$tp, c(3, 3, 2, 2, 0))
+  expect_equal(obtained$fp, c(3, 2, 1, 0, 0))
+  expect_equal(obtained$precision.gain, c(0, 1 / 3, 0.5, 1, NaN))
+  expect_equal(obtained$recall.gain, c(1, 1, 0.5, 0.5, -Inf))
+  # Their crossing of the y axis
+  crossing <- coords(r, 0, input = "recall.gain", ret = ret)
+  expect_equal(unlist(crossing), c(tp = 1.5, fp = 0, precision.gain = 1, recall.gain = 0))
+})
+
+test_that("the area under the PRG curve of the FAQ is that of the authors' code", {
+  # The trapezoid of the FAQ vignette
+  auprg <- function(r) {
+    ret <- c("recall.gain", "precision.gain")
+    prg <- coords(r, "all", ret = ret)
+    prg <- rbind(prg[prg$recall.gain >= 0, ], coords(r, 0, input = "recall.gain", ret = ret))
+    with(prg, -sum(diff(recall.gain) * (head(precision.gain, -1) + tail(precision.gain, -1)) / 2))
+  }
+  # Example of calc_auprg in the authors' prg.R
+  r <- roc(c(1, 1, 0, 0, 1, 0), c(0.8, 0.8, 0.6, 0.4, 0.4, 0.2), levels = c(0, 1), direction = "<", quiet = TRUE)
+  expect_equal(auprg(r), 0.7083333, tolerance = 1e-7)
+  # calc_auprg(create_prg_curve(...)) of prg.R, with the crossings of the axes
+  expect_equal(auprg(r.wfns), 0.7460704846, tolerance = 1e-9)
+  expect_equal(auprg(r.s100b), 0.5678616990, tolerance = 1e-9)
+  expect_equal(auprg(r.wfns.percent) / 100^2, 0.7460704846, tolerance = 1e-9)
+  # A negative precision gain counts as a negative area
+  r <- roc(aSAH$outcome, -aSAH$ndka, levels = c("Good", "Poor"), direction = "<", quiet = TRUE)
+  expect_equal(auprg(r), -0.2965096996, tolerance = 1e-9)
+})
+
+test_that("coords with input = \"recall.gain\" interpolates on straight lines of the PRG space", {
+  ret <- c("threshold", "tp", "precision.gain", "recall.gain")
+  for (r in list(r.wfns, r.wfns.percent)) {
+    scale <- ifelse(r$percent, 100, 1)
+    all <- coords(r, "all", ret = ret)
+    # A point of the curve
+    expect_equal(coords(r, all$recall.gain[3], input = "recall.gain", ret = ret), all[3, ], check.attributes = FALSE)
+    # Between points 3 and 4 of the curve, at the counts of the linear
+    # interpolation in the ROC space, which is a straight line in the PRG
+    # space (Flach and Kull, 2015, theorem 1)
+    tp <- 41 * 41 / (41 + 72 * (1 - 0.7))
+    obtained <- coords(r, 0.7 * scale, input = "recG", ret = ret)
+    expect_true(is.na(obtained$threshold))
+    expect_equal(obtained$tp, tp)
+    expect_equal(obtained$recall.gain, 0.7 * scale)
+    expect_equal(obtained$precision.gain, coords(r, tp, input = "tp", ret = "precision.gain")$precision.gain)
+    slope <- diff(all$precision.gain[3:4]) / diff(all$recall.gain[3:4])
+    expect_equal(obtained$precision.gain, all$precision.gain[4] + slope * (0.7 * scale - all$recall.gain[4]))
+    # Recall gain 0 at TP = n1^2 / n, as in the authors' prg.R
+    expect_equal(coords(r, 0, input = "recall.gain", ret = "tp")$tp, 41^2 / 113)
+    # The other interpolations
+    expect_equal(coords(r, 0.7 * scale, input = "recall.gain", ret = ret, interpolate = "conservative"), all[3, ], check.attributes = FALSE)
+    expect_equal(coords(r, 0.7 * scale, input = "recall.gain", ret = ret, interpolate = "nearest"), all[3, ], check.attributes = FALSE)
+    expect_equal(coords(r, 0.6 * scale, input = "recall.gain", ret = ret, interpolate = "nearest"), all[4, ], check.attributes = FALSE)
+  }
+  # Smoothed curves
+  obtained <- coords(smooth(r.s100b), c(-1, 0, 0.5), input = "recall.gain", ret = "recall.gain")
+  expect_equal(obtained$recall.gain, c(-1, 0, 0.5))
+})
+
+test_that("coords 'precision-recall' takes the limit of the precision gain without positive prediction", {
+  obtained <- coords(r.wfns, "precision-recall", ret = c("tp", "precision", "precision.gain", "recall.gain"))
+  expect_equal(tail(obtained$precision.gain, 2), rep(tail(obtained$precision.gain, 2)[1], 2))
+  expect_identical(tail(obtained$recall.gain, 1), -Inf)
+  # Straight lines in the PRG space between the points of "all"
+  segment <- obtained[obtained$tp >= 27 & obtained$tp <= 39, ]
+  slopes <- diff(segment$precision.gain) / diff(segment$recall.gain)
+  expect_equal(slopes, rep(slopes[1], length(slopes)))
+})
+
+test_that("coords gains are matched exactly or by unambiguous abbreviations", {
+  expect_named(coords(r.wfns, "best", ret = c("precG", "recG")), c("precision.gain", "recall.gain"))
+  expect_named(coords(r.wfns, "best", ret = c("precision.g", "recall.g")), c("precision.gain", "recall.gain"))
+  expect_named(coords(r.wfns, "best", ret = c("precision", "recall")), c("precision", "recall"))
+  expect_error(coords(r.wfns, "best", ret = "prec"), "Invalid or ambiguous coordinate(s) in 'ret': 'prec'.", fixed = TRUE)
+  expect_error(coords(r.wfns, 0.5, input = "rec"))
+  expect_identical(coords(r.wfns, 0.5, input = "recall"), coords(r.wfns, 0.5, input = "sensitivity"))
+  # Not a valid input
+  expect_error(coords(r.wfns, 0.5, input = "precision.gain"), "not monotone")
 })

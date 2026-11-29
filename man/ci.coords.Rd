@@ -97,6 +97,8 @@ interpolate = c("linear", "conservative", "nearest"), ...)
     \code{boot.stratified=FALSE}; with observation weights, times the largest
     weight of the class, or of the sample), \code{Inf} for \code{lr_pos} and
     \code{lr_neg}, \code{-Inf} and \code{Inf} for \code{threshold},
+    \code{-Inf} and 1 (or 100) for \code{precision.gain} and
+    \code{recall.gain},
     and the value at a sensitivity and specificity of 1 for
     \code{youden}, or of 0 for \code{closest.topleft}.
   }

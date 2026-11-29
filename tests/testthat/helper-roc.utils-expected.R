@@ -17,13 +17,15 @@ expected_roc_utils_calc_coords <-
     0.36283185840707954, NaN, 1, 0.5, 0.10000000000000001, 0, 1,
     1, 1.0000000000000002, NaN, NaN, 1, 1, 1, 1, 0.50462962962962965,
     0.10833333333333334, 0.009259259259259257, 0.009259259259259257,
-    0.25231481481481483, 0.8100925925925927, 1
-  ), dim = c(4L, 26L), dimnames = list(NULL, c(
+    0.25231481481481483, 0.8100925925925927, 1,
+    0, 0, -1.9255900698105692e-16, NaN,
+    1, 0.43055555555555558, -4.1249999999999991, -Inf
+  ), dim = c(4L, 28L), dimnames = list(NULL, c(
     "threshold", "sensitivity", "specificity",
     "accuracy", "tn", "tp", "fn", "fp", "npv", "ppv", "tpr", "tnr",
     "fpr", "fnr", "fdr", "1-specificity", "1-sensitivity", "1-accuracy",
     "1-npv", "1-ppv", "precision", "recall", "lr_pos", "lr_neg",
-    "youden", "closest.topleft"
+    "youden", "closest.topleft", "precision.gain", "recall.gain"
   )))
 
 expected_roc_utils_calc_coords.percent <-
@@ -42,13 +44,15 @@ expected_roc_utils_calc_coords.percent <-
     36.283185840707951, NaN, 100, 50, 10, 0, 1, 1, 1.0000000000000002,
     NaN, NaN, 1, 1, 1, 100, 50.462962962962962, 10.833333333333334,
     0.92592592592592571, 0.92592592592592571, 25.231481481481481,
-    81.009259259259267, 100
-  ), dim = c(4L, 26L), dimnames = list(
+    81.009259259259267, 100,
+    0, 0, -3.8511801396211393e-14, NaN,
+    100, 43.055555555555557, -412.49999999999994, -Inf
+  ), dim = c(4L, 28L), dimnames = list(
     NULL, c(
       "threshold", "sensitivity", "specificity", "accuracy",
       "tn", "tp", "fn", "fp", "npv", "ppv", "tpr", "tnr", "fpr",
       "fnr", "fdr", "1-specificity", "1-sensitivity", "1-accuracy",
       "1-npv", "1-ppv", "precision", "recall", "lr_pos", "lr_neg",
-      "youden", "closest.topleft"
+      "youden", "closest.topleft", "precision.gain", "recall.gain"
     )
   ))
