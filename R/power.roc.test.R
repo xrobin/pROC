@@ -94,19 +94,6 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       }
       roc1 <- attr(rocs.are.paired, "roc1")
       roc2 <- attr(rocs.are.paired, "roc2")
-      # Make sure the AUC specifications are identical
-      attr1 <- attributes(roc1$auc)
-      attr1$roc <- NULL
-      attr2 <- attributes(roc2$auc)
-      attr2$roc <- NULL
-      if (!identical(attr1, attr2)) {
-        stop("Different AUC specifications in the ROC curves.")
-      }
-
-      # check that the same region was requested in auc. Otherwise, issue a warning
-      if (!identical(attributes(roc1$auc)[names(attributes(roc1$auc)) != "roc"], attributes(roc2$auc)[names(attributes(roc2$auc)) != "roc"])) {
-        warning("Different AUC specifications in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
-      }
 
       ncontrols <- length(roc1$controls)
       ncases <- length(roc1$cases)

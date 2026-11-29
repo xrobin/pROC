@@ -185,6 +185,11 @@ alternative = c("two.sided", "one.sided"), ...)
 
   Corrected partial AUCs (\code{partial.auc.correct=TRUE}) are not
   supported.
+
+  Two curves with different AUC specifications are compared with a
+  warning, as in \code{\link{roc.test}}, except with
+  \code{method="obuchowski"}: its null hypothesis is defined only for
+  the same AUC specification in both curves.
 }
 
 \value{
