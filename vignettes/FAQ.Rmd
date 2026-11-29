@@ -423,7 +423,7 @@ controls, and those from 0.21 as cases.
 
 ## Can I compute the confidence interval of the best threshold of the curve (not its SE/SP)?
 
-Yes you can since pROC 1.6 and its `ci.coords` function. For instance:
+Yes you can with the `ci.coords` function. For instance:
 
 ```{r, eval = FALSE}
 ci.coords(aSAH$outcome, aSAH$s100b, x="best", input = "threshold",
@@ -437,9 +437,9 @@ The 95% bootstrap confidence interval of the optimal threshold is 0.155-0.485.
 
 ## Can pROC plot precision-recall curves?
 
-Yes. `coords` returns the precision and recall at each threshold (since pROC
-1.10.0), and with `x = "precision-recall"` the precision-recall curve with
-its interpolated points (since pROC 1.20).
+Yes. `coords` returns the precision and recall at each threshold, and with
+`x = "precision-recall"` the precision-recall curve with its interpolated
+points.
 
 Between two points of the curve, the precision is not linear in the recall:
 joining the observed points with straight lines can give a wrong curve and
@@ -500,8 +500,8 @@ ci.coords(roc.wfns, x = c(0.25, 0.5, 0.75), input = "recall", ret = "precision")
 ## Can pROC plot precision-recall-gain curves?
 
 Yes. The precision gain and recall gain of Flach and Kull (2015) rescale the
-precision and the recall harmonically, from 0 at the proportion of cases to 1
-(since pROC 1.20). `coords` returns them as `precision.gain` and `recall.gain`,
+precision and the recall harmonically, from 0 at the proportion of cases
+to 1. `coords` returns them as `precision.gain` and `recall.gain`,
 which can be shortened to `precG` and `recG`. A precision-recall-gain curve
 plots them in the unit square, where the negative gains are ignored, and its
 points can be joined with straight lines.
