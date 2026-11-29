@@ -27,6 +27,7 @@
     - 'smooth(method = "binormal")' fits by maximum likelihood
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
     - More accurate AUC of 'logcondens' smoothed curves
+    - More accurate partial AUC of binormal smoothed curves (issue #179)
   * Variance, CIs and tests:
     - Added the "ml" method to 'var', 'ci.auc' and unpaired 'roc.test' for binormal and proper smoothed curves
     - The "obuchowski" methods of 'var', 'cov' and 'power.roc.test' use the maximum-likelihood binormal parameters

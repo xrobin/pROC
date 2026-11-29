@@ -155,6 +155,13 @@ auc.roc <- function(roc,
   else if (anyNA(partial.auc)) {
     auc <- NA_real_
   }
+  # Partial area of a fitted binormal or proper binormal curve
+  else if (methods::is(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
+    params <- smooth_roc_binormal_params(roc)
+    auc <- binormal_partial_auc(params[["a"]], params[["b"]], partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
+  } else if (methods::is(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
+    auc <- proper_binormal_partial_auc(roc$proper$da, roc$proper$c, partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
+  }
   # Partial area
   else {
     if (partial.auc.focus == "sensitivity") {
