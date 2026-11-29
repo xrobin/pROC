@@ -62,20 +62,14 @@ test_that("every bootstrap entry point accepts a cluster", {
     expect_s3_class(ci.auc(r.s100b, method = "bootstrap", boot.n = B, cl = cl), "ci.auc")
     expect_s3_class(ci.se(r.s100b, specificities = c(0.1, 0.9), boot.n = B, cl = cl), "ci.se")
     expect_s3_class(ci.sp(r.s100b, sensitivities = c(0.1, 0.9), boot.n = B, cl = cl), "ci.sp")
-    expect_s3_class(
-      ci.thresholds(r.s100b, thresholds = c(0.1, 0.5), boot.n = B, cl = cl),
-      "ci.thresholds"
-    )
-    expect_s3_class(ci.coords(r.s100b,
-      x = c(0.1, 0.9), input = "specificity",
-      ret = "sensitivity", boot.n = B, cl = cl
-    ), "ci.coords")
+    expect_s3_class(ci.thresholds(r.s100b, thresholds = c(0.1, 0.5), boot.n = B, cl = cl),
+                    "ci.thresholds")
+    expect_s3_class(ci.coords(r.s100b, x = c(0.1, 0.9), input = "specificity",
+                              ret = "sensitivity", boot.n = B, cl = cl), "ci.coords")
     expect_true(is.finite(var(r.s100b, method = "bootstrap", boot.n = B, cl = cl)))
     expect_true(is.finite(cov(r.s100b, r.ndka, method = "bootstrap", boot.n = B, cl = cl)))
-    expect_s3_class(
-      roc.test(r.s100b, r.ndka, method = "bootstrap", boot.n = B, cl = cl),
-      "htest"
-    )
+    expect_s3_class(roc.test(r.s100b, r.ndka, method = "bootstrap", boot.n = B, cl = cl),
+                    "htest")
   })
 })
 
@@ -123,10 +117,8 @@ test_that("cl = TRUE uses the registered default cluster", {
 
 test_that("cl = TRUE without a default cluster is an informative error", {
   parallel::setDefaultCluster(NULL)
-  expect_error(
-    ci.auc(r.s100b, method = "bootstrap", boot.n = 5, cl = TRUE),
-    "needs a default cluster"
-  )
+  expect_error(ci.auc(r.s100b, method = "bootstrap", boot.n = 5, cl = TRUE),
+               "needs a default cluster")
 })
 
 
