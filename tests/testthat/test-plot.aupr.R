@@ -90,6 +90,7 @@ test_that("plot, lines and polygons of aupr and auprg return their argument, and
   pdf(NULL)
   on.exit(dev.off())
   expect_identical(plot(pr.wfns), pr.wfns)
+  expect_identical(plot(pr.wfns, xlab = "Sensitivity", ylab = "PPV"), pr.wfns)
   expect_identical(lines(pr.wfns), pr.wfns)
   expect_identical(plot(prg.wfns, add = TRUE), prg.wfns)
   expect_identical(polygon_auc(pr.wfns), pr.wfns)
