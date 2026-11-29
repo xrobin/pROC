@@ -293,6 +293,17 @@ test_that("the partial auc of a binormal curve is the integral of the fitted cur
   )
 })
 
+test_that("the partial auc of a binormal curve matches the true values of Metz and Pan (1999)", {
+  # Table 2, p. 22: a = 1.5, b = 0.8, FPF intervals (0, 0.25) to (0.75, 1)
+  expect_equal(
+    vapply(list(c(1, .75), c(.75, .5), c(.5, .25), c(.25, 0)), function(partial.auc) {
+      binormal_partial_auc(1.5, .8, partial.auc, "specificity")
+    }, numeric(1)),
+    c(0.169, 0.222, 0.240, 0.248),
+    tolerance = 5e-4, scale = 1
+  )
+})
+
 test_that("the partial auc of flat, steep and decreasing binormal curves matches the bivariate normal form", {
   skip_if_not_installed("mvtnorm")
   # P(Z <= a + b X, X <= x) for independent standard normal Z and X

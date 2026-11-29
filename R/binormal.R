@@ -82,8 +82,8 @@ smooth_roc_binormal_params <- function(smooth.roc) {
 
 # Integral of Phi(a + b z) dPhi(z) for z between z[1] <= z[2]: the area
 # under the binormal curve ROC(e) = Phi(a + b qnorm(e)) between the FPF
-# pnorm(z), by numerical integration (Ma et al. 2013, sections 2 and 3:
-# A_e is the integral of ROC(f) df from 0 to e).
+# pnorm(z), by numerical integration (McClish 1989, p. 191, Eq. 3' with the
+# bounds of Eq. 4).
 # integrate() needs a smooth integrand that it cannot miss:
 # - a steep curve (|b| > 1) is integrated by parts, along a + b z;
 # - the integral is split at 0, the mode of dnorm;
