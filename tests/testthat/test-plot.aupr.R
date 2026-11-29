@@ -49,6 +49,13 @@ test_that("the plotted precision-recall-gain curve is the curve that auprg integ
     expect_equal(range(points$recall.gain), c(0, 1))
     expect_equal(trapezoids(points), as.numeric(auprg(r)))
   }
+  # From the counts: the crossing at TP = 41^2 / 113, then the points of the curve
+  tp <- c(41^2 / 113, 18, 26, 27, 39, 41)
+  fp <- c(4 * 41^2 / (113 * 18), 4, 12, 15, 35, 72)
+  expect_equal(
+    unname(as.matrix(roc_utils_pr_plot(prg.wfns)$points)),
+    cbind(1 - 41 / 72 * (41 - tp) / tp, 1 - 41 / 72 * fp / tp)
+  )
   points <- roc_utils_pr_plot(auprg(r.s100b.percent))$points
   expect_equal(range(points$recall.gain), c(0, 100))
   expect_equal(trapezoids(points) / 100, as.numeric(auprg(r.s100b.percent)))
@@ -70,12 +77,16 @@ test_that("the labels name the area", {
   ci.pr <- ci(pr.wfns, boot.n = 20)
   expect_identical(roc_utils_auc_label(pr.wfns, ci.pr), "AUPR: 0.709 (0.633\u20130.781)")
   expect_identical(roc_utils_auc_label(pr.wfns, pattern = "%.2f"), "0.71")
+  # Only the CI of the same kind of area
+  expect_identical(roc_utils_auc_label(prg.wfns, ci.pr), "AUPRG: 0.746")
+  expect_identical(roc_utils_auc_label(auc(r.wfns), ci.pr), "AUC: 0.824")
+  expect_identical(roc_utils_auc_label(pr.wfns, ci.auc(r.wfns)), "AUPR: 0.709")
   # Unchanged for the AUC
   expect_identical(roc_utils_auc_label(auc(r.wfns)), "AUC: 0.824")
   expect_identical(roc_utils_auc_label(auc(r.wfns, partial.auc = c(1, .9))), "Partial AUC: 0.033")
 })
 
-test_that("plot, lines, polygons and text of aupr and auprg return their argument", {
+test_that("plot, lines and polygons of aupr and auprg return their argument, and text the label", {
   pdf(NULL)
   on.exit(dev.off())
   expect_identical(plot(pr.wfns), pr.wfns)
@@ -168,6 +179,19 @@ test_that("the ggplot2 layers of aupr and auprg are inserted behind the curve", 
   expect_identical(p@layers[[2]]$data$label, roc_utils_auc_label(prg.wfns, ci.prg))
 })
 
+test_that("the layers of ROC and precision-recall plots can be mixed", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  expect_error(ggplot2::ggplot_build(ggroc(r.wfns) + geom_polygon_auc(pr.wfns) + geom_pr_identity(prg.wfns)), NA)
+  expect_error(ggplot2::ggplot_build(ggroc(pr.wfns) + geom_polygon_auc(auc(r.wfns)) + geom_roc_identity(r.wfns)), NA)
+})
+
+test_that("geom_polygon_auc takes the colour of the precision-recall curve", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  p <- ggroc(pr.s100b.percent, colour = "red") + geom_polygon_auc(pr.s100b.percent)
+  expect_identical(p@layers[[1]]$aes_params$fill, ggplot2::alpha("red", 0.25))
+  expect_equal(unlist(utils::tail(p@layers[[1]]$data, 2)), c(recall1 = 100, recall2 = 0, precision1 = 0, precision2 = 0))
+})
+
 test_that("geom_polygon_ci validates a ci.coords", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_warning(
@@ -178,7 +202,7 @@ test_that("geom_polygon_ci validates a ci.coords", {
     geom_polygon_ci(ci.coords(r.wfns, x = seq(0, 1, .05), input = "recall", ret = c("precision", "fpr"), boot.n = 10)),
     "only precision will be plotted"
   )
-  expect_error(geom_polygon_ci(ci.coords(r.wfns, x = "best", boot.n = 10)), "numeric 'x'")
+  expect_error(geom_polygon_ci(ci.coords(r.wfns, x = "best", ret = "specificity", boot.n = 10)), "numeric 'x'")
 })
 
 test_that("ggroc draws aupr and auprg objects", {

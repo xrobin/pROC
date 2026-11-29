@@ -107,6 +107,19 @@ roc_utils_auprg <- function(roc) {
   sum(diff(prg$recall.gain) * heights)
 }
 
+# The points of the precision-recall-gain curve of a ROC curve, on its scale
+# and along the curve from a recall gain of 0, where coords() interpolates a
+# point: the curve is a straight line between its points (Flach and Kull,
+# 2015, Theorem 1)
+roc_utils_prg_points <- function(roc) {
+  ret <- c("recall.gain", "precision.gain")
+  points <- coords(roc, "all", ret = ret, ignore.partial.auc = TRUE)
+  # (without positive prediction the recall gain is -Inf)
+  points <- rbind(points[points$recall.gain >= 0, ], coords(roc, 0, input = "recall.gain", ret = ret))
+  # along the curve: the precision gain decreases at a given recall gain
+  points[order(points$recall.gain, -points$precision.gain), ]
+}
+
 # The names of an area under the PR or PRG curve of class 'type', in the
 # labels of roc.test
 roc_utils_pr_labels <- function(type) {

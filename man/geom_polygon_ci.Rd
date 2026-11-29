@@ -10,7 +10,8 @@
   Add a CI band to a ggroc plot
 }
 \description{
-  Plot a \code{\link{ci.se}} or \code{\link{ci.sp}} object as a filled
+  Plot a \code{\link{ci.se}}, \code{\link{ci.sp}} or
+  \code{\link{ci.coords}} object as a filled
   band, matching \code{\link{plot.ci}(type = "shape")}.
 }
 \usage{
@@ -45,12 +46,8 @@ geom_polygon_ci(data, ...)
   \code{\link{plot.ci}}, a filled band is not available for
   \code{\link{ci.thresholds}}.
 
-  A \code{\link{ci.coords}} object is drawn as
-  \code{\link{plot.ci}(type = "shape")} draws it: its \code{x} on the
-  horizontal axis and its first coordinate on the vertical axis,
-  whatever the axes of the plot. It is meant for the band of the
-  precision at given recalls on a precision-recall curve (see
-  \code{\link{plot.aupr}}).
+  A \code{\link{ci.coords}} object is drawn as by
+  \code{\link{polygon_ci}}.
 }
 
 \seealso{

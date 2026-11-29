@@ -9,7 +9,8 @@
   Add a CI band to a ROC plot
 }
 \description{
-  Plot a \code{\link{ci.se}} or \code{\link{ci.sp}} object as a filled
+  Plot a \code{\link{ci.se}}, \code{\link{ci.sp}} or
+  \code{\link{ci.coords}} object as a filled
   band, matching \code{\link{plot.ci}(type = "shape")}. The
   \code{panel.first}-safe counterpart to \code{\link{polygon_auc}}: it
   always draws with \code{no.roc = TRUE}, so it never redraws the curve

@@ -84,7 +84,9 @@ geom_pr_identity(data, ...)
   \item{x, data}{an \dQuote{aupr} object from the \code{\link{aupr}}
     function or an \dQuote{auprg} object from the \code{\link{auprg}}
     function. For the \code{text} and \code{geom_text_auc} methods, it
-    can also be its confidence interval from \code{\link{ci.aupr}}.
+    can also be its confidence interval from \code{\link{ci.aupr}}. In
+    \code{geom_text_auc}, \code{x} is the horizontal position of the
+    label.
   }
   \item{add}{if \code{TRUE}, the curve is added to the existing plot.
     If \code{FALSE} (default), a new plot is created.
@@ -117,8 +119,8 @@ geom_pr_identity(data, ...)
     \code{\link{geom_polygon_max_auc}} and
     \code{\link{geom_roc_identity}}.
   }
-  \item{y, hjust, vjust}{in \code{geom_text_auc}, the position of the
-    label, with \code{x}, as in \code{\link{geom_text_auc}}.
+  \item{y, hjust, vjust}{the vertical position and the justification
+    of the label, as in \code{\link{geom_text_auc}}.
   }
   \item{\dots}{further arguments for \code{\link{plot.default}},
     \code{\link{lines}}, \code{\link{polygon}} and \code{\link{text}},
@@ -159,7 +161,8 @@ geom_pr_identity(data, ...)
 }
 
 \value{
-  The base graphics functions return their first argument invisibly.
+  The base graphics functions return their first argument invisibly,
+  except \code{text} which returns the label invisibly.
   \code{ggroc} returns a \pkg{ggplot2} plot, and the \code{geom_}
   functions layers to add to it.
 }

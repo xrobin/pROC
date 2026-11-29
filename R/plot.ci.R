@@ -102,15 +102,16 @@ polygon_ci.ci.sp <- function(x, col = "gainsboro", ...) {
   invisible(x)
 }
 
+polygon_ci.ci.coords <- function(x, col = "gainsboro", ...) {
+  roc_utils_stop_if_no_device("polygon_ci")
+  plot.ci.coords(x, type = "shape", col = col, ...)
+  invisible(x)
+}
+
 plot.ci.coords <- function(x, type = c("bars", "shape"), length = NULL, col = ifelse(type == "bars", par("fg"), "gainsboro"), ...) {
   roc_utils_stop_if_no_device("plot.ci.coords")
   type <- match.arg(type)
-  if (length(x) > 1) {
-    warning(sprintf("'ci.coords' object contains multiple coordinates, only %s will be plotted", names(x)[1]))
-  }
-  if (!is.numeric(attr(x, "x"))) {
-    stop(sprintf("Only 'ci.coords' with a numeric 'x' can be plotted, not '%s'.", paste(attr(x, "x"), collapse = "', '")))
-  }
+  roc_utils_ci_coords_plot_check(x)
   if (is.null(length)) {
     x_range <- range(attr(x, "x"))
     length <- (x_range[2] - x_range[1]) / length(attr(x, "x")) / 5
@@ -125,14 +126,30 @@ plot.ci.coords <- function(x, type = c("bars", "shape"), length = NULL, col = if
     suppressWarnings(segments(x_val - length, x[[1]][, 1], x_val + length, x[[1]][, 1], col = col, ...))
     suppressWarnings(segments(x_val - length, x[[1]][, 3], x_val + length, x[[1]][, 3], col = col, ...))
   } else {
-    if (length(x[[1]][, 1]) < 15) {
-      warning("Low definition shape.")
-    }
-    # Draw the band by increasing x, whatever order the CI was computed in
-    o <- order(attr(x, "x"))
-    suppressWarnings(polygon(c(attr(x, "x")[o], rev(attr(x, "x")[o])), c(x[[1]][o, 1], rev(x[[1]][o, 3])), col = col, ...))
+    band <- roc_utils_ci_coords_band(x)
+    suppressWarnings(polygon(band$x, band$y, col = col, ...))
   }
   invisible(x)
+}
+
+# What of a ci.coords can be plotted: a numeric x, and its first coordinate
+roc_utils_ci_coords_plot_check <- function(x) {
+  if (length(x) > 1) {
+    warning(sprintf("'ci.coords' object contains multiple coordinates, only %s will be plotted", names(x)[1]), call. = FALSE)
+  }
+  if (!is.numeric(attr(x, "x"))) {
+    stop(sprintf("Only 'ci.coords' with a numeric 'x' can be plotted, not '%s'.", paste(attr(x, "x"), collapse = "', '")), call. = FALSE)
+  }
+}
+
+# The vertices of the band of the first coordinate of a ci.coords
+roc_utils_ci_coords_band <- function(x) {
+  if (length(x[[1]][, 1]) < 15) {
+    warning("Low definition shape.", call. = FALSE)
+  }
+  # Draw the band by increasing x, whatever order the CI was computed in
+  o <- order(attr(x, "x"))
+  data.frame(x = c(attr(x, "x")[o], rev(attr(x, "x")[o])), y = c(x[[1]][o, 1], rev(x[[1]][o, 3])))
 }
 
 # Draw a ci.coords on the axes of a ROC plot (x = specificity, y = sensitivity)

@@ -39,19 +39,6 @@ roc_utils_pr_points <- function(roc, n = 201) {
   points
 }
 
-# The points of the precision-recall-gain curve of a ROC curve, on its scale
-# and along the curve from a recall gain of 0, where coords() interpolates a
-# point: the curve is a straight line between its points (Flach and Kull,
-# 2015, Theorem 1)
-roc_utils_prg_points <- function(roc) {
-  ret <- c("recall.gain", "precision.gain")
-  points <- coords(roc, "all", ret = ret, ignore.partial.auc = TRUE)
-  # (without positive prediction the recall gain is -Inf)
-  points <- rbind(points[points$recall.gain >= 0, ], coords(roc, 0, input = "recall.gain", ret = ret))
-  # along the curve: the precision gain decreases at a given recall gain
-  points[order(points$recall.gain, -points$precision.gain), ]
-}
-
 # What the plots of 'area', an aupr or auprg object, draw: the points of the
 # curve (x in the first column, y in the second), the upper limit of the
 # axes, their labels, and the baseline as the intercept and slope of a line:
@@ -136,12 +123,6 @@ polygon_max_auc.aupr <- polygon_max_auc.auprg <- function(x, col = "#EEEEEE", ..
 
 text.aupr <- text.auprg <- text.auc
 
-polygon_ci.ci.coords <- function(x, col = "gainsboro", ...) {
-  roc_utils_stop_if_no_device("polygon_ci")
-  plot.ci.coords(x, type = "shape", col = col, ...)
-  invisible(x)
-}
-
 ##########  ggplot2  ##########
 
 # x and y of the layers of a PR or PRG plot: the first two columns of 'df'
@@ -208,19 +189,9 @@ geom_polygon_max_auc.aupr <- geom_polygon_max_auc.auprg <- function(data, fill =
 
 geom_polygon_ci.ci.coords <- function(data, fill = NULL, colour = NA, mapping = NULL, ...) {
   load.ggplot2()
-  if (!is.numeric(attr(data, "x"))) {
-    stop(sprintf("Only 'ci.coords' with a numeric 'x' can be plotted, not '%s'.", paste(attr(data, "x"), collapse = "', '")))
-  }
-  if (length(data) > 1) {
-    warning(sprintf("'ci.coords' object contains multiple coordinates, only %s will be plotted", names(data)[1]))
-  }
-  if (length(attr(data, "x")) < 15) {
-    warning("Low definition shape.")
-  }
-  # Draw the band by increasing x, whatever order the CI was computed in
-  o <- order(attr(data, "x"))
-  df <- data.frame(x = c(attr(data, "x")[o], rev(attr(data, "x")[o])), y = c(data[[1]][o, 1], rev(data[[1]][o, 3])))
-  ggroc_pr_polygon_layer(df, fill, colour, mapping, ...)
+  roc_utils_ci_coords_plot_check(data)
+  band <- roc_utils_ci_coords_band(data)
+  ggroc_pr_polygon_layer(band, fill, colour, mapping, ...)
 }
 
 geom_pr_identity <- function(data, ...) {
@@ -229,35 +200,8 @@ geom_pr_identity <- function(data, ...) {
 
 geom_pr_identity.aupr <- geom_pr_identity.auprg <- function(data, colour = NULL, mapping = NULL, ...) {
   load.ggplot2()
-  extras <- size.to.linewidth(list(...))
-  names(extras) <- sub("color", "colour", names(extras))
-  if (is.null(extras$colour)) {
-    extras$colour <- colour
-  }
   curve <- roc_utils_pr_plot(data)
   df <- data.frame(x = 0, xend = curve$one, y = curve$baseline[1])
   df$yend <- df$y + curve$baseline[2] * curve$one
-  new_ggroc_layer(
-    behind = TRUE,
-    make_layers = function(plot) {
-      .data <- rlang::.data
-      layer <- do.call(
-        ggplot2::geom_segment,
-        c(
-          list(
-            data = df,
-            mapping = ggroc_add_mapping(ggplot2::aes(
-              x = .data$x,
-              y = .data$y,
-              xend = .data$xend,
-              yend = .data$yend
-            ), mapping),
-            inherit.aes = FALSE
-          ),
-          extras
-        )
-      )
-      list(ggroc_theme_defaults(layer, if (is.null(extras$colour) && is.null(mapping$colour)) list(colour = ggroc_theme_mix(0.66))))
-    }
-  )
+  ggroc_identity_layer(function(plot) df, colour, mapping, ...)
 }
