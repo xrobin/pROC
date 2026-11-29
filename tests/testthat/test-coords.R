@@ -1357,12 +1357,26 @@ test_that("coords gives the PRG curve of the authors' code", {
   # Their crossing of the y axis
   crossing <- coords(r, 0, input = "recall.gain", ret = ret)
   expect_equal(unlist(crossing), c(tp = 1.5, fp = 0, precision.gain = 1, recall.gain = 0))
-  # Their area
-  prg <- rbind(obtained, crossing)
-  prg <- prg[prg$recall.gain >= 0, ]
-  prg <- prg[order(prg$tp, prg$fp), ]
-  area <- sum(diff(prg$recall.gain) * (head(prg$precision.gain, -1) + tail(prg$precision.gain, -1)) / 2)
-  expect_equal(area, 0.7083333, tolerance = 1e-7)
+})
+
+test_that("the area under the PRG curve of the FAQ is that of the authors' code", {
+  # The trapezoid of the FAQ vignette
+  auprg <- function(r) {
+    ret <- c("recall.gain", "precision.gain")
+    prg <- coords(r, "all", ret = ret)
+    prg <- rbind(prg[prg$recall.gain >= 0, ], coords(r, 0, input = "recall.gain", ret = ret))
+    with(prg, -sum(diff(recall.gain) * (head(precision.gain, -1) + tail(precision.gain, -1)) / 2))
+  }
+  # Example of calc_auprg in the authors' prg.R
+  r <- roc(c(1, 1, 0, 0, 1, 0), c(0.8, 0.8, 0.6, 0.4, 0.4, 0.2), levels = c(0, 1), direction = "<", quiet = TRUE)
+  expect_equal(auprg(r), 0.7083333, tolerance = 1e-7)
+  # calc_auprg(create_prg_curve(...)) of prg.R, with the crossings of the axes
+  expect_equal(auprg(r.wfns), 0.7460704846, tolerance = 1e-9)
+  expect_equal(auprg(r.s100b), 0.5678616990, tolerance = 1e-9)
+  expect_equal(auprg(r.wfns.percent) / 100^2, 0.7460704846, tolerance = 1e-9)
+  # A negative precision gain counts as a negative area
+  r <- roc(aSAH$outcome, -aSAH$ndka, levels = c("Good", "Poor"), direction = "<", quiet = TRUE)
+  expect_equal(auprg(r), -0.2965096996, tolerance = 1e-9)
 })
 
 test_that("coords with input = \"recall.gain\" interpolates on straight lines of the PRG space", {
