@@ -5,6 +5,8 @@
 \alias{roc.test.roc}
 \alias{roc.test.formula}
 \alias{roc.test.auc}
+\alias{roc.test.aupr}
+\alias{roc.test.auprg}
 \alias{roc.test.smooth.roc}
 \alias{roc.test.list}
 
@@ -33,6 +35,14 @@ ties.method="random", progress = getOption("pROCProgress", interactive()),
 parallel=FALSE, conf.level=0.95, cl = NULL, ...)
 \S3method{roc.test}{auc}(roc1, roc2, ...)
 \S3method{roc.test}{smooth.roc}(roc1, roc2, ...)
+\S3method{roc.test}{aupr}(roc1, roc2, method="bootstrap",
+alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
+boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
+conf.level=0.95, cl = NULL, ...)
+\S3method{roc.test}{auprg}(roc1, roc2, method="bootstrap",
+alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
+boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
+conf.level=0.95, cl = NULL, ...)
 \S3method{roc.test}{list}(rocs, contrast=NULL, method=c("delong", "bootstrap", "ml"),
 alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
@@ -48,11 +58,15 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 	\dQuote{\link{smooth.roc}} objects (types can be mixed).
 	If \code{roc2} is omitted, \code{roc1} is tested alone (see the
 	\dQuote{Test of one ROC curve} section).
+	Or two \dQuote{\link{aupr}} or two \dQuote{\link{auprg}} objects
+	(see the \dQuote{Areas under the precision-recall and
+	precision-recall-gain curves} section).
   }
   \item{rocs}{a list of two or more ROC curves, as
     \dQuote{\link{roc}}, \dQuote{\link{auc}} or
-    \dQuote{\link{smooth.roc}} objects. Paired curves must be built on
-    the same observations.
+    \dQuote{\link{smooth.roc}} objects, or as \dQuote{\link{aupr}}
+    objects only or \dQuote{\link{auprg}} objects only. Paired curves
+    must be built on the same observations.
   }
   \item{contrast}{the contrasts of the AUCs to test against 0: a numeric
     vector with one coefficient per curve in \code{rocs}, or a matrix
@@ -261,6 +275,26 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   An AUC of 0 or 1 has a null variance: the statistic is infinite.
 }
 
+\section{Areas under the precision-recall and precision-recall-gain curves}{
+  With \dQuote{\link{aupr}} or \dQuote{\link{auprg}} objects, the
+  areas under the precision-recall or precision-recall-gain curves are
+  tested instead of the AUCs, with \code{method="bootstrap"} only: the
+  difference between two areas of the same kind, the contrasts of a list
+  of such areas, or one area. The statistics are computed as for the
+  AUC, on the areas of the bootstrap replicates.
+
+  One area is tested against its value without discrimination: 0 for
+  the area under the precision-recall-gain curve, where the precision
+  gain is 0, and the prevalence
+  for the area under the precision-recall curve, which is approximately
+  that of a random classifier (Keilwagen \emph{et al.}, 2014).
+
+  Both areas depend on the prevalence (see \code{\link{ci.aupr}} for
+  the bootstrap). The areas of unpaired curves with different
+  prevalences have different values without discrimination: their
+  difference also reflects the difference of prevalence.
+}
+
 \section{AUC specification}{
   For a partial AUC, pass an \code{auc} object from \code{\link{auc}}
   instead of a curve. With a curve, the \dQuote{auc} field of the curve is
@@ -458,6 +492,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   James A. Hanley and Barbara J. McNeil (1983) ``A method of comparing
   the areas under receiver operating characteristic curves derived from
   the same cases''. \emph{Radiology} \bold{148}, 839--843.
+
+  Jens Keilwagen, Ivo Grosse and Jan Grau (2014) ``Area under
+  Precision-Recall Curves for Weighted and Unweighted Data''.
+  \emph{PLoS ONE} \bold{9}(3), e92209.
+  DOI: \doi{10.1371/journal.pone.0092209}.
 
   Margaret Pepe, Gary Longton and Holly Janes (2009) ``Estimation and
   Comparison of Receiver Operating Characteristic Curves''. \emph{The

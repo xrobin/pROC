@@ -25,6 +25,8 @@ are.paired.auc <- function(roc1, roc2, ...) {
   return(are.paired.roc(roc1, roc2, ...))
 }
 
+are.paired.aupr <- are.paired.auprg <- are.paired.auc
+
 are.paired.smooth.roc <- function(roc1, roc2, ...) {
   return(are.paired.roc(roc1, roc2, ...))
 }
@@ -52,11 +54,11 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   if (!is.logical(return.paired.rocs) || length(return.paired.rocs) != 1) {
     stop("'return.paired.rocs' must be either TRUE or FALSE.")
   }
-  # Recover base ROC curves (not auc or smoothed)
-  if ("auc" %in% class(roc1)) {
+  # Recover base ROC curves (not auc, aupr, auprg or smoothed)
+  if (inherits(roc1, c("auc", "aupr", "auprg"))) {
     roc1 <- attr(roc1, "roc")
   }
-  if ("auc" %in% class(roc2)) {
+  if (inherits(roc2, c("auc", "aupr", "auprg"))) {
     roc2 <- attr(roc2, "roc")
   }
   oroc1 <- oroc2 <- NULL # the original smoothed curves, if any

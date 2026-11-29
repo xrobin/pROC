@@ -35,6 +35,24 @@ cov.auc <- function(roc1, roc2, ...) {
   return(cov.roc(roc1, roc2, ...))
 }
 
+cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
+                                  boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
+                                  progress = getOption("pROCProgress", interactive()),
+                                  paired = NULL, cl = NULL, ...) {
+  chkDots(...)
+  roc_utils_pr_method(method)
+  x <- roc_utils_pr_pair(roc1, roc2, paired, "cov")
+  if (!x$paired) {
+    return(0)
+  }
+  if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
+    warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
+  }
+  bootstrap.cov(x$roc1, x$roc2, boot.n, boot.stratified, boot.return, list(),
+    progress = roc_utils_normalise_progress(progress), cl = cl, test = x$type
+  )
+}
+
 cov.smooth.roc <- function(roc1, roc2, ...) {
   cov.roc(roc1, roc2, ...)
 }
@@ -42,7 +60,7 @@ cov.smooth.roc <- function(roc1, roc2, ...) {
 # Covariance matrix of the AUCs of a list of ROC curves. Other lists go
 # to stats::cov.
 cov.list <- function(x, ...) {
-  if (length(x) == 0 || !all(vapply(x, inherits, logical(1), c("roc", "smooth.roc", "auc")))) {
+  if (length(x) == 0 || !all(vapply(x, inherits, logical(1), c("roc", "smooth.roc", "auc", "aupr", "auprg")))) {
     return(stats::cov(x, ...))
   }
   cov_roc_list(x, ...)
@@ -82,6 +100,7 @@ cov.roc <- function(roc1, roc2,
     # never paired with a multiclass curve
     return(0)
   }
+  roc_utils_stop_if_pr_area(roc2, "cov")
   # If roc2 is an auc, take the roc but keep the auc specifications
   if (methods::is(roc2, "auc")) {
     auc2 <- roc2

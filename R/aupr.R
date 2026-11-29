@@ -41,8 +41,7 @@ auprg.roc <- function(roc) {
 # The class has no "numeric": power.roc.test() would take the area as an
 # expected AUC.
 roc_utils_pr_area <- function(roc, type) {
-  area <- if (any(roc_utils_class_sizes(roc) == 0)) NA_real_ else roc_utils_pr_statistic(type)(roc)
-  area <- area * ifelse(roc$percent, 100, 1)
+  area <- if (any(roc_utils_class_sizes(roc) == 0)) NA_real_ else bootstrap.pr.statistic(roc, type)
   attr(area, "percent") <- roc$percent
   attr(area, "roc") <- roc
   class(area) <- type
@@ -113,4 +112,38 @@ roc_utils_auprg <- function(roc) {
   prg <- prg[order(prg$recall.gain, -prg$precision.gain), ]
   heights <- (prg$precision.gain[-1] + prg$precision.gain[-nrow(prg)]) / 2
   sum(diff(prg$recall.gain) * heights)
+}
+
+# The names of an area under the PR or PRG curve of class 'type', in the
+# labels of roc.test
+roc_utils_pr_labels <- function(type) {
+  switch(type,
+    aupr = list(area = "AUPR", curve = "PR"),
+    auprg = list(area = "AUPRG", curve = "PRG")
+  )
+}
+
+# An AUC is not compared with an area under the PR or PRG curve
+roc_utils_stop_if_pr_area <- function(roc2, fun) {
+  if (inherits(roc2, c("aupr", "auprg"))) {
+    stop(sprintf("'%s' cannot compare a ROC curve with an '%s' object.", fun, class(roc2)), call. = FALSE)
+  }
+}
+
+# The curves of two areas under the PR or PRG curve of the same class (the
+# 'type' of the value), as roc.test and cov compare them: paired ('paired'
+# of the value) on their common observations, as ROC curves are.
+roc_utils_pr_pair <- function(area1, area2, paired, fun) {
+  type <- class(area1)
+  if (!inherits(area2, type)) {
+    stop(sprintf("'%s' compares an '%s' object with another '%s' object.", fun, type, type), call. = FALSE)
+  }
+  roc1 <- attr(area1, "roc")
+  roc2 <- attr(area2, "roc")
+  rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
+  if (rocs.are.paired) {
+    roc1 <- attr(rocs.are.paired, "roc1")
+    roc2 <- attr(rocs.are.paired, "roc2")
+  }
+  list(roc1 = roc1, roc2 = roc2, paired = isTRUE(rocs.are.paired), type = type)
 }

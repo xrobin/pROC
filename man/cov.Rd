@@ -3,6 +3,8 @@
 \alias{cov}
 \alias{cov.default}
 \alias{cov.auc}
+\alias{cov.aupr}
+\alias{cov.auprg}
 \alias{cov.smooth.roc}
 \alias{cov.roc}
 \alias{cov.list}
@@ -13,6 +15,9 @@
 \description{
   This function computes the covariance between the AUC of two correlated (or paired) ROC
   curves, or the covariance matrix of the AUCs of a list of ROC curves.
+  With \code{\link{aupr}} or \code{\link{auprg}} objects, it computes
+  the covariance of the areas under the precision-recall or
+  precision-recall-gain curves.
 }
 \usage{
 cov(...)
@@ -23,6 +28,14 @@ cov(...)
   reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), parallel=FALSE,
   paired = NULL, cl = NULL, ...)
+\S3method{cov}{aupr}(roc1, roc2, method="bootstrap", boot.n=2000,
+  boot.stratified=TRUE, boot.return=FALSE,
+  progress = getOption("pROCProgress", interactive()), paired = NULL,
+  cl = NULL, ...)
+\S3method{cov}{auprg}(roc1, roc2, method="bootstrap", boot.n=2000,
+  boot.stratified=TRUE, boot.return=FALSE,
+  progress = getOption("pROCProgress", interactive()), paired = NULL,
+  cl = NULL, ...)
 \S3method{cov}{list}(x, ...)
 }
 
@@ -30,12 +43,16 @@ cov(...)
   \item{roc1, roc2}{the two ROC curves on which to compute the covariance. Either
 	\dQuote{\link{roc}}, \dQuote{\link{auc}} or
 	\dQuote{\link{smooth.roc}} objects (types can be mixed as long as
-	the original ROC curve are paired).
+	the original ROC curve are paired). Or two \dQuote{\link{aupr}} or
+	two \dQuote{\link{auprg}} objects, for the covariance between the
+	areas under the precision-recall or precision-recall-gain curves,
+	with \code{method="bootstrap"} only.
   }
   \item{x}{a list of two or more ROC curves, as
     \dQuote{\link{roc}}, \dQuote{\link{auc}} or
-    \dQuote{\link{smooth.roc}} objects. Paired curves must be built on
-    the same observations. Only \code{method="delong"} and
+    \dQuote{\link{smooth.roc}} objects, or as \dQuote{\link{aupr}}
+    objects only or \dQuote{\link{auprg}} objects only. Paired curves
+    must be built on the same observations. Only \code{method="delong"} and
     \code{"bootstrap"} are available; \code{paired}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
     \code{progress} and \code{cl} apply as for two curves. Any other list
     is passed to

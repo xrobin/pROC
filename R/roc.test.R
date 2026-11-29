@@ -128,6 +128,63 @@ roc.test.auc <- function(roc1, roc2, ...) {
   return(testres)
 }
 
+# Bootstrap tests of areas under the PR or PRG curve: of two areas of the
+# same class, as the bootstrap test of roc.test.roc, or of one area against
+# its value without discrimination, the prevalence (aupr) or 0 (auprg)
+roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
+                                            alternative = c("two.sided", "less", "greater"),
+                                            paired = NULL, boot.n = 2000, boot.stratified = TRUE,
+                                            progress = getOption("pROCProgress", interactive()),
+                                            conf.level = 0.95, cl = NULL, ...) {
+  chkDots(...)
+  roc_utils_pr_method(method)
+  alternative <- match.arg(alternative)
+  roc_test_check_conf_level(conf.level)
+  boot.n <- roc_utils_check_boot_n(boot.n)
+  progress <- roc_utils_normalise_progress(progress)
+  labels <- roc_utils_pr_labels(class(roc1))
+  htest <- list(
+    alternative = alternative,
+    data.names = roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2)),
+    parameter = c(boot.n = boot.n, boot.stratified = boot.stratified)
+  )
+  htest$data.name <- htest$data.names # the standard htest element
+  if (missing(roc2)) {
+    if (isTRUE(paired)) {
+      stop("'roc2' is missing for paired test")
+    }
+    roc <- attr(roc1, "roc")
+    d <- as.numeric(roc1)
+    sig <- sqrt(var(roc1, boot.n = boot.n, boot.stratified = boot.stratified, progress = progress, cl = cl))
+    htest$estimate <- htest$null.value <- stats::setNames(d, labels$area)
+    htest$null.value[] <- if (class(roc1) == "aupr") roc_utils_prevalence(roc) else 0
+    htest$method <- sprintf("Bootstrap test for one %s curve", labels$curve)
+    htest$statistic <- c(D = roc_test_normal_stat(d - unname(htest$null.value), sig))
+    htest$roc1 <- roc
+  } else {
+    x <- roc_utils_pr_pair(roc1, roc2, paired, "roc.test")
+    if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
+      warning("roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
+    }
+    boot <- bootstrap.test(x$roc1, x$roc2, x$type, NULL, x$paired, boot.n, boot.stratified, list(),
+      progress = progress, cl = cl
+    )
+    d <- boot$d
+    sig <- boot$sig
+    htest$estimate <- stats::setNames(boot$estimate, paste(labels$area, "of", c("roc1", "roc2")))
+    htest$null.value <- stats::setNames(0, paste("difference in", labels$area))
+    htest$method <- sprintf("Bootstrap test for two %s%s curves", if (x$paired) "correlated " else "", labels$curve)
+    htest$statistic <- c(D = boot$statistic)
+    htest$roc1 <- x$roc1
+    htest$roc2 <- x$roc2
+  }
+  htest$conf.int <- roc_test_ci_normal(d, sig, conf.level, alternative)
+  htest$p.value <- unname(roc_test_normal_pvalue(htest$statistic, alternative))
+  htest$call <- match.call()
+  class(htest) <- "htest"
+  htest
+}
+
 roc.test.smooth.roc <- function(roc1, roc2, ...) {
   testres <- roc.test.roc(roc1, roc2, ...)
   testres$call <- match.call()
@@ -168,10 +225,15 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     stop("'contrast' must be a numeric vector with one coefficient per ROC curve, or a matrix with one such row per contrast.")
   }
 
-  estimate <- vapply(rocs, function(roc) as.numeric(roc$auc), numeric(1))
+  estimate <- roc_utils_list_theta(x)
   roc.names <- if (is.null(names(rocs))) rep("", k) else names(rocs)
   roc.names <- ifelse(roc.names == "", paste0("roc", seq_len(k)), roc.names)
-  names(estimate) <- mapply(roc_test_auc_name, lapply(rocs, `[[`, "auc"), roc.names, !vapply(x$smoothing.args, is.null, logical(1)))
+  labels <- if (is.null(x$type)) list(area = "AUC", curve = "ROC") else roc_utils_pr_labels(x$type)
+  names(estimate) <- if (is.null(x$type)) {
+    mapply(roc_test_auc_name, lapply(rocs, `[[`, "auc"), roc.names, !vapply(x$smoothing.args, is.null, logical(1)))
+  } else {
+    paste(labels$area, "of", roc.names)
+  }
   htest <- list(
     alternative = alternative,
     data.name = data.name,
@@ -180,8 +242,8 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
       sprintf("Wald test for %d binormal ROC curves", k)
     } else {
       sprintf(
-        "%s test for %d %sROC curves", if (method == "delong") "DeLong's" else "Bootstrap", k,
-        if (x$paired) "correlated " else ""
+        "%s test for %d %s%s curves", if (method == "delong") "DeLong's" else "Bootstrap", k,
+        if (x$paired) "correlated " else "", labels$curve
       )
     }
   )
@@ -200,7 +262,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     stat <- roc_test_normal_stat(d, sig)
     # named as in roc.test.roc
     htest$statistic <- if (method == "ml" || (method == "delong" && x$paired)) c("Z" = stat) else c("D" = stat)
-    htest$null.value <- c("contrast of AUCs" = 0)
+    htest$null.value <- stats::setNames(0, sprintf("contrast of %ss", labels$area))
     htest$conf.int <- roc_test_ci_normal(d, sig, conf.level, alternative)
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   } else {
@@ -321,6 +383,9 @@ roc.test.roc <- function(roc1, roc2,
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
   if (!missing(roc2) && is_multiclass(roc2)) {
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)
+  }
+  if (!missing(roc2)) {
+    roc_utils_stop_if_pr_area(roc2, "roc.test")
   }
   if (missing(roc2)) {
     # Test of one curve
@@ -468,7 +533,6 @@ roc.test.roc <- function(roc1, roc2,
       if (roc1$direction != roc2$direction) {
         warning("DeLong's method should not be applied to ROC curves with a different direction.")
       }
-
     } else if (method == "venkatraman") {
       roc_utils_stop_if_weighted(roc1, "Venkatraman's test")
       roc_utils_stop_if_weighted(roc2, "Venkatraman's test")
