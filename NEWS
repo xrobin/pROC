@@ -19,6 +19,7 @@
     - Added one-vs-rest curves with 'versus = "rest"'
     - Added weighted and micro averages with the 'average' argument of 'auc'
     - The pairwise curves are named, and the AUC of each pair or class is kept and printed
+    - Added 'plot', 'lines' and 'ggroc' methods (issue #56)
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)

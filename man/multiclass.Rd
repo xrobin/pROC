@@ -112,9 +112,9 @@ level.
 \code{\link{auc}} computes other averages of the AUCs of these curves
 with its \code{average} argument, and partial AUCs.
 
-Only AUCs can be computed for multiclass curves. They cannot be
-plotted. Confidence intervals, standard deviation, smoothing and
-comparison tests are not implemented. The functions that work on a
+Multiclass curves can be plotted (see
+\code{\link{plot.multiclass.roc}}). Confidence intervals, standard
+deviation, smoothing and comparison tests are not implemented. The functions that work on a
 single curve, such as \code{\link{coords}}, can be applied to each
 curve in \code{rocs}.
 }
@@ -163,7 +163,7 @@ curve in \code{rocs}.
 }
 
 \seealso{
- \code{\link{auc}}
+ \code{\link{auc}}, \code{\link{plot.multiclass.roc}}
 }
 
 \examples{

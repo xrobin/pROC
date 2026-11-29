@@ -121,10 +121,10 @@ multiclass_versus <- function(mc) {
 # class of the observation
 multiclass_micro_roc <- function(mc) {
   if (multiclass_versus(mc) != "rest") {
-    stop("'average = \"micro\"' is only available for one-vs-rest curves ('versus = \"rest\"').", call. = FALSE)
+    stop("The micro-average is only available for one-vs-rest curves ('versus = \"rest\"').", call. = FALSE)
   }
   if (!inherits(mc, "mv.multiclass.roc")) {
-    stop("'average = \"micro\"' needs a 'predictor' with one column per class.", call. = FALSE)
+    stop("The micro-average needs a 'predictor' with one column per class.", call. = FALSE)
   }
   levels <- as.character(mc$levels)
   keep <- mc$response %in% levels
@@ -323,6 +323,73 @@ multiclass.roc.default <- function(response, predictor,
   return(mc.roc)
 }
 
+##########  Plots  ##########
+
+# The curves of a multiclass curve to plot, as multiclass_curves() gives
+# them, with the micro-average curve last if 'micro'
+multiclass_plot_curves <- function(mc, micro = FALSE) {
+  curves <- multiclass_curves(mc)
+  if (micro) {
+    curves$rocs <- c(curves$rocs, multiclass_curves(mc, "micro")$rocs)
+    curves$unit <- c(curves$unit, length(curves$unit.names) + 1L)
+    curves$unit.names <- c(curves$unit.names, "micro")
+  }
+  # Classes can be named as a pair, or "micro"
+  names(curves$rocs) <- make.unique(names(curves$rocs))
+  # The second curve of a pair, built on the column of its second class
+  curves$second <- duplicated(curves$unit)
+  curves
+}
+
+plot.multiclass.roc <- function(x, ..., col = NULL, lty = 1:2, lwd = 2, micro = FALSE, legend = TRUE, add = FALSE) {
+  curves <- multiclass_plot_curves(x, micro)
+  # One colour per pair or class; the second curve of a pair has the second line type
+  units <- length(curves$unit.names)
+  col <- rep_len(if (is.null(col)) hcl.colors(units, "Dark 3") else col, units)
+  lty <- rep_len(lty, 2)
+  for (i in seq_along(curves$rocs)) {
+    plot.roc.roc(curves$rocs[[i]],
+      add = add || i > 1,
+      col = col[curves$unit[i]], lty = lty[1 + curves$second[i]], lwd = lwd, ...
+    )
+  }
+  if (legend && any(curves$second)) {
+    legend("bottomright",
+      legend = c(curves$unit.names, "column of the first class", "column of the second class"),
+      col = c(col, par("fg"), par("fg")), lty = c(rep(lty[1], units), lty), lwd = lwd
+    )
+  } else if (legend) {
+    legend("bottomright", legend = names(curves$rocs), col = col, lty = lty[1], lwd = lwd)
+  }
+  invisible(x)
+}
+
+lines.multiclass.roc <- function(x, ..., legend = FALSE) {
+  plot.multiclass.roc(x, ..., legend = legend, add = TRUE)
+}
+
+plot.mv.multiclass.roc <- plot.roc.multiclass.roc <- plot.roc.mv.multiclass.roc <- plot.multiclass.roc
+lines.mv.multiclass.roc <- lines.roc.multiclass.roc <- lines.roc.mv.multiclass.roc <- lines.multiclass.roc
+
+ggroc.multiclass.roc <- function(data, aes = "colour", legacy.axes = FALSE, ..., micro = FALSE) {
+  curves <- multiclass_plot_curves(data, micro)
+  if (any(curves$second) && !identical(aes, "colour")) {
+    stop("'aes' is not available for one-vs-one curves with one column per class: the colour is the pair of classes and the line type the column.", call. = FALSE)
+  }
+  plot <- ggroc.list(curves$rocs, aes = aes, legacy.axes = legacy.axes, ...)
+  if (any(curves$second)) {
+    # The two curves of each pair: one colour per pair, one line type per column
+    curve <- match(plot$data$name, names(curves$rocs))
+    plot$data$pair <- factor(curves$unit.names[curves$unit[curve]], unique(curves$unit.names))
+    plot$data$column <- factor(ifelse(curves$second[curve], "second class", "first class"))
+    .data <- rlang::.data
+    plot <- plot + ggplot2::aes(colour = .data$pair, linetype = .data$column)
+  }
+  plot
+}
+
+ggroc.mv.multiclass.roc <- ggroc.multiclass.roc
+
 ##########  What is not available for multiclass curves  ##########
 
 multiclass_not_available <- function(what) {
@@ -339,11 +406,6 @@ are.paired.multiclass.roc <- are.paired.mv.multiclass.roc <- are.paired.multicla
 coords.multiclass.roc <- coords.mv.multiclass.roc <- coords.multiclass.auc <- coords.mv.multiclass.auc <- multiclass_not_available("coords")
 power.roc.test.multiclass.roc <- power.roc.test.mv.multiclass.roc <- power.roc.test.multiclass.auc <- power.roc.test.mv.multiclass.auc <- multiclass_not_available("power.roc.test")
 smooth.multiclass.roc <- smooth.mv.multiclass.roc <- multiclass_not_available("smooth")
-plot.multiclass.roc <- plot.mv.multiclass.roc <- multiclass_not_available("plot")
-lines.multiclass.roc <- lines.mv.multiclass.roc <- multiclass_not_available("lines")
-plot.roc.multiclass.roc <- plot.roc.mv.multiclass.roc <- multiclass_not_available("plot.roc")
-lines.roc.multiclass.roc <- lines.roc.mv.multiclass.roc <- multiclass_not_available("lines.roc")
-ggroc.multiclass.roc <- ggroc.mv.multiclass.roc <- multiclass_not_available("ggroc")
 text.multiclass.roc <- text.mv.multiclass.roc <- multiclass_not_available("text")
 points.multiclass.roc <- points.mv.multiclass.roc <- multiclass_not_available("points")
 points.multiclass.auc <- points.mv.multiclass.auc <- multiclass_not_available("points")

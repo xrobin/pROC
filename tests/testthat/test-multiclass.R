@@ -480,9 +480,9 @@ test_that("a marker separating ordered classes has a middle class at 0.5 against
 })
 
 test_that("the micro average is refused where it is not defined", {
-  expect_error(auc(mc.ovo, average = "micro"), "only available for one-vs-rest curves")
-  expect_error(auc(mc.uv.ovo, average = "micro"), "only available for one-vs-rest curves")
-  expect_error(auc(mc.uv.ovr, average = "micro"), "needs a 'predictor' with one column per class")
+  expect_error(auc(mc.ovo, average = "micro"), "The micro-average is only available for one-vs-rest curves")
+  expect_error(auc(mc.uv.ovo, average = "micro"), "The micro-average is only available for one-vs-rest curves")
+  expect_error(auc(mc.uv.ovr, average = "micro"), "The micro-average needs a 'predictor' with one column per class")
 })
 
 test_that("the micro average is the AUC of the pooled curve", {
@@ -556,7 +556,7 @@ test_that("has.partial.auc works on multiclass curves", {
 
 test_that("functions without a multiclass method fail cleanly", {
   for (mc in list(mc.ovo, mc.uv.ovo, mc.ovr, mc.uv.ovr)) {
-    for (f in c("var", "are.paired", "smooth", "coords", "power.roc.test", "plot", "lines", "plot.roc", "lines.roc", "ggroc", "text", "points")) {
+    for (f in c("var", "are.paired", "smooth", "coords", "power.roc.test", "text", "points")) {
       expect_error(match.fun(f)(mc), sprintf("'%s' not available for multiclass ROC curves.", f), fixed = TRUE)
     }
     for (f in c("var", "are.paired", "coords", "power.roc.test", "points")) {
@@ -591,4 +591,62 @@ test_that("auc takes the partial AUC by position", {
 test_that("average is not an argument of multiclass.roc", {
   expect_error(multiclass.roc(mc.response, mc.scores, average = "weighted"), "'average' is an argument of 'auc'")
   expect_error(multiclass.roc(mc.response ~ mc.marker, average = "weighted", quiet = TRUE), "'average' is an argument of 'auc'")
+})
+
+test_that("plot draws the curves of a multiclass curve", {
+  skip_if(getRversion() < "4.1")
+  expect_doppelganger("multiclass-rest-micro", function() plot(mc.ovr, micro = TRUE))
+  expect_doppelganger("multiclass-one-multivariate", function() plot(mc.ovo))
+  expect_doppelganger("multiclass-one-univariate", function() plot(mc.uv.ovo, legacy.axes = TRUE, col = c("red", "blue", "darkgreen")))
+  expect_doppelganger("multiclass-lines", function() {
+    plot(mc.uv.ovr, legend = FALSE, lwd = 1)
+    lines(mc.ovr, lty = 3)
+  })
+})
+
+test_that("plot and lines of a multiclass curve return it invisibly", {
+  pdf(NULL)
+  on.exit(dev.off())
+  for (mc in list(mc.ovo, mc.ovr, mc.uv.ovo, mc.uv.ovr)) {
+    expect_identical(expect_invisible(plot(mc)), mc)
+    expect_identical(expect_invisible(lines(mc)), mc)
+    expect_identical(expect_invisible(plot.roc(mc, add = TRUE)), mc)
+    expect_identical(expect_invisible(lines.roc(mc)), mc)
+  }
+  expect_error(plot(mc.ovo, micro = TRUE), "The micro-average is only available for one-vs-rest curves")
+  expect_error(plot(mc.uv.ovr, micro = TRUE), "The micro-average needs a 'predictor' with one column per class")
+})
+
+test_that("ggroc draws the curves of a multiclass curve", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  expect_ggroc_doppelganger("ggroc-multiclass-rest-micro", function() print(ggroc(mc.ovr, micro = TRUE)))
+  expect_ggroc_doppelganger("ggroc-multiclass-one-multivariate", function() print(ggroc(mc.ovo, legacy.axes = TRUE)))
+  # one line per curve
+  expect_equal(levels(ggroc(mc.uv.ovo)$data$name), c("a/b", "a/c", "b/c"))
+  expect_equal(levels(ggroc(mc.uv.ovr)$data$name), c("a", "b", "c"))
+  gg <- ggroc(mc.ovo)
+  expect_equal(levels(gg$data$name), c("a/b", "b/a", "a/c", "c/a", "b/c", "c/b"))
+  curves <- unique(gg$data[c("name", "pair", "column")])
+  expect_equal(as.character(curves$name), c("a/b", "b/a", "a/c", "c/a", "b/c", "c/b"))
+  expect_equal(as.character(curves$pair), rep(c("a/b", "a/c", "b/c"), each = 2))
+  expect_equal(as.character(curves$column), rep(c("first class", "second class"), 3))
+  expect_error(ggroc(mc.ovo, micro = TRUE), "The micro-average is only available for one-vs-rest curves")
+  # aes maps to the curves, except for the pairs of curves
+  expect_equal(rlang::as_label(ggroc(mc.ovr, "linetype")$mapping$linetype), "name")
+  expect_error(ggroc(mc.ovo, aes = "linetype"), "'aes' is not available for one-vs-one curves with one column per class")
+})
+
+test_that("multiclass plots handle many classes and classes named as curves", {
+  levels <- c("a", "a/b", "b", "micro", "e", "f")
+  response <- factor(rep(levels, each = 6), levels = levels)
+  scores <- sapply(seq_along(levels), function(k) cos(seq_len(36) * k) + (as.integer(response) == k))
+  colnames(scores) <- levels
+  mc <- multiclass.roc(response, scores, versus = "rest")
+  expect_equal(names(multiclass_plot_curves(mc, micro = TRUE)$rocs), c(levels, "micro.1"))
+  skip_if(getRversion() < "4.1")
+  expect_doppelganger("multiclass-many-pairs", function() plot(multiclass.roc(response, scores[, 1], quiet = TRUE)))
+  expect_doppelganger("multiclass-class-named-micro", function() plot(mc, micro = TRUE))
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  expect_equal(levels(ggroc(mc, micro = TRUE)$data$name), c(levels, "micro.1"))
+  expect_equal(nlevels(ggroc(multiclass.roc(response, scores))$data$name), 30)
 })

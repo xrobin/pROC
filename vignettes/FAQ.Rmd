@@ -208,20 +208,13 @@ auc(mc)
 With a single numeric predictor instead of a matrix, a curve is built on that
 predictor for each pair of classes.
 
-A multiclass AUC is a mean of several curves and not a curve itself, so it
-cannot be plotted: `plot(mc)` fails with
-`'x' is a list, but does not have components 'x' and 'y'`. The pairwise curves
-are in `mc$rocs` and can be plotted individually. Alternatively you can build
-and plot one curve per class, against all the other classes:
+The pairwise curves are in `mc$rocs`, and `plot(mc)` or `ggroc(mc)` draw them
+together. Alternatively you can build and plot one curve per class, against
+all the other classes:
 
 ```{r multiclass-one-vs-rest, fig.width=6, fig.height=4, fig.align='center'}
-one_vs_rest <- lapply(levels(iris$Species), function(class) {
-  roc(iris$Species == class, probabilities[, class],
-    levels = c(FALSE, TRUE), direction = "<"
-  )
-})
-names(one_vs_rest) <- levels(iris$Species)
-sapply(one_vs_rest, auc)
+one_vs_rest <- multiclass.roc(iris$Species, probabilities, versus = "rest")
+one_vs_rest
 ggroc(one_vs_rest)
 ```
 
