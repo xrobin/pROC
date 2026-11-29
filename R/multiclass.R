@@ -341,10 +341,15 @@ multiclass.roc.default <- function(response, predictor,
 ##########  Plots  ##########
 
 # The curves of a multiclass curve to plot, as multiclass_curves() gives
-# them: the micro-average curve alone if 'micro'
+# them, with the micro-average curve last if 'micro'
 multiclass_plot_curves <- function(mc, micro = FALSE) {
-  curves <- multiclass_curves(mc, if (micro) "micro" else "macro")
-  # Classes can be named as a pair
+  curves <- multiclass_curves(mc)
+  if (micro) {
+    curves$rocs <- c(curves$rocs, multiclass_curves(mc, "micro")$rocs)
+    curves$unit <- c(curves$unit, length(curves$unit.names) + 1L)
+    curves$unit.names <- c(curves$unit.names, "micro")
+  }
+  # Classes can be named as a pair, or "micro"
   names(curves$rocs) <- make.unique(names(curves$rocs))
   # The second curve of a pair, built on the column of its second class
   curves$second <- duplicated(curves$unit)
