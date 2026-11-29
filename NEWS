@@ -15,6 +15,10 @@
   * Restored progress bars in bootstrap operations
   * Documented the justification of the stratified bootstrap (issue #131)
   * 'coords' and 'ci.coords' use the Davis–Goadrich interpolation with 'x = "precision-recall"' (issue #171)
+  * 'multiclass.roc' (issue #175):
+    - Added one-vs-rest curves with 'versus = "rest"'
+    - Added weighted and micro averages with the 'average' argument of 'auc'
+    - The pairwise curves are named, and the AUC of each pair or class is kept and printed
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)

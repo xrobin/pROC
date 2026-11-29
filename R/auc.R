@@ -52,48 +52,46 @@ auc.smooth.roc <- function(smooth.roc, ...) {
   auc.roc(smooth.roc, ...) # force usage of auc.roc: compatible
 }
 
-auc.multiclass.roc <- function(multiclass.roc, ...) {
-  aucs <- lapply(multiclass.roc$rocs, auc, ...) # keep individual AUCs in a list for later
-  sum <- sum(sapply(aucs, as.numeric))
-  count <- length(multiclass.roc$levels)
-  # Hand & Till formula:
-  auc <- (2 * sum) / (count * (count - 1))
+auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weighted", "micro")) {
+  average <- match.arg(average)
+  curves <- multiclass_curves(multiclass.roc, average)
+  aucs <- lapply(curves$rocs, auc, ...)
+  # AUC of each unit: a class, a pair of classes (the mean of its two curves
+  # with a multivariate predictor), or the micro-average curve
+  units <- seq_along(curves$unit.names)
+  unit.aucs <- vapply(units, function(unit) mean(unlist(aucs[curves$unit == unit])), numeric(1))
+  names(unit.aucs) <- curves$unit.names
+  if (average == "weighted") {
+    unit.weights <- vapply(units, function(unit) sum(curves$weights[curves$unit == unit]), numeric(1))
+    auc <- sum(unit.weights * unit.aucs)
+  } else if (inherits(multiclass.roc, "mv.multiclass.roc") && multiclass_versus(multiclass.roc) == "one") {
+    # Hand & Till formula, as written in pROC <= 1.19 (same floating point result)
+    count <- length(multiclass.roc$levels)
+    auc <- 2 / (count * (count - 1)) * sum(unit.aucs)
+  } else {
+    auc <- sum(unit.aucs) / length(unit.aucs)
+  }
 
   # Prepare auc object
   auc <- as.vector(auc) # remove potential pre-existing attributes
   attr(auc, "percent") <- multiclass.roc$percent
   attr(auc, "roc") <- multiclass.roc
-  # Get partial auc details from first computed auc
-  # TODO: find a better way to recover partial.auc!
+  attr(auc, "average") <- average
+  if (average != "micro") {
+    attr(auc, "aucs") <- unit.aucs
+  }
+  # The partial AUC settings are those of every binary AUC
   attr(auc, "partial.auc") <- attr(aucs[[1]], "partial.auc")
-  if (!identical(attr(aucs[[1]], "partial.auc"), FALSE)) {
-    attr(auc, "partial.auc.focus") <- attr(aucs[[1]], "partial.auc.focus")
-    attr(auc, "partial.auc.correct") <- attr(aucs[[1]], "partial.auc.correct")
-  }
-  class(auc) <- c("multiclass.auc", "numeric")
+  attr(auc, "partial.auc.focus") <- attr(aucs[[1]], "partial.auc.focus")
+  attr(auc, "partial.auc.correct") <- attr(aucs[[1]], "partial.auc.correct")
+  class(auc) <- c(
+    if (inherits(multiclass.roc, "mv.multiclass.roc")) "mv.multiclass.auc" else "multiclass.auc",
+    "numeric"
+  )
   return(auc)
 }
 
-auc.mv.multiclass.roc <- function(mv.multiclass.roc, ...) {
-  aucs <- lapply(mv.multiclass.roc$rocs, function(x) list(auc(x[[1]], ...), auc(x[[2]], ...)))
-  A.ij.total <- sum(sapply(aucs, function(x) mean(unlist(x))))
-  c <- length(mv.multiclass.roc$levels)
-  auc <- 2 / (c * (c - 1)) * A.ij.total
-
-  # Prepare auc object
-  auc <- as.vector(auc) # remove potential pre-existing attributes
-  attr(auc, "percent") <- mv.multiclass.roc$percent
-  attr(auc, "roc") <- mv.multiclass.roc
-
-  # Get partial auc details from first computed auc
-  attr(auc, "partial.auc") <- attr(aucs[[1]][[1]], "partial.auc")
-  if (!identical(attr(aucs[[1]], "partial.auc"), FALSE)) {
-    attr(auc, "partial.auc.focus") <- attr(aucs[[1]][[1]], "partial.auc.focus")
-    attr(auc, "partial.auc.correct") <- attr(aucs[[1]][[1]], "partial.auc.correct")
-  }
-  class(auc) <- c("mv.multiclass.auc", "numeric")
-  return(auc)
-}
+auc.mv.multiclass.roc <- auc.multiclass.roc
 
 auc.roc <- function(roc,
                     # Partial auc definition

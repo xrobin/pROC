@@ -24,7 +24,8 @@ auc(...)
 "sensitivity"), partial.auc.correct=FALSE, 
 allow.invalid.partial.auc.correct = FALSE, ...)
 \S3method{auc}{smooth.roc}(smooth.roc, ...)
-\S3method{auc}{multiclass.roc}(multiclass.roc, ...)
+\S3method{auc}{multiclass.roc}(multiclass.roc, ..., average=c("macro", "weighted",
+"micro"))
 \S3method{auc}{formula}(formula, data, ..., subset, na.action)
 \S3method{auc}{default}(response, predictor, ...)
 }
@@ -34,6 +35,10 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 	\code{\link{roc}} function, a \dQuote{smooth.roc} object from the
 	\code{\link[=smooth.roc]{smooth}} function, or a \dQuote{multiclass.roc}
 	or \dQuote{mv.multiclass.roc} from the \code{\link{multiclass.roc}} function.
+  }
+  \item{average}{how the AUCs of the curves of a
+    \code{\link{multiclass.roc}} are averaged. See
+    \sQuote{Multi-class AUCs}.
   }
   \item{response, predictor}{arguments for the \code{\link{roc}} function.
     Superseded: build the curve with \code{\link{roc}} first (see
@@ -128,16 +133,29 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   is requested, the empirical AUC described in the previous section is applied.
 }
 \section{Multi-class AUCs}{
-  With an object of class \dQuote{multiclass.roc}, a multi-class AUC is
-  computed as the average of the pairwise AUCs, in the form of Hand and
-  Till's equation 7 (see \code{\link{multiclass.roc}} for how this
-  univariate measure differs from their \eqn{M}).
-
-  \deqn{auc=\frac{2}{c(c-1)}\sum{aucs}}{2/(count * (count -
-    1))*sum(aucs)}
-
-  with aucs all the pairwise roc curves.
-
+  With an object of class \dQuote{multiclass.roc} or
+  \dQuote{mv.multiclass.roc}, a multi-class AUC is computed from the AUCs
+  of its curves (see \code{\link{multiclass.roc}}), with the definitions
+  of scikit-learn's \code{roc_auc_score}:
+  \describe{
+    \item{\code{average="macro"}}{the mean of the AUCs. For one-vs-one
+      curves it is the average of the pairwise AUCs, in the form of Hand
+      and Till's equation 7 (see \code{\link{multiclass.roc}} for how
+      the univariate measure differs from their \eqn{M}):
+      \deqn{auc=\frac{2}{c(c-1)}\sum{aucs}}{2/(count * (count -
+      1))*sum(aucs)}
+      with aucs all the pairwise AUCs.}
+    \item{\code{average="weighted"}}{the mean of the AUCs weighted by the
+      number of observations: of the two classes for the AUC of a pair
+      (one-vs-one), or of the class for the AUC of a class against the
+      rest (one-vs-rest; Provost and Domingos, 2000).}
+    \item{\code{average="micro"}}{the AUC of a single curve built on
+      all the pairs of an observation and a class, which are cases if
+      the class is that of the observation. It compares the columns of
+      the predictor with each other, so they must be on the same scale.
+      Only for one-vs-rest curves with one column per class.}
+  }
+  The partial AUC arguments apply to the AUC of each curve.
 }
 
 \value{
@@ -155,6 +173,10 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   \item{percent}{whether the AUC is given in percent or fraction.}
   \item{roc}{the original ROC curve, as a \dQuote{\link{roc}},
     \dQuote{\link{smooth.roc}} or \dQuote{\link{multiclass.roc}} object.}
+  \item{average}{only for a multi-class AUC, as defined in argument.}
+  \item{aucs}{only for a multi-class AUC, the AUC of each pair of
+    classes (one-vs-one) or of each class (one-vs-rest), named as the
+    curves. Not with \code{average="micro"}.}
 }
 \references{
   Tom Fawcett (2006) ``An introduction to ROC analysis''. \emph{Pattern
@@ -165,6 +187,13 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   the Area Under the ROC Curve for Multiple Class Classification
   Problems. \emph{Machine Learning} \bold{45}(2), p. 171--186. DOI:
   \doi{10.1023/A:1010920819831}.
+
+  Foster Provost and Pedro Domingos (2000). Well-trained PETs: Improving
+  probability estimation trees. CeDER Working Paper IS-00-04, Stern
+  School of Business, New York University.
+
+  scikit-learn 1.9.1, \code{sklearn.metrics.roc_auc_score}.
+  \url{https://scikit-learn.org/stable/modules/model_evaluation.html#roc-metrics}
 
   Donna Katzman McClish (1989) ``Analyzing a Portion of the ROC
   Curve''. \emph{Medical Decision Making} \bold{9}(3), 190--195. DOI:

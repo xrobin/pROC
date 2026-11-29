@@ -4,3 +4,6 @@ multiclass.roc.default(response = aSAH$gos6, predictor = aSAH$ndka,     levels =
 
 Data: aSAH$ndka with 3 levels of aSAH$gos6: 3, 4, 5.
 Multi-class area under the curve: 0.6182
+AUC of each pair:
+   3/4    3/5    4/5 
+0.6795 0.5286 0.6465 

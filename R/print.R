@@ -91,6 +91,7 @@ print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), ca
   # AUC if exists
   if (!is.null(x$auc)) {
     print(x$auc, digits = digits, ...)
+    print_multiclass_aucs(x$auc, digits = digits)
   } else {
     cat("Multi-class area under the curve not computed.\n")
   }
@@ -130,6 +131,7 @@ print.mv.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3),
   # AUC if exists
   if (!is.null(x$auc)) {
     print(x$auc, digits = digits, ...)
+    print_multiclass_aucs(x$auc, digits = digits)
   } else {
     cat("Multi-class area under the curve not computed.\n")
   }
@@ -177,14 +179,33 @@ print.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
 }
 
 print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
-  if (identical(attr(x, "partial.auc"), FALSE)) {
-    cat("Multi-class area under the curve: ", signif(x, digits = digits), ifelse(attr(x, "percent"), "%", ""), "\n", sep = "")
-  } else {
-    cat("Multi-class ", ifelse(identical(attr(x, "partial.auc.correct"), TRUE), "corrected ", ""), "partial area under the curve", sep = "")
-    cat(" (", attr(x, "partial.auc.focus"), " ", attr(x, "partial.auc")[1], ifelse(attr(x, "percent"), "%", ""), "-", attr(x, "partial.auc")[2], ifelse(attr(x, "percent"), "%", ""), ")", sep = "")
-    cat(": ", signif(x, digits = digits), ifelse(attr(x, "percent"), "%", ""), "\n", sep = "")
-  }
+  percent <- ifelse(attr(x, "percent"), "%", "")
+  partial <- !identical(attr(x, "partial.auc"), FALSE)
+  # What is not the default: partial AUC, one-vs-rest, average
+  details <- c(
+    if (partial) paste0(attr(x, "partial.auc.focus"), " ", attr(x, "partial.auc")[1], percent, "-", attr(x, "partial.auc")[2], percent),
+    if (multiclass_versus(attr(x, "roc")) == "rest") "one-vs-rest",
+    if (!is.null(attr(x, "average")) && attr(x, "average") != "macro") paste(attr(x, "average"), "average")
+  )
+  cat("Multi-class ", if (partial && identical(attr(x, "partial.auc.correct"), TRUE)) "corrected ",
+    if (partial) "partial ", "area under the curve",
+    if (length(details) > 0) paste0(" (", paste(details, collapse = ", "), ")"),
+    ": ", signif(x, digits = digits), percent, "\n",
+    sep = ""
+  )
   invisible(x)
+}
+
+# The AUC of each pair or class of a multiclass AUC, if it has them
+print_multiclass_aucs <- function(x, digits) {
+  aucs <- attr(x, "aucs")
+  if (!is.null(aucs)) {
+    cat(if (multiclass_versus(attr(x, "roc")) == "rest") "AUC of each class" else "AUC of each pair",
+      if (attr(x, "percent")) " (%)", ":\n",
+      sep = ""
+    )
+    print(vapply(aucs, function(auc) format(signif(auc, digits = digits)), character(1)), quote = FALSE)
+  }
 }
 
 print.mv.multiclass.auc <- print.multiclass.auc

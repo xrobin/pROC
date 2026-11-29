@@ -8,21 +8,22 @@
 }
 \description{
   This function builds multiple ROC curves to compute a multi-class
-  AUC, following Hand and Till (2001).
+  AUC: one curve per pair of classes, following Hand and Till (2001), or
+  one curve per class against all the others.
 }
 \usage{
 multiclass.roc(...)
 \S3method{multiclass.roc}{formula}(formula, data, ..., subset, na.action)
 \S3method{multiclass.roc}{default}(response, predictor,
 levels=base::levels(as.factor(response)), 
-percent=FALSE, direction = c("auto", "<", ">"), ...)
+percent=FALSE, direction = c("auto", "<", ">"),
+versus = c("one", "rest"), ...)
 
 }
 
 \arguments{
   \item{response}{a factor, numeric or character vector of
-    responses (true class), typically encoded with 0 (controls) and 1 (cases), as in
-    \code{\link{roc}}.
+    responses (true class), with two classes or more.
   }
   \item{predictor}{either a numeric vector, containing the value of each
     observation, as in \code{\link{roc}}, or, a matrix giving the decision value
@@ -34,10 +35,10 @@ percent=FALSE, direction = c("auto", "<", ">"), ...)
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curves.
   }
-  \item{levels}{the value of the response for controls and cases
-    respectively. In contrast with \code{levels} argument to
-    \code{\link{roc}}, all the levels are used and
-    \link[=combn]{combined} to compute the multiclass AUC.
+  \item{levels}{the classes of the response to use. In contrast with
+    the \code{levels} argument to \code{\link{roc}}, all the levels are
+    used to compute the multiclass AUC. The observations of the other
+    classes are ignored.
   }
   \item{percent}{if the sensitivities, specificities and AUC must be
     given in percent (\code{TRUE}) or in fraction (\code{FALSE}, default).
@@ -52,6 +53,13 @@ percent=FALSE, direction = c("auto", "<", ">"), ...)
     higher than the values of the case group (controls > t >= cases).
     \dQuote{<}: if the predictor values for the control group are lower
     or equal than the values of the case group (controls < t <= cases).
+    For multivariate curves the control group is the class of the column:
+    with \dQuote{>}, the observations of a class have higher values in
+    its column (see \sQuote{Details}).
+  }
+  \item{versus}{\dQuote{one} (default) to compare each class with each
+    other class (one-vs-one), or \dQuote{rest} to compare each class
+    with all the others together (one-vs-rest).
   }
   \item{...}{further arguments passed to \code{\link{roc}}. The partial
     AUC arguments of \code{\link{auc}} are superseded by calling
@@ -59,29 +67,56 @@ percent=FALSE, direction = c("auto", "<", ">"), ...)
   }
 }
 \details{
-This function computes a multiclass AUC following Hand and Till
-(2001). A multiclass AUC is a mean of several \code{\link{auc}} and
-cannot be plotted. Only AUCs can be computed for such curves.
-Confidence intervals, standard deviation, smoothing and
-comparison tests are not implemented.
-
 The \code{multiclass.roc} function can handle two types of datasets: uni- and multi-variate.
-In the univariate case, a single \code{predictor} vector is passed
-and all the combinations of responses are assessed.
-I the multivariate case, a \code{\link{matrix}} or \code{\link{data.frame}}
+In the univariate case, a single \code{predictor} vector is passed.
+In the multivariate case, a \code{\link{matrix}} or \code{\link{data.frame}}
 is passed as \code{predictor}. The columns must be named according to the
 levels of the \code{response}.
 
+\subsection{One-vs-one}{
+With \code{versus="one"}, two-class ROC curves are built for each pair
+of levels.
+
 Only the multivariate case, with one column of predictions per class,
-computes the measure \eqn{M} defined by Hand and Till. In the univariate
+computes the measure \eqn{M} defined by Hand and Till. For each pair of
+levels \eqn{i} and \eqn{j} it builds two curves: one on the column of
+\eqn{i} and one on the column of \eqn{j}, with the class of the column
+as controls. In the univariate
 case, a two-class ROC curve is built on the single predictor for each
 pair of levels, and the multi-class AUC is the mean of their AUCs, in
 the form of Hand and Till's equation 7. With the default
 \code{direction="auto"}, the direction of each of these curves is
 chosen separately for each pair of levels (see \code{\link{roc}}).
+}
 
-This function has been much less tested than the rest of the package and
-is more subject to bugs. Please report them if you find one.
+\subsection{One-vs-rest}{
+With \code{versus="rest"}, a two-class ROC curve is built for each
+level, with the observations of the level as cases and all the others
+as controls, on the column of the level (multivariate) or on the single
+predictor (univariate). The multi-class AUC is the mean of their AUCs.
+
+In the multivariate case \code{direction} keeps the meaning it has for
+the pairwise curves. As the class of the column is here the cases, the
+\code{direction} stored in the curves is the opposite: \dQuote{<} with
+the default \code{direction=">"}.
+
+In the univariate case, a class in the middle of the others is not
+separated from them by a threshold: a predictor that separates three
+ordered classes perfectly has an AUC of 1 for the first and the last
+class, but not for the second one against the rest (0.5 with classes
+of the same size). With the default
+\code{direction="auto"}, the direction is chosen separately for each
+level.
+}
+
+\code{\link{auc}} computes other averages of the AUCs of these curves
+with its \code{average} argument, and partial AUCs.
+
+Only AUCs can be computed for multiclass curves. They cannot be
+plotted. Confidence intervals, standard deviation, smoothing and
+comparison tests are not implemented. The functions that work on a
+single curve, such as \code{\link{coords}}, can be applied to each
+curve in \code{rocs}.
 }
 
 \value{
@@ -100,10 +135,13 @@ is more subject to bugs. Please report them if you find one.
   \item{levels}{the levels of the response used to build the curves: the
     levels defined in argument, without those that were ignored (see
     \sQuote{Warnings}).}
-  \item{rocs}{the pairwise ROC curves: a list of \dQuote{\link{roc}}
-    objects (univariate), or a list named by pair of levels (such as
-    \dQuote{a/b}) of two \dQuote{\link{roc}} objects each, built on the
-    predictor columns of the two levels (multivariate).}
+  \item{rocs}{the ROC curves. With \code{versus="one"}, a list named by
+    pair of levels (such as \dQuote{a/b}) of \dQuote{\link{roc}}
+    objects (univariate), or of two \dQuote{\link{roc}} objects each,
+    built on the predictor columns of the two levels (multivariate).
+    With \code{versus="rest"}, a list of \dQuote{\link{roc}} objects
+    named by level.}
+  \item{versus}{\dQuote{one} or \dQuote{rest}, as defined in argument.}
   \item{percent}{if the sensitivities, specificities and AUC are
     reported in percent, as defined in argument.
   }
@@ -186,6 +224,14 @@ mroc <- multiclass.roc(responses, predictor, percent = TRUE)
 # and compute a partial AUC with auc():
 auc(mroc, partial.auc = c(100, 90), partial.auc.focus = "se")
 
+
+# One curve per class against all the others, and other averages
+mroc.rest <- multiclass.roc(responses, predictor, versus = "rest")
+mroc.rest
+auc(mroc.rest, average = "weighted")
+auc(mroc.rest, average = "micro")
+# The best threshold of each class
+lapply(mroc.rest$rocs, coords, x = "best")
 
 # Limit set of levels
 multiclass.roc(responses, predictor, levels = c("X1", "X2"))
