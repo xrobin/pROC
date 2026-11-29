@@ -420,6 +420,12 @@ test_that("power.roc.test with binormal parameters requires all four FPR bounds"
   expect_error(power.roc.test(c(base, list(FPR11 = 0.2, FPR12 = 0, FPR21 = 0)), power = 0.8), "FPR22")
 })
 
+test_that("power.roc.test with binormal parameters refuses different FPR ranges", {
+  base <- list(A1 = 2.6, B1 = 1, A2 = 1.9, B2 = 1, rn = 0.6, ra = 0.6, delta = 0.037)
+  expect_error(power.roc.test(c(base, list(FPR11 = 0, FPR12 = 0.2, FPR21 = 0, FPR22 = 0.4)), power = 0.8), "must be identical")
+  expect_error(power.roc.test(c(base, list(FPR11 = 0, FPR12 = 0.4, FPR21 = 0, FPR22 = 0.2)), power = 0.8), "must be identical")
+})
+
 test_that("power.roc.test bootstraps a partial AUC with one ROC curve", {
   for (curve in list(r.s100b.partial, r.s100b.percent.partial1, r.s100b.partial$auc)) {
     res <- power.roc.test(curve, boot.n = 10)

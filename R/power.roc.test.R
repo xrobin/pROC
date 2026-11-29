@@ -407,6 +407,10 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
     parslist$FPR12 <- min(fpr1)
     parslist$FPR21 <- max(fpr2)
     parslist$FPR22 <- min(fpr2)
+    # The null hypothesis is defined for one FPR range only
+    if (parslist$FPR11 != parslist$FPR21 || parslist$FPR12 != parslist$FPR22) {
+      stop("The FPR ranges of the two ROC curves must be identical.")
+    }
   }
 
   # Determine number of patients (sample size)

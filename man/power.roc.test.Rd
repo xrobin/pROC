@@ -58,7 +58,8 @@ alternative = c("two.sided", "one.sided"), ...)
       \item{FPR11, FPR12}{the two bounds (in any order) of the FPR
         (1 - specificity) range of ROC curve 1}
       \item{FPR21, FPR22}{the two bounds (in any order) of the FPR
-        (1 - specificity) range of ROC curve 2}
+        (1 - specificity) range of ROC curve 2, which must be the same
+        range as for ROC curve 1}
     }
   }
   \item{ncontrols, ncases}{
