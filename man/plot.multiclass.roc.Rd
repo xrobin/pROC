@@ -17,7 +17,7 @@
 \description{
   These functions plot the ROC curves of a \code{\link{multiclass.roc}}
   object together: the curves of each class (one-vs-rest) or of each
-  pair of classes (one-vs-one).
+  pair of classes (one-vs-one), or its micro-average curve.
 }
 \usage{
 \S3method{plot}{multiclass.roc}(x, ..., col = NULL, lty = 1:2, lwd = 2,
@@ -32,8 +32,8 @@
     object from the \code{\link{multiclass.roc}} function.
   }
   \item{col}{the colours of the classes or of the pairs of classes,
-    then of the micro-average curve, recycled if necessary. By default
-    the \dQuote{Dark 3} colours of \code{\link{hcl.colors}}.
+    recycled if necessary. By default the \dQuote{Dark 3} colours of
+    \code{\link{hcl.colors}}.
   }
   \item{lty}{the line type of the curves. A second value is used for the
     second curve of each pair (see \sQuote{Details}).
@@ -43,9 +43,9 @@
     \code{\link{ggroc}}. \code{aes} is not available for the pairs of
     curves described in \sQuote{Details}.
   }
-  \item{micro}{if \code{TRUE}, the micro-average curve is added to the
-    curves of the classes (see \code{\link{auc}}). Only for one-vs-rest
-    curves with one column per class.
+  \item{micro}{if \code{TRUE}, the micro-average curve is plotted
+    instead of the curves of the classes (see \code{\link{auc}}). Only
+    for one-vs-rest curves with one column per class.
   }
   \item{legend}{if \code{TRUE} (default for \code{plot}), a
     \code{\link{legend}} of the classes or pairs of classes is added to
@@ -100,13 +100,15 @@ predictor <- as.matrix(data.frame(
                 "X3" = c(runif(n[1] + n[2], 0.3, 0.7), preds[[3]])
              ))
 mroc.rest <- multiclass.roc(responses, predictor, versus = "rest")
-plot(mroc.rest, micro = TRUE, col = c("red", "blue", "darkgreen", "black"))
+plot(mroc.rest, col = c("red", "blue", "darkgreen"))
+# Its micro-average curve
+plot(mroc.rest, micro = TRUE)
 
 # Two curves per pair of classes
 plot(multiclass.roc(responses, predictor))
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  ggroc(mroc.rest, micro = TRUE)
+  ggroc(mroc.rest)
 }
 }
 

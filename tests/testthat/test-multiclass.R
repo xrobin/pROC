@@ -627,17 +627,25 @@ test_that("ggroc draws the curves of a multiclass curve", {
   expect_error(ggroc(mc.ovo, aes = "linetype"), "'aes' is not available for one-vs-one curves with one column per class")
 })
 
-test_that("multiclass plots handle many classes and classes named as curves", {
-  levels <- c("a", "a/b", "b", "micro", "e", "f")
+test_that("multiclass plots handle many classes and pairs with the same name", {
+  levels <- c("a", "b/c", "a/b", "c", "e", "f")
   response <- factor(rep(levels, each = 6), levels = levels)
   scores <- sapply(seq_along(levels), function(k) cos(seq_len(36) * k) + (as.integer(response) == k))
   colnames(scores) <- levels
-  mc <- multiclass.roc(response, scores, versus = "rest")
-  expect_equal(names(multiclass_plot_curves(mc, micro = TRUE)$rocs), c(levels, "micro.1"))
+  mc <- multiclass.roc(response, scores[, 1], quiet = TRUE)
+  expect_equal(sum(names(mc$rocs) == "a/b/c"), 2)
+  expect_equal(anyDuplicated(names(multiclass_plot_curves(mc)$rocs)), 0)
   skip_if(getRversion() < "4.1")
-  expect_doppelganger("multiclass-many-pairs", function() plot(multiclass.roc(response, scores[, 1], quiet = TRUE)))
-  expect_doppelganger("multiclass-class-named-micro", function() plot(mc, micro = TRUE))
+  expect_doppelganger("multiclass-many-pairs", function() plot(mc))
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  expect_equal(levels(ggroc(mc, micro = TRUE)$data$name), c(levels, "micro.1"))
+  expect_equal(nlevels(ggroc(mc)$data$name), 15)
   expect_equal(nlevels(ggroc(multiclass.roc(response, scores))$data$name), 30)
+})
+
+test_that("micro = TRUE plots the micro-average curve alone", {
+  micro <- multiclass_plot_curves(mc.ovr, micro = TRUE)
+  expect_named(micro$rocs, "micro")
+  expect_equal(as.numeric(auc(micro$rocs$micro)), as.numeric(auc(mc.ovr, average = "micro")))
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  expect_equal(levels(ggroc(mc.ovr, micro = TRUE)$data$name), "micro")
 })
