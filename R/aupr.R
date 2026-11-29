@@ -1,0 +1,100 @@
+# pROC: Tools Receiver operating characteristic (ROC curves) with
+# (partial) area under the curve, confidence intervals and comparison.
+# Copyright (C) 2026 Xavier Robin
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# Areas under the precision-recall (aupr) and precision-recall-gain (auprg)
+# curves. The objects mirror 'auc': a number with the curve in attr(, "roc")
+# and its scale in attr(, "percent"). They are not 'auc' objects: the
+# functions taking an 'auc' would treat them as ROC AUCs.
+
+aupr <- function(roc) {
+  UseMethod("aupr")
+}
+
+auprg <- function(roc) {
+  UseMethod("auprg")
+}
+
+aupr.roc <- function(roc) {
+  roc_utils_pr_area(roc, roc_utils_aupr, "aupr")
+}
+
+auprg.roc <- function(roc) {
+  roc_utils_pr_area(roc, roc_utils_auprg, "auprg")
+}
+
+# The area object of class 'type', with the fraction 'statistic(roc)' on
+# the scale of the curve. Without cases or controls there is no area.
+# The class has no "numeric": power.roc.test() would take the area as an
+# expected AUC.
+roc_utils_pr_area <- function(roc, statistic, type) {
+  area <- if (any(roc_utils_class_sizes(roc) == 0)) NA_real_ else statistic(roc)
+  area <- area * ifelse(roc$percent, 100, 1)
+  attr(area, "percent") <- roc$percent
+  attr(area, "roc") <- roc
+  class(area) <- type
+  area
+}
+
+# The prevalence: the (weighted) share of the cases, on the scale of the
+# curve. It is the precision without discrimination.
+roc_utils_prevalence <- function(roc) {
+  sizes <- roc_utils_class_sizes(roc)
+  ifelse(roc$percent, 100, 1) * sizes[["cases"]] / sum(sizes)
+}
+
+# Area under the precision-recall curve as a fraction, with the continuous
+# interpolation of Keilwagen et al. (2014). Between two adjacent points A and
+# B of the curve, FP is linear in TP with slope h = dFP / dTP (eq. 1), and
+# the area is (eq. 6, with r = TP / R, R the number of cases, a = 1 + h and
+# b = (FP_A - h TP_A) / R):
+#   (1 / a) * (dr - (b / a) * log((a r_B + b) / (a r_A + b)))
+# Computed on the counts divided by R, where a = d / dTP with d = dTP + dFP,
+# b = nb / dTP with nb = FP_A dTP - dFP TP_A, and a r + b is TP + FP. On a
+# segment from the origin nb is exactly 0, as b: the area is then dr / a
+# (Table 3).
+# The whole curve, whatever the partial AUC of the curve.
+roc_utils_aupr <- function(roc) {
+  points <- coords(roc, "all", ret = c("tp", "fp"), ignore.partial.auc = TRUE)
+  points <- points[order(points$tp, points$fp), ] / roc_utils_class_sizes(roc)[["cases"]]
+  a <- points[-nrow(points), ]
+  dtp <- diff(points$tp)
+  dfp <- diff(points$fp)
+  d <- dtp + dfp
+  nb <- a$fp * dtp - dfp * a$tp
+  log.term <- ifelse(nb == 0, 0, nb / d * log1p(d / (a$tp + a$fp)))
+  areas <- dtp * (dtp - log.term) / d
+  # no contribution without a new true positive (Table 3)
+  sum(areas[dtp > 0])
+}
+
+# Area under the precision-recall-gain curve as a fraction: the trapezoids
+# in precision-recall-gain space, where the interpolation is linear (Flach
+# and Kull, 2015, Theorem 1), from a recall gain of 0 (section 3.3). The
+# curve rarely has a point there: coords() interpolates it. A negative
+# precision gain counts as a negative area.
+# The whole curve, whatever the partial AUC of the curve.
+roc_utils_auprg <- function(roc) {
+  roc <- roc_utils_unpercent(roc)
+  ret <- c("recall.gain", "precision.gain")
+  prg <- coords(roc, "all", ret = ret, ignore.partial.auc = TRUE)
+  # (without positive prediction the recall gain is -Inf)
+  prg <- rbind(prg[prg$recall.gain >= 0, ], coords(roc, 0, input = "recall.gain", ret = ret))
+  # along the curve: the precision gain decreases at a given recall gain
+  prg <- prg[order(prg$recall.gain, -prg$precision.gain), ]
+  heights <- (prg$precision.gain[-1] + prg$precision.gain[-nrow(prg)]) / 2
+  sum(diff(prg$recall.gain) * heights)
+}

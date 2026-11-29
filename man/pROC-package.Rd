@@ -72,6 +72,8 @@
     \code{\link{roc}} \tab Build a ROC curve\cr
     \code{\link{are.paired}} \tab Determine if two ROC curves are paired \cr
     \code{\link{auc}} \tab Compute the area under the ROC curve \cr
+    \code{\link{aupr}} \tab Compute the area under the precision-recall curve \cr
+    \code{\link{auprg}} \tab Compute the area under the precision-recall-gain curve \cr
     \code{\link{ci}} \tab Compute confidence intervals of a ROC curve \cr
     \code{\link{ci.auc}} \tab Compute the CI of the AUC \cr
     \code{\link{ci.coords}} \tab Compute the CI of arbitrary coordinates \cr

@@ -459,11 +459,15 @@ legend("bottomleft", c("Davis and Goadrich", "Straight lines"), lty = 1:2)
 
 At a recall of 0, where no observation is classified as positive, the
 precision is not defined: `coords` gives the precision of the next point of
-the curve, its limit. The trapezoid rule then gives the area under the
-precision-recall curve:
+the curve, its limit.
+
+`aupr` computes the area under the precision-recall curve. It integrates the
+continuous curve between the observed points (Keilwagen *et al.*, 2014),
+which the trapezoids on the points of `pr` approximate, and shows the level
+of the cases, whose precision it is, and the prevalence:
 
 ```{r precision-recall-auc}
-with(pr, -sum(diff(recall) * (head(precision, -1) + tail(precision, -1)) / 2))
+aupr(roc.wfns)
 ```
 
 `ci.coords` computes the confidence interval of the precision at every recall
@@ -514,11 +518,11 @@ plot(precision.gain ~ recall.gain, prg, type = "l", xlim = c(0, 1), ylim = c(0, 
 abline(1, -1, col = "darkgrey")
 ```
 
-The trapezoid rule then gives the area under the precision-recall-gain curve,
-where a negative precision gain counts as a negative area:
+`auprg` computes the area under the precision-recall-gain curve, from a
+recall gain of 0, where a negative precision gain counts as a negative area:
 
 ```{r precision-recall-gain-auc}
-with(prg, -sum(diff(recall.gain) * (head(precision.gain, -1) + tail(precision.gain, -1)) / 2))
+auprg(roc.wfns)
 ```
 
 ## How do I use pROC in a dplyr pipeline, or with column names stored in variables?
@@ -645,3 +649,7 @@ Learning* **45**, 171--186. DOI:
 James A. Hanley and Barbara J. McNeil (1982) "The meaning and use of the area
 under a receiver operating characteristic (ROC) curve". *Radiology* **143**,
 29--36.
+
+Jens Keilwagen, Ivo Grosse and Jan Grau (2014) "Area under Precision-Recall
+Curves for Weighted and Unweighted Data". *PLoS ONE* **9**(3), e92209. DOI:
+[10.1371/journal.pone.0092209](https://doi.org/10.1371/journal.pone.0092209)

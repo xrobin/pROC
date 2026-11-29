@@ -178,6 +178,28 @@ print.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   invisible(x)
 }
 
+print.aupr <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  print_pr_area(x, "PR", digits)
+}
+
+print.auprg <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  print_pr_area(x, "PRG", digits)
+}
+
+# An area under the PR or PRG curve, with the level of the cases, whose
+# precision it is (unless the curve was built from 'cases' and 'controls'),
+# and the prevalence
+print_pr_area <- function(x, curve, digits) {
+  roc <- attr(x, "roc")
+  percent <- ifelse(attr(x, "percent"), "%", "")
+  cat("Area under the ", curve, " curve: ", signif(x, digits = digits), percent, " (",
+    if (!isFALSE(roc$response.given)) paste0("cases: '", roc$levels[2], "', "),
+    "prevalence ", signif(roc_utils_prevalence(roc), digits = digits), percent, ")\n",
+    sep = ""
+  )
+  invisible(x)
+}
+
 print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   percent <- ifelse(attr(x, "percent"), "%", "")
   partial <- !identical(attr(x, "partial.auc"), FALSE)
