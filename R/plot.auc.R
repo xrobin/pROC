@@ -4,7 +4,7 @@
 # and polygon_max_auc()/polygon_auc()/text() draw exactly the same shapes.
 
 roc_utils_draw_max_auc_polygon <- function(auc, col = "#EEEEEE", lty = par("lty"),
-                                            density = NULL, angle = 45, border = NULL, ...) {
+                                           density = NULL, angle = 45, border = NULL, ...) {
   percent <- attr(auc, "percent")
   partial.auc <- attr(auc, "partial.auc")
   partial.auc.focus <- attr(auc, "partial.auc.focus")
@@ -23,7 +23,7 @@ roc_utils_draw_max_auc_polygon <- function(auc, col = "#EEEEEE", lty = par("lty"
 }
 
 roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("lty"),
-                                        density = NULL, angle = 45, border = NULL, ...) {
+                                       density = NULL, angle = 45, border = NULL, ...) {
   partial.auc <- attr(auc, "partial.auc")
   partial.auc.focus <- attr(auc, "partial.auc.focus")
   se <- sort(roc$sensitivities, decreasing = TRUE)
@@ -72,10 +72,17 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
 roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
   percent <- attr(auc, "percent")
   partial.auc <- attr(auc, "partial.auc")
-  has.ci <- !is.null(ci) && methods::is(ci, "ci.auc")
+  has.ci <- !is.null(ci) && inherits(ci, c("ci.auc", "ci.aupr", "ci.auprg"))
   if (is.null(pattern)) {
     number <- ifelse(percent, "%.1f%%", "%.3f")
-    pattern <- paste0(ifelse(identical(partial.auc, FALSE), "AUC: ", "Partial AUC: "), number)
+    name <- if (inherits(auc, c("aupr", "auprg"))) {
+      roc_utils_pr_labels(class(auc))$area
+    } else if (identical(partial.auc, FALSE)) {
+      "AUC"
+    } else {
+      "Partial AUC"
+    }
+    pattern <- paste0(name, ": ", number)
     # A one-sided CI shows its bound only, in ASCII: pdf() has no glyph for >=
     if (has.ci && identical(attr(ci, "sides"), "lower")) {
       return(sprintf(paste0(pattern, " (>", number, ")"), auc, ci[1]))
@@ -93,7 +100,7 @@ roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
 }
 
 roc_utils_draw_auc_text <- function(auc, ci = NULL, pattern = NULL, xy = NULL,
-                                     adj = c(0, 1), col = par("col"), cex = par("cex"), ...) {
+                                    adj = c(0, 1), col = par("col"), cex = par("cex"), ...) {
   if (is.null(xy)) {
     percent <- attr(auc, "percent")
     xy <- c(ifelse(percent, 50, .5), ifelse(percent, 50, .5))
@@ -111,7 +118,7 @@ polygon_auc <- function(x, ...) {
 }
 
 polygon_auc.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
-                             angle = 45, border = NULL, ...) {
+                            angle = 45, border = NULL, ...) {
   roc_utils_stop_if_no_device("polygon_auc")
   roc <- attr(x, "roc")
   roc_utils_draw_auc_polygon(roc, x, col = col, lty = lty, density = density, angle = angle, border = border, ...)
@@ -189,13 +196,13 @@ points.auc <- function(x, ...) {
 # text() methods: the AUC (+ CI) label, matching plot.roc(print.auc = TRUE).
 
 text.auc <- function(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(0, 1),
-                      col = par("col"), cex = par("cex"), ...) {
+                     col = par("col"), cex = par("cex"), ...) {
   roc_utils_stop_if_no_device("text.auc")
   invisible(roc_utils_draw_auc_text(x, ci = ci, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...))
 }
 
-text.ci.auc <- function(x, ...) {
-  text.auc(attr(x, "auc"), ci = x, ...)
+text.ci.auc <- text.ci.aupr <- text.ci.auprg <- function(x, ...) {
+  text.auc(roc_utils_ci_area(x), ci = x, ...)
 }
 
 text.roc <- function(x, ci = NULL, ...) {

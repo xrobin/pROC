@@ -76,6 +76,7 @@
     \code{\link{auprg}} \tab Compute the area under the precision-recall-gain curve \cr
     \code{\link{ci}} \tab Compute confidence intervals of a ROC curve \cr
     \code{\link{ci.auc}} \tab Compute the CI of the AUC \cr
+    \code{\link{plot.aupr}} \tab Plot a precision-recall or precision-recall-gain curve \cr
     \code{\link{ci.aupr}} \tab Compute the CI of the area under the precision-recall and precision-recall-gain curves \cr
     \code{\link{ci.coords}} \tab Compute the CI of arbitrary coordinates \cr
     \code{\link{ci.se}} \tab Compute the CI of sensitivities at given specificities \cr

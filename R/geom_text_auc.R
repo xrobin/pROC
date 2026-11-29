@@ -25,8 +25,10 @@ geom_text_auc.roc <- function(data, ci = NULL, ...) {
 
 geom_text_auc.smooth.roc <- geom_text_auc.roc
 
-geom_text_auc.ci.auc <- function(data, ...) {
-  geom_text_auc(attr(data, "auc"), ci = data, ...)
+geom_text_auc.aupr <- geom_text_auc.auprg <- geom_text_auc.auc
+
+geom_text_auc.ci.auc <- geom_text_auc.ci.aupr <- geom_text_auc.ci.auprg <- function(data, ...) {
+  geom_text_auc(roc_utils_ci_area(data), ci = data, ...)
 }
 
 # One text layer for all the curves, so that the labels sharing a panel

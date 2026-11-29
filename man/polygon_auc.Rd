@@ -80,7 +80,8 @@ polygon_max_auc(x, ...)
 \seealso{
   \code{\link{plot.roc}}, \code{\link{auc}}, \code{\link[=text.auc]{text}},
   \code{\link{polygon_ci}}, \code{\link{geom_polygon_auc}},
-  \code{\link{geom_polygon_max_auc}}
+  \code{\link{geom_polygon_max_auc}}, \code{\link{plot.aupr}} for
+  precision-recall curves
 }
 \examples{
 data(aSAH)

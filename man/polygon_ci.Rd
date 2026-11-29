@@ -3,6 +3,7 @@
 \alias{polygon_ci}
 \alias{polygon_ci.ci.se}
 \alias{polygon_ci.ci.sp}
+\alias{polygon_ci.ci.coords}
 
 \title{
   Add a CI band to a ROC plot
@@ -18,10 +19,12 @@
 polygon_ci(x, ...)
 \S3method{polygon_ci}{ci.se}(x, col = "gainsboro", ...)
 \S3method{polygon_ci}{ci.sp}(x, col = "gainsboro", ...)
+\S3method{polygon_ci}{ci.coords}(x, col = "gainsboro", ...)
 }
 
 \arguments{
-  \item{x}{a \code{\link{ci.se}} or \code{\link{ci.sp}} object.
+  \item{x}{a \code{\link{ci.se}}, \code{\link{ci.sp}} or
+    \code{\link{ci.coords}} object.
   }
   \item{col}{fill for the band. See \code{\link{polygon}} and
     \code{\link{par}} for more details.
@@ -46,6 +49,13 @@ polygon_ci(x, ...)
   under \code{panel.first}, so the curve is drawn once, with whatever
   styling you gave it.
 
+  A \code{\link{ci.coords}} object is drawn as
+  \code{\link{plot.ci}(type = "shape")} draws it: its \code{x} on the
+  horizontal axis and its first coordinate on the vertical axis,
+  whatever the axes of the plot. It is meant for the band of the
+  precision at given recalls on a precision-recall curve (see
+  \code{\link{plot.aupr}}).
+
   There is no \code{polygon_ci} for \code{\link{ci.thresholds}}: a
   filled band is not defined for it, same as \code{\link{plot.ci}} and
   \code{\link{geom_polygon_ci}}. Its error bars (\code{type = "bars"})
@@ -61,7 +71,7 @@ polygon_ci(x, ...)
 \seealso{
   \code{\link{plot.roc}}, \code{\link{plot.ci}}, \code{\link{ci.se}},
   \code{\link{ci.sp}}, \code{\link{polygon_auc}},
-  \code{\link{geom_polygon_ci}}
+  \code{\link{geom_polygon_ci}}, \code{\link{plot.aupr}}
 }
 \examples{
 data(aSAH)

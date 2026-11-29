@@ -17,7 +17,7 @@
   * Documented the justification of the stratified bootstrap (issue #131)
   * 'coords' and 'ci.coords' use the Davis–Goadrich interpolation with 'x = "precision-recall"' (issue #171)
   * Added the "precision.gain" and "recall.gain" coordinates (issue #173)
-  * Added 'aupr' and 'auprg', the areas under the precision-recall and precision-recall-gain curves, with 'ci', 'var', 'cov', 'roc.test' and 'are.paired' methods (issue #176)
+  * Added 'aupr' and 'auprg', the areas under the precision-recall and precision-recall-gain curves, with 'ci', 'var', 'cov', 'roc.test', 'are.paired' and plot methods (issue #176)
   * 'multiclass.roc' (issue #175):
     - Added one-vs-rest curves with 'versus = "rest"'
     - Added weighted and micro averages with the 'average' argument of 'auc'

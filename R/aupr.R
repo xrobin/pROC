@@ -98,18 +98,11 @@ roc_utils_aupr <- function(roc) {
 
 # Area under the precision-recall-gain curve as a fraction: the trapezoids
 # in precision-recall-gain space, where the interpolation is linear (Flach
-# and Kull, 2015, Theorem 1), from a recall gain of 0 (section 3.3). The
-# curve rarely has a point there: coords() interpolates it. A negative
-# precision gain counts as a negative area.
+# and Kull, 2015, Theorem 1), from a recall gain of 0 (section 3.3). A
+# negative precision gain counts as a negative area.
 # The whole curve, whatever the partial AUC of the curve.
 roc_utils_auprg <- function(roc) {
-  roc <- roc_utils_unpercent(roc)
-  ret <- c("recall.gain", "precision.gain")
-  prg <- coords(roc, "all", ret = ret, ignore.partial.auc = TRUE)
-  # (without positive prediction the recall gain is -Inf)
-  prg <- rbind(prg[prg$recall.gain >= 0, ], coords(roc, 0, input = "recall.gain", ret = ret))
-  # along the curve: the precision gain decreases at a given recall gain
-  prg <- prg[order(prg$recall.gain, -prg$precision.gain), ]
+  prg <- roc_utils_prg_points(roc_utils_unpercent(roc))
   heights <- (prg$precision.gain[-1] + prg$precision.gain[-nrow(prg)]) / 2
   sum(diff(prg$recall.gain) * heights)
 }

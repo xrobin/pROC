@@ -93,7 +93,8 @@ auprg(roc)
 
 \seealso{
   \code{\link{roc}}, \code{\link{coords}}, \code{\link{auc}}, \code{\link{ci.aupr}},
-  \code{\link[=var.roc]{var}}, \code{\link{roc.test}}
+  \code{\link[=var.roc]{var}}, \code{\link{roc.test}},
+  \code{\link[=plot.aupr]{plot}}
 }
 \examples{
 data(aSAH)

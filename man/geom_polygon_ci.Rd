@@ -3,6 +3,7 @@
 \alias{geom_polygon_ci}
 \alias{geom_polygon_ci.ci.se}
 \alias{geom_polygon_ci.ci.sp}
+\alias{geom_polygon_ci.ci.coords}
 \alias{geom_polygon_ci.list}
 
 \title{
@@ -16,11 +17,13 @@
 geom_polygon_ci(data, ...)
 \S3method{geom_polygon_ci}{ci.se}(data, fill = NULL, colour = NA, mapping = NULL, ...)
 \S3method{geom_polygon_ci}{ci.sp}(data, fill = NULL, colour = NA, mapping = NULL, ...)
+\S3method{geom_polygon_ci}{ci.coords}(data, fill = NULL, colour = NA, mapping = NULL, ...)
 \S3method{geom_polygon_ci}{list}(data, ...)
 }
 
 \arguments{
-  \item{data}{a \code{\link{ci.se}} or \code{\link{ci.sp}} object.
+  \item{data}{a \code{\link{ci.se}}, \code{\link{ci.sp}} or
+    \code{\link{ci.coords}} object.
     Or a list of these, named as in \code{\link{ggroc}}, to draw one layer
     per curve (see \sQuote{Lists and facets} in \code{\link{ggroc}}).
   }
@@ -41,6 +44,13 @@ geom_polygon_ci(data, ...)
   plot's axes; there is no \code{legacy.axes} argument. Like
   \code{\link{plot.ci}}, a filled band is not available for
   \code{\link{ci.thresholds}}.
+
+  A \code{\link{ci.coords}} object is drawn as
+  \code{\link{plot.ci}(type = "shape")} draws it: its \code{x} on the
+  horizontal axis and its first coordinate on the vertical axis,
+  whatever the axes of the plot. It is meant for the band of the
+  precision at given recalls on a precision-recall curve (see
+  \code{\link{plot.aupr}}).
 }
 
 \seealso{
