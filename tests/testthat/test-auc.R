@@ -291,14 +291,46 @@ test_that("the partial auc of a binormal curve is the integral of the fitted cur
     as.numeric(auc(s.percent, partial.auc = c(100, 90), partial.auc.correct = TRUE)),
     as.numeric(auc(s, partial.auc = c(1, .9), partial.auc.correct = TRUE)) * 100
   )
-  # steep and flat curves, against the full AUC
-  for (b in c(1e-3, 1, 50, 1e4)) {
+})
+
+test_that("the partial auc of flat, steep and decreasing binormal curves matches the bivariate normal form", {
+  skip_if_not_installed("mvtnorm")
+  # P(Z <= a + b X, X <= x) for independent standard normal Z and X
+  below <- function(a, b, x) {
+    rho <- -b / sqrt(1 + b^2)
+    mvtnorm::pmvnorm(
+      upper = c(a / sqrt(1 + b^2), x), corr = matrix(c(1, rho, rho, 1), 2),
+      algorithm = mvtnorm::TVPACK()
+    )[1]
+  }
+  for (b in c(-50, -2, -.5, 1e-3, 1, 50, 1e4)) {
     expect_equal(
-      binormal_partial_auc(1, b, c(1, .4), "specificity") + binormal_partial_auc(1, b, c(.4, 0), "specificity"),
-      pnorm(1 / sqrt(1 + b^2)),
-      tolerance = 1e-12
+      binormal_partial_auc(1, b, c(.9, .4), "specificity"),
+      below(1, b, qnorm(.6)) - below(1, b, qnorm(.1)),
+      tolerance = 1e-10, info = b
+    )
+    expect_equal(
+      binormal_partial_auc(1, b, c(.9, .4), "sensitivity"),
+      below(1 / b, 1 / b, qnorm(.6)) - below(1 / b, 1 / b, qnorm(.1)),
+      tolerance = 1e-10, info = b
     )
   }
+})
+
+test_that("the partial auc of a binormal curve smoothed by pROC 1.19 uses its least-squares fit", {
+  s <- smooth(r.s100b, method = "binormal")
+  s$binormal <- NULL
+  s$model <- lm(sp ~ se, data.frame(sp = qnorm(1 - c(.1, .3, .6)), se = qnorm(c(.4, .7, .9))))
+  params <- smooth_roc_binormal_params(s)
+  expect_equal(
+    as.numeric(auc(s, partial.auc = c(1, .9))),
+    integrate(function(fpf) pnorm(params[["a"]] + params[["b"]] * qnorm(fpf)), 0, .1, rel.tol = 1e-10)$value,
+    tolerance = 1e-9
+  )
+  # all the points on one specificity, 2 / 3: the slope is a rounding
+  # leftover of lm(), set here
+  s$model$coefficients[] <- c(qnorm(2 / 3), 1e-16)
+  expect_equal(as.numeric(auc(s, partial.auc = c(.67, .66))), .01 / 3)
 })
 
 test_that("the partial auc of a proper binormal curve is the integral of the fitted curve", {
@@ -333,15 +365,16 @@ test_that("the partial auc of a proper binormal curve is the integral of the fit
     as.numeric(auc(s.percent, partial.auc = c(100, 90), partial.auc.correct = TRUE)),
     as.numeric(auc(s, partial.auc = c(1, .9), partial.auc.correct = TRUE)) * 100
   )
-  # every shape of the model, c close to 0 included, against the full AUC
+  # every shape of the model, c close to 0 included
+  da <- 2
   for (c in c(-.9, -1e-6, 0, 1e-6, .015, .9)) {
-    for (focus in c("specificity", "sensitivity")) {
-      expect_equal(
-        proper_binormal_partial_auc(2, c, c(1, .4), focus) + proper_binormal_partial_auc(2, c, c(.4, 0), focus),
-        proper_binormal_auc(2, c),
-        tolerance = 1e-12
-      )
-    }
+    expect_equal(proper_binormal_partial_auc(da, c, c(.9, .4), "specificity"), area.sp(c(.9, .4)), tolerance = 1e-8, info = c)
+    expect_equal(proper_binormal_partial_auc(da, c, c(.9, .4), "sensitivity"), area.se(c(.9, .4)), tolerance = 1e-8, info = c)
+    expect_equal(
+      proper_binormal_partial_auc(da, c, c(1, .4), "specificity") + proper_binormal_partial_auc(da, c, c(.4, 0), "specificity"),
+      proper_binormal_auc(da, c),
+      tolerance = 1e-12, info = c
+    )
   }
   # perfect performance
   expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "specificity"), .1)

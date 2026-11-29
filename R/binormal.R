@@ -85,14 +85,14 @@ smooth_roc_binormal_params <- function(smooth.roc) {
 # pnorm(z), by numerical integration (Ma et al. 2013, sections 2 and 3:
 # A_e is the integral of ROC(f) df from 0 to e).
 # integrate() needs a smooth integrand that it cannot miss:
-# - a steep curve (b > 1) is integrated by parts, along a + b z;
+# - a steep curve (|b| > 1) is integrated by parts, along a + b z;
 # - the integral is split at 0, the mode of dnorm;
 # - beyond |z| = 39 dnorm vanishes in double precision: the bound is
 #   infinite.
 binormal_area <- function(a, b, z) {
-  if (b > 1) {
+  if (abs(b) > 1) {
     u <- a + b * z
-    return(diff(pnorm(u) * pnorm(z)) - binormal_area(-a / b, 1 / b, u))
+    return(diff(pnorm(u) * pnorm(z)) - sign(b) * binormal_area(-a / b, 1 / b, sort(u)))
   }
   z[abs(z) > 39] <- sign(z[abs(z) > 39]) * Inf
   z <- unique(c(z[1], if (z[1] < 0 && z[2] > 0) 0, z[2]))
@@ -666,8 +666,8 @@ proper_binormal_partial_auc <- function(da, c, partial.auc, focus) {
       area <- area + binormal_area(tpf.intercept - b * intercept, b, w)
     }
   }
-  # H(c) of Eqs. 33-34: 1 if c > 0
-  area - (c > 0) * diff(fpf)
+  # H(c) of Eqs. 33-34: 1 if c > 0, over the FPF of the cut-points
+  area - (c > 0) * diff(proper_binormal_fpf(v, da, c))
 }
 
 # da on the isopleth AUC(da, c) = auc, or 0 if AUC(0, c) >= auc
