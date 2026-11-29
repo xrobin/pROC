@@ -19,7 +19,7 @@ cov(...)
 \S3method{cov}{default}(...)
 \S3method{cov}{auc}(roc1, roc2, ...)
 \S3method{cov}{smooth.roc}(roc1, roc2, ...)
-\S3method{cov}{roc}(roc1, roc2, method=c("delong", "bootstrap", "obuchowski"),
+\S3method{cov}{roc}(roc1, roc2, method=c("delong", "bootstrap", "obuchowski", "ml"),
   reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), parallel=FALSE,
   paired = NULL, cl = NULL, ...)
@@ -42,7 +42,7 @@ cov(...)
     \code{\link[stats:cor]{cov}} in the \pkg{stats} package.
   }
   \item{method}{the method to use, either \dQuote{delong},
-    \dQuote{bootstrap} or \dQuote{obuchowski}. The first letter is
+    \dQuote{bootstrap}, \dQuote{obuchowski} or \dQuote{ml}. The first letter is
     sufficient. If omitted, the appropriate method is selected as
     explained in details.
   }
@@ -114,7 +114,8 @@ cov(...)
   partial AUC, smoothed curves and curves with observation weights where
   \dQuote{bootstrap} is employed.
   Using \dQuote{delong} for partial AUC and smoothed ROCs is not
-  supported.
+  supported. \dQuote{ml} only supports the full AUC of two curves
+  smoothed with \code{method="binormal"}.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.
@@ -160,6 +161,12 @@ cov(...)
   \code{\link[=smooth.roc]{smooth}}).
   This covariance is intended for sample size and power calculations (see
   \code{\link{power.roc.test}}), with the variance of \code{\link{var}}.
+
+  With \code{method="ml"}, the bivariate binormal model of Metz
+  \emph{et al.} (1998) is fitted to the two predictors together, as
+  described in \code{\link{roc.test}}. The covariance of the two AUCs
+  is computed by the delta method from the inverse of the expected
+  information of this fit (Metz \emph{et al.}, 1998, p. 120).
 }
 
 \section{Binormality assumption}{
@@ -258,6 +265,11 @@ cov(...)
   Radiology} \bold{4}, 49--58. DOI:
   \doi{10.1016/S1076-6332(97)80161-4}.
 
+  Charles E. Metz, Benjamin A. Herman and Cheryl A. Roe (1998)
+  ``Statistical comparison of two ROC-curve estimates obtained from
+  partially-paired datasets''. \emph{Medical Decision Making}
+  \bold{18}, 110--121. DOI: \doi{10.1177/0272989X9801800118}.
+
   Nancy A. Obuchowski, Donna K. McClish (1997). ``Sample size
   determination for diagnostic accuracy studies involving binormal ROC
   curve indices''. \emph{Statistics in Medicine}, \bold{16}(13),
@@ -296,7 +308,11 @@ cov(list(s100b = roc1, wfns = roc2, ndka = roc(aSAH$outcome, aSAH$ndka)))
 cov(roc1, roc2, method = "bootstrap")}\dontshow{
 cov(roc1, roc2, method = "bootstrap", boot.n = 10)}
 
-# Smoothed curves are bootstrapped, and smoothing is redone at each replicate
+# Binormal smoothed curves: ML method on request
+cov(smooth(roc1), smooth(roc2), method = "ml")
+
+# By default smoothed curves are bootstrapped, and smoothing is redone at each
+# replicate
 \dontrun{
 cov(smooth(roc1), smooth(roc2))}\dontshow{
 cov(smooth(roc1), smooth(roc2), boot.n = 10)}

@@ -1442,6 +1442,14 @@ roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc) {
   }
 }
 
+# The ML method of paired curves (binormal_paired_fit) applies to two curves
+# smoothed with method = "binormal"
+roc_utils_stop_if_no_paired_ml <- function(roc1, roc2) {
+  if (is.null(roc1$binormal) || is.null(roc2$binormal)) {
+    stop("The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Use method=\"bootstrap\" instead.", call. = FALSE)
+  }
+}
+
 # The bootstrap percentiles of ci.auc have no scale
 roc_utils_warn_scale_bootstrap <- function(method, scale.given) {
   if (method == "bootstrap" && scale.given) {
@@ -1636,7 +1644,7 @@ roc_utils_list_method <- function(x, method, methods) {
         roc_utils_stop_if_no_ml(NULL) # the error of the two-curve test
       }
       if (x$paired) {
-        stop("The ML method is not supported for paired ROC curves. Use method=\"bootstrap\" instead.")
+        stop("The ML method is not supported for a list of paired ROC curves. Use method=\"bootstrap\" instead.")
       }
     }
     if (method == "delong") {

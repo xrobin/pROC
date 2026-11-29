@@ -488,7 +488,7 @@ roc.test.roc <- function(roc1, roc2,
       roc_utils_stop_if_no_ml(input1, roc1$auc)
       roc_utils_stop_if_no_ml(input2, roc2$auc)
       if (paired) {
-        stop("The ML method is not supported for paired ROC curves. Use method=\"bootstrap\" instead.")
+        roc_utils_stop_if_no_paired_ml(input1, input2)
       }
     }
   }
@@ -541,10 +541,20 @@ roc.test.roc <- function(roc1, roc2,
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   } else if (method == "ml") {
     roc_test_check_conf_level(conf.level)
-    # The AUCs of independent samples: z = (AUC1 - AUC2) / sqrt(var1 + var2)
-    # (the test of D&A p. 494 for two independent estimates)
-    variances <- vapply(list(curve1, curve2), function(curve) var_roc_ml(curve) * ifelse(curve$percent, 100^2, 1), numeric(1))
-    variance <- variances[[1]] + variances[[2]]
+    scale <- ifelse(c(curve1$percent, curve2$percent), 100, 1)
+    if (paired) {
+      # The AUCs of the bivariate binormal fit:
+      # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120)
+      fit <- binormal_paired_fit(roc1, roc2, curve1$binormal, curve2$binormal)
+      htest$estimate[] <- estimate[] <- fit$auc * scale
+      variance <- sum(fit$vcov * tcrossprod(scale * c(1, -1)))
+      htest$method <- "Wald test for two correlated binormal ROC curves"
+    } else {
+      # The AUCs of independent samples: z = (AUC1 - AUC2) / sqrt(var1 + var2)
+      # (the test of D&A p. 494 for two independent estimates)
+      variance <- sum(vapply(list(curve1, curve2), var_roc_ml, numeric(1)) * scale^2)
+      htest$method <- "Wald test for two binormal ROC curves"
+    }
     d <- estimate[[1]] - estimate[[2]]
     stat <- c(Z = d / sqrt(variance))
     if (d == 0 && variance == 0) {
@@ -552,7 +562,6 @@ roc.test.roc <- function(roc1, roc2,
     }
     htest$statistic <- stat
     htest$conf.int <- roc_test_ci_normal(d, sqrt(variance), conf.level, alternative)
-    htest$method <- "Wald test for two binormal ROC curves"
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   } else if (method == "venkatraman") {
     boot.n <- roc_utils_check_boot_n(boot.n)

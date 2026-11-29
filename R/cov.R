@@ -70,7 +70,7 @@ cov_roc_list <- function(rocs, method = c("delong", "bootstrap"),
 }
 
 cov.roc <- function(roc1, roc2,
-                    method = c("delong", "bootstrap", "obuchowski"),
+                    method = c("delong", "bootstrap", "obuchowski", "ml"),
                     reuse.auc = TRUE,
                     boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                     progress = getOption("pROCProgress", interactive()),
@@ -97,6 +97,8 @@ cov.roc <- function(roc1, roc2,
   roc_utils_warn_deprecated_parallel(parallel)
 
   # store which objects are smoothed, and how
+  input1 <- roc1
+  input2 <- roc2
   smoothing.args <- list()
   smooth1 <- methods::is(roc1, "smooth.roc")
   if (smooth1) {
@@ -189,6 +191,10 @@ cov.roc <- function(roc1, roc2,
       if (roc1$direction != roc2$direction) {
         warning("Obuchowski method should not be applied to ROC curves with a different direction.")
       }
+    } else if (method == "ml") {
+      roc_utils_stop_if_no_ml(input1, roc1$auc)
+      roc_utils_stop_if_no_ml(input2, roc2$auc)
+      roc_utils_stop_if_no_paired_ml(input1, input2)
     }
   }
 
@@ -205,6 +211,11 @@ cov.roc <- function(roc1, roc2,
     if (roc1$percent) {
       cov <- cov * (100^2)
     }
+  } else if (method == "ml") {
+    # the curves fitted again, to the paired observations
+    fit1 <- roc_utils_resmooth(roc1, smoothing.args$roc1)$binormal
+    fit2 <- roc_utils_resmooth(roc2, smoothing.args$roc2)$binormal
+    cov <- binormal_paired_fit(roc1, roc2, fit1, fit2)$vcov[1, 2] * ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
   } else { # method == "bootstrap"
     cov <- bootstrap.cov(roc1, roc2, boot.n, boot.stratified, boot.return, smoothing.args,
       progress = progress, cl = cl

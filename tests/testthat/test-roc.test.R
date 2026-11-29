@@ -1361,7 +1361,7 @@ test_that("roc.test with a list of unpaired binormal curves uses the ml method",
   # Not for paired curves, other curves, partial AUCs or cov
   paired <- list(smooth(r.s100b), smooth(r.ndka), smooth(r.wfns.num))
   expect_identical(roc.test(paired, paired = TRUE, boot.n = 10, progress = FALSE)$method, "Bootstrap test for 3 correlated ROC curves")
-  expect_error(roc.test(paired, paired = TRUE, method = "ml"), "not supported for paired ROC curves")
+  expect_error(roc.test(paired, paired = TRUE, method = "ml"), "not supported for a list of paired ROC curves")
   expect_error(roc.test(list(r.s100b, u.ndka), paired = FALSE, method = "ml"), "ML method is only supported")
   mixed <- list(smooth(r.s100b), smooth(u.ndka), smooth(u.wfns, method = "density"))
   expect_warning(ht <- roc.test(mixed, paired = FALSE, boot.n = 10, progress = FALSE), "Different smoothing parameters")
