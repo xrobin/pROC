@@ -232,7 +232,8 @@ progress = getOption("pROCProgress", interactive()), parallel=FALSE, cl = NULL, 
 }
 
 \seealso{
- \code{\link{roc}}, \code{\link{cov.roc}}
+ \code{\link{roc}}, \code{\link{cov.roc}},
+ \code{\link{var.multiclass.roc}}
 }
 
 \examples{

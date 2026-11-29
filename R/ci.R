@@ -44,11 +44,6 @@ ci.formula <- function(formula, data, ..., subset, na.action) {
 }
 
 ci.default <- function(response, predictor, ...) {
-  if (inherits(response, "mv.multiclass.roc")) {
-    stop("CI of a multiclass ROC curve not implemented")
-  } else if (inherits(response, "mv.multiclass.auc")) {
-    stop("CI of a multiclass AUC not implemented")
-  }
   roc <- roc_utils_roc_ci(response, predictor, ci = FALSE, ...)
   if (!roc_utils_is_curve(roc)) {
     return(roc) # NA or NaN from roc(): propagate it
@@ -96,12 +91,4 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
   }
 
   return(ci)
-}
-
-ci.multiclass.roc <- function(multiclass.roc, of = "auc", ...) {
-  stop("CI of a multiclass ROC curve not implemented")
-}
-
-ci.multiclass.auc <- function(multiclass.auc, of = "auc", ...) {
-  stop("CI of a multiclass AUC not implemented")
 }

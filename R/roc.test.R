@@ -319,6 +319,9 @@ roc.test.roc <- function(roc1, roc2,
                          ...) {
   alternative <- match.arg(alternative)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
+  if (!missing(roc2) && is_multiclass(roc2)) {
+    stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)
+  }
   if (missing(roc2)) {
     # Test of one curve
     if (isTRUE(paired)) {

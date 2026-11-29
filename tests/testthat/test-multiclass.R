@@ -334,10 +334,6 @@ test_that("CI functions give a clear error for multivariate multiclass curves", 
   predictor <- matrix(c(9:1, 1:3, 1:12, 12:1), ncol = 3, dimnames = list(NULL, c("a", "b", "c")))
   mv.mr <- multiclass.roc(response, predictor)
   mv.auc <- auc(mv.mr)
-  expect_error(ci(mv.mr), "multiclass ROC curve not implemented")
-  expect_error(ci(mv.auc), "multiclass AUC not implemented")
-  expect_error(ci.auc(mv.mr), "multiclass ROC curve not implemented")
-  expect_error(ci.auc(mv.auc), "multiclass AUC not implemented")
   for (f in c("ci.se", "ci.sp", "ci.thresholds", "ci.coords")) {
     expect_error(match.fun(f)(mv.mr), "not available for multiclass ROC curves")
     expect_error(match.fun(f)(mv.auc), "not available for multiclass ROC curves")
@@ -364,9 +360,9 @@ test_that("multiclass.roc with ci gives a clear error and ignores auc", {
   set.seed(42)
   gos <- droplevels(aSAH$gos6)
   m <- cbind("1" = aSAH$s100b, "3" = aSAH$ndka, "4" = aSAH$age, "5" = as.numeric(aSAH$wfns))
-  expect_error(multiclass.roc(gos, aSAH$s100b, ci = TRUE, quiet = TRUE), "CI of a multiclass ROC curve not implemented")
-  expect_error(multiclass.roc(gos ~ s100b, data = cbind(aSAH, gos = gos), ci = TRUE, quiet = TRUE), "CI of a multiclass ROC curve not implemented")
-  expect_error(multiclass.roc(gos, m, ci = TRUE), "CI of a multiclass ROC curve not implemented")
+  expect_error(multiclass.roc(gos, aSAH$s100b, ci = TRUE, quiet = TRUE), "'ci = TRUE' is not available in 'multiclass.roc'")
+  expect_error(multiclass.roc(gos ~ s100b, data = cbind(aSAH, gos = gos), ci = TRUE, quiet = TRUE), "'ci = TRUE' is not available in 'multiclass.roc'")
+  expect_error(multiclass.roc(gos, m, ci = TRUE), "'ci = TRUE' is not available in 'multiclass.roc'")
   # The AUC is always computed
   expected <- as.numeric(multiclass.roc(gos, aSAH$s100b, quiet = TRUE)$auc)
   for (auc in c(TRUE, FALSE)) {
@@ -556,15 +552,11 @@ test_that("has.partial.auc works on multiclass curves", {
 
 test_that("functions without a multiclass method fail cleanly", {
   for (mc in list(mc.ovo, mc.uv.ovo, mc.ovr, mc.uv.ovr)) {
-    for (f in c("var", "are.paired", "smooth", "coords", "power.roc.test", "text", "points")) {
+    for (f in c("smooth", "coords", "power.roc.test", "text", "points")) {
       expect_error(match.fun(f)(mc), sprintf("'%s' not available for multiclass ROC curves.", f), fixed = TRUE)
     }
-    for (f in c("var", "are.paired", "coords", "power.roc.test", "points")) {
+    for (f in c("coords", "power.roc.test", "points")) {
       expect_error(match.fun(f)(mc$auc), sprintf("'%s' not available for multiclass ROC curves.", f), fixed = TRUE)
-    }
-    for (f in c("cov", "roc.test")) {
-      expect_error(match.fun(f)(mc, mc), sprintf("'%s' not available for multiclass ROC curves.", f), fixed = TRUE)
-      expect_error(match.fun(f)(mc$auc, mc$auc), sprintf("'%s' not available for multiclass ROC curves.", f), fixed = TRUE)
     }
   }
 })

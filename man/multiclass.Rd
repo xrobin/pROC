@@ -113,8 +113,9 @@ level.
 with its \code{average} argument, and partial AUCs.
 
 Multiclass curves can be plotted (see
-\code{\link{plot.multiclass.roc}}). Confidence intervals, standard
-deviation, smoothing and comparison tests are not implemented. The functions that work on a
+\code{\link{plot.multiclass.roc}}), and their AUC has a confidence
+interval, a variance and a comparison test (see
+\code{\link{ci.auc.multiclass.roc}}). Smoothing is not implemented. The functions that work on a
 single curve, such as \code{\link{coords}}, can be applied to each
 curve in \code{rocs}.
 }
@@ -163,7 +164,8 @@ curve in \code{rocs}.
 }
 
 \seealso{
- \code{\link{auc}}, \code{\link{plot.multiclass.roc}}
+ \code{\link{auc}}, \code{\link{plot.multiclass.roc}},
+ \code{\link{ci.auc.multiclass.roc}}
 }
 
 \examples{
