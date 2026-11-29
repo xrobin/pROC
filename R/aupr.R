@@ -116,10 +116,17 @@ roc_utils_pr_labels <- function(type) {
   )
 }
 
-# An AUC is not compared with an area under the PR or PRG curve
-roc_utils_stop_if_pr_area <- function(roc2, fun) {
-  if (inherits(roc2, c("aupr", "auprg"))) {
-    stop(sprintf("'%s' cannot compare a ROC curve with an '%s' object.", fun, class(roc2)), call. = FALSE)
+# An area under the PR or PRG curve is not a ROC curve or its AUC
+roc_utils_stop_if_pr_area <- function(x, fun) {
+  if (inherits(x, c("aupr", "auprg"))) {
+    stop(sprintf("'%s' cannot take an '%s' object for a ROC curve or its AUC.", fun, class(x)), call. = FALSE)
+  }
+}
+
+# Areas on different scales are compared as they are, as AUCs
+roc_utils_pr_warn_percent <- function(rocs) {
+  if (length(unique(vapply(rocs, `[[`, logical(1), "percent"))) > 1) {
+    warning("The curves use percent inconsistently. Enforcing the inconsistency, but unexpected results may be produced.", call. = FALSE)
   }
 }
 
@@ -133,6 +140,7 @@ roc_utils_pr_pair <- function(area1, area2, paired, fun) {
   }
   roc1 <- attr(area1, "roc")
   roc2 <- attr(area2, "roc")
+  roc_utils_pr_warn_percent(list(roc1, roc2))
   rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
   if (rocs.are.paired) {
     roc1 <- attr(rocs.are.paired, "roc1")

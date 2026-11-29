@@ -42,11 +42,11 @@ cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
   chkDots(...)
   roc_utils_pr_method(method)
   x <- roc_utils_pr_pair(roc1, roc2, paired, "cov")
-  if (!x$paired) {
-    return(0)
-  }
   if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
+  }
+  if (!x$paired) {
+    return(0)
   }
   bootstrap.cov(x$roc1, x$roc2, boot.n, boot.stratified, boot.return, list(),
     progress = roc_utils_normalise_progress(progress), cl = cl, test = x$type

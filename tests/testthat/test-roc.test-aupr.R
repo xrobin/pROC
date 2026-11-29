@@ -167,10 +167,15 @@ test_that("aupr, auprg and ROC curves are not compared with each other", {
   expect_error(roc.test(pr.s100b, r.wfns), same)
   expect_error(cov(pr.s100b, auc(r.wfns)), same)
   expect_error(roc.test(prg.s100b, pr.wfns), "compares an 'auprg' object with another 'auprg' object")
-  expect_error(roc.test(r.s100b, pr.wfns), "'roc.test' cannot compare a ROC curve with an 'aupr' object")
-  expect_error(roc.test(auc(r.s100b), prg.wfns, paired = FALSE), "'roc.test' cannot compare a ROC curve with an 'auprg' object")
-  expect_error(cov(r.s100b, pr.wfns), "'cov' cannot compare a ROC curve with an 'aupr' object")
-  expect_error(cov(smooth(r.s100b), prg.wfns), "'cov' cannot compare a ROC curve with an 'auprg' object")
+  expect_error(roc.test(r.s100b, pr.wfns), "'roc.test' cannot take an 'aupr' object for a ROC curve")
+  expect_error(roc.test(auc(r.s100b), prg.wfns, paired = FALSE), "'roc.test' cannot take an 'auprg' object for a ROC curve")
+  expect_error(cov(r.s100b, pr.wfns), "'cov' cannot take an 'aupr' object for a ROC curve")
+  expect_error(cov(smooth(r.s100b), prg.wfns), "'cov' cannot take an 'auprg' object for a ROC curve")
+  expect_error(cov(mc.uv.ovo, pr.wfns), "'cov' cannot take an 'aupr' object for a ROC curve")
+  expect_error(
+    power.roc.test(ncontrols = 10, ncases = 10, auc = pr.wfns),
+    "'power.roc.test' cannot take an 'aupr' object for a ROC curve"
+  )
   same.class <- "can only be compared with objects of the same class"
   expect_error(roc.test(list(pr.s100b, prg.wfns)), same.class)
   expect_error(roc.test(list(r.s100b, pr.wfns)), same.class)
@@ -206,4 +211,24 @@ test_that("are.paired works with aupr and auprg objects", {
   paired <- are.paired(pr.s100b, pr.wfns, return.paired.rocs = TRUE)
   expect_s3_class(attr(paired, "roc1"), "roc")
   expect_s3_class(attr(paired, "roc2"), "roc")
+})
+
+test_that("roc.test and cov of aupr warn about areas on different scales", {
+  inconsistent <- "use percent inconsistently"
+  expect_warning(roc.test(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE), inconsistent)
+  expect_warning(cov(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE), inconsistent)
+  expect_warning(roc.test(list(aupr(r.s100b.percent), pr.wfns), boot.n = 10, paired = TRUE), inconsistent)
+  expect_warning(cov(list(aupr(r.s100b.percent), pr.wfns), boot.n = 10, paired = TRUE), inconsistent)
+})
+
+test_that("roc.test and cov of aupr work with weights", {
+  weights <- 1 + (seq_len(113) %% 4) / 2
+  weighted.s100b <- aupr(roc(aSAH$outcome, aSAH$s100b, weights = weights, quiet = TRUE))
+  weighted.wfns <- aupr(roc(aSAH$outcome, aSAH$wfns, weights = weights, quiet = TRUE))
+  expect_message(ht <- roc.test(weighted.s100b, weighted.wfns, boot.n = 10), "Setting paired: TRUE")
+  expect_equal(ht$estimate, c("AUPR of roc1" = 0.6862839853550, "AUPR of roc2" = 0.6785962101609))
+  # Different weights: not paired
+  expect_warning(ht <- roc.test(weighted.s100b, pr.wfns, boot.n = 10), "different observation weights")
+  expect_identical(ht$method, "Bootstrap test for two PR curves")
+  expect_error(cov(weighted.s100b, pr.wfns, paired = TRUE), "different observation weights")
 })

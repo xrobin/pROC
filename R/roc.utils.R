@@ -1623,15 +1623,16 @@ roc_utils_list_theta <- function(x) {
 # 'methods', as roc.test.roc and cov.roc choose it. 'x' is the value of
 # roc_utils_list_rocs. Also checks the AUC specifications.
 roc_utils_list_method <- function(x, method, methods) {
+  if (!is.null(x$type)) {
+    roc_utils_pr_warn_percent(x$rocs)
+    return(roc_utils_pr_method(if (is.null(method)) "bootstrap" else method))
+  }
   rocs <- x$rocs
   smoothing.args <- x$smoothing.args
   partial <- any(vapply(rocs, has.partial.auc, logical(1)))
   smoothed <- !all(vapply(smoothing.args, is.null, logical(1)))
   same.direction <- length(unique(vapply(rocs, `[[`, character(1), "direction"))) == 1
   weighted <- !all(vapply(lapply(rocs, `[[`, "weights"), is.null, logical(1)))
-  if (!is.null(x$type)) {
-    return(roc_utils_pr_method(if (is.null(method)) "bootstrap" else method))
-  }
   if (is.null(method)) {
     if (partial) {
       # partial auc: go for bootstrap

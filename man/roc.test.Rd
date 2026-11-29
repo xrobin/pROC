@@ -58,7 +58,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 	\dQuote{\link{smooth.roc}} objects (types can be mixed).
 	If \code{roc2} is omitted, \code{roc1} is tested alone (see the
 	\dQuote{Test of one ROC curve} section).
-	Or two \dQuote{\link{aupr}} or two \dQuote{\link{auprg}} objects
+	Or one or two \dQuote{\link{aupr}}, or one or two
+	\dQuote{\link{auprg}} objects
 	(see the \dQuote{Areas under the precision-recall and
 	precision-recall-gain curves} section).
   }
@@ -290,9 +291,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   that of a random classifier (Keilwagen \emph{et al.}, 2014).
 
   Both areas depend on the prevalence (see \code{\link{ci.aupr}} for
-  the bootstrap). The areas of unpaired curves with different
-  prevalences have different values without discrimination: their
-  difference also reflects the difference of prevalence.
+  the bootstrap). Without discrimination, the area under the
+  precision-recall curve is about the prevalence: for unpaired curves
+  with different prevalences, the difference of these areas also
+  reflects the difference of prevalence.
 }
 
 \section{AUC specification}{

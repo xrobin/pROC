@@ -229,4 +229,7 @@ test_that("the bootstrap of aupr and auprg runs on a cluster", {
     expect_false(is.unsorted(as.numeric(ci(area, boot.n = 10, cl = 2))))
     expect_true(var(area, boot.n = 10, cl = 2) >= 0)
   }
+  ht <- roc.test(aupr(r.s100b), aupr(r.ndka), boot.n = 10, paired = TRUE, cl = 2)
+  expect_identical(ht$method, "Bootstrap test for two correlated PR curves")
+  expect_identical(dim(cov(list(auprg(r.s100b), auprg(r.ndka)), boot.n = 10, paired = TRUE, cl = 2)), c(2L, 2L))
 })

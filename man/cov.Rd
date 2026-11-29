@@ -53,7 +53,8 @@ cov(...)
     \dQuote{\link{smooth.roc}} objects, or as \dQuote{\link{aupr}}
     objects only or \dQuote{\link{auprg}} objects only. Paired curves
     must be built on the same observations. Only \code{method="delong"} and
-    \code{"bootstrap"} are available; \code{paired}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
+    \code{"bootstrap"} are available (\code{"bootstrap"} only for
+    \dQuote{aupr} and \dQuote{auprg} objects); \code{paired}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
     \code{progress} and \code{cl} apply as for two curves. Any other list
     is passed to
     \code{\link[stats:cor]{cov}} in the \pkg{stats} package.
