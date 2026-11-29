@@ -315,6 +315,8 @@ test_that("a multiclass curve is not compared with a ROC curve", {
   expect_false(are.paired(mc.ovo, binary))
   expect_false(are.paired(binary$auc, mc.uv.ovr$auc))
   expect_identical(cov(mc.ovo, binary), 0)
+  expect_identical(cov(binary, mc.ovo), 0)
+  expect_identical(cov(binary$auc, mc.uv.ovr$auc), 0)
   expect_identical(cov(mc.uv.ovr$auc, binary$auc), 0)
 })
 
