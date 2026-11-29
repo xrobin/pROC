@@ -312,7 +312,6 @@ test_that("what has no weighted version is refused", {
   expect_error(cov(r.w2, r.w, method = "obuchowski", paired = TRUE), refused)
   expect_error(power.roc.test(r.w), refused)
   expect_error(power.roc.test(r.ndka, r.w), refused)
-  expect_error(multiclass.roc(aSAH$gos6, aSAH$s100b, weights = w), "not implemented")
 })
 
 test_that("weighted percent curves end exactly on 0 and 100", {

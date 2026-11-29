@@ -13,11 +13,11 @@
 }
 \usage{
 multiclass.roc(...)
-\S3method{multiclass.roc}{formula}(formula, data, ..., subset, na.action)
+\S3method{multiclass.roc}{formula}(formula, data, ..., subset, na.action, weights)
 \S3method{multiclass.roc}{default}(response, predictor,
 levels=base::levels(as.factor(response)), 
 percent=FALSE, direction = c("auto", "<", ">"),
-versus = c("one", "rest"), ...)
+versus = c("one", "rest"), ..., weights = NULL)
 
 }
 
@@ -60,6 +60,10 @@ versus = c("one", "rest"), ...)
   \item{versus}{\dQuote{one} (default) to compare each class with each
     other class (one-vs-one), or \dQuote{rest} to compare each class
     with all the others together (one-vs-rest).
+  }
+  \item{weights}{non-negative weights of the observations, as in
+    \code{\link{roc}}. With \code{formula}, \code{weights} is evaluated
+    in \code{data}.
   }
   \item{...}{further arguments passed to \code{\link{roc}}. The partial
     AUC arguments of \code{\link{auc}} are superseded by calling
@@ -112,6 +116,11 @@ level.
 \code{\link{auc}} computes other averages of the AUCs of these curves
 with its \code{average} argument, and partial AUCs.
 
+With \code{weights}, each observation counts as its weight in every
+curve (see the \sQuote{Observation weights} section of
+\code{\link{roc}}), and in the number of observations of
+\code{average="weighted"}.
+
 Multiclass curves can be plotted (see
 \code{\link{plot.multiclass.roc}}), and their AUC has a confidence
 interval, a variance and a comparison test (see
@@ -143,6 +152,8 @@ curve in \code{rocs}.
     With \code{versus="rest"}, a list of \dQuote{\link{roc}} objects
     named by level.}
   \item{versus}{\dQuote{one} or \dQuote{rest}, as defined in argument.}
+  \item{weights}{the observation weights as passed in argument, as
+    numeric, or \code{NULL}.}
   \item{percent}{if the sensitivities, specificities and AUC are
     reported in percent, as defined in argument.
   }

@@ -21,7 +21,6 @@ test_that("univariate multiclass roc works with formula", {
 
   expect_warning(uv.mr <- multiclass.roc(gos6 ~ s100b, aSAH, subset = (gender == "Female")), "2")
   expect_equal(length(uv.mr$response), sum(aSAH$gender == "Female"))
-  expect_error(multiclass.roc(gos6 ~ s100b, aSAH, weights = age))
 })
 
 test_that("univariate multiclass roc/auc works with percent=TRUE", {

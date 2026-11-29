@@ -109,8 +109,12 @@
   of the replicates, and compares it to the normal distribution, as the
   bootstrap test of two ROC curves (see \code{\link{roc.test}}).
 
+  Observations are resampled with their weight (see the
+  \sQuote{Observation weights} section of \code{\link{roc}}).
+
   Two multiclass curves are paired if they were built on the same
-  response with the same levels. As for two ROC curves, they are then
+  response with the same levels and the same weights. As for two ROC
+  curves, they are then
   compared on the observations they share: if one has observations
   that are missing in the other, both are built again without them,
   with the same directions. Curves without a shared observation in one

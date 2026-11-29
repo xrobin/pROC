@@ -21,19 +21,19 @@ multiclass.roc <- function(...) {
   UseMethod("multiclass.roc")
 }
 
-multiclass.roc.formula <- function(formula, data, ..., subset, na.action) {
+multiclass.roc.formula <- function(formula, data, ..., subset, na.action, weights) {
   data.missing <- missing(data)
   call <- match.call()
   roc.data <- roc_utils_extract_formula(formula, data, ...,
     data.missing = data.missing,
-    call = call
+    call = call, allow.weights = TRUE
   )
   response <- roc.data$response
   predictors <- roc.data$predictors
   if (ncol(predictors) == 1) {
     predictors <- predictors[, 1]
   }
-  multiclass.roc <- multiclass.roc.default(response, predictors, ...)
+  multiclass.roc <- multiclass.roc.default(response, predictors, weights = roc.data$weights, ...)
   multiclass.roc$call <- call
   # the call may hold the formula in a variable: keep the names for print
   multiclass.roc$predictor.name <- roc.data$predictor.names
@@ -49,6 +49,7 @@ multiclass_roc_univariate <- function(response, predictor,
                                       percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, and you want a partial area, you must pass it in percent also (partial.area=c(100, 80))
                                       direction,
                                       versus = "one",
+                                      weights = NULL,
                                       ...) {
   # A duplicated level would compare a class with itself
   if (anyDuplicated(as.character(levels))) {
@@ -57,10 +58,11 @@ multiclass_roc_univariate <- function(response, predictor,
   multiclass.roc <- list(
     response = response,
     predictor = predictor,
-    percent = percent
+    percent = percent,
+    weights = weights
   )
   class(multiclass.roc) <- "multiclass.roc"
-  missing.levels.requested <- levels[!(levels %in% response)]
+  missing.levels.requested <- levels[!(levels %in% multiclass_observed(response, weights))]
   if (length(missing.levels.requested) > 0) {
     warning(paste("No observation for response level(s):", paste(missing.levels.requested, collapse = ", ")))
     levels <- levels[!(levels %in% missing.levels.requested)]
@@ -72,12 +74,12 @@ multiclass_roc_univariate <- function(response, predictor,
   multiclass.roc$versus <- versus
 
   if (versus == "rest") {
-    rocs <- multiclass_rocs_rest(response, predictor, levels, percent, direction, ...)
+    rocs <- multiclass_rocs_rest(response, predictor, levels, percent, direction, weights, ...)
   } else {
     # auc and ci in ... (see multiclass.roc.default) are not passed again
     rocs <- utils::combn(levels, 2, function(X, response, predictor, percent, ..., auc, ci) {
       roc(response, predictor, levels = X, percent = percent, auc = FALSE, ci = FALSE, ...)
-    }, simplify = FALSE, response = response, predictor = predictor, percent = percent, direction = direction, ...)
+    }, simplify = FALSE, response = response, predictor = predictor, percent = percent, direction = direction, weights = weights, ...)
     names(rocs) <- multiclass_pair_names(levels)
   }
 
@@ -89,6 +91,11 @@ multiclass_roc_univariate <- function(response, predictor,
   return(multiclass.roc)
 }
 
+# The responses of the observations with a weight: the others are in no curve
+multiclass_observed <- function(response, weights) {
+  if (is.null(weights)) response else response[!is.na(weights) & weights > 0]
+}
+
 # The names of the pairs of levels, in the order of combn()
 multiclass_pair_names <- function(levels) {
   utils::combn(levels, 2, paste, collapse = "/")
@@ -98,13 +105,13 @@ multiclass_pair_names <- function(levels) {
 # level as cases and those of the other levels as controls, on the predictor
 # or on the column of the level. The observations of other classes are dropped.
 # auc and ci in ... (see multiclass.roc.default) are not passed again to roc()
-multiclass_rocs_rest <- function(response, predictor, levels, percent, direction, ..., auc, ci) {
+multiclass_rocs_rest <- function(response, predictor, levels, percent, direction, weights, ..., auc, ci) {
   keep <- response %in% levels
   multivariate <- is.matrix(predictor) || is.data.frame(predictor)
   rocs <- lapply(levels, function(level) {
     response <- response[keep] %in% level
     predictor <- if (multivariate) predictor[keep, level, drop = TRUE] else predictor[keep]
-    roc(response, predictor, levels = c(FALSE, TRUE), percent = percent, direction = direction, auc = FALSE, ci = FALSE, ...)
+    roc(response, predictor, levels = c(FALSE, TRUE), percent = percent, direction = direction, auc = FALSE, ci = FALSE, weights = weights[keep], ...)
   })
   names(rocs) <- levels
   rocs
@@ -132,7 +139,9 @@ multiclass_micro_roc <- function(mc) {
   is.class <- outer(as.character(mc$response[keep]), levels, "==")
   roc(as.vector(is.class), as.vector(scores),
     levels = c(FALSE, TRUE), percent = mc$percent,
-    direction = mc$rocs[[1]]$direction, auc = FALSE
+    direction = mc$rocs[[1]]$direction, auc = FALSE,
+    # an observation has its weight with every class
+    weights = rep(mc$weights[keep], length(levels))
   )
 }
 
@@ -179,21 +188,26 @@ multiclass_curves <- function(mc, average = "macro") {
 }
 
 # auc and ci in ... (see multiclass.roc.default) are not passed again to roc()
-compute.pair.AUC <- function(pred.matrix, i, j, ref.outcome, levels, percent, direction, ..., auc, ci) {
+compute.pair.AUC <- function(pred.matrix, i, j, ref.outcome, levels, percent, direction, weights, ..., auc, ci) {
   # computes A(i|j), the probability that a randomly
   # chosen member of class j has a lower estimated probability (or score)
   # of belonging to class i than a randomly chosen member of class i
-  pred.i <- pred.matrix[which(ref.outcome %in% i), i, drop = TRUE] # p(G = i) assigned to class i observations
-  pred.j <- pred.matrix[which(ref.outcome %in% j), i, drop = TRUE] # p(G = i) assigned to class j observations
+  rows.i <- which(ref.outcome %in% i)
+  rows.j <- which(ref.outcome %in% j)
+  pred.i <- pred.matrix[rows.i, i, drop = TRUE] # p(G = i) assigned to class i observations
+  pred.j <- pred.matrix[rows.j, i, drop = TRUE] # p(G = i) assigned to class j observations
   classes <- factor(c(rep(i, length(pred.i)), rep(j, length(pred.j))))
   # override levels argument by new levels
   levels <- unique(classes)
   predictor <- c(pred.i, pred.j)
-  auc <- roc(classes, predictor, levels = levels, percent = percent, auc = FALSE, ci = FALSE, direction = direction, ...)
+  auc <- roc(classes, predictor,
+    levels = levels, percent = percent, auc = FALSE, ci = FALSE, direction = direction,
+    weights = c(weights[rows.i], weights[rows.j]), ...
+  )
   return(auc)
 }
 
-multiclass_roc_multivariate <- function(response, predictor, levels, percent, direction, versus = "one", ...) {
+multiclass_roc_multivariate <- function(response, predictor, levels, percent, direction, versus = "one", weights = NULL, ...) {
   # Reference: "A Simple Generalisation of the Area Under the ROC
   # Curve for Multiple Class Classification Problems" (Hand and Till, 2001)
   if (!methods::is(predictor, "matrix") && !methods::is(predictor, "data.frame")) {
@@ -205,7 +219,7 @@ multiclass_roc_multivariate <- function(response, predictor, levels, percent, di
   if (direction == "auto") {
     stop("'direction=\"auto\"' not available for multivariate multiclass.roc")
   }
-  missing.levels.requested <- levels[!(levels %in% response)]
+  missing.levels.requested <- levels[!(levels %in% multiclass_observed(response, weights))]
   if (length(missing.levels.requested) > 0) {
     warning(paste("No observation for response level(s):", paste(missing.levels.requested, collapse = ", ")))
     levels <- levels[!(levels %in% missing.levels.requested)]
@@ -236,7 +250,8 @@ multiclass_roc_multivariate <- function(response, predictor, levels, percent, di
   multiclass.roc <- list(
     response = response,
     predictor = predictor,
-    percent = percent
+    percent = percent,
+    weights = weights
   )
   class(multiclass.roc) <- "mv.multiclass.roc"
   multiclass.roc$levels <- levels
@@ -244,11 +259,11 @@ multiclass_roc_multivariate <- function(response, predictor, levels, percent, di
   if (versus == "rest") {
     # 'direction' is given with the class of the column as control, as in the
     # pairwise curves: here that class is the case
-    rocs <- multiclass_rocs_rest(response, predictor, levels, percent, ifelse(direction == ">", "<", ">"), ...)
+    rocs <- multiclass_rocs_rest(response, predictor, levels, percent, ifelse(direction == ">", "<", ">"), weights, ...)
   } else {
     rocs <- utils::combn(levels, 2, function(x, predictor, response, levels, percent, direction, ...) {
-      A1 <- compute.pair.AUC(predictor, x[1], x[2], response, levels, percent, direction, ...)
-      A2 <- compute.pair.AUC(predictor, x[2], x[1], response, levels, percent, direction, ...)
+      A1 <- compute.pair.AUC(predictor, x[1], x[2], response, levels, percent, direction, weights, ...)
+      A2 <- compute.pair.AUC(predictor, x[2], x[1], response, levels, percent, direction, weights, ...)
       # merging A1 and A2 is infeasible as auc() would not be well-defined
       A <- list(A1, A2)
       return(A)
@@ -270,7 +285,8 @@ multiclass.roc.default <- function(response, predictor,
                                    percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, and you want a partial area, you must pass it in percent also (partial.area=c(100, 80)),
                                    direction = c("auto", "<", ">"),
                                    versus = c("one", "rest"),
-                                   ...) {
+                                   ...,
+                                   weights = NULL) {
   versus <- match.arg(versus)
   # A data.frame (e.g. one selected column) would fail in as.factor() for the levels
   if (is.list(response)) {
@@ -294,9 +310,8 @@ multiclass.roc.default <- function(response, predictor,
     stop("'average' is an argument of 'auc': call auc() on the multiclass ROC curve.")
   }
 
-  weights.given <- function(..., weights = NULL) !is.null(weights)
-  if (weights.given(...)) {
-    stop("Observation weights of a multiclass ROC curve not implemented")
+  if (!is.null(weights)) {
+    weights <- roc_utils_check_weights(weights, response)
   }
 
   # We need at least two levels in response
@@ -313,11 +328,11 @@ multiclass.roc.default <- function(response, predictor,
     } else {
       direction <- match.arg(direction)
     }
-    mc.roc <- multiclass_roc_multivariate(response, predictor, levels, percent, direction, versus, ...)
+    mc.roc <- multiclass_roc_multivariate(response, predictor, levels, percent, direction, versus, weights, ...)
   } else {
     # for a single decision value for separating the classes
     direction <- match.arg(direction)
-    mc.roc <- multiclass_roc_univariate(response, predictor, levels, percent, direction, versus, ...)
+    mc.roc <- multiclass_roc_univariate(response, predictor, levels, percent, direction, versus, weights, ...)
   }
   mc.roc$call <- match.call()
   return(mc.roc)
@@ -425,6 +440,10 @@ multiclass_rows <- function(mc) {
   } else {
     in.curves <- in.curves & !is.na(mc$predictor)
   }
+  if (!is.null(mc$weights)) {
+    # an observation with a weight of 0 is not in the curves
+    in.curves <- in.curves & !is.na(mc$weights) & mc$weights > 0
+  }
   which(in.curves)
 }
 
@@ -447,16 +466,28 @@ multiclass_resample <- function(mc, idx) {
   multivariate <- inherits(mc, "mv.multiclass.roc")
   response <- mc$response[idx]
   predictor <- if (multivariate) mc$predictor[idx, , drop = FALSE] else mc$predictor[idx]
+  # An observation is resampled with its weight
+  weights <- mc$weights[idx]
   # The curve with the direction of 'roc', on the observations of the levels
   # 'controls' and 'cases' in the column 'column'
   rebuild <- function(roc, controls, cases, column) {
     x <- if (multivariate) predictor[, column, drop = TRUE] else predictor
-    controls <- x[response %in% controls & !is.na(x)]
-    cases <- x[response %in% cases & !is.na(x)]
-    if (length(controls) == 0 || length(cases) == 0) {
+    is.control <- response %in% controls & !is.na(x)
+    is.case <- response %in% cases & !is.na(x)
+    if (!any(is.control) || !any(is.case)) {
       return(NULL)
     }
-    roc_cc_nochecks(controls, cases, percent = mc$percent, direction = roc$direction, smooth = FALSE, auc = FALSE)
+    roc <- roc_cc_nochecks(x[is.control], x[is.case],
+      percent = mc$percent, direction = roc$direction, smooth = FALSE, auc = FALSE,
+      weights.controls = weights[is.control], weights.cases = weights[is.case]
+    )
+    if (!is.null(weights)) {
+      # for the size of the classes (roc_utils_class_sizes())
+      roc$weights <- c(weights[is.control], weights[is.case])
+      roc$response <- rep(c(FALSE, TRUE), c(sum(is.control), sum(is.case)))
+      roc$levels <- c(FALSE, TRUE)
+    }
+    roc
   }
   levels <- mc$levels
   if (multiclass_versus(mc) == "rest") {
@@ -484,6 +515,7 @@ multiclass_resample <- function(mc, idx) {
   mc$rocs <- rocs
   mc$response <- response
   mc$predictor <- predictor
+  mc$weights <- weights
   mc
 }
 
@@ -606,10 +638,12 @@ multiclass_is_perfect <- function(mc) {
 
 # Two multiclass curves on the observations they share, as binary curves are
 # paired (roc_utils_can_pair()), or NULL if they cannot be paired: they need
-# the same response and the same levels, and observations of every class in
-# both. The curves are built again if one has observations the other lacks.
+# the same response, the same levels and the same observation weights, and
+# observations of every class in both. The curves are built again if one has
+# observations the other lacks.
 multiclass_pair <- function(mc1, mc2) {
-  if (!identical(unname(mc1$response), unname(mc2$response)) || !setequal(mc1$levels, mc2$levels)) {
+  if (!identical(unname(mc1$response), unname(mc2$response)) || !setequal(mc1$levels, mc2$levels) ||
+    !identical(mc1$weights, mc2$weights)) {
     return(NULL)
   }
   rows1 <- multiclass_rows(mc1)
@@ -640,10 +674,15 @@ are.paired.multiclass.roc <- function(roc1, roc2, ...) {
 multiclass_two_curves <- function(roc1, roc2, paired) {
   mcs <- list(multiclass_from_auc(roc1), multiclass_from_auc(roc2))
   can.pair <- if (isFALSE(paired)) NULL else multiclass_pair(mcs[[1]], mcs[[2]])
-  if (is.null(paired)) {
+  # curves that only their observation weights prevent from pairing
+  different.weights <- !isFALSE(paired) && is.null(can.pair) &&
+    !is.null(multiclass_pair(mcs[[1]], replace(mcs[[2]], "weights", list(mcs[[1]]$weights))))
+  if (is.null(paired) && different.weights) {
+    warning(roc_utils_different_weights, call. = FALSE)
+  } else if (is.null(paired)) {
     message(sprintf("Setting paired: %s", !is.null(can.pair)))
   } else if (paired && is.null(can.pair)) {
-    stop("'paired = TRUE' cannot be applied to unpaired ROC curves.", call. = FALSE)
+    stop(if (different.weights) roc_utils_paired_different_weights else "'paired = TRUE' cannot be applied to unpaired ROC curves.", call. = FALSE)
   }
   c(if (is.null(can.pair)) mcs else can.pair, list(paired = !is.null(can.pair)))
 }

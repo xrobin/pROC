@@ -10,7 +10,7 @@
     - 'power.roc.test' with a single ROC curve gives the power of 'roc.test'
     - 'coords' and 'ci.coords' stop on any invalid or ambiguous 'ret' element instead of dropping it
   * Bumped dependencies to R >= 4.0.0, and ggplot2 >= 4.0.0
-  * Added the 'weights' argument of 'roc' (issue #96)
+  * Added the 'weights' argument of 'roc' and 'multiclass.roc' (issue #96)
   * Added the 'interpolate' argument of 'coords' and 'ci.coords'
   * Bootstrap operations can run in parallel with the new 'cl' argument (issue #46)
   * Restored progress bars in bootstrap operations
