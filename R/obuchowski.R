@@ -144,6 +144,9 @@ cov_roc_obuchowski <- function(roc1, roc2, kappa = length(roc1$controls) / lengt
   B2 <- params2[["B"]]
   ra <- cor(as.numeric(roc1$cases), as.numeric(roc2$cases))
   rn <- cor(as.numeric(roc1$controls), as.numeric(roc2$controls))
+  if (has.partial.auc(roc1) != has.partial.auc(roc2)) {
+    stop("Obuchowski method is not supported between a full and a partial AUC.")
+  }
   if (!identical(attr(roc1$auc, "partial.auc"), FALSE)) {
     FPR11 <- 1 - attr(roc1$auc, "partial.auc")[2]
     FPR12 <- 1 - attr(roc1$auc, "partial.auc")[1]

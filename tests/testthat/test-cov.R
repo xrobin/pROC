@@ -153,6 +153,17 @@ test_that("obuchowski cov of percent curves with partial AUC is the fraction cov
   )
 })
 
+test_that("obuchowski cov refuses a full and a partial AUC", {
+  expect_warning(
+    expect_error(cov(r.ndka, r.s100b.partial1, method = "obuchowski"), "between a full and a partial AUC"),
+    "Different AUC specifications"
+  )
+  expect_warning(
+    expect_error(cov(r.s100b.partial1, r.ndka, method = "obuchowski"), "between a full and a partial AUC"),
+    "Different AUC specifications"
+  )
+})
+
 test_that("obuchowski cov of corrected partial AUCs is on the corrected scale", {
   # McClish: (1 + (auc - min) / (max - min)) / 2, with min = 0.11 * 0.09 / 2 and max = 0.09
   slope <- 1 / (2 * (0.09 - 0.11 * 0.09 / 2))

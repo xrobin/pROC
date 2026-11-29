@@ -193,8 +193,9 @@ cov(...)
 
   If \code{method="delong"} and the AUC specification specifies a
   partial AUC, or one of the ROC curves is smoothed, an error is issued.
-  The same applies to \code{method="obuchowski"} with a smoothed curve or
-  with \code{partial.auc.focus="sensitivity"}.
+  The same applies to \code{method="obuchowski"} with a smoothed curve,
+  with \code{partial.auc.focus="sensitivity"}, or between a full and a
+  partial AUC.
 }
 
 \section{Warnings}{
