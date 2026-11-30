@@ -54,6 +54,17 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   if (!is.logical(return.paired.rocs) || length(return.paired.rocs) != 1) {
     stop("'return.paired.rocs' must be either TRUE or FALSE.")
   }
+  # An auc given as input is the AUC of its paired curve (reuse.auc), as in
+  # ci.auc.auc: re-computed only if the curve is not the one it holds. That
+  # curve may store another AUC, and the CI of that one.
+  auc1 <- roc1
+  auc2 <- roc2
+  take.auc <- function(roc, auc) {
+    if (inherits(auc, "auc") && reuse.auc) {
+      roc$auc <- if (identical(roc, attr(auc, "roc"))) auc else roc_utils_reuse_auc(roc, auc)
+    }
+    roc
+  }
   # Recover base ROC curves (not auc, aupr, auprg or smoothed)
   if (inherits(roc1, c("auc", "aupr", "auprg"))) {
     roc1 <- attr(roc1, "roc")
@@ -91,8 +102,8 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
     retval <- TRUE
     if (return.paired.rocs) {
       # Return the smoothed curves if the input was smoothed
-      attr(retval, "roc1") <- if (!is.null(oroc1) && reuse.smooth) oroc1 else roc1
-      attr(retval, "roc2") <- if (!is.null(oroc2) && reuse.smooth) oroc2 else roc2
+      attr(retval, "roc1") <- take.auc(if (!is.null(oroc1) && reuse.smooth) oroc1 else roc1, auc1)
+      attr(retval, "roc2") <- take.auc(if (!is.null(oroc2) && reuse.smooth) oroc2 else roc2, auc2)
     }
     return(retval)
   } else {
@@ -126,9 +137,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
         roc1.paired$call <- oroc1$call
       }
       if (!is.null(source.roc1$auc) && reuse.auc) {
-        args <- attributes(source.roc1$auc)
-        args$roc <- roc1.paired
-        roc1.paired$auc <- do.call("auc.roc", args)
+        roc1.paired$auc <- roc_utils_reuse_auc(roc1.paired, source.roc1$auc)
       }
       if (!is.null(source.roc1$ci) && reuse.ci) {
         args <- attributes(source.roc1$ci)
@@ -144,9 +153,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
         roc2.paired$call <- oroc2$call
       }
       if (!is.null(source.roc2$auc) && reuse.auc) {
-        args <- attributes(source.roc2$auc)
-        args$roc <- roc2.paired
-        roc2.paired$auc <- do.call("auc.roc", args)
+        roc2.paired$auc <- roc_utils_reuse_auc(roc2.paired, source.roc2$auc)
       }
       if (!is.null(source.roc2$ci) && reuse.ci) {
         args <- attributes(source.roc2$ci)
@@ -155,13 +162,20 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
       }
 
       # Attach ROCs and return value
-      attr(retval, "roc1") <- roc1.paired
-      attr(retval, "roc2") <- roc2.paired
+      attr(retval, "roc1") <- take.auc(roc1.paired, auc1)
+      attr(retval, "roc2") <- take.auc(roc2.paired, auc2)
       return(retval)
     } else {
       return(FALSE)
     }
   }
+}
+
+# The AUC of 'roc' with the specification of 'auc'
+roc_utils_reuse_auc <- function(roc, auc) {
+  args <- attributes(auc)
+  args$roc <- roc
+  do.call("auc.roc", args)
 }
 
 # Whether two curves hold the same observations: paired without re-pairing.
