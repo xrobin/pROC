@@ -435,66 +435,71 @@ and its `plot` method draws the curve. The grey line is the precision without
 discrimination, the prevalence, as the diagonal of a ROC curve:
 
 ```{r precision-recall, fig.width=5, fig.height=5, fig.align='center'}
-roc.wfns <- roc(aSAH$outcome, aSAH$wfns)
-pr <- aupr(roc.wfns)
+roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
+pr <- aupr(roc.s100b)
 pr
 plot(pr, panel.first = polygon_auc(pr))
-observed <- coords(roc.wfns, "all", ret = c("recall", "precision"))
-lines(precision ~ recall, observed, lty = 2)
-points(precision ~ recall, observed)
-legend("bottomleft", c("Precision-recall curve", "Straight lines"), lty = 1:2)
 ```
 
 The precision is that of the cases, here the patients with a poor outcome, and
 both the curve and its area depend on the prevalence: `print` shows them. To
 get the precision of the other class, swap the `levels` in `roc`.
 
-Between two points of the curve, the precision is not linear in the recall:
-joining the observed points with straight lines can give a wrong curve and
-area where several cases share the same value of the predictor (Davis and
-Goadrich, 2006). With a predictor with few levels such as the WFNS score, the
-difference is visible. `aupr` and `plot` use the continuous curve between the
-observed points (Keilwagen *et al.*, 2014), that `coords` returns with
-`input = "recall"`. At a recall of 0, where no observation is classified as
-positive, the precision is not defined: the curve starts at the precision of
-its first segment.
-
 The confidence interval and the variance of the area are computed with the
 bootstrap, and `roc.test` compares two areas:
 
 ```{r, eval = FALSE}
 ci(pr)
-# 95% CI: 0.5916-0.8339 (2000 stratified bootstrap replicates)
-roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
-roc.test(pr, aupr(roc.s100b))
+# 95% CI: 0.567-0.7912 (2000 stratified bootstrap replicates)
+roc.ndka <- roc(aSAH$outcome, aSAH$ndka)
+roc.test(pr, aupr(roc.ndka))
 # 	Bootstrap test for two correlated PR curves
 #
-# data:  pr and aupr(roc.s100b)
-# D = 0.38283, boot.n = 2000, boot.stratified = 1, p-value = 0.7018
+# data:  pr and aupr(roc.ndka)
+# D = 2.3117, boot.n = 2000, boot.stratified = 1, p-value = 0.0208
 # alternative hypothesis: true difference in AUPR is not equal to 0
 # 95 percent confidence interval:
-#  -0.09022618  0.13402813
+#  0.0320808 0.3896281
 # sample estimates:
 # AUPR of roc1 AUPR of roc2
-#    0.7087641    0.6868631
+#    0.6868631    0.4760087
 ```
 
 `ci.coords` computes the confidence interval of the precision at given
-recalls, which `polygon_ci` adds to the plot as a band, here for the S100B
-marker:
+recalls, which `polygon_ci` adds to the plot as a band:
 
 ```{r precision-recall-ci, fig.width=5, fig.height=5, fig.align='center'}
-roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
 ci.pr <- ci.coords(roc.s100b, x = seq(0, 1, 0.01), input = "recall", ret = "precision")
-plot(aupr(roc.s100b), panel.first = polygon_ci(ci.pr, col = "lightblue"))
+plot(pr, panel.first = polygon_ci(ci.pr, col = "lightblue"))
 ```
 
 With ggplot2, `ggroc` takes the area and the usual layers, with
-`geom_pr_identity` for the grey line:
+`geom_pr_identity` for the grey line and `geom_polygon_ci` for the band:
 
 ```{r precision-recall-ggroc, fig.width=5, fig.height=5, fig.align='center'}
-ggroc(pr) + geom_polygon_auc(pr) + geom_pr_identity(pr) + geom_text_auc(pr)
+ggroc(pr) + geom_polygon_ci(ci.pr) + geom_pr_identity(pr) + geom_text_auc(pr)
 ```
+
+Between two points of the curve, the precision is not linear in the recall:
+joining the observed points with straight lines can give a wrong curve and
+area where several cases share the same value of the predictor (Davis and
+Goadrich, 2006). `aupr` and `plot` use the continuous curve between the
+observed points (Keilwagen *et al.*, 2014), that `coords` returns with
+`input = "recall"`. With a predictor with few levels such as the WFNS score,
+the difference is visible:
+
+```{r precision-recall-interpolation, fig.width=5, fig.height=5, fig.align='center'}
+roc.wfns <- roc(aSAH$outcome, aSAH$wfns)
+plot(aupr(roc.wfns))
+observed <- coords(roc.wfns, "all", ret = c("recall", "precision"))
+lines(precision ~ recall, observed, lty = 2)
+points(precision ~ recall, observed)
+legend("bottomleft", c("Precision-recall curve", "Straight lines"), lty = 1:2)
+```
+
+At a recall of 0, where no observation is classified as positive, the
+precision is not defined: the curve starts at the precision of its first
+segment.
 
 ## Can pROC plot precision-recall-gain curves?
 
@@ -508,7 +513,7 @@ curve. The grey line is the minor diagonal, where the F1 score is that of the
 classifier that predicts every observation positive:
 
 ```{r precision-recall-gain, fig.width=5, fig.height=5, fig.align='center'}
-prg <- auprg(roc.wfns)
+prg <- auprg(roc.s100b)
 prg
 plot(prg, panel.first = polygon_auc(prg))
 ```
@@ -519,7 +524,7 @@ themselves as `precision.gain` and `recall.gain`, which can be shortened to
 `precG` and `recG`, and interpolates them with `input = "recall.gain"`:
 
 ```{r precision-recall-gain-coords}
-coords(roc.wfns, c(0, 0.5), input = "recall.gain", ret = c("threshold", "recG", "precG"))
+coords(roc.s100b, c(0, 0.5), input = "recall.gain", ret = c("recG", "precG"))
 ```
 
 As for the precision-recall curve, `ci.coords` computes the confidence
@@ -528,7 +533,7 @@ interval of the precision gain at given recall gains, and `polygon_ci` (or
 
 ```{r precision-recall-gain-ci, fig.width=5, fig.height=5, fig.align='center'}
 ci.prg <- ci.coords(roc.s100b, x = seq(0, 1, 0.01), input = "recall.gain", ret = "precision.gain")
-plot(auprg(roc.s100b), panel.first = polygon_ci(ci.prg, col = "lightblue"))
+plot(prg, panel.first = polygon_ci(ci.prg, col = "lightblue"))
 ```
 
 ## How do I use pROC in a dplyr pipeline, or with column names stored in variables?
