@@ -460,6 +460,8 @@ test_that("the aupr and auprg stored in a CI print and error clearly where a cur
   expect_error(cov(pr, aupr(r.wfns)), "no ROC curve")
   expect_error(roc.test(aupr(r.wfns), pr), "no ROC curve")
   expect_error(roc.test(prg), "no ROC curve")
+  expect_error(roc.test(list(pr, aupr(r.wfns))), "no ROC curve")
+  expect_error(cov(list(pr, aupr(r.wfns))), "no ROC curve")
   pdf(NULL)
   on.exit(dev.off())
   expect_error(plot(pr), "no ROC curve")
@@ -480,4 +482,23 @@ test_that("smoothing a smoothed curve keeps its AUC and CI", {
 test_that("are.paired keeps the AUC of a smoothed curve with reuse.smooth = FALSE", {
   p <- are.paired(smooth(r.s100b), r.wfns, return.paired.rocs = TRUE, reuse.smooth = FALSE)
   expect_equal(as.numeric(attr(p, "roc1")$auc), as.numeric(r.s100b$auc))
+})
+
+test_that("smoothing again a curve with an ML CI re-uses the CI with the default method", {
+  skip_slow()
+  rs <- roc(aSAH$outcome, aSAH$ndka, smooth = TRUE, ci = TRUE, quiet = TRUE)
+  expect_identical(attr(rs$ci, "method"), "ml")
+  s <- smooth(rs, method = "density", reuse.ci = TRUE)
+  expect_identical(attr(s$ci, "method"), "bootstrap")
+  expect_null(attr(s$ci, "scale"))
+})
+
+test_that("are.paired with reuse.smooth = FALSE does not return an undefined corrected partial AUC", {
+  expect_warning(
+    r <- roc(aSAH$outcome, aSAH$ndka, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE, quiet = TRUE),
+    "not defined"
+  )
+  s <- smooth(r)
+  expect_warning(p <- are.paired(s, r.wfns, return.paired.rocs = TRUE, reuse.smooth = FALSE), "not defined")
+  expect_true(is.na(attr(p, "roc1")$auc))
 })

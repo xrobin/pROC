@@ -1623,7 +1623,7 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     if (!all(vapply(rocs, inherits, logical(1), type))) {
       stop("'aupr' or 'auprg' objects can only be compared with objects of the same class.")
     }
-    rocs <- lapply(rocs, attr, "roc")
+    rocs <- lapply(rocs, roc_utils_curve_of_area)
   }
   curves <- rocs
   smoothing.args <- vector("list", length(rocs))

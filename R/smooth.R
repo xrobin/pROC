@@ -120,8 +120,13 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
     } else {
       args <- attributes(roc$ci)
       args$roc <- NULL
-      if (identical(args$method, "delong")) {
-        args$method <- NULL # not for smoothed curves: their default
+      # Not for smoothed curves (delong) or not for this one (ml): their
+      # default, whose bootstrap has no scale
+      if (identical(args$method, "delong") || (identical(args$method, "ml") && !roc_utils_has_ml(sesp))) {
+        args$method <- NULL
+        if (!roc_utils_has_ml(sesp)) {
+          args$scale <- NULL
+        }
       }
       if (methods::is(roc$ci, "ci.coords") && identical(args$x, "best")) {
         # input is ignored for x = "best" (and "threshold" is not a valid

@@ -248,7 +248,7 @@ test_that("print.ci.coords works with a repeated x", {
 test_that("print.multiclass.roc shows one-vs-rest and the average", {
   expect_known_output(print(mc.ovr), "print_output/mv_multiclass_rest")
   expect_known_output(print(mc.uv.ovr), "print_output/multiclass_rest")
-  expect_output(print(attr(ci(mc.uv.ovr), "auc")), "(one-vs-rest)", fixed = TRUE)
+  expect_output(print(attr(ci(mc.uv.ovr, boot.n = 10), "auc")), "(one-vs-rest)", fixed = TRUE)
   expect_output(print(auc(mc.ovo, average = "weighted")), "Multi-class area under the curve (weighted average): 0.9172", fixed = TRUE)
   expect_output(
     print(auc(multiclass.roc(mc.response, mc.scores, versus = "rest", percent = TRUE), average = "micro", partial.auc = c(100, 80), partial.auc.correct = TRUE)),

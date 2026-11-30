@@ -77,11 +77,17 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   oroc1 <- oroc2 <- NULL # the original smoothed curves, if any
   if ("smooth.roc" %in% class(roc1)) {
     oroc1 <- roc1
-    roc1 <- roc_utils_unsmooth(roc1)
+    roc1 <- attr(roc1, "roc")
+    if (reuse.auc && !is.null(oroc1$auc)) {
+      roc1$auc <- roc_utils_reuse_auc(roc1, oroc1$auc)
+    }
   }
   if ("smooth.roc" %in% class(roc2)) {
     oroc2 <- roc2
-    roc2 <- roc_utils_unsmooth(roc2)
+    roc2 <- attr(roc2, "roc")
+    if (reuse.auc && !is.null(oroc2$auc)) {
+      roc2$auc <- roc_utils_reuse_auc(roc2, oroc2$auc)
+    }
   }
   if (given.only && (isFALSE(roc1$response.given) || isFALSE(roc2$response.given))) {
     return(FALSE)
