@@ -151,9 +151,13 @@ geom_pr_identity(data, ...)
   graphics functions draw on top of an existing plot: call them in
   \code{panel.first} to draw them behind the curve.
 
-  The confidence band of the precision at given recalls is computed with
+  The confidence band of the precision is computed with
   \code{\link{ci.coords}} and added with \code{\link{polygon_ci}} or
-  \code{\link{geom_polygon_ci}}.
+  \code{\link{geom_polygon_ci}}: at every recall of the curve with
+  \code{x = "precision-recall"}, or at given recalls with
+  \code{input = "recall"}, which is required with observation weights.
+  The band of the precision gain is computed at given recall gains with
+  \code{input = "recall.gain"}.
 
   The axes are not those of a ROC plot: nothing prevents adding these
   layers to a ROC plot, or ROC layers to these plots, where they make
@@ -199,7 +203,7 @@ plot(prg)
 
 \dontrun{
 # With the confidence band of the precision
-ci.pr <- ci.coords(roc1, x = seq(0, 1, .01), input = "recall", ret = "precision")
+ci.pr <- ci.coords(roc1, x = "precision-recall")
 plot(pr, panel.first = polygon_ci(ci.pr))
 }
 

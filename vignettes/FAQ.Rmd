@@ -526,11 +526,12 @@ roc.test(pr, aupr(roc.ndka))
 #    0.6868631    0.4760087
 ```
 
-`ci.coords` computes the confidence interval of the precision at given
-recalls, which `polygon_ci` adds to the plot as a band:
+With `x = "precision-recall"`, `ci.coords` computes the confidence interval of
+the precision at every recall of the curve, which `polygon_ci` adds to the
+plot as a band:
 
 ```{r precision-recall-ci, fig.width=5, fig.height=5, fig.align='center'}
-ci.pr <- ci.coords(roc.s100b, x = seq(0, 1, 0.01), input = "recall", ret = "precision")
+ci.pr <- ci.coords(roc.s100b, x = "precision-recall")
 plot(pr, panel.first = polygon_ci(ci.pr, col = "lightblue"))
 ```
 
@@ -588,9 +589,10 @@ themselves as `precision.gain` and `recall.gain`, which can be shortened to
 coords(roc.s100b, c(0, 0.5), input = "recall.gain", ret = c("recG", "precG"))
 ```
 
-As for the precision-recall curve, `ci.coords` computes the confidence
-interval of the precision gain at given recall gains, and `polygon_ci` (or
-`geom_polygon_ci` with `ggroc`) adds it to the plot as a band:
+`ci.coords` also computes the confidence interval of the precision gain, at
+recall gains that must be given (there is no equivalent of
+`x = "precision-recall"`), and `polygon_ci` (or `geom_polygon_ci` with
+`ggroc`) adds it to the plot as a band:
 
 ```{r precision-recall-gain-ci, fig.width=5, fig.height=5, fig.align='center'}
 ci.prg <- ci.coords(roc.s100b, x = seq(0, 1, 0.01), input = "recall.gain", ret = "precision.gain")
