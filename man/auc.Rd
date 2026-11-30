@@ -133,8 +133,13 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   integration of the log-concave ROC curve (Rufibach, 2012; see the references
   in \code{\link{smooth}}).
 
-  If the ROC curve is smoothed with any other \code{method} or if a partial AUC
-  is requested, the empirical AUC described in the previous section is applied.
+  The partial AUC of binormal and proper binormal curves is the integral of the fitted curve
+  between the bounds (Ma \emph{et al.}, 2013), computed with
+  \code{\link{integrate}}.
+
+  If the ROC curve is smoothed with any other \code{method}, or if a partial AUC
+  of a \code{logcondens} curve is requested, the empirical AUC described in the
+  previous section is applied.
 }
 \section{Multi-class AUCs}{
   With an object of class \dQuote{multiclass.roc} or

@@ -106,7 +106,7 @@ test_that("bootstrap cov works with smooth and !reuse.auc", {
 
   set.seed(42) # For reproducible CI
   expected_cov <- cov(roc1, roc2, boot.n = 100)
-  expect_equal(expected_cov, 1.02822563331151e-05)
+  expect_equal(expected_cov, 1.03464461926563e-05)
 
   # Now with reuse.auc
   set.seed(42) # For reproducible CI
@@ -215,10 +215,10 @@ test_that("cov compares the smoothing arguments of the curves", {
   msg <- "Different smoothing parameters"
   s2 <- smooth(r.ndka)
   # curves returned by roc.test
-  t <- roc.test(smooth(r.s100b), s2, boot.n = 5)
-  expect_no_warning(cov(t$roc1, s2, boot.n = 5), message = msg)
+  t <- roc.test(smooth(r.s100b), s2, method = "bootstrap", boot.n = 5)
+  expect_no_warning(cov(t$roc1, s2, method = "bootstrap", boot.n = 5), message = msg)
   # real differences are reported
-  expect_warning(cov(smooth(r.s100b, n = 100), s2, boot.n = 5), msg)
+  expect_warning(cov(smooth(r.s100b, n = 100), s2, method = "bootstrap", boot.n = 5), msg)
   # and so are the other arguments given to smooth, as in 1.19.1
   s1.col <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, col = "red", quiet = TRUE)
   expect_warning(cov(s1.col, s2, boot.n = 5), msg)
@@ -292,7 +292,7 @@ test_that("bootstrap cov with a list of smoothed curves works", {
   set.seed(42)
   S <- cov(smoothed, boot.n = 10, progress = FALSE)
   set.seed(42)
-  expect_equal(S[1, 2], cov(smoothed[[1]], smoothed[[2]], boot.n = 10, progress = FALSE))
+  expect_equal(S[1, 2], cov(smoothed[[1]], smoothed[[2]], method = "bootstrap", boot.n = 10, progress = FALSE))
 })
 
 test_that("cov with a list of unpaired curves has no covariance", {

@@ -255,3 +255,139 @@ test_that("auc stores the partial AUC specification in a canonical form", {
   expect_identical(attributes(p1$auc)[c("partial.auc", "partial.auc.correct")], attributes(p2$auc)[c("partial.auc", "partial.auc.correct")])
   expect_no_warning(roc.test(p1, p2, boot.n = 2), message = "Different AUC specifications")
 })
+
+test_that("the partial auc of a binormal curve is the integral of the fitted curve", {
+  s <- smooth(r.s100b, method = "binormal")
+  a <- s$binormal$a
+  b <- s$binormal$b
+  # Area under se = pnorm(a + b * qnorm(fpf)) between two specificities
+  area.sp <- function(sp) {
+    integrate(function(fpf) pnorm(a + b * qnorm(fpf)), 1 - sp[1], 1 - sp[2], rel.tol = 1e-10)$value
+  }
+  # Area under sp = 1 - pnorm((qnorm(se) - a) / b) between two sensitivities
+  area.se <- function(se) {
+    integrate(function(se) pnorm((qnorm(se) - a) / b, lower.tail = FALSE), se[2], se[1], rel.tol = 1e-10)$value
+  }
+  for (partial.auc in list(c(1, .9), c(.9, .5), c(.3, 0))) {
+    expect_equal(as.numeric(auc(s, partial.auc = partial.auc)), area.sp(partial.auc), tolerance = 1e-9)
+    expect_equal(
+      as.numeric(auc(s, partial.auc = partial.auc, partial.auc.focus = "se")), area.se(partial.auc),
+      tolerance = 1e-9
+    )
+  }
+  expect_equal(as.numeric(auc(s, partial.auc = c(.5, .5))), 0)
+  # the whole range is the full AUC
+  expect_equal(as.numeric(auc(s, partial.auc = c(1, 0))), as.numeric(auc(s)), tolerance = 1e-12)
+  expect_equal(as.numeric(auc(s, partial.auc = c(1, 0), partial.auc.focus = "se")), as.numeric(auc(s)), tolerance = 1e-12)
+  # whatever the number of points
+  expect_equal(
+    as.numeric(auc(smooth(r.s100b, method = "binormal", n = 10), partial.auc = c(1, .9))),
+    as.numeric(auc(s, partial.auc = c(1, .9))),
+    tolerance = 1e-12
+  )
+  # percent and correction
+  s.percent <- smooth(r.s100b.percent, method = "binormal")
+  expect_equal(
+    as.numeric(auc(s.percent, partial.auc = c(100, 90), partial.auc.correct = TRUE)),
+    as.numeric(auc(s, partial.auc = c(1, .9), partial.auc.correct = TRUE)) * 100
+  )
+})
+
+test_that("the partial auc of a binormal curve matches the true values of Metz and Pan (1999)", {
+  # Table 2, p. 22: a = 1.5, b = 0.8, FPF intervals (0, 0.25) to (0.75, 1)
+  expect_equal(
+    vapply(list(c(1, .75), c(.75, .5), c(.5, .25), c(.25, 0)), function(partial.auc) {
+      binormal_partial_auc(1.5, .8, partial.auc, "specificity")
+    }, numeric(1)),
+    c(0.169, 0.222, 0.240, 0.248),
+    tolerance = 5e-4, scale = 1
+  )
+})
+
+test_that("the partial auc of flat, steep and decreasing binormal curves matches the bivariate normal form", {
+  skip_if_not_installed("mvtnorm")
+  # P(Z <= a + b X, X <= x) for independent standard normal Z and X
+  below <- function(a, b, x) {
+    rho <- -b / sqrt(1 + b^2)
+    mvtnorm::pmvnorm(
+      upper = c(a / sqrt(1 + b^2), x), corr = matrix(c(1, rho, rho, 1), 2),
+      algorithm = mvtnorm::TVPACK()
+    )[1]
+  }
+  for (b in c(-50, -2, -.5, 1e-3, 1, 50, 1e4)) {
+    expect_equal(
+      binormal_partial_auc(1, b, c(.9, .4), "specificity"),
+      below(1, b, qnorm(.6)) - below(1, b, qnorm(.1)),
+      tolerance = 1e-10, info = b
+    )
+    expect_equal(
+      binormal_partial_auc(1, b, c(.9, .4), "sensitivity"),
+      below(1 / b, 1 / b, qnorm(.6)) - below(1 / b, 1 / b, qnorm(.1)),
+      tolerance = 1e-10, info = b
+    )
+  }
+})
+
+test_that("the partial auc of a binormal curve smoothed by pROC 1.19 uses its least-squares fit", {
+  s <- smooth(r.s100b, method = "binormal")
+  s$binormal <- NULL
+  s$model <- lm(sp ~ se, data.frame(sp = qnorm(1 - c(.1, .3, .6)), se = qnorm(c(.4, .7, .9))))
+  params <- smooth_roc_binormal_params(s)
+  expect_equal(
+    as.numeric(auc(s, partial.auc = c(1, .9))),
+    integrate(function(fpf) pnorm(params[["a"]] + params[["b"]] * qnorm(fpf)), 0, .1, rel.tol = 1e-10)$value,
+    tolerance = 1e-9
+  )
+  # all the points on one specificity, 2 / 3: the slope is a rounding
+  # leftover of lm(), set here
+  s$model$coefficients[] <- c(qnorm(2 / 3), 1e-16)
+  expect_equal(as.numeric(auc(s, partial.auc = c(.67, .66))), .01 / 3)
+})
+
+test_that("the partial auc of a proper binormal curve is the integral of the fitted curve", {
+  skip_if_not_installed("mvtnorm")
+  s <- smooth(r.s100b, method = "proper")
+  da <- s$proper$da
+  c <- s$proper$c
+  # Area under the curve (FPF(v), TPF(v)) between two specificities
+  area.sp <- function(sp) {
+    integrate(function(fpf) {
+      proper_binormal_tpf(proper_binormal_invert(proper_binormal_fpf, fpf, da, c), da, c)
+    }, 1 - sp[1], 1 - sp[2], rel.tol = 1e-10)$value
+  }
+  area.se <- function(se) {
+    integrate(function(tpf) {
+      1 - proper_binormal_fpf(proper_binormal_invert(proper_binormal_tpf, tpf, da, c), da, c)
+    }, se[2], se[1], rel.tol = 1e-10)$value
+  }
+  for (partial.auc in list(c(1, .9), c(.9, .5), c(.3, 0))) {
+    expect_equal(as.numeric(auc(s, partial.auc = partial.auc)), area.sp(partial.auc), tolerance = 1e-9)
+    expect_equal(
+      as.numeric(auc(s, partial.auc = partial.auc, partial.auc.focus = "se")), area.se(partial.auc),
+      tolerance = 1e-9
+    )
+  }
+  expect_equal(as.numeric(auc(s, partial.auc = c(.5, .5))), 0)
+  # the whole range is the full AUC (Metz and Pan's Eq. 36)
+  expect_equal(as.numeric(auc(s, partial.auc = c(1, 0))), as.numeric(auc(s)), tolerance = 1e-12)
+  expect_equal(as.numeric(auc(s, partial.auc = c(1, 0), partial.auc.focus = "se")), as.numeric(auc(s)), tolerance = 1e-12)
+  s.percent <- smooth(r.s100b.percent, method = "proper")
+  expect_equal(
+    as.numeric(auc(s.percent, partial.auc = c(100, 90), partial.auc.correct = TRUE)),
+    as.numeric(auc(s, partial.auc = c(1, .9), partial.auc.correct = TRUE)) * 100
+  )
+  # every shape of the model, c close to 0 included
+  da <- 2
+  for (c in c(-.9, -1e-6, 0, 1e-6, .015, .9)) {
+    expect_equal(proper_binormal_partial_auc(da, c, c(.9, .4), "specificity"), area.sp(c(.9, .4)), tolerance = 1e-8, info = c)
+    expect_equal(proper_binormal_partial_auc(da, c, c(.9, .4), "sensitivity"), area.se(c(.9, .4)), tolerance = 1e-8, info = c)
+    expect_equal(
+      proper_binormal_partial_auc(da, c, c(1, .4), "specificity") + proper_binormal_partial_auc(da, c, c(.4, 0), "specificity"),
+      proper_binormal_auc(da, c),
+      tolerance = 1e-12, info = c
+    )
+  }
+  # perfect performance
+  expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "specificity"), .1)
+  expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "sensitivity"), .1)
+})

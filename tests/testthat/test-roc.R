@@ -575,9 +575,9 @@ test_that("roc.test and multiclass.roc formula methods with subset can plot and 
   female <- data[data$gender == "Female", ]
   male <- data[data$gender == "Male", ]
   set.seed(42)
-  t <- roc.test(outcome ~ s100b + ndka, data, subset = gender == "Female", smooth = TRUE, boot.n = 10, quiet = TRUE)
+  t <- roc.test(outcome ~ s100b + ndka, data, subset = gender == "Female", smooth = TRUE, method = "bootstrap", boot.n = 10, quiet = TRUE)
   set.seed(42)
-  t.female <- roc.test(outcome ~ s100b + ndka, female, smooth = TRUE, boot.n = 10, quiet = TRUE)
+  t.female <- roc.test(outcome ~ s100b + ndka, female, smooth = TRUE, method = "bootstrap", boot.n = 10, quiet = TRUE)
   expect_equal(t$p.value, t.female$p.value)
   expect_equal(t$estimate, t.female$estimate)
   t <- roc.test(outcome ~ s100b + ndka, data, subset = gender == "Female", plot = TRUE, quiet = TRUE)

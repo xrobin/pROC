@@ -1442,6 +1442,27 @@ roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc) {
   }
 }
 
+# The bootstrap fits smoothed curves again at each replicate, which takes
+# hours for paired curves smoothed with method = "proper", and they have no
+# ML method: no method is chosen for them
+roc_utils_stop_if_paired_proper <- function(curves) {
+  if (!all(vapply(lapply(curves, `[[`, "proper"), is.null, logical(1)))) {
+    stop("No method is selected automatically for paired ROC curves smoothed with method=\"proper\": the bootstrap would take very long. Choose method=\"bootstrap\", test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\".", call. = FALSE)
+  }
+}
+
+# The ML method of paired curves (binormal_paired_fit) applies to two curves
+# smoothed with method = "binormal"
+roc_utils_has_paired_ml <- function(roc1, roc2) {
+  !is.null(roc1$binormal) && !is.null(roc2$binormal)
+}
+
+roc_utils_stop_if_no_paired_ml <- function(roc1, roc2) {
+  if (!roc_utils_has_paired_ml(roc1, roc2)) {
+    stop("The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Use method=\"bootstrap\" instead.", call. = FALSE)
+  }
+}
+
 # The bootstrap percentiles of ci.auc have no scale
 roc_utils_warn_scale_bootstrap <- function(method, scale.given) {
   if (method == "bootstrap" && scale.given) {
@@ -1553,6 +1574,8 @@ roc_utils_auc_range <- function(auc) {
 # - smoothing.args: the smoothing.args of the smoothed curves, NULL for the others;
 # - curves: the curves as they are tested, smoothed again if they were;
 # - paired: whether the curves are tested as paired (roc_utils_paired_list);
+# - paired.ml: whether they are two paired curves smoothed with
+#   method = "binormal", which have a paired fit (binormal_paired_fit);
 # - type: for a list of aupr or auprg objects, their class: the areas under
 #   the PR or PRG curve of their curves are compared, not their AUCs.
 # 'what' completes the error for a smoothing that cannot be replayed.
@@ -1608,7 +1631,11 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
       }
     }
   }
-  list(rocs = rocs, has.ml = has.ml, smoothing.args = smoothing.args, curves = curves, paired = paired, type = type)
+  list(
+    rocs = rocs, has.ml = has.ml, smoothing.args = smoothing.args, curves = curves, paired = paired,
+    paired.ml = paired && length(rocs) == 2 && roc_utils_has_paired_ml(curves[[1]], curves[[2]]),
+    type = type
+  )
 }
 
 # The (partial) AUCs of the curves of the value 'x' of roc_utils_list_rocs,
@@ -1634,13 +1661,16 @@ roc_utils_list_method <- function(x, method, methods) {
   same.direction <- length(unique(vapply(rocs, `[[`, character(1), "direction"))) == 1
   weighted <- !all(vapply(lapply(rocs, `[[`, "weights"), is.null, logical(1)))
   if (is.null(method)) {
+    if (x$paired) {
+      roc_utils_stop_if_paired_proper(x$curves)
+    }
     if (partial) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
-    } else if ("ml" %in% methods && !x$paired && all(x$has.ml)) {
+    } else if ("ml" %in% methods && all(x$has.ml) && (!x$paired || x$paired.ml)) {
       method <- "ml"
     } else if (smoothed || !same.direction || weighted) {
-      # other smoothings, or paired, different directions and observation weights: bootstrap
+      # other smoothings, or other paired curves, different directions and observation weights: bootstrap
       method <- "bootstrap"
     } else {
       method <- "delong"
@@ -1658,7 +1688,10 @@ roc_utils_list_method <- function(x, method, methods) {
         roc_utils_stop_if_no_ml(NULL) # the error of the two-curve test
       }
       if (x$paired) {
-        stop("The ML method is not supported for paired ROC curves. Use method=\"bootstrap\" instead.")
+        if (length(rocs) > 2) {
+          stop("The ML method is not supported for more than two paired ROC curves. Use method=\"bootstrap\" instead.")
+        }
+        roc_utils_stop_if_no_paired_ml(x$curves[[1]], x$curves[[2]])
       }
     }
     if (method == "delong") {
@@ -1702,12 +1735,21 @@ roc_utils_cov_factor <- function(x, centre = TRUE) {
 # covariance matrix of the resampled AUCs, returned as resampled.values.
 roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, cl) {
   if (method == "ml") {
-    # Unpaired curves are independent: only their variances
-    variances <- vapply(x$curves, function(curve) var_roc_ml(curve) * ifelse(curve$percent, 100^2, 1), numeric(1))
-    return(list(
-      theta = vapply(x$curves, function(curve) as.numeric(curve$auc), numeric(1)),
-      W = diag(sqrt(variances)), absW = diag(sqrt(variances))
-    ))
+    scale <- vapply(x$curves, function(curve) ifelse(curve$percent, 100, 1), numeric(1))
+    if (x$paired) {
+      # Two paired curves: the AUCs and the covariance matrix of their paired fit
+      fit <- binormal_paired_fit(x$rocs[[1]], x$rocs[[2]], x$curves[[1]]$binormal, x$curves[[2]]$binormal)
+      theta <- fit$auc * scale
+      S <- fit$vcov * tcrossprod(scale)
+      W <- chol(S)
+    } else {
+      # Unpaired curves are independent: only their variances
+      theta <- vapply(x$curves, function(curve) as.numeric(curve$auc), numeric(1))
+      S <- diag(vapply(x$curves, var_roc_ml, numeric(1)) * scale^2)
+      W <- sqrt(S)
+    }
+    rownames(S) <- colnames(S) <- names(x$rocs)
+    return(list(theta = theta, S = S, W = W, absW = abs(W)))
   }
   if (method == "delong") {
     if (x$paired) {
