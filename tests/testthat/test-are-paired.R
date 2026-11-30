@@ -274,3 +274,75 @@ test_that("re-paired curves keep the best.method, best.weights and best.policy o
   expect_identical(attr(ci, "best.weights"), c(10, 0.1))
   expect_identical(attr(ci, "best.policy"), "random")
 })
+
+test_that("the paired curves take the AUC specification of an auc input", {
+  # The paired curve, re-built from the observations of 'roc' given by 'keep'
+  expect_paired_auc <- function(paired, roc, keep = TRUE, ...) {
+    expected <- auc(roc$original.response[keep], roc$original.predictor[keep], percent = roc$percent, quiet = TRUE, ...)
+    specification <- function(auc) replace(attributes(auc), "roc", NULL)
+    expect_identical(specification(paired$auc), specification(expected))
+    expect_equal(as.numeric(paired$auc), as.numeric(expected))
+  }
+  a <- auc(r.s100b, partial.auc = c(1, 0.8))
+  pair <- are.paired(a, r.wfns, return.paired.rocs = TRUE)
+  expect_paired_auc(attr(pair, "roc1"), r.s100b, partial.auc = c(1, 0.8))
+  expect_identical(attr(pair, "roc2"), r.wfns)
+  pair <- are.paired(r.wfns, a, return.paired.rocs = TRUE)
+  expect_identical(attr(pair, "roc1"), r.wfns)
+  expect_paired_auc(attr(pair, "roc2"), r.s100b, partial.auc = c(1, 0.8))
+  # an auc with other parameters than the AUC stored in its curve, in percent
+  a <- auc(r.s100b.percent.partial1, partial.auc = c(100, 80), partial.auc.correct = TRUE)
+  pair <- are.paired(a, r.wfns, return.paired.rocs = TRUE)
+  expect_paired_auc(attr(pair, "roc1"), r.s100b.percent, partial.auc = c(100, 80), partial.auc.correct = TRUE)
+  a <- auc(r.s100b, partial.auc = c(1, 0.8), partial.auc.focus = "sensitivity")
+  pair <- are.paired(a, r.wfns, return.paired.rocs = TRUE)
+  expect_paired_auc(attr(pair, "roc1"), r.s100b, partial.auc = c(1, 0.8), partial.auc.focus = "sensitivity")
+  # the auc itself, if the curve is the one it holds
+  a <- auc(roc(aSAH$outcome, aSAH$s100b, direction = ">", quiet = TRUE),
+    partial.auc = c(1, 0.8), partial.auc.correct = TRUE, allow.invalid.partial.auc.correct = TRUE
+  )
+  pair <- are.paired(a, r.wfns, return.paired.rocs = TRUE)
+  expect_identical(attr(pair, "roc1")$auc, a)
+
+  # reuse.auc = FALSE: the curve stored in the auc, which has no AUC
+  pair <- are.paired(auc(r.s100b, partial.auc = c(1, 0.8)), r.wfns, return.paired.rocs = TRUE, reuse.auc = FALSE)
+  expect_identical(attr(pair, "roc1"), roc_utils_bare_curve(r.s100b))
+
+  # With NA: the curves are re-paired on the observations they share
+  s100b.na <- c(NA, aSAH$s100b[-1])
+  wfns.na <- replace(aSAH$wfns, 2, NA)
+  ra <- roc(aSAH$outcome, s100b.na, quiet = TRUE)
+  rb <- roc(aSAH$outcome, wfns.na, quiet = TRUE)
+  pair <- are.paired(auc(ra, partial.auc = c(1, 0.8)), auc(rb, partial.auc = c(1, 0.9)), return.paired.rocs = TRUE)
+  expect_paired_auc(attr(pair, "roc1"), ra, -(1:2), partial.auc = c(1, 0.8))
+  expect_paired_auc(attr(pair, "roc2"), rb, -(1:2), partial.auc = c(1, 0.9))
+
+  # Smoothed, with and without reuse.smooth
+  for (r in list(r.s100b, ra)) {
+    keep <- !is.na(r$original.predictor) & !is.na(rb$original.predictor)
+    a <- auc(smooth(r), partial.auc = c(1, 0.8))
+    pair <- are.paired(a, rb, return.paired.rocs = TRUE)
+    expect_s3_class(attr(pair, "roc1"), "smooth.roc")
+    expect_paired_auc(attr(pair, "roc1"), r, keep, smooth = TRUE, partial.auc = c(1, 0.8))
+    pair <- are.paired(a, rb, return.paired.rocs = TRUE, reuse.smooth = FALSE)
+    expect_false(inherits(attr(pair, "roc1"), "smooth.roc"))
+    expect_paired_auc(attr(pair, "roc1"), r, keep, partial.auc = c(1, 0.8))
+  }
+})
+
+test_that("the paired curves of an auc input have no CI", {
+  for (predictor in list(aSAH$s100b, c(NA, aSAH$s100b[-1]))) {
+    r <- roc(aSAH$outcome, predictor, ci = TRUE, quiet = TRUE)
+    for (a in list(auc(r), auc(r, partial.auc = c(1, 0.8)))) {
+      pair <- are.paired(a, r.wfns, return.paired.rocs = TRUE, reuse.ci = TRUE)
+      expect_identical(attr(attr(pair, "roc1")$auc, "partial.auc"), attr(a, "partial.auc"))
+      expect_null(attr(pair, "roc1")$ci)
+      pair <- are.paired(r.wfns, a, return.paired.rocs = TRUE)
+      expect_null(attr(pair, "roc2")$ci)
+    }
+    # reuse.auc = FALSE: the curve stored in the auc, which has no AUC or CI
+    pair <- are.paired(auc(r, partial.auc = c(1, 0.8)), r.wfns, return.paired.rocs = TRUE, reuse.auc = FALSE, reuse.ci = TRUE)
+    expect_null(attr(pair, "roc1")$auc)
+    expect_null(attr(pair, "roc1")$ci)
+  }
+})
