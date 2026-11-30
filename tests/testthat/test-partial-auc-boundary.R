@@ -142,7 +142,7 @@ test_that("a floating-point near-miss of an existing point is interpolated, not 
 test_that("auc(), coords() and polygon_auc() agree on smooth.roc curves", {
   pdf(NULL)
   on.exit(dev.off())
-  smooth.roc <- smooth(curves$s100b, n = 20)
+  smooth.roc <- smooth(curves$s100b, method = "density", n = 20)
   for (focus in foci) {
     for (bounds in list(c(0.99, 0.9), c(0.93, 0.91))) {
       info <- paste(focus, paste(bounds, collapse = "-"))

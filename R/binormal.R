@@ -80,6 +80,41 @@ smooth_roc_binormal_params <- function(smooth.roc) {
   c(a = smooth.roc$binormal$a, b = smooth.roc$binormal$b)
 }
 
+# Integral of Phi(a + b z) dPhi(z) for z between z[1] <= z[2]: the area
+# under the binormal curve ROC(e) = Phi(a + b qnorm(e)) between the FPF
+# pnorm(z), by numerical integration (McClish 1989, p. 191, Eq. 3' with the
+# bounds of Eq. 4).
+# integrate() needs a smooth integrand that it cannot miss:
+# - a steep curve (|b| > 1) is integrated by parts, along a + b z;
+# - the integral is split at 0, the mode of dnorm;
+# - beyond |z| = 39 dnorm vanishes in double precision: the bound is
+#   infinite.
+binormal_area <- function(a, b, z) {
+  if (abs(b) > 1) {
+    u <- a + b * z
+    return(diff(pnorm(u) * pnorm(z)) - sign(b) * binormal_area(-a / b, 1 / b, sort(u)))
+  }
+  z[abs(z) > 39] <- sign(z[abs(z) > 39]) * Inf
+  z <- unique(c(z[1], if (z[1] < 0 && z[2] > 0) 0, z[2]))
+  area <- 0
+  for (i in seq_along(z)[-1]) {
+    area <- area + integrate(function(z) pnorm(a + b * z) * dnorm(z), z[i - 1], z[i], rel.tol = 1e-12, abs.tol = 0)$value
+  }
+  area
+}
+
+# Partial AUC of the binormal curve between the specificities or
+# sensitivities partial.auc (decreasing). The curve gives the specificity
+# from the sensitivity as pnorm(a / b + qnorm(1 - se) / b): the sensitivity
+# focus is the same area with a / b and 1 / b.
+binormal_partial_auc <- function(a, b, partial.auc, focus) {
+  if (focus == "sensitivity") {
+    a <- a / b
+    b <- 1 / b
+  }
+  binormal_area(a, b, qnorm(partial.auc, lower.tail = FALSE))
+}
+
 # Probabilities of the categories between the cut-points z (D&A Eqs. 1-2):
 # F(Z_j) - F(Z_j-1) for the controls, F(b Z_j - a) - F(b Z_j-1 - a) for
 # the cases, with Z_0 = -Inf and Z_I = Inf
@@ -603,6 +638,36 @@ proper_binormal_auc <- function(da, c) {
     )[1]
   }
   pnorm(da / sqrt(2)) + 2 * F
+}
+
+# Partial AUC of the PBM between the specificities or sensitivities
+# partial.auc (decreasing): the integral of TPF dFPF (M&P Eqs. 33-34)
+# between the cut-points v of the bounds. With w one of the two Phi
+# arguments of FPF, each Phi argument of TPF is linear in w, with the slope
+# b = (1 + c) / (1 - c) of M&P Eq. 32: every product is a binormal_area().
+# Mirrored across the negative diagonal, the curve is the PBM with -c: the
+# sensitivity focus is the area of that curve between the FPF 1 - se.
+proper_binormal_partial_auc <- function(da, c, partial.auc, focus) {
+  if (abs(c) == 1) { # perfect performance
+    return(-diff(partial.auc))
+  }
+  if (focus == "sensitivity") {
+    c <- -c
+  }
+  fpf <- 1 - partial.auc
+  v <- proper_binormal_invert(proper_binormal_fpf, fpf, da, c)
+  fpf.args <- proper_binormal_args(v, da, c, 1 - c, -1)
+  tpf.intercepts <- proper_binormal_args(0, da, c, 1 + c, 1)
+  b <- (1 + c) / (1 - c)
+  area <- 0
+  for (w in fpf.args[lengths(fpf.args) > 0]) {
+    intercept <- w[1] + (1 - c) * v[1]
+    for (tpf.intercept in unlist(tpf.intercepts)) {
+      area <- area + binormal_area(tpf.intercept - b * intercept, b, w)
+    }
+  }
+  # H(c) of Eqs. 33-34: 1 if c > 0, over the FPF of the cut-points
+  area - (c > 0) * diff(proper_binormal_fpf(v, da, c))
 }
 
 # da on the isopleth AUC(da, c) = auc, or 0 if AUC(0, c) >= auc
