@@ -400,7 +400,7 @@ test_that("the curve stored in an auc does not nest further curves", {
     expect_identical(stored$auc, expected)
   }
   s <- smooth(r.s100b)
-  mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, quiet = TRUE)
+  mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
   for (x in list(r.s100b, s, mc)) {
     expect_null(attr(attr(auc(x), "roc")$auc, "roc"))
   }
