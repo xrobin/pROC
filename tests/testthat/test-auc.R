@@ -406,3 +406,20 @@ test_that("the curve stored in an auc does not nest further curves", {
   }
   expect_null(attr(attr(s, "roc")$auc, "roc"))
 })
+
+test_that("the AUC of a stored curve has no curve and errors clearly where one is needed", {
+  a <- attr(r.s100b$auc, "roc")$auc
+  expect_null(attr(a, "roc"))
+  expect_equal(as.numeric(a), as.numeric(r.s100b$auc))
+  expect_error(ci(a), "no ROC curve")
+  expect_error(var(a), "no ROC curve")
+  expect_error(coords(a, "best"), "no ROC curve")
+  expect_error(cov(a, r.wfns), "no ROC curve")
+  expect_error(cov(r.wfns, a), "no ROC curve")
+  expect_error(roc.test(a, r.wfns), "no ROC curve")
+  expect_error(roc.test(r.wfns, a), "no ROC curve")
+  expect_error(are.paired(a, r.wfns), "no ROC curve")
+  expect_error(power.roc.test(a), "no ROC curve")
+  mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
+  expect_error(ci(attr(auc(mc), "roc")$auc), "no ROC curve")
+})

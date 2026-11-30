@@ -60,7 +60,7 @@ ci.coords.default <- function(response, predictor, ...) {
 
 ci.coords.auc <- function(auc, ...) {
   # The curve, with the (partial) AUC specification of the auc object
-  roc <- attr(auc, "roc")
+  roc <- roc_utils_auc_curve(auc)
   roc$auc <- auc
   ci.coords(roc, ...)
 }

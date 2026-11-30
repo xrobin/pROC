@@ -9,6 +9,7 @@
     - 'are.paired', 'roc.test', 'cov' and 'power.roc.test' no longer pair curves built from 'controls' and 'cases' automatically (pass 'paired = TRUE')
     - 'power.roc.test' with a single ROC curve gives the power of 'roc.test'
     - 'coords' and 'ci.coords' stop on any invalid or ambiguous 'ret' element instead of dropping it
+    - The curve kept in an 'auc' object no longer holds a copy of itself: its own AUC, 'attr(auc, "roc")$auc', has no curve
   * Bumped dependencies to R >= 4.0.0, and ggplot2 >= 4.0.0
   * Added the 'weights' argument of 'roc' and 'multiclass.roc' (issue #96)
   * Added the 'interpolate' argument of 'coords' and 'ci.coords'

@@ -181,7 +181,10 @@ allow.invalid.partial.auc.correct = FALSE, ...)
     As defined in argument.}
   \item{percent}{whether the AUC is given in percent or fraction.}
   \item{roc}{the original ROC curve, as a \dQuote{\link{roc}},
-    \dQuote{\link{smooth.roc}} or \dQuote{\link{multiclass.roc}} object.}
+    \dQuote{\link{smooth.roc}} or \dQuote{\link{multiclass.roc}} object.
+    The AUC of this curve (\code{attr(auc, "roc")$auc}), if any, has no
+    \code{roc} attribute, so that the curve does not contain copies of
+    itself: pass the curve, not that AUC, to functions that need it.}
   \item{average}{only for a multi-class AUC, as defined in argument.}
   \item{aucs}{only for a multi-class AUC, the AUC of each pair of
     classes (one-vs-one) or of each class (one-vs-rest), named as the

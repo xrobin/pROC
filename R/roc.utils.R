@@ -1291,6 +1291,16 @@ roc_utils_auc_with_curve <- function(roc) {
   auc
 }
 
+# The curve of an auc object. The AUC of a curve stored by roc_utils_unnest()
+# has none.
+roc_utils_auc_curve <- function(auc) {
+  roc <- attr(auc, "roc")
+  if (is.null(roc)) {
+    stop("This AUC has no ROC curve: it was taken from a curve stored in another object. Pass that curve instead.")
+  }
+  roc
+}
+
 # Returns the empirical ROC curve a smooth.roc was built from, with the AUC
 # specification of the smoothed curve (partial.auc etc.) rather than the one
 # of the empirical curve, so that the smoothed curve can be rebuilt as it was.
@@ -1617,7 +1627,7 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     if (methods::is(roc, "auc")) {
       # take the roc but keep the auc specifications
       auc <- roc
-      roc <- attr(auc, "roc")
+      roc <- roc_utils_auc_curve(auc)
       attr(auc, "roc") <- NULL
       roc$auc <- auc
     }
