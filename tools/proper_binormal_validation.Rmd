@@ -509,10 +509,9 @@ z.down <- sum((d - 0.0005) / se.published) / 3
 the rounding of their parameters, and the closed form at $d_a = 0$ to machine
 precision.
 
-**Continuous data.** All 9 means are above the published ones, by
-`r sprintf("%.4f", min(summary.continuous$mean - summary.continuous$published))`
-to
-`r sprintf("%.4f", max(summary.continuous$mean - summary.continuous$published))`
+**Continuous data.** `r sum(d > 0)` of the 9 means are above the
+published ones; the differences range from `r sprintf("%.5f", min(d))` to
+`r sprintf("%.5f", max(d))`
 (`r sprintf("%.1f", min(summary.continuous$z))` to
 `r sprintf("%.1f", max(summary.continuous$z))` SE; combined
 $z = \sum z / \sqrt{9} =$ `r sprintf("%.1f", sum(summary.continuous$z) / 3)`).
