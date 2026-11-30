@@ -276,7 +276,23 @@ test_that("the paired ML method is refused where it does not apply", {
   expect_error(roc.test(proper[[1]], proper[[2]], method = "ml"), message, fixed = TRUE)
   expect_error(cov(proper[[1]], proper[[2]], method = "ml"), message, fixed = TRUE)
   expect_error(roc.test(proper, method = "ml"), message, fixed = TRUE)
-  expect_identical(roc.test(proper[[1]], proper[[2]], boot.n = 2, progress = "none")$method, "Bootstrap test for two correlated ROC curves")
+})
+
+test_that("no method is selected for paired proper curves", {
+  skip_if_not_installed("mvtnorm")
+  proper <- list(smooth(r.s100b, method = "proper"), smooth(r.ndka, method = "proper"))
+  message <- "No method is selected automatically for paired ROC curves smoothed with method=\"proper\": the bootstrap would take very long. Choose method=\"bootstrap\", test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\"."
+  expect_error(roc.test(proper[[1]], proper[[2]]), message, fixed = TRUE)
+  expect_error(cov(proper[[1]], proper[[2]]), message, fixed = TRUE)
+  expect_error(roc.test(proper), message, fixed = TRUE)
+  expect_error(cov(proper), message, fixed = TRUE)
+  # one proper curve, and partial AUCs
+  expect_warning(expect_error(roc.test(proper[[1]], s.ndka), message, fixed = TRUE), "Different smoothing parameters", fixed = TRUE)
+  expect_error(roc.test(auc(proper[[1]], partial.auc = c(1, 0.9)), auc(proper[[2]], partial.auc = c(1, 0.9))), message, fixed = TRUE)
+  # the options of the message
+  expect_identical(roc.test(proper[[1]], proper[[2]], method = "bootstrap", boot.n = 2, progress = "none")$method, "Bootstrap test for two correlated ROC curves")
+  expect_identical(roc.test(proper[[1]], proper[[2]], paired = FALSE)$method, "Wald test for two binormal ROC curves")
+  expect_identical(cov(proper[[1]], proper[[2]], paired = FALSE), 0)
 })
 
 test_that("the paired ML method warns about high correlations with few observations (MHR p. 118)", {

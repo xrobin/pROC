@@ -116,7 +116,8 @@ cov(...)
   Using \dQuote{delong} for partial AUC and smoothed ROCs is not
   supported, and \dQuote{ml} only supports the latter case. For a list of
   unpaired curves, \dQuote{ml} is available and selected as in
-  \code{\link{roc.test}}.
+  \code{\link{roc.test}}. As in \code{\link{roc.test}}, no method is
+  selected for curves smoothed with \code{method="proper"}.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.

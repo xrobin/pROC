@@ -1442,6 +1442,15 @@ roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc) {
   }
 }
 
+# The bootstrap fits smoothed curves again at each replicate, which takes
+# hours for paired curves smoothed with method = "proper", and they have no
+# ML method: no method is chosen for them
+roc_utils_stop_if_paired_proper <- function(curves) {
+  if (!all(vapply(lapply(curves, `[[`, "proper"), is.null, logical(1)))) {
+    stop("No method is selected automatically for paired ROC curves smoothed with method=\"proper\": the bootstrap would take very long. Choose method=\"bootstrap\", test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\".", call. = FALSE)
+  }
+}
+
 # The ML method of paired curves (binormal_paired_fit) applies to two curves
 # smoothed with method = "binormal"
 roc_utils_has_paired_ml <- function(roc1, roc2) {
@@ -1629,6 +1638,9 @@ roc_utils_list_method <- function(x, method, methods) {
   same.direction <- length(unique(vapply(rocs, `[[`, character(1), "direction"))) == 1
   weighted <- !all(vapply(lapply(rocs, `[[`, "weights"), is.null, logical(1)))
   if (is.null(method)) {
+    if (x$paired) {
+      roc_utils_stop_if_paired_proper(x$curves)
+    }
     if (partial) {
       # partial auc: go for bootstrap
       method <- "bootstrap"

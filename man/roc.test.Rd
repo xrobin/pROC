@@ -187,6 +187,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     observation weights and for curves with different \code{direction};
     \item \dQuote{delong}.
   }
+  No method is selected for paired curves of which one is smoothed with
+  \code{method="proper"}: they have no \dQuote{ml} method, and the
+  bootstrap, which fits the curves again at each replicate, can take
+  hours. It must be requested with \code{method="bootstrap"}.
   \dQuote{delong} and \dQuote{venkatraman} do not support partial AUCs,
   smoothed curves nor observation weights, and \dQuote{ml} only supports the full AUC of
   binormal or proper smoothed curves if they are unpaired, and of two
