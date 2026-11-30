@@ -774,10 +774,10 @@ test_that("roc.test compares the smoothing arguments of the curves", {
   msg <- "Different smoothing parameters"
   s2 <- smooth(r.ndka)
   # curves returned by roc.test
-  t <- roc.test(smooth(r.s100b), s2, boot.n = 5)
-  expect_no_warning(roc.test(t$roc1, s2, boot.n = 5), message = msg)
+  t <- roc.test(smooth(r.s100b), s2, method = "bootstrap", boot.n = 5)
+  expect_no_warning(roc.test(t$roc1, s2, method = "bootstrap", boot.n = 5), message = msg)
   # real differences are reported
-  expect_warning(roc.test(smooth(r.s100b, n = 100), s2, boot.n = 5), msg)
+  expect_warning(roc.test(smooth(r.s100b, n = 100), s2, method = "bootstrap", boot.n = 5), msg)
   expect_warning(roc.test(smooth(r.s100b), smooth(r.ndka, method = "density"), boot.n = 5), msg)
   expect_warning(roc.test(smooth(r.s100b, method = "density", adjust = 2), smooth(r.ndka, method = "density"), boot.n = 5), msg)
   expect_warning(roc.test(smooth(r.s100b), r.ndka, boot.n = 5), msg)
@@ -1361,7 +1361,7 @@ test_that("roc.test with a list of unpaired binormal curves uses the ml method",
   # Not for paired curves, other curves, partial AUCs or cov
   paired <- list(smooth(r.s100b), smooth(r.ndka), smooth(r.wfns.num))
   expect_identical(roc.test(paired, paired = TRUE, boot.n = 10, progress = FALSE)$method, "Bootstrap test for 3 correlated ROC curves")
-  expect_error(roc.test(paired, paired = TRUE, method = "ml"), "not supported for a list of paired ROC curves")
+  expect_error(roc.test(paired, paired = TRUE, method = "ml"), "not supported for more than two paired ROC curves")
   expect_error(roc.test(list(r.s100b, u.ndka), paired = FALSE, method = "ml"), "ML method is only supported")
   mixed <- list(smooth(r.s100b), smooth(u.ndka), smooth(u.wfns, method = "density"))
   expect_warning(ht <- roc.test(mixed, paired = FALSE, boot.n = 10, progress = FALSE), "Different smoothing parameters")
@@ -1378,5 +1378,7 @@ test_that("roc.test with a list of unpaired binormal curves uses the ml method",
   partial <- lapply(list(smooth(r.s100b), smooth(u.ndka)), auc, partial.auc = c(1, 0.9))
   expect_identical(roc.test(partial, paired = FALSE, boot.n = 10, progress = FALSE)$method, "Bootstrap test for 2 ROC curves")
   expect_error(roc.test(partial, paired = FALSE, method = "ml"), "ML method is only supported")
-  expect_error(cov(list(smooth(r.s100b), smooth(u.ndka)), paired = FALSE, method = "ml"), "available for a list of ROC curves")
+  unpaired <- list(smooth(r.s100b), smooth(u.ndka))
+  expect_equal(cov(unpaired, paired = FALSE, method = "ml"), diag(vapply(unpaired, var, numeric(1), method = "ml")))
+  expect_identical(cov(unpaired, paired = FALSE), cov(unpaired, paired = FALSE, method = "ml"))
 })

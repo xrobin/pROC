@@ -213,8 +213,9 @@ test_that("the paired binormal fit of independent predictors is the fit of each 
   expect_equal(cov(s1, s2, method = "ml", paired = TRUE), 0)
 })
 
-test_that("paired roc.test and cov of binormal fits have the ML method", {
-  t <- roc.test(s.s100b, s.ndka, method = "ml")
+test_that("paired roc.test and cov of binormal fits default to the ML method", {
+  t <- roc.test(s.s100b, s.ndka)
+  expect_identical(roc.test(s.s100b, s.ndka, method = "ml")[c("statistic", "p.value", "method")], t[c("statistic", "p.value", "method")])
   expect_identical(t$method, "Wald test for two correlated binormal ROC curves")
   fit <- pROC:::binormal_paired_fit(r.s100b, r.ndka, s.s100b$binormal, s.ndka$binormal)
   # the AUCs of the paired fit, close to those of each curve
@@ -232,6 +233,7 @@ test_that("paired roc.test and cov of binormal fits have the ML method", {
   expect_equal(as.numeric(roc.test(s.s100b, s.ndka, method = "ml", alternative = "greater")$conf.int), c(d - qnorm(0.95) * se, Inf))
   expect_identical(t$roc1$binormal, s.s100b$binormal)
   # cov
+  expect_identical(cov(s.s100b, s.ndka), fit$vcov[1, 2])
   expect_identical(cov(s.s100b, s.ndka, method = "ml"), fit$vcov[1, 2])
   expect_equal(cov(s.s100b, s.ndka, method = "ml"), -0.0005672716, tolerance = 1e-6)
   expect_equal(cov(s.ndka, s.s100b, method = "ml"), cov(s.s100b, s.ndka, method = "ml"))
@@ -246,8 +248,20 @@ test_that("paired roc.test and cov of binormal fits have the ML method", {
   expect_equal(t.percent$estimate, t$estimate * 100)
   expect_equal(t.percent$conf.int, t$conf.int * 100)
   expect_equal(cov(s1.percent, s2.percent, method = "ml"), fit$vcov[1, 2] * 100^2)
-  # The bootstrap remains the default
-  expect_identical(roc.test(s.s100b, s.ndka, boot.n = 2, progress = "none")$method, "Bootstrap test for two correlated ROC curves")
+  # A list of two paired curves is the two-curve test
+  t.list <- roc.test(list(s.s100b, s.ndka))
+  expect_identical(t.list$method, "Wald test for 2 correlated binormal ROC curves")
+  for (field in c("statistic", "p.value", "conf.int", "estimate")) {
+    expect_equal(t.list[[field]], t[[field]])
+  }
+  expect_equal(cov(list(s.s100b, s.ndka)), fit$vcov)
+  expect_equal(cov(list(s1.percent, s2.percent)), fit$vcov * 100^2)
+  # Lists of more than two paired curves, and proper curves, keep the bootstrap
+  three <- list(s.s100b, s.ndka, s.wfns)
+  expect_identical(roc.test(three, boot.n = 2, progress = "none")$method, "Bootstrap test for 3 correlated ROC curves")
+  expect_error(cov(three, method = "ml"), "The ML method is not supported for more than two paired ROC curves.", fixed = TRUE)
+  # The bootstrap on request
+  expect_identical(roc.test(s.s100b, s.ndka, method = "bootstrap", boot.n = 2, progress = "none")$method, "Bootstrap test for two correlated ROC curves")
   # and the user can say that the curves are unpaired
   expect_identical(roc.test(s.s100b, s.ndka, paired = FALSE)$method, "Wald test for two binormal ROC curves")
   expect_identical(roc.test(s.s100b, s.ndka, paired = FALSE, method = "ml")$method, "Wald test for two binormal ROC curves")
@@ -261,6 +275,8 @@ test_that("the paired ML method is refused where it does not apply", {
   proper <- list(smooth(r.s100b, method = "proper"), smooth(r.ndka, method = "proper"))
   expect_error(roc.test(proper[[1]], proper[[2]], method = "ml"), message, fixed = TRUE)
   expect_error(cov(proper[[1]], proper[[2]], method = "ml"), message, fixed = TRUE)
+  expect_error(roc.test(proper, method = "ml"), message, fixed = TRUE)
+  expect_identical(roc.test(proper[[1]], proper[[2]], boot.n = 2, progress = "none")$method, "Bootstrap test for two correlated ROC curves")
 })
 
 test_that("the paired ML method warns about high correlations with few observations (MHR p. 118)", {

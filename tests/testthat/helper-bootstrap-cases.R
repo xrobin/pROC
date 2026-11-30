@@ -73,8 +73,8 @@ bootstrap.cases <- list(
   ## ---- paths of the replicate wrapper not pinned above -----------------
   ## (cluster F decision on PR #148, generated before the refactor)
   roctest.smooth     = quote(roc.test(smooth(r.s100b), smooth(r.ndka, method = "density"), boot.n = bootstrap.B)),
-  roctest.smooth.ns  = quote(roc.test(smooth(r.s100b), smooth(r.ndka), boot.n = bootstrap.B, boot.stratified = FALSE)),
-  cov.smooth         = quote(cov(smooth(r.s100b), smooth(r.ndka), boot.n = bootstrap.B)),
+  roctest.smooth.ns  = quote(roc.test(smooth(r.s100b), smooth(r.ndka), method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE)),
+  cov.smooth         = quote(cov(smooth(r.s100b), smooth(r.ndka), method = "bootstrap", boot.n = bootstrap.B)),
   roctest.unpaired   = quote(roc.test(r.s100b, roc(aSAH$outcome[1:70], aSAH$wfns[1:70], quiet = TRUE),
                                       method = "bootstrap", paired = FALSE, boot.n = bootstrap.B)),
   roctest.unpaired.ns = quote(roc.test(r.s100b, roc(aSAH$outcome[1:70], aSAH$wfns[1:70], quiet = TRUE),

@@ -181,8 +181,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \enumerate{
     \item \dQuote{bootstrap} for a partial AUC;
     \item \dQuote{ml} for unpaired curves all smoothed with
-    \code{method="binormal"} or \code{"proper"}, or a single such
-    curve;
+    \code{method="binormal"} or \code{"proper"}, a single such
+    curve, or two paired curves smoothed with \code{method="binormal"};
     \item \dQuote{bootstrap} for other smoothed curves, for curves with
     observation weights and for curves with different \code{direction};
     \item \dQuote{delong}.
@@ -575,14 +575,14 @@ male <- aSAH$gender == "Male"
 roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
          smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male])))
 
-# Paired binormal smoothed curves: ML method on request
-roc.test(smooth(roc1), smooth(roc2), method = "ml")
+# Two paired binormal smoothed curves: ML method
+roc.test(smooth(roc1), smooth(roc2))
 
-# By default paired smoothed curves, and other smoothings, are bootstrapped,
-# and smoothing is redone at each replicate
+# Other smoothed curves are bootstrapped, and smoothing is redone at each
+# replicate
 \dontrun{
-roc.test(smooth(roc1), smooth(roc2))}\dontshow{
-roc.test(smooth(roc1), smooth(roc2), boot.n = 10)}
+roc.test(smooth(roc1, method = "density"), smooth(roc(aSAH$outcome, aSAH$ndka), method = "density"))}\dontshow{
+roc.test(smooth(roc1, method = "density"), smooth(roc(aSAH$outcome, aSAH$ndka), method = "density"), boot.n = 10)}
 
 # So is the partial AUC, given as auc objects
 pauc1 <- auc(roc1, partial.auc = c(1, 0.8), partial.auc.focus = "se")

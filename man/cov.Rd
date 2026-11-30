@@ -35,8 +35,7 @@ cov(...)
   \item{x}{a list of two or more ROC curves, as
     \dQuote{\link{roc}}, \dQuote{\link{auc}} or
     \dQuote{\link{smooth.roc}} objects. Paired curves must be built on
-    the same observations. Only \code{method="delong"} and
-    \code{"bootstrap"} are available; \code{paired}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
+    the same observations. \code{method="obuchowski"} is not available; \code{paired}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
     \code{progress} and \code{cl} apply as for two curves. Any other list
     is passed to
     \code{\link[stats:cor]{cov}} in the \pkg{stats} package.
@@ -112,10 +111,12 @@ cov(...)
 
   The default is to use \dQuote{delong} method except with
   partial AUC, smoothed curves and curves with observation weights where
-  \dQuote{bootstrap} is employed.
+  \dQuote{bootstrap} is employed, and with the full AUC of two curves
+  smoothed with \code{method="binormal"} where \dQuote{ml} is employed.
   Using \dQuote{delong} for partial AUC and smoothed ROCs is not
-  supported. \dQuote{ml} only supports the full AUC of two curves
-  smoothed with \code{method="binormal"}.
+  supported, and \dQuote{ml} only supports the latter case. For a list of
+  unpaired curves, \dQuote{ml} is available and selected as in
+  \code{\link{roc.test}}.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.
@@ -308,14 +309,14 @@ cov(list(s100b = roc1, wfns = roc2, ndka = roc(aSAH$outcome, aSAH$ndka)))
 cov(roc1, roc2, method = "bootstrap")}\dontshow{
 cov(roc1, roc2, method = "bootstrap", boot.n = 10)}
 
-# Binormal smoothed curves: ML method on request
-cov(smooth(roc1), smooth(roc2), method = "ml")
+# Binormal smoothed curves: ML method
+cov(smooth(roc1), smooth(roc2))
 
-# By default smoothed curves are bootstrapped, and smoothing is redone at each
+# Other smoothed curves are bootstrapped, and smoothing is redone at each
 # replicate
 \dontrun{
-cov(smooth(roc1), smooth(roc2))}\dontshow{
-cov(smooth(roc1), smooth(roc2), boot.n = 10)}
+cov(smooth(roc1, method = "density"), smooth(roc(aSAH$outcome, aSAH$ndka), method = "density"))}\dontshow{
+cov(smooth(roc1, method = "density"), smooth(roc(aSAH$outcome, aSAH$ndka), method = "density"), boot.n = 10)}
 
 # So is the partial AUC, given as auc objects
 pauc1 <- auc(roc1, partial.auc = c(1, 0.8), partial.auc.focus = "se")

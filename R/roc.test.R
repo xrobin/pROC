@@ -177,7 +177,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     data.name = data.name,
     estimate = estimate,
     method = if (method == "ml") {
-      sprintf("Wald test for %d binormal ROC curves", k)
+      sprintf("Wald test for %d %sbinormal ROC curves", k, if (x$paired) "correlated " else "")
     } else {
       sprintf(
         "%s test for %d %sROC curves", if (method == "delong") "DeLong's" else "Bootstrap", k,
@@ -191,6 +191,9 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
   calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
+  if (method == "ml") {
+    htest$estimate[] <- calcs$theta # those of the paired fit if paired
+  }
   tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW)
 
   if (nrow(contrast) == 1) {
@@ -441,10 +444,10 @@ roc.test.roc <- function(roc1, roc2,
     if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
-    } else if (!paired && roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc)) {
+    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && (!paired || roc_utils_has_paired_ml(input1, input2))) {
       method <- "ml"
     } else if (smooth1 || smooth2) {
-      # other smoothings in one or both, or paired: bootstrap
+      # other smoothings in one or both, or paired proper curves: bootstrap
       method <- "bootstrap"
     } else if (roc1$direction != roc2$direction) {
       # delong doesn't work well with opposite directions (will report high significance if roc1$auc and roc2$auc are similar and high)

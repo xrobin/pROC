@@ -48,13 +48,13 @@ cov.list <- function(x, ...) {
   cov_roc_list(x, ...)
 }
 
-cov_roc_list <- function(rocs, method = c("delong", "bootstrap"),
+cov_roc_list <- function(rocs, method = c("delong", "bootstrap", "ml"),
                          boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                          progress = getOption("pROCProgress", interactive()),
                          paired = NULL, cl = NULL, ...) {
   chkDots(...)
   x <- roc_utils_list_rocs(rocs, paired, "the covariance of")
-  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap"))
+  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml"))
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
     warning("cov() of ROC curves with AUC == 1 is always 0 and can be misleading.")
   }
@@ -153,8 +153,10 @@ cov.roc <- function(roc1, roc2,
     if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
+    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && roc_utils_has_paired_ml(input1, input2)) {
+      method <- "ml"
     } else if (smooth1 || smooth2) {
-      # smoothing in one or both: bootstrap
+      # other smoothings in one or both: bootstrap
       method <- "bootstrap"
     } else if (roc1$direction != roc2$direction) {
       # delong doesn't work well with opposite directions (will report high significance if roc1$auc and roc2$auc are similar and high)
