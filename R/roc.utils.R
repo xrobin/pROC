@@ -1273,26 +1273,31 @@ roc_utils_warn_deprecated_coords <- function(drop, as.matrix, transpose, as.list
   }
 }
 
-# The curve to store in attr(, "roc") of an object built from it. Its own AUC
-# keeps its value and attributes but not its curve, which would nest further
-# copies of the curve (all written out by serialize()).
-roc_utils_unnest <- function(roc) {
-  if (!is.null(roc$auc)) {
-    attr(roc$auc, "roc") <- NULL
-  }
+# The curve to store in attr(, "roc") of an object built from it: without its
+# AUC and CI, which would hold further copies of the curve (all written out by
+# serialize()).
+roc_utils_bare_curve <- function(roc) {
+  roc$auc <- NULL
+  roc$ci <- NULL
   roc
 }
 
-# The AUC of a curve with the curve in attr(, "roc"): the AUC of a curve
-# stored by roc_utils_unnest() has none.
+# The area (auc, aupr or auprg) to store in a CI: without its curve, which no
+# CI method reads.
+roc_utils_area_without_curve <- function(area) {
+  attr(area, "roc") <- NULL
+  area
+}
+
+# The AUC of a curve with the curve in attr(, "roc"), which the AUC stored in a
+# CI has not.
 roc_utils_auc_with_curve <- function(roc) {
   auc <- roc$auc
-  attr(auc, "roc") <- roc_utils_unnest(roc)
+  attr(auc, "roc") <- roc_utils_bare_curve(roc)
   auc
 }
 
-# The curve of an auc object. The AUC of a curve stored by roc_utils_unnest()
-# has none.
+# The curve of an auc object. The AUC stored in a CI has none.
 roc_utils_curve_of_auc <- function(auc) {
   roc <- attr(auc, "roc")
   if (is.null(roc)) {

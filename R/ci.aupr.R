@@ -79,7 +79,7 @@ ci_pr_area <- function(area, conf.level, boot.n, boot.stratified, progress, cl, 
   attr(ci, "method") <- "bootstrap"
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
-  attr(ci, type) <- area
+  attr(ci, type) <- roc_utils_area_without_curve(area)
   class(ci) <- c(paste0("ci.", type), "ci")
   ci
 }

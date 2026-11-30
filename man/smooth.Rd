@@ -255,7 +255,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   }
   \subsection{Attributes}{
     Additionally, the original \code{\link{roc}} object is stored as a
-    \dQuote{roc} attribute. Its AUC, if any, has no \code{roc} attribute.
+    \dQuote{roc} attribute, without its \code{auc} and \code{ci}.
   }
 } 
 

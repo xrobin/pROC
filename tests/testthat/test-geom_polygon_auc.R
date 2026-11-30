@@ -134,11 +134,11 @@ test_that("geom_polygon_auc works with a list in facets", {
   expect_ggroc_doppelganger("geom_polygon_auc.list.facet.screenshot", test_geom_polygon_auc_list_facet_screenshot)
 })
 
-test_that("geom_polygon_auc of a curve stored in its auc draws that curve", {
+test_that("geom_polygon_auc of a curve whose auc has no curve draws that curve", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  stored <- attr(r.s100b$auc, "roc")
+  curve <- roc.test(r.s100b$auc, r.wfns)$roc1
   expect_identical(
-    ggplot2::layer_data(ggroc(stored) + geom_polygon_auc(stored), 1),
+    ggplot2::layer_data(ggroc(curve) + geom_polygon_auc(curve), 1),
     ggplot2::layer_data(ggroc(r.s100b) + geom_polygon_auc(r.s100b), 1)
   )
 })

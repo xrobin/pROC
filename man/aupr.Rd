@@ -71,7 +71,8 @@ auprg(roc)
   the curve was built with \code{percent=TRUE}, with the following
   attributes:
   \item{percent}{if the area is given in percent.}
-  \item{roc}{the original ROC curve, as a \dQuote{\link{roc}} object.}
+  \item{roc}{the original ROC curve, as a \dQuote{\link{roc}} object,
+    without its \code{auc} and \code{ci}.}
 }
 
 \references{

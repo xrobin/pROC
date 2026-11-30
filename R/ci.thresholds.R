@@ -155,6 +155,6 @@ ci.thresholds.roc <- function(roc,
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
   attr(ci, "thresholds") <- thresholds.num
-  attr(ci, "roc") <- roc
+  attr(ci, "roc") <- roc_utils_bare_curve(roc)
   return(ci)
 }

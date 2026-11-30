@@ -392,23 +392,34 @@ test_that("the partial auc of a proper binormal curve is the integral of the fit
   expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "sensitivity"), .1)
 })
 
-test_that("the curve stored in an auc does not nest further curves", {
-  for (r in list(r.s100b, r.ndka.partial1)) {
-    stored <- attr(r$auc, "roc")
-    expected <- r$auc
-    attr(expected, "roc") <- NULL
-    expect_identical(stored$auc, expected)
-  }
+test_that("the curves stored in other objects are bare", {
   s <- smooth(r.s100b)
   mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
-  for (x in list(r.s100b, s, mc)) {
-    expect_null(attr(attr(auc(x), "roc")$auc, "roc"))
+  rci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, of = "se", boot.n = 10, quiet = TRUE)
+  stored <- list(
+    attr(r.s100b$auc, "roc"), attr(r.ndka.partial1$auc, "roc"), attr(auc(s), "roc"),
+    attr(auc(mc), "roc"), attr(aupr(r.s100b), "roc"), attr(auprg(r.s100b), "roc"),
+    attr(s, "roc"), attr(smooth(rci), "roc"), attr(rci$ci, "roc"), attr(rci$auc, "roc"),
+    attr(ci.sp(r.s100b, boot.n = 10), "roc"), attr(ci.thresholds(r.s100b, boot.n = 10), "roc"),
+    attr(ci.coords(r.s100b, "best", boot.n = 10), "roc"), attr(ci.se(s, boot.n = 10), "roc")
+  )
+  for (curve in stored) {
+    expect_null(curve$auc)
+    expect_null(curve$ci)
   }
-  expect_null(attr(attr(s, "roc")$auc, "roc"))
 })
 
-test_that("the AUC of a stored curve has no curve and errors clearly where one is needed", {
-  a <- attr(r.s100b$auc, "roc")$auc
+test_that("the areas stored in CIs have no curve", {
+  mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
+  expect_null(attr(attr(ci(r.s100b), "auc"), "roc"))
+  expect_null(attr(attr(ci(r.ndka.partial1, boot.n = 10), "auc"), "roc"))
+  expect_null(attr(attr(ci(mc), "auc"), "roc"))
+  expect_null(attr(attr(ci.aupr(r.s100b, boot.n = 10), "aupr"), "roc"))
+  expect_null(attr(attr(ci.auprg(r.s100b, boot.n = 10), "auprg"), "roc"))
+})
+
+test_that("the AUC stored in a CI errors clearly where a curve is needed", {
+  a <- attr(ci(r.s100b), "auc")
   expect_error(ci(a), "no ROC curve")
   expect_error(var(a), "no ROC curve")
   expect_error(coords(a, "best"), "no ROC curve")
@@ -429,12 +440,12 @@ test_that("the AUC of a stored curve has no curve and errors clearly where one i
   expect_error(points(a), "no ROC curve")
   expect_error(polygon_auc(a), "no ROC curve")
   mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
-  expect_error(ci(attr(auc(mc), "roc")$auc), "no ROC curve")
+  expect_error(ci(attr(ci(mc), "auc")), "no ROC curve")
 })
 
-test_that("geom layers stop clearly on the AUC of a stored curve", {
+test_that("geom layers stop clearly on the AUC stored in a CI", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  a <- attr(r.s100b$auc, "roc")$auc
+  a <- attr(ci(r.s100b), "auc")
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_roc_threshold(a)), "no ROC curve")
 })

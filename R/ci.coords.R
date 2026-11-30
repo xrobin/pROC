@@ -154,7 +154,7 @@ ci.coords.smooth.roc <- function(smooth.roc,
   attr(ci, "sides") <- sides
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
-  attr(ci, "roc") <- smooth.roc
+  attr(ci, "roc") <- roc_utils_bare_curve(smooth.roc)
   return(ci)
 }
 
@@ -265,7 +265,7 @@ ci.coords.roc <- function(roc,
   attr(ci, "sides") <- sides
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
-  attr(ci, "roc") <- roc
+  attr(ci, "roc") <- roc_utils_bare_curve(roc)
   return(ci)
 }
 

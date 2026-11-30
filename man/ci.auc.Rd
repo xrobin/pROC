@@ -200,7 +200,8 @@ bound, the central value and the upper bound of the CI, and the following attrib
   \code{method="delong"} and \code{"ml"}, \code{NULL} with
   \code{method="bootstrap"}.}
 \item{auc}{an object of class \dQuote{\link{auc}} stored for reference about the
-  computed AUC details (partial, percent, ...)}
+  computed AUC details (partial, percent, ...), without its \code{roc}
+  attribute.}
 
 The central value is the AUC itself with \code{method="delong"} and
 \code{"ml"}, and the

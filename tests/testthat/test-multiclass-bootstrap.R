@@ -103,7 +103,7 @@ test_that("ci.auc of a multiclass curve is a bootstrap ci.auc", {
     expect_equal(attr(ci.mc, "boot.n"), 20)
     expect_true(attr(ci.mc, "boot.stratified"))
     expect_equal(attr(ci.mc, "conf.level"), 0.95)
-    expect_identical(attr(ci.mc, "auc"), mc$auc)
+    expect_identical(attr(ci.mc, "auc"), roc_utils_area_without_curve(mc$auc))
   }
   # from the AUC, with its specifications
   weighted <- auc(mc.ovr, average = "weighted")

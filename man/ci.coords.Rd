@@ -214,7 +214,7 @@ interpolate = c("linear", "conservative", "nearest"), ...)
     \code{interpolate} matched; \code{interpolate} is \dQuote{linear}
     with \code{x="precision-recall"}).}
   \item{roc}{the object of class \dQuote{\link{roc}} that was used to
-	compute the CI.
+	compute the CI, without its \code{auc} and \code{ci}.
   }
 }
 

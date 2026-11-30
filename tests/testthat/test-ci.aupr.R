@@ -28,13 +28,13 @@ test_that("ci.aupr and ci.auprg objects mirror ci.auc objects", {
   expect_identical(attr(ci.pr, "method"), "bootstrap")
   expect_identical(attr(ci.pr, "boot.n"), 10)
   expect_true(attr(ci.pr, "boot.stratified"))
-  expect_identical(attr(ci.pr, "aupr"), pr)
+  expect_identical(attr(ci.pr, "aupr"), roc_utils_area_without_curve(pr))
   prg <- auprg(r.s100b)
   ci.prg <- ci.auprg(prg, boot.n = 10, boot.stratified = FALSE)
   expect_s3_class(ci.prg, c("ci.auprg", "ci"), exact = TRUE)
   expect_false(is.unsorted(as.numeric(ci.prg)))
   expect_false(attr(ci.prg, "boot.stratified"))
-  expect_identical(attr(ci.prg, "auprg"), prg)
+  expect_identical(attr(ci.prg, "auprg"), roc_utils_area_without_curve(prg))
 })
 
 test_that("ci dispatches on aupr and auprg objects, and the roc methods compute the area first", {

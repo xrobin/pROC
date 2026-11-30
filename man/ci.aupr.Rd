@@ -95,7 +95,8 @@ cl=NULL, sides=c("two.sided", "lower", "upper"), ...)
   \item{boot.n}{the number of bootstrap replicates.}
   \item{boot.stratified}{whether or not the bootstrapping was stratified.}
   \item{aupr, auprg}{the area, an object of class \dQuote{\link{aupr}}
-    or \dQuote{\link{auprg}}, stored in the attribute of its class.}
+    or \dQuote{\link{auprg}}, stored in the attribute of its class,
+    without its \code{roc} attribute.}
 }
 
 \references{

@@ -67,13 +67,13 @@ test_that("polygon_auc partial polygon area matches the (uncorrected) partial AU
   expect_equal(polygon_area(captured$x, captured$y), as.numeric(r.s100b.partial1$auc))
 })
 
-test_that("polygon_auc of a curve stored in its auc draws that curve", {
+test_that("polygon_auc of a curve whose auc has no curve draws that curve", {
   pdf(NULL)
   on.exit(dev.off())
 
-  stored <- attr(r.s100b.partial1$auc, "roc")
-  plot(stored)
-  captured <- capture_polygon_call(polygon_auc(stored))
+  curve <- roc.test(r.s100b.partial1$auc, auc(r.wfns, partial.auc = attr(r.s100b.partial1$auc, "partial.auc")))$roc1
+  plot(curve)
+  captured <- capture_polygon_call(polygon_auc(curve))
   expect_equal(polygon_area(captured$x, captured$y), as.numeric(r.s100b.partial1$auc))
 })
 

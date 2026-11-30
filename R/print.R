@@ -90,9 +90,8 @@ print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), ca
 
   # AUC if exists
   if (!is.null(x$auc)) {
-    auc <- roc_utils_auc_with_curve(x)
-    print(auc, digits = digits, ...)
-    print_multiclass_aucs(auc, digits = digits)
+    print(x$auc, digits = digits, ...)
+    print_multiclass_aucs(x$auc, digits = digits)
   } else {
     cat("Multi-class area under the curve not computed.\n")
   }
@@ -131,9 +130,8 @@ print.mv.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3),
 
   # AUC if exists
   if (!is.null(x$auc)) {
-    auc <- roc_utils_auc_with_curve(x)
-    print(auc, digits = digits, ...)
-    print_multiclass_aucs(auc, digits = digits)
+    print(x$auc, digits = digits, ...)
+    print_multiclass_aucs(x$auc, digits = digits)
   } else {
     cat("Multi-class area under the curve not computed.\n")
   }

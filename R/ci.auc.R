@@ -151,7 +151,7 @@ ci.auc.smooth.roc <- function(smooth.roc,
   if (method != "bootstrap") {
     attr(ci, "scale") <- scale
   }
-  attr(ci, "auc") <- oldauc
+  attr(ci, "auc") <- roc_utils_area_without_curve(oldauc)
   class(ci) <- c("ci.auc", "ci", class(ci))
   return(ci)
 }
@@ -241,7 +241,7 @@ ci.auc.roc <- function(roc,
   if (method != "bootstrap") {
     attr(ci, "scale") <- scale
   }
-  attr(ci, "auc") <- oldauc
+  attr(ci, "auc") <- roc_utils_area_without_curve(oldauc)
   class(ci) <- c("ci.auc", "ci", class(ci))
   return(ci)
 }
