@@ -522,6 +522,15 @@ themselves as `precision.gain` and `recall.gain`, which can be shortened to
 coords(roc.wfns, c(0, 0.5), input = "recall.gain", ret = c("threshold", "recG", "precG"))
 ```
 
+As for the precision-recall curve, `ci.coords` computes the confidence
+interval of the precision gain at given recall gains, and `polygon_ci` (or
+`geom_polygon_ci` with `ggroc`) adds it to the plot as a band:
+
+```{r precision-recall-gain-ci, fig.width=5, fig.height=5, fig.align='center'}
+ci.prg <- ci.coords(roc.s100b, x = seq(0, 1, 0.01), input = "recall.gain", ret = "precision.gain")
+plot(auprg(roc.s100b), panel.first = polygon_ci(ci.prg, col = "lightblue"))
+```
+
 ## How do I use pROC in a dplyr pipeline, or with column names stored in variables?
 
 `roc` has a method for data frames, which takes the data first and the names
