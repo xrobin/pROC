@@ -990,11 +990,11 @@ proper_binormal_isopleth <- function(auc, c) {
 # (proper_binormal_start, NULL if there is none; P&M p. 818), and a
 # symmetrical curve (c = 0) and two curves skewed in opposite directions,
 # with the same AUC (P&M p. 819). These are on the isopleth of the empirical
-# (trapezoidal) AUC, with the skewed ones chosen as M&P do (pp. 19-20):
-# among 20 points equally spaced (in c) on the isopleth, the one of each
-# sign with the largest log-likelihood maximized over the cut-points. If the
-# starts reach different maxima, 5 more are spread on the isopleth of the
-# best one, between its smallest and largest c.
+# (trapezoidal) AUC (M&P p. 19), with the skewed ones at 90% of the largest
+# |c| the isopleth reaches: P&M do not give the skew, and they discarded the
+# grid search of M&P (P&M p. 818). If the starts reach different maxima, 5
+# more are spread on the isopleth of the best one, between its smallest and
+# largest c.
 proper_binormal_fit <- function(k, l, start) {
   starts <- c(if (!is.null(start)) list(start), proper_binormal_isopleth_starts(k, l))
   fits <- lapply(unique(starts), proper_binormal_fit_from, k = k, l = l)
@@ -1058,39 +1058,13 @@ proper_binormal_isopleth_starts <- function(k, l) {
   # (as.numeric: the product of two integer counts can overflow)
   auc <- sum(k * (cases.above + l / 2)) / (as.numeric(sum(k)) * sum(l))
   # At AUC <= 0.5 the isopleth is the chance line alone, a stationary point
-  # of the search: the grid is taken on the isopleth of 1 - AUC instead, and
+  # of the search: the starts are taken on the isopleth of 1 - AUC instead, and
   # at least on that of the smallest AUC above 0.5 the counts allow (no
   # source covers these data)
   auc <- max(auc, 1 - auc, 0.5 + 1 / (2 * sum(k) * sum(l)))
   # the isopleth reaches da = 0 at +-c.max (the AUC grows with |c| at da = 0)
   c.max <- uniroot(function(c) proper_binormal_auc(0, c) - auc, c(0, 1), tol = 1e-10)$root
-  grid <- c.max * seq(-1, 1, length.out = 22)[2:21]
-  loglik <- vapply(grid, function(c) {
-    proper_binormal_profile(proper_binormal_isopleth(auc, c), c, k, l)
-  }, numeric(1))
-  skewed <- lapply(c(-1, 1), function(sign) {
-    c <- grid[sign * grid > 0][which.max(loglik[sign * grid > 0])]
-    c(da = proper_binormal_isopleth(auc, c), c = c)
-  })
-  c(list(c(da = proper_binormal_isopleth(auc, 0), c = 0)), skewed)
-}
-
-# Log-likelihood maximized over the cut-points, at fixed (da, c) (M&P p. 20)
-proper_binormal_profile <- function(da, c, k, l) {
-  I <- length(k)
-  range <- proper_binormal_range(da, c)
-  minus.loglik <- function(v) {
-    if (v[1] <= range[1] || v[I - 1] >= range[2] || any(diff(v) <= 0)) {
-      return(Inf)
-    }
-    -proper_binormal_loglik(v, da, c, k, l)
-  }
-  gradient <- function(v) -proper_binormal_loglik(v, da, c, k, l, gradient = TRUE)
-  v <- proper_binormal_start_v(da, c, k, l)
-  if (!is.finite(minus.loglik(v))) {
-    return(-Inf)
-  }
-  -optim(v, minus.loglik, gradient, method = "BFGS", control = list(maxit = 1000, reltol = 1e-10))$value
+  lapply(c(0, -0.9, 0.9) * c.max, function(c) c(da = proper_binormal_isopleth(auc, c), c = c))
 }
 
 proper_binormal_fit_from <- function(start, k, l) {

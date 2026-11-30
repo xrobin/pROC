@@ -299,6 +299,23 @@ $(d_a, c)$ can reach is its maximum over the cut-points (`ll.proproc`),
 which is compared with pROC's maximum (`ll`).
 
 ```{r proproc, cache = TRUE}
+# Log-likelihood maximized over the cut-points, at fixed (da, c) (M&P p. 20)
+profile <- function(da, c, k, l) {
+  I <- length(k)
+  range <- pROC:::proper_binormal_range(da, c)
+  minus.loglik <- function(v) {
+    if (v[1] <= range[1] || v[I - 1] >= range[2] || any(diff(v) <= 0)) {
+      return(Inf)
+    }
+    -pROC:::proper_binormal_loglik(v, da, c, k, l)
+  }
+  gradient <- function(v) -pROC:::proper_binormal_loglik(v, da, c, k, l, gradient = TRUE)
+  v <- pROC:::proper_binormal_start_v(da, c, k, l)
+  if (!is.finite(minus.loglik(v))) {
+    return(-Inf)
+  }
+  -optim(v, minus.loglik, gradient, method = "BFGS", control = list(maxit = 1000, reltol = 1e-10))$value
+}
 commit <- "98aa3ac0a629f63cbb86ca86761e509c80955721"
 url <- sprintf("https://raw.githubusercontent.com/dpc10ster/RJafrocRocBook/%s/R/compare-3-fits/MRMCRuns", commit)
 datasets <- c("DOB1", "DOB2", "DOB3", "FED", "FR", "FZR", "JT", "MAG", "NICO", "OPT", "PEN", "RUS", "TONY", "VD")
@@ -339,7 +356,7 @@ proproc <- do.call(rbind, lapply(datasets, function(d) {
       auc.proproc = out$area[j], auc = as.numeric(auc(s)),
       da.proproc = out$d_a[j], da = s$proper$da, c.proproc = out$c[j], c = s$proper$c,
       ll.proproc = if (out$returnCode[j] == 3) NA else
-        pROC:::proper_binormal_profile(out$d_a[j], out$c[j], categories$controls, categories$cases),
+        profile(out$d_a[j], out$c[j], categories$controls, categories$cases),
       ll = s$proper$logLik
     )
   }))

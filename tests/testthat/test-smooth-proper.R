@@ -187,12 +187,24 @@ test_that("the fit lies inside the range of Eq. 35, with its logLik", {
 test_that("the skewed starts find a maximum the least-squares start misses", {
   # A sample of 25 + 25 cases of a Pesce & Metz population: the
   # least-squares c is about 0, and the starts at c = 0 and +-c all reached
-  # logLik -148.4139; the isopleth grid (Metz & Pan p. 20) finds -148.4079
+  # logLik -148.4139; the global maximum is -148.4079
   k <- c(0, 5, 0, 1, 0, 7, 0, 1, 0, 1, 0, 1, 0, 1, 0, 2, 0, 2, 0, 1, 0, 2, 0, 1, 0)
   l <- c(2, 0, 1, 0, 2, 0, 1, 0, 4, 0, 1, 0, 3, 0, 1, 0, 1, 0, 1, 0, 3, 0, 2, 0, 3)
   s <- smooth(roc(controls = rep(seq_along(k), k), cases = rep(seq_along(l), l), quiet = TRUE), method = "proper")
   expect_equal(s$proper$logLik, -148.40788, tolerance = 1e-7)
   expect_equal(as.numeric(s$auc), 0.6254, tolerance = 1e-3)
+})
+
+test_that("the skewed starts find the maximum on a curved ridge", {
+  # DOB3, modality 3, reader 5 of the RJafroc ROC book (PROPROC: AUC
+  # 0.8467, d_a 0.0285, c 0.606): all the starts reached a lower maximum
+  # (logLik -128.5244, AUC 0.8028, c 0.141) when the skewed ones were chosen
+  # on the grid of Metz & Pan (p. 20)
+  k <- c(47, 0, 3, 2)
+  l <- c(66, 4, 16, 20)
+  s <- smooth(roc(controls = rep(seq_along(k), k), cases = rep(seq_along(l), l), quiet = TRUE), method = "proper")
+  expect_equal(s$proper$logLik, -128.52228, tolerance = 1e-7)
+  expect_equal(as.numeric(s$auc), 0.8467, tolerance = 1e-3)
 })
 
 test_that("direction and percent", {
