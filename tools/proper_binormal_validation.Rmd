@@ -587,5 +587,4 @@ least-squares estimate reach a lower one (AUC
 `r sprintf("%.3f", dob3.starts$auc[1])`). On the small or
 unbalanced samples, the fit is more than 1e-4 below the reference in
 log-likelihood in `r sum(local.maxima$ll.diff < -1e-4)` of
-`r nrow(local.maxima)` datasets, by at most
-`r sprintf("%.4f", -min(local.maxima$ll.diff))`.
+`r nrow(local.maxima)` datasets`r if (any(local.maxima$ll.diff < -1e-4)) sprintf(", by at most %.4f", -min(local.maxima$ll.diff))`.
