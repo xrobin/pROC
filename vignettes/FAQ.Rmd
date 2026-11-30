@@ -428,6 +428,64 @@ ci.coords(aSAH$outcome, aSAH$s100b, x="best", input = "threshold",
 
 The 95% bootstrap confidence interval of the optimal threshold is 0.155-0.485.
 
+## Should I use a ROC curve or a precision-recall curve?
+
+Precision-recall (PR) curves are often said to be more informative than ROC
+curves with imbalanced data (Davis and Goadrich, 2006; Saito and Rehmsmeier,
+2015). However, the PR curve lacks most of the properties that make the ROC
+curve useful (Flach and Kull, 2015):
+
+- **Class imbalance:** the ROC curve doesn't change with the proportion of
+  cases (Fawcett, 2006); the PR curve does, but only because the precision
+  depends on the prevalence. Given the prevalence, the ROC curve contains the
+  same information (Richardson et al., 2024).
+- **Baseline:** without discrimination, a ROC curve follows the diagonal and
+  its AUC is 0.5. A PR curve follows a horizontal line at the proportion of
+  cases.
+- **Comparison across datasets:** the AUC can be compared between datasets
+  with different prevalences. The area under the PR curve can't, even after
+  subtracting or dividing by its baseline (Richardson et al., 2024).
+- **True negatives:** the ROC curve uses all four cells of the confusion
+  matrix; the PR curve ignores the true negatives.
+- **Interpolation:** the points of a ROC curve are joined by straight lines;
+  those of a PR curve are not (Davis and Goadrich, 2006).
+- **Area:** the AUC is the probability that a random case ranks higher than a
+  random control. The area under the PR curve has no meaningful
+  interpretation beyond the geometric one of expected precision when
+  uniformly varying the recall.
+- **Weighting:** the AUC weights all false positives equally; the area under
+  the PR curve gives more weight to those among the highest scores (McDermott
+  et al., 2024). The two areas can rank predictors differently (Davis and
+  Goadrich, 2006).
+- **Scale:** precision and recall are on a harmonic scale, as in the F1
+  score, so averaging the precision arithmetically, as the area under the PR
+  curve does, isn't justified. The precision-recall-gain curve (see below)
+  corrects this.
+
+In practice:
+
+- To compare predictors independently of the prevalence, or when missing
+  cases is costly, use the ROC curve. pROC provides confidence intervals and
+  tests of its AUC (`ci.auc`, `roc.test`).
+- If the cases are rare only in your sample, for instance in a case-control
+  study, the precision in the sample doesn't apply to any population: use the
+  ROC curve.
+- If the cases are rare in the population you will apply the predictor to,
+  your data has the same prevalence, and false positives among the top-ranked
+  predictions are costly, look at the precision and the PR curve too, or at
+  the PPV and NPV with `coords`. Report the prevalence with them.
+- The PR curve changes if you swap cases and controls. Don't use it when the
+  controls are the rare class.
+- To summarize the highest scores, where the area under the PR curve puts its
+  weight, use a partial AUC instead: it keeps the properties of the ROC curve,
+  including its independence from class imbalance (Richardson et al., 2024).
+  For instance, up to a false positive rate of 10%, corrected so that 0.5
+  means no discrimination:
+
+    ```{r roc-vs-pr-partial}
+    auc(rocobj, partial.auc = c(1, 0.9), partial.auc.correct = TRUE)
+    ```
+
 ## Can pROC plot precision-recall curves?
 
 Yes. `aupr` computes the area under the precision-recall curve of a ROC curve,
@@ -664,3 +722,18 @@ under a receiver operating characteristic (ROC) curve". *Radiology* **143**,
 Jens Keilwagen, Ivo Grosse and Jan Grau (2014) "Area under Precision-Recall
 Curves for Weighted and Unweighted Data". *PLoS ONE* **9**(3), e92209. DOI:
 [10.1371/journal.pone.0092209](https://doi.org/10.1371/journal.pone.0092209)
+
+Matthew B. McDermott, Haoran Zhang, Lasse Hyldig Hansen, Giovanni Angelotti
+and Jack Gallifant (2024) "A Closer Look at AUROC and AUPRC under Class
+Imbalance". *Advances in Neural Information Processing Systems* **37**.
+<https://arxiv.org/abs/2401.06091>
+
+Eve Richardson, Raphael Trevizani, Jason A. Greenbaum, Hannah Carter, Morten
+Nielsen and Bjoern Peters (2024) "The receiver operating characteristic curve
+accurately assesses imbalanced datasets". *Patterns* **5**, 100994. DOI:
+[10.1016/j.patter.2024.100994](https://doi.org/10.1016/j.patter.2024.100994)
+
+Takaya Saito and Marc Rehmsmeier (2015) "The Precision-Recall Plot Is More
+Informative than the ROC Plot When Evaluating Binary Classifiers on
+Imbalanced Datasets". *PLoS ONE* **10**, e0118432. DOI:
+[10.1371/journal.pone.0118432](https://doi.org/10.1371/journal.pone.0118432)
