@@ -408,9 +408,11 @@ spread on an isopleth (P&M p. 819).
 
 Each fit below is compared with a reference: the best of 20 starts equally
 spaced in $c$ ($\pm 0.95\, c_{max}$) on each of two isopleths, that of the
-empirical AUC and that of the fit. The datasets are small or unbalanced
-samples (controls/cases: 100/10, 10/100, 25/25 and 50/50) of the 9
-populations of P&M Table 1, `r B %/% 80` per population and size. Data
+empirical AUC (of 1 - AUC below 0.5, as for pROC's starts) and that of the
+fit. The datasets are small or unbalanced samples (controls/cases: 100/10,
+10/100, 25/25 and 50/50) of the 9 populations of P&M Table 1,
+`r B %/% 80` per population and size. These are the designs on which 0.9
+was chosen, with a new seed. Data
 with perfect performance (no maximum) or a single operating point (closed
 form) are left out.
 
@@ -425,7 +427,7 @@ sim.pbm.n <- function(n0, n1, da, c) {
 # the best log-likelihood from 20 starts on the isopleth of each AUC
 reference <- function(k, l, aucs) {
   max(vapply(aucs, function(auc) {
-    auc <- min(max(auc, 0.5 + 1e-6), 1 - 1e-6)
+    auc <- min(max(auc, 1 - auc, 0.5 + 1e-6), 1 - 1e-6)
     c.max <- uniroot(function(c) pROC:::proper_binormal_auc(0, c) - auc, c(0, 1), tol = 1e-10)$root
     max(vapply(c.max * seq(-0.95, 0.95, by = 0.1), function(c) {
       start <- c(da = pROC:::proper_binormal_isopleth(auc, c), c = c)
@@ -446,7 +448,13 @@ local.maxima <- do.call(rbind, mclapply(seq_len(nrow(jobs)), function(j) {
   if (I <= 2 || all(rev(cumsum(rev(k)))[-1] == 0 | cumsum(l)[-I] == 0)) {
     return(NULL)
   }
-  s <- smooth(r, method = "proper")
+  s <- tryCatch(smooth(r, method = "proper"), error = function(e) NULL)
+  if (is.null(s)) {
+    return(data.frame(
+      population = jobs$population[j], size = paste(n, collapse = "/"), categories = I,
+      auc = NA_real_, ll = NA_real_, ll.reference = NA_real_
+    ))
+  }
   ll.reference <- reference(k, l, c(as.numeric(auc(r)), as.numeric(auc(s))))
   data.frame(
     population = jobs$population[j], size = paste(n, collapse = "/"), categories = I,
@@ -455,13 +463,14 @@ local.maxima <- do.call(rbind, mclapply(seq_len(nrow(jobs)), function(j) {
 }, mc.cores = cores))
 local.maxima$ll.diff <- local.maxima$ll - local.maxima$ll.reference
 c(
-  fits = nrow(local.maxima), missed = sum(local.maxima$ll.diff < -1e-4),
-  higher.than.reference = sum(local.maxima$ll.diff > 1e-4)
+  fits = nrow(local.maxima), failed = sum(is.na(local.maxima$ll)),
+  missed = sum(local.maxima$ll.diff < -1e-4, na.rm = TRUE),
+  higher.than.reference = sum(local.maxima$ll.diff > 1e-4, na.rm = TRUE)
 )
 summary(local.maxima$ll.diff)
 ```
 
-DOB3 (modality 3, reader 5) of the reader-study data has a curved ridge:
+DOB3 (modality 3, reader 5) of the reader-study data has two local maxima:
 the fit, and the search from each start alone (`ll` and `auc` reached):
 
 ```{r local-maxima-dob3}
@@ -483,7 +492,7 @@ c(ll = dob3$proper$logLik, auc = as.numeric(auc(dob3)))
 The fits more than 1e-4 below the reference in log-likelihood:
 
 ```{r local-maxima-table}
-knitr::kable(local.maxima[local.maxima$ll.diff < -1e-4, ], digits = c(0, 0, 0, 4, 3, 3, 4), row.names = FALSE)
+knitr::kable(local.maxima[which(local.maxima$ll.diff < -1e-4), ], digits = c(0, 0, 0, 4, 4, 4, 4), row.names = FALSE)
 ```
 
 ## Discussion
@@ -580,11 +589,13 @@ maximum. A maximum higher by more than 1e-4 in log-likelihood is found by
 PROPROC in `r sum(proproc$ll.diff < -1e-4, na.rm = TRUE)` fits, and by pROC
 in `r sum(proproc$ll.diff > 1e-4, na.rm = TRUE)`.
 
-**Local maxima.** On the reader-study data, the skewed starts reach the
-maximum PROPROC finds on a curved ridge of DOB3 (modality 3, reader 5: AUC
-`r sprintf("%.3f", auc(dob3))`), where the starts at $c = 0$ and from the
-least-squares estimate reach a lower one (AUC
-`r sprintf("%.3f", dob3.starts$auc[1])`). On the small or
-unbalanced samples, the fit is more than 1e-4 below the reference in
-log-likelihood in `r sum(local.maxima$ll.diff < -1e-4)` of
-`r nrow(local.maxima)` datasets`r if (any(local.maxima$ll.diff < -1e-4)) sprintf(", by at most %.4f", -min(local.maxima$ll.diff))`.
+**Local maxima.** On the reader-study data, DOB3 (modality 3, reader 5)
+has two local maxima. Of the `r nrow(dob3.starts)` starts, those at
+`r paste(sprintf("$c = %.2f$", dob3.starts$c.start[dob3.starts$ll > dob3$proper$logLik - 1e-4]), collapse = ", ")`
+reach the higher one, which PROPROC finds (AUC
+`r sprintf("%.3f", auc(dob3))`), and the others a lower one (AUC
+`r sprintf("%.3f", min(dob3.starts$auc))`). On the small or unbalanced
+samples, the fit is more than 1e-4 below the reference in log-likelihood in
+`r sum(local.maxima$ll.diff < -1e-4, na.rm = TRUE)` of
+`r sum(!is.na(local.maxima$ll))` datasets`r if (any(local.maxima$ll.diff < -1e-4, na.rm = TRUE)) sprintf(", by at most %.4f", -min(local.maxima$ll.diff, na.rm = TRUE))`, and the fit failed on
+`r sum(is.na(local.maxima$ll))`.

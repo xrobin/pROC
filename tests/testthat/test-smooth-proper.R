@@ -196,7 +196,7 @@ test_that("the skewed starts find a maximum the least-squares start misses", {
   expect_equal(as.numeric(s$auc), 0.6254, tolerance = 1e-3)
 })
 
-test_that("the skewed starts find the maximum on a curved ridge", {
+test_that("the skewed starts find the higher of two local maxima", {
   # DOB3, modality 3, reader 5 of the RJafroc ROC book (PROPROC: AUC
   # 0.8467, d_a 0.0285, c 0.606): all the starts reached a lower maximum
   # (logLik -128.5244, AUC 0.8028, c 0.141) when the skewed ones were chosen

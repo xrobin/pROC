@@ -992,9 +992,9 @@ proper_binormal_isopleth <- function(auc, c) {
 # with the same AUC (P&M p. 819). These are on the isopleth of the empirical
 # (trapezoidal) AUC (M&P p. 19), with the skewed ones at 90% of the largest
 # |c| the isopleth reaches (chosen on simulations): P&M do not give the skew,
-# and they discarded the grid search of M&P (P&M p. 818). If the starts reach different maxima, 5
-# more are spread on the isopleth of the best one, between its smallest and
-# largest c.
+# and they discarded the grid search of M&P (P&M p. 818). If the starts
+# reach different maxima, 5 more are spread on the isopleth of the best one,
+# between its smallest and largest c.
 proper_binormal_fit <- function(k, l, start) {
   starts <- c(if (!is.null(start)) list(start), proper_binormal_isopleth_starts(k, l))
   fits <- lapply(unique(starts), proper_binormal_fit_from, k = k, l = l)
