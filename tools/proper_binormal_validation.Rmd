@@ -32,8 +32,8 @@ rmarkdown::render("tools/proper_binormal_validation.Rmd")
 rmarkdown::render("tools/proper_binormal_validation.Rmd", params = list(B = 200, cores = 1))
 ```
 
-With `B = 2000` datasets per simulated population it takes about 2 hours on 4
-cores.
+With `B = 2000` datasets per simulated population it takes about 2.5 hours
+on 4 cores.
 
 Sources:
 
@@ -393,6 +393,99 @@ knitr::kable(
 )
 ```
 
+## Local maxima
+
+The log-likelihood of the PBM can have long, curved ridges in $(d_a, c)$
+(M&P pp. 16–18) and several local maxima, up to four "when datasets are
+small and highly unbalanced" (P&M p. 818). P&M (p. 819) start the search
+from the least-squares estimate, from a symmetrical curve ($c = 0$), and
+from "two others skewed in opposite directions ($c > 0$ and $c < 0$) with
+the same AUC", without saying how skewed. pROC takes the three on the
+isopleth of the empirical AUC (M&P p. 19), with the skewed ones at
+$c = \pm 0.9\, c_{max}$, where $c_{max}$ is the largest $|c|$ the isopleth
+reaches (at $d_a = 0$); if the starts reach different maxima, 5 more are
+spread on an isopleth (P&M p. 819).
+
+Each fit below is compared with a reference: the best of 20 starts equally
+spaced in $c$ ($\pm 0.95\, c_{max}$) on each of two isopleths, that of the
+empirical AUC and that of the fit. The datasets are small or unbalanced
+samples (controls/cases: 100/10, 10/100, 25/25 and 50/50) of the 9
+populations of P&M Table 1, `r B %/% 80` per population and size. Data
+with perfect performance (no maximum) or a single operating point (closed
+form) are left out.
+
+```{r local-maxima, cache = TRUE}
+set.seed(20261201)
+sim.pbm.n <- function(n0, n1, da, c) {
+  b <- (1 + c) / (1 - c)
+  a <- da * sqrt(1 + c^2) / (1 - c)
+  y <- if (c == 0) identity else function(x) -((b * x - a)^2 - x^2) / 2
+  list(controls = y(rnorm(n0)), cases = y(rnorm(n1, a / b, 1 / b)))
+}
+# the best log-likelihood from 20 starts on the isopleth of each AUC
+reference <- function(k, l, aucs) {
+  max(vapply(aucs, function(auc) {
+    auc <- min(max(auc, 0.5 + 1e-6), 1 - 1e-6)
+    c.max <- uniroot(function(c) pROC:::proper_binormal_auc(0, c) - auc, c(0, 1), tol = 1e-10)$root
+    max(vapply(c.max * seq(-0.95, 0.95, by = 0.1), function(c) {
+      start <- c(da = pROC:::proper_binormal_isopleth(auc, c), c = c)
+      pROC:::proper_binormal_fit_from(start, k, l)$logLik
+    }, numeric(1)))
+  }, numeric(1)))
+}
+sizes <- list(c(100, 10), c(10, 100), c(25, 25), c(50, 50))
+jobs <- expand.grid(population = seq_len(nrow(table1)), size = seq_along(sizes), i = seq_len(B %/% 80))
+local.maxima <- do.call(rbind, mclapply(seq_len(nrow(jobs)), function(j) {
+  n <- sizes[[jobs$size[j]]]
+  d <- sim.pbm.n(n[1], n[2], table1$da[jobs$population[j]], table1$c[jobs$population[j]])
+  r <- roc(controls = d$controls, cases = d$cases, direction = "<", quiet = TRUE)
+  categories <- pROC:::binormal_categories(r)
+  k <- categories$controls
+  l <- categories$cases
+  I <- length(k)
+  if (I <= 2 || all(rev(cumsum(rev(k)))[-1] == 0 | cumsum(l)[-I] == 0)) {
+    return(NULL)
+  }
+  s <- smooth(r, method = "proper")
+  ll.reference <- reference(k, l, c(as.numeric(auc(r)), as.numeric(auc(s))))
+  data.frame(
+    population = jobs$population[j], size = paste(n, collapse = "/"), categories = I,
+    auc = as.numeric(auc(s)), ll = s$proper$logLik, ll.reference = ll.reference
+  )
+}, mc.cores = cores))
+local.maxima$ll.diff <- local.maxima$ll - local.maxima$ll.reference
+c(
+  fits = nrow(local.maxima), missed = sum(local.maxima$ll.diff < -1e-4),
+  higher.than.reference = sum(local.maxima$ll.diff > 1e-4)
+)
+summary(local.maxima$ll.diff)
+```
+
+DOB3 (modality 3, reader 5) of the reader-study data has a curved ridge:
+the fit, and the search from each start alone (`ll` and `auc` reached):
+
+```{r local-maxima-dob3}
+k <- c(47, 0, 3, 2)
+l <- c(66, 4, 16, 20)
+dob3 <- smooth(roc(controls = rep(seq_along(k), k), cases = rep(seq_along(l), l), quiet = TRUE), method = "proper")
+starts <- c(list(pROC:::proper_binormal_start(k, l)), pROC:::proper_binormal_isopleth_starts(k, l))
+dob3.starts <- do.call(rbind, lapply(starts, function(start) {
+  fit <- pROC:::proper_binormal_fit_from(start, k, l)
+  data.frame(
+    da.start = start[["da"]], c.start = start[["c"]], da = fit$da, c = fit$c,
+    ll = fit$logLik, auc = pROC:::proper_binormal_auc(fit$da, fit$c)
+  )
+}))
+knitr::kable(dob3.starts, digits = c(3, 3, 3, 3, 4, 4))
+c(ll = dob3$proper$logLik, auc = as.numeric(auc(dob3)))
+```
+
+The fits more than 1e-4 below the reference in log-likelihood:
+
+```{r local-maxima-table}
+knitr::kable(local.maxima[local.maxima$ll.diff < -1e-4, ], digits = c(0, 0, 0, 4, 3, 3, 4), row.names = FALSE)
+```
+
 ## Discussion
 
 ```{r z, echo = FALSE}
@@ -487,6 +580,12 @@ maximum. A maximum higher by more than 1e-4 in log-likelihood is found by
 PROPROC in `r sum(proproc$ll.diff < -1e-4, na.rm = TRUE)` fits, and by pROC
 in `r sum(proproc$ll.diff > 1e-4, na.rm = TRUE)`.
 
-Not covered here: on harder data with many categories, the code review found
-maxima that the starts miss, in 2 of 40 samples, with log-likelihoods
-0.05 above the fit.
+**Local maxima.** On the reader-study data, the skewed starts reach the
+maximum PROPROC finds on a curved ridge of DOB3 (modality 3, reader 5: AUC
+`r sprintf("%.3f", auc(dob3))`), where the starts at $c = 0$ and from the
+least-squares estimate reach a lower one (AUC
+`r sprintf("%.3f", dob3.starts$auc[1])`). On the small or
+unbalanced samples, the fit is more than 1e-4 below the reference in
+log-likelihood in `r sum(local.maxima$ll.diff < -1e-4)` of
+`r nrow(local.maxima)` datasets, by at most
+`r sprintf("%.4f", -min(local.maxima$ll.diff))`.
