@@ -91,7 +91,7 @@ The return value of the specific \code{ci} functions
 \seealso{
   \code{\link{roc}}, \code{\link{auc}}, \code{\link{ci.auc}},
   \code{\link{ci.thresholds}}, \code{\link{ci.sp}}, \code{\link{ci.se}}, \code{\link{ci.coords}},
-  \code{\link{ci.aupr}}
+  \code{\link{ci.aupr}}, \code{\link{ci.auprg}}
 }
 
 \examples{
