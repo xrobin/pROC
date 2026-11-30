@@ -448,7 +448,8 @@ curve useful (Flach and Kull, 2015):
 - **True negatives:** the ROC curve uses all four cells of the confusion
   matrix; the PR curve ignores the true negatives.
 - **Interpolation:** the points of a ROC curve are joined by straight lines;
-  those of a PR curve are not (Davis and Goadrich, 2006).
+  those of a PR curve are not (Davis and Goadrich, 2006). `aupr` and its
+  `plot` method use the correct curve.
 - **Area:** the AUC is the probability that a random case ranks higher than a
   random control. The area under the PR curve has no meaningful
   interpretation beyond the geometric one of expected precision when
@@ -459,23 +460,25 @@ curve useful (Flach and Kull, 2015):
   Goadrich, 2006).
 - **Scale:** precision and recall are on a harmonic scale, as in the F1
   score, so averaging the precision arithmetically, as the area under the PR
-  curve does, isn't justified. The precision-recall-gain curve (see below)
-  corrects this.
+  curve does, isn't justified. The precision-recall-gain curve (`auprg`, see
+  below) corrects this, and its area is 0 without discrimination whatever the
+  prevalence.
 
 In practice:
 
 - To compare predictors independently of the prevalence, or when missing
-  cases is costly, use the ROC curve. pROC provides confidence intervals and
-  tests of its AUC (`ci.auc`, `roc.test`).
+  cases is costly, use the ROC curve.
 - If the cases are rare only in your sample, for instance in a case-control
   study, the precision in the sample doesn't apply to any population: use the
   ROC curve.
 - If the cases are rare in the population you will apply the predictor to,
   your data has the same prevalence, and false positives among the top-ranked
-  predictions are costly, look at the precision and the PR curve too, or at
-  the PPV and NPV with `coords`. Report the prevalence with them.
-- The PR curve changes if you swap cases and controls. Don't use it when the
-  controls are the rare class.
+  predictions are costly, look at the precision and the PR curve too, with
+  `aupr` and its `plot` method (see below), or at the PPV and NPV with
+  `coords`. Report the prevalence with them: `aupr` prints it with the area.
+- The PR curve changes if you swap cases and controls: the precision is that
+  of the cases, the second of the `levels` of `roc`, which `aupr` prints.
+  Don't use it when the controls are the rare class.
 - To summarize the highest scores, where the area under the PR curve puts its
   weight, use a partial AUC instead: it keeps the properties of the ROC curve,
   including its independence from class imbalance (Richardson et al., 2024).
