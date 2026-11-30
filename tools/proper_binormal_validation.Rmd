@@ -426,7 +426,7 @@ The difference may still be systematic, but it is at most
 SD of the estimates. It is unlikely to come from the fit: on the
 reader-study data below, pROC reproduces the fits of a later PROPROC, with a
 mean AUC difference of
-`r sprintf("%.5f", mean(proproc$auc.diff))`. Nor from the AUC: Eq. 36 at
+`r sprintf("%.0e", mean(proproc$auc.diff))`. Nor from the AUC: Eq. 36 at
 PROPROC's estimates gives its AUCs within
 `r sprintf("%.0e", max(abs(mapply(pROC:::proper_binormal_auc, proproc$da.proproc, proproc$c.proproc) - proproc$auc.proproc)))`.
 Nor from the categories: those data have few categories, but P&M's
@@ -483,11 +483,9 @@ PROPROC's estimates of $d_a$ are below 0.01 in
 `r sum(proproc$da.proproc < 0.01)` fits (mostly about 1e-4, the fits with
 return code 6), pROC's in `r sum(proproc$da < 0.01)`: there the
 log-likelihood is nearly flat in $d_a$ (P&M p. 820), and both reach the same
-maximum. In `r sum(proproc$ll.diff < -1e-4, na.rm = TRUE)` fit, PROPROC finds
-a higher maximum
-(`r sprintf("%.4f", -min(proproc$ll.diff, na.rm = TRUE))` in log-likelihood)
-that pROC's starts miss, with an AUC
-`r sprintf("%.3f", -proproc$auc.diff[which.min(proproc$ll.diff)])` higher.
+maximum. A maximum higher by more than 1e-4 in log-likelihood is found by
+PROPROC in `r sum(proproc$ll.diff < -1e-4, na.rm = TRUE)` fits, and by pROC
+in `r sum(proproc$ll.diff > 1e-4, na.rm = TRUE)`.
 
 Not covered here: on harder data with many categories, the code review found
 maxima that the starts miss, in 2 of 40 samples, with log-likelihoods
