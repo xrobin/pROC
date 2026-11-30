@@ -25,7 +25,11 @@ geom_text_auc.roc <- function(data, ci = NULL, ...) {
 
 geom_text_auc.smooth.roc <- geom_text_auc.roc
 
-geom_text_auc.aupr <- geom_text_auc.auprg <- geom_text_auc.auc
+# (the label ends at x, as in text.aupr)
+geom_text_auc.aupr <- geom_text_auc.auprg <- function(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
+                                                      hjust = 1, vjust = 1, mapping = NULL, ...) {
+  geom_text_auc.auc(data, ci = ci, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
+}
 
 geom_text_auc.ci.auc <- geom_text_auc.ci.aupr <- geom_text_auc.ci.auprg <- function(data, ...) {
   geom_text_auc(roc_utils_ci_area(data), ci = data, ...)

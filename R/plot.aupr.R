@@ -121,7 +121,16 @@ polygon_max_auc.aupr <- polygon_max_auc.auprg <- function(x, col = "#EEEEEE", ..
   invisible(x)
 }
 
-text.aupr <- text.auprg <- text.auc
+# The label ends in the middle of the plot, in the area under the curve: a
+# ROC curve leaves it free on the other side, where the label of an AUC starts
+text.aupr <- text.auprg <- function(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(1, 1),
+                                    col = par("col"), cex = par("cex"), ...) {
+  text.auc(x, ci = ci, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
+}
+
+text.ci.aupr <- text.ci.auprg <- function(x, ...) {
+  text(roc_utils_ci_area(x), ci = x, ...)
+}
 
 ##########  ggplot2  ##########
 

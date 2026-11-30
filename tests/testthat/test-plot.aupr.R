@@ -129,7 +129,7 @@ test_that("plot.aupr draws the precision-recall curve", {
 test_that("plot.auprg draws the precision-recall-gain curve", {
   expect_doppelganger("plot-auprg", function() {
     plot(prg.wfns, panel.first = polygon_auc(prg.wfns, col = "lightblue"))
-    text(prg.wfns, xy = c(0.1, 0.3))
+    text(prg.wfns, xy = c(0.1, 0.3), adj = c(0, 1))
   })
   expect_doppelganger("plot-auprg-negative", function() {
     negative <- auprg(r.ndka.wrong)
@@ -175,6 +175,9 @@ test_that("the ggplot2 layers of aupr and auprg are inserted behind the curve", 
   # The label
   p <- ggroc(prg.wfns) + geom_text_auc(prg.wfns, x = 0.2, y = 0.3)
   expect_identical(p@layers[[2]]$data$label, "AUPRG: 0.746")
+  # It ends at x: the area under the curve is on the left
+  expect_identical(p@layers[[2]]$aes_params$hjust, 1)
+  expect_identical((ggroc(r.wfns) + geom_text_auc(auc(r.wfns)))@layers[[2]]$aes_params$hjust, 0)
   ci.prg <- ci(prg.wfns, boot.n = 10)
   p <- ggroc(prg.wfns) + geom_text_auc(ci.prg)
   expect_identical(p@layers[[2]]$data$label, roc_utils_auc_label(prg.wfns, ci.prg))
@@ -217,7 +220,7 @@ test_that("ggroc draws aupr and auprg objects", {
   expect_ggroc_doppelganger(
     "ggroc-auprg-negative",
     ggroc(negative, colour = "red") + geom_polygon_auc(negative) + geom_pr_identity(negative) +
-      geom_text_auc(negative, x = 0.1, y = 0.9)
+      geom_text_auc(negative, x = 0.1, y = 0.9, hjust = 0)
   )
   set.seed(42) # for the exact band
   ci.pr <- ci.coords(r.s100b.percent, x = seq(0, 100, 5), input = "recall", ret = "precision", boot.n = 20)

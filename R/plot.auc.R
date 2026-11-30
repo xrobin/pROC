@@ -202,8 +202,8 @@ text.auc <- function(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(0, 1),
   invisible(roc_utils_draw_auc_text(x, ci = ci, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...))
 }
 
-text.ci.auc <- text.ci.aupr <- text.ci.auprg <- function(x, ...) {
-  text.auc(roc_utils_ci_area(x), ci = x, ...)
+text.ci.auc <- function(x, ...) {
+  text.auc(attr(x, "auc"), ci = x, ...)
 }
 
 text.roc <- function(x, ci = NULL, ...) {

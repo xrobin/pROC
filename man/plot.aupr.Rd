@@ -56,9 +56,9 @@
             angle = 45, border = NULL, ...)
 \S3method{polygon_max_auc}{aupr}(x, col = "#EEEEEE", ...)
 \S3method{polygon_max_auc}{auprg}(x, col = "#EEEEEE", ...)
-\S3method{text}{aupr}(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(0, 1),
+\S3method{text}{aupr}(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(1, 1),
   col = par("col"), cex = par("cex"), ...)
-\S3method{text}{auprg}(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(0, 1),
+\S3method{text}{auprg}(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(1, 1),
   col = par("col"), cex = par("cex"), ...)
 \S3method{text}{ci.aupr}(x, ...)
 \S3method{text}{ci.auprg}(x, ...)
@@ -70,9 +70,9 @@
 \S3method{geom_polygon_max_auc}{aupr}(data, fill = NULL, colour = NA, mapping = NULL, ...)
 \S3method{geom_polygon_max_auc}{auprg}(data, fill = NULL, colour = NA, mapping = NULL, ...)
 \S3method{geom_text_auc}{aupr}(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
-  hjust = 0, vjust = 1, mapping = NULL, ...)
+  hjust = 1, vjust = 1, mapping = NULL, ...)
 \S3method{geom_text_auc}{auprg}(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
-  hjust = 0, vjust = 1, mapping = NULL, ...)
+  hjust = 1, vjust = 1, mapping = NULL, ...)
 \S3method{geom_text_auc}{ci.aupr}(data, ...)
 \S3method{geom_text_auc}{ci.auprg}(data, ...)
 geom_pr_identity(data, ...)
@@ -113,7 +113,9 @@ geom_pr_identity(data, ...)
   }
   \item{density, angle, border}{see \code{\link{polygon_auc}}.}
   \item{ci, pattern, xy, adj, cex}{the label and its position, as in
-    \code{\link[=text.auc]{text}}.
+    \code{\link[=text.auc]{text}}. By default the label ends in the
+    middle of the plot (\code{adj} and \code{hjust} of 1), in the area
+    under the curve, where the label of an AUC starts.
   }
   \item{fill, colour, mapping}{see \code{\link{geom_polygon_auc}},
     \code{\link{geom_polygon_max_auc}} and
