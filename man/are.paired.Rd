@@ -3,6 +3,8 @@
 \alias{are.paired}
 \alias{are.paired.smooth.roc}
 \alias{are.paired.auc}
+\alias{are.paired.aupr}
+\alias{are.paired.auprg}
 \alias{are.paired.roc}
 
 \title{
@@ -14,6 +16,8 @@
 \usage{
 are.paired(...)
 \S3method{are.paired}{auc}(roc1, roc2, ...)
+\S3method{are.paired}{aupr}(roc1, roc2, ...)
+\S3method{are.paired}{auprg}(roc1, roc2, ...)
 \S3method{are.paired}{smooth.roc}(roc1, roc2, ...)
 \S3method{are.paired}{roc}(roc1, roc2, return.paired.rocs=FALSE,
   reuse.auc = TRUE, reuse.ci = FALSE, reuse.smooth=TRUE, ...)
@@ -21,8 +25,9 @@ are.paired(...)
 		   
 \arguments{
   \item{roc1, roc2}{the two ROC curves to compare. Either
-    \dQuote{\link{roc}}, \dQuote{\link{auc}} or
-    \dQuote{\link{smooth.roc}} objects (types can be mixed).
+    \dQuote{\link{roc}}, \dQuote{\link{auc}}, \dQuote{\link{aupr}},
+    \dQuote{\link{auprg}} or \dQuote{\link{smooth.roc}} objects (types
+    can be mixed).
   }
   \item{return.paired.rocs}{if \code{TRUE} and the ROC curves can be
     paired, the two paired ROC curves with \code{NA}s removed will be

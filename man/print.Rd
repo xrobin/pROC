@@ -5,11 +5,15 @@
 \alias{print.multiclass.roc}
 \alias{print.mv.multiclass.roc}
 \alias{print.ci.auc}
+\alias{print.ci.aupr}
+\alias{print.ci.auprg}
 \alias{print.ci.thresholds}
 \alias{print.ci.coords}
 \alias{print.ci.se}
 \alias{print.ci.sp}
 \alias{print.auc}
+\alias{print.aupr}
+\alias{print.auprg}
 \alias{print.multiclass.auc}
 
 \title{
@@ -28,7 +32,11 @@
 call=TRUE, ...)
 \S3method{print}{auc}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{multiclass.auc}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{aupr}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{auprg}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.auc}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{ci.aupr}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{ci.auprg}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.thresholds}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.se}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.sp}(x, digits=max(3, getOption("digits") - 3), ...)
@@ -37,8 +45,9 @@ call=TRUE, ...)
 
 		   
 \arguments{
-  \item{x}{a roc, auc or ci object, from the \link{roc}, \link{auc} or
-    \link{ci} functions respectively.
+  \item{x}{a roc, auc, aupr, auprg or ci object, from the \link{roc},
+    \link{auc}, \link{aupr}, \link{auprg} or \link{ci} functions
+    respectively.
   }
   \item{call}{if the call is printed.}
   \item{digits}{the number of significant figures to print. See
@@ -47,7 +56,8 @@ call=TRUE, ...)
   \item{\dots}{further arguments passed to or from other methods. In
     particular, \code{print.roc} calls \code{print.auc} and the
     \code{print.ci} variants internally, and a \code{digits} argument is
-    propagated. Not used in print.auc and print.ci variants.
+    propagated. Not used in the print.auc, print.aupr, print.auprg and print.ci
+    variants.
   }
 }
 

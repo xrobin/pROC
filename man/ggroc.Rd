@@ -88,6 +88,7 @@ ggroc(data, ...)
 \code{\link{geom_roc_identity}}, \code{\link{geom_polygon_max_auc}},
 \code{\link{geom_text_auc}}, \code{\link{geom_roc_threshold}},
 \code{\link{geom_polygon_ci}}, \code{\link{geom_errorbar_ci}},
+\code{\link{plot.aupr}} for precision-recall curves,
 \pkg{\link[ggplot2:ggplot2-package]{ggplot2}}
 }
 \examples{

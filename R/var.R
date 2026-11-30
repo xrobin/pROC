@@ -35,6 +35,27 @@ var.auc <- function(auc, ...) {
   var.roc(roc, ...)
 }
 
+var.aupr <- function(aupr, method = "bootstrap", boot.n = 2000, boot.stratified = TRUE,
+                     progress = getOption("pROCProgress", interactive()), cl = NULL, ...) {
+  chkDots(...)
+  var_pr_area(aupr, method, boot.n, boot.stratified, progress, cl)
+}
+
+var.auprg <- function(auprg, method = "bootstrap", boot.n = 2000, boot.stratified = TRUE,
+                      progress = getOption("pROCProgress", interactive()), cl = NULL, ...) {
+  chkDots(...)
+  var_pr_area(auprg, method, boot.n, boot.stratified, progress, cl)
+}
+
+# Bootstrap variance of 'area', an aupr or auprg object
+var_pr_area <- function(area, method, boot.n, boot.stratified, progress, cl) {
+  roc_utils_pr_method(method)
+  if (roc_utils_is_perfect_curve(attr(area, "roc"))) {
+    warning("var() of a ROC curve with AUC == 1 is always 0 and can be misleading.")
+  }
+  var(bootstrap.pr.area(area, boot.n, boot.stratified, roc_utils_normalise_progress(progress), cl))
+}
+
 var.smooth.roc <- function(smooth.roc, ...) {
   var.roc(smooth.roc, ...) # just pass to var.roc that will do the job
 }

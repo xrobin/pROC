@@ -20,10 +20,10 @@
 ##########  AUC of two ROC curves (roc.test, cov)  ##########
 
 bootstrap.cov <- function(roc1, roc2, boot.n, boot.stratified, boot.return, smoothing.args,
-                          progress = FALSE, cl = NULL) {
+                          progress = FALSE, cl = NULL, test = "boot") {
   # One column per replicate, holding the statistic of each curve.
   resampled.values <- bootstrap.replicates(boot.n, bootstrap.test.replicate,
-    roc1 = roc1, roc2 = roc2, stratified = boot.stratified, test = "boot",
+    roc1 = roc1, roc2 = roc2, stratified = boot.stratified, test = test,
     x = NULL, paired = TRUE, smoothing.args = smoothing.args,
     FUN.VALUE = c(NA_real_, NA_real_), progress = progress, cl = cl
   )
@@ -37,10 +37,12 @@ bootstrap.cov <- function(roc1, roc2, boot.n, boot.stratified, boot.return, smoo
 }
 
 # AUCs of a list of curves in each replicate (roc.test.list, cov.list): one
-# row per curve and one column per replicate
-bootstrap.list <- function(rocs, smoothing.args, paired, boot.n, boot.stratified, progress = FALSE, cl = NULL) {
+# row per curve and one column per replicate. With 'type' ("aupr" or
+# "auprg"), their areas under the PR or PRG curve.
+bootstrap.list <- function(rocs, smoothing.args, paired, boot.n, boot.stratified, progress = FALSE, cl = NULL,
+                           type = NULL) {
   resampled.values <- bootstrap.replicates(boot.n, bootstrap.list.replicate,
-    rocs = rocs, smoothing.args = smoothing.args, paired = paired, stratified = boot.stratified,
+    rocs = rocs, smoothing.args = smoothing.args, paired = paired, stratified = boot.stratified, type = type,
     FUN.VALUE = rep(NA_real_, length(rocs)), progress = progress, cl = cl
   )
   roc_utils_drop_na_replicates(resampled.values, margin = 2L)
@@ -75,6 +77,9 @@ bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified,
   } else if (test == "se") {
     coord1 <- coords(roc1, x = x, input = c("sensitivity"), ret = c("specificity"))[1, 1]
     coord2 <- coords(roc2, x = x, input = c("sensitivity"), ret = c("specificity"))[1, 1]
+  } else if (test %in% c("aupr", "auprg")) {
+    coord1 <- bootstrap.pr.statistic(roc1, test)
+    coord2 <- bootstrap.pr.statistic(roc2, test)
   } else {
     coord1 <- as.numeric(roc1$auc)
     coord2 <- as.numeric(roc2$auc)
@@ -568,6 +573,8 @@ bootstrap.test.replicate <- function(n, roc1, roc2, stratified, test, x, paired,
   switch(test,
     sp = c(bootstrap.se(boot.roc1, x)[1], bootstrap.se(boot.roc2, x)[1]),
     se = c(bootstrap.sp(boot.roc1, x)[1], bootstrap.sp(boot.roc2, x)[1]),
+    aupr = ,
+    auprg = c(bootstrap.pr.statistic(boot.roc1, test), bootstrap.pr.statistic(boot.roc2, test)),
     c(bootstrap.auc(boot.roc1, bootstrap.auc.args(roc1$auc)), bootstrap.auc(boot.roc2, bootstrap.auc.args(roc2$auc)))
   )
 }
@@ -575,7 +582,7 @@ bootstrap.test.replicate <- function(n, roc1, roc2, stratified, test, x, paired,
 # The AUC of each curve of a list of curves, or NA for the resampled curves
 # that could not be built. 'smoothing.args' holds the smoothing.args of each
 # smoothed curve, NULL for an empirical curve.
-bootstrap.list.replicate <- function(n, rocs, smoothing.args, paired, stratified) {
+bootstrap.list.replicate <- function(n, rocs, smoothing.args, paired, stratified, type = NULL) {
   # Draw every index before building anything, so that the random stream
   # does not depend on which replicates fail. Paired curves must see the
   # same patients.
@@ -586,7 +593,13 @@ bootstrap.list.replicate <- function(n, rocs, smoothing.args, paired, stratified
   }
   vapply(seq_along(rocs), function(i) {
     boot.roc <- bootstrap.resampled.curve(rocs[[i]], stratified, smoothing.args[[i]], idx[[i]])
-    if (is.null(boot.roc)) NA_real_ else bootstrap.auc(boot.roc, bootstrap.auc.args(rocs[[i]]$auc))
+    if (is.null(boot.roc)) {
+      NA_real_
+    } else if (is.null(type)) {
+      bootstrap.auc(boot.roc, bootstrap.auc.args(rocs[[i]]$auc))
+    } else {
+      bootstrap.pr.statistic(boot.roc, type)
+    }
   }, numeric(1))
 }
 
@@ -602,6 +615,26 @@ ci_auc_bootstrap <- function(roc, conf.level, sides, boot.n, boot.stratified, pr
     )
   )
   roc_utils_ci_quantile(aucs, conf.level, sides, roc_utils_auc_range(roc$auc))
+}
+
+##########  Area under the PR or PRG curve  ##########
+
+# The area under the PR or PRG curve ('type': "aupr" or "auprg") of a curve,
+# on the scale of the curve
+bootstrap.pr.statistic <- function(curve, type) {
+  roc_utils_pr_statistic(type)(curve) * ifelse(curve$percent, 100, 1)
+}
+
+# The areas of the resampled curves of 'area', an aupr or auprg object,
+# without the NA replicates (ci.aupr, ci.auprg, var)
+bootstrap.pr.area <- function(area, boot.n, boot.stratified, progress = FALSE, cl = NULL) {
+  roc_utils_drop_na_replicates(
+    bootstrap.replicates(boot.n, bootstrap.replicate,
+      roc = attr(area, "roc"), stratified = boot.stratified,
+      statistic = bootstrap.pr.statistic, type = class(area), na = NA_real_,
+      FUN.VALUE = NA_real_, progress = progress, cl = cl
+    )
+  )
 }
 
 # "best" can match several points; the policy decides which one the replicate

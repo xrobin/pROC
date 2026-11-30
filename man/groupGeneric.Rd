@@ -9,21 +9,29 @@
 \alias{Math}
 \alias{Ops.auc}
 \alias{Math.auc}
+\alias{Ops.aupr}
+\alias{Math.aupr}
+\alias{Ops.auprg}
+\alias{Math.auprg}
 \alias{Ops.ci.se}
 \alias{Math.ci.se}
 \alias{Ops.ci.sp}
 \alias{Math.ci.sp}
 \alias{Ops.ci.auc}
 \alias{Math.ci.auc}
+\alias{Ops.ci.aupr}
+\alias{Math.ci.aupr}
+\alias{Ops.ci.auprg}
+\alias{Math.ci.auprg}
 
 
 \title{
   pROC Group Generic Functions
 }
 \description{
-  Redefine \pkg{base} groupGeneric functions to handle \code{\link{auc}} and \code{\link{ci}} objects (of class \dQuote{ci.auc}, \dQuote{ci.se} and \dQuote{ci.sp}) properly on operations and mathematical operations.
+  Redefine \pkg{base} groupGeneric functions to handle \code{\link{auc}}, \code{\link{aupr}}, \code{\link{auprg}} and \code{\link{ci}} objects (of class \dQuote{ci.auc}, \dQuote{ci.aupr}, \dQuote{ci.auprg}, \dQuote{ci.se} and \dQuote{ci.sp}) properly on operations and mathematical operations.
   Attributes are dropped so that the AUC/CI behaves as a numeric value/matrix, respectively.
-  In the case of AUC, all attributes are dropped, while in CI only the CI-specific attributes are, keeping those necessary for the matrices.
+  In the case of AUC, AUPR and AUPRG, all attributes are dropped, while in CI only the CI-specific attributes are, keeping those necessary for the matrices.
 }
 \usage{
 \special{Math(x, \dots)}
@@ -31,7 +39,8 @@
 }
 		   
 \arguments{
-  \item{x, e1, e2}{\code{\link{auc}}, \code{\link{ci.auc}}, \code{\link{ci.se}} or
+  \item{x, e1, e2}{\code{\link{auc}}, \code{\link{aupr}}, \code{\link{auprg}}, \code{\link{ci.auc}}, \code{\link{ci.aupr}},
+    \code{\link{ci.auprg}}, \code{\link{ci.se}} or
     \code{\link{ci.sp}} objects, or mixed numerics and such objects.
   }
   \item{\dots}{further arguments passed to other Math methods.

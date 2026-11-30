@@ -222,3 +222,14 @@ test_that("bootstrap values on a cluster are pinned", {
   t <- roc.test(smooth(r.s100b), smooth(r.ndka), method = "bootstrap", boot.n = 10, cl = 2)
   expect_equal(unname(t$statistic), 1.632028505, tolerance = 1e-8)
 })
+
+test_that("the bootstrap of aupr and auprg runs on a cluster", {
+  skip_if_no_cluster()
+  for (area in list(aupr(r.s100b), auprg(r.s100b))) {
+    expect_false(is.unsorted(as.numeric(ci(area, boot.n = 10, cl = 2))))
+    expect_true(var(area, boot.n = 10, cl = 2) >= 0)
+  }
+  ht <- roc.test(aupr(r.s100b), aupr(r.ndka), boot.n = 10, paired = TRUE, cl = 2)
+  expect_identical(ht$method, "Bootstrap test for two correlated PR curves")
+  expect_identical(dim(cov(list(auprg(r.s100b), auprg(r.ndka)), boot.n = 10, paired = TRUE, cl = 2)), c(2L, 2L))
+})

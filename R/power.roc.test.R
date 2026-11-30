@@ -215,6 +215,7 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
   if (!is.null(sig.level) && (!roc_utils_is_single_number(sig.level) || sig.level < 0 || sig.level > 1)) {
     stop("'sig.level' must be a single number ranging from 0 to 1")
   }
+  roc_utils_stop_if_pr_area(auc, "power.roc.test")
   if (!is.null(auc) && methods::is(auc, "auc")) {
     # The one ROC curve formula (Obuchowski et al., 2004) is for the full AUC
     if (has.partial.auc(auc)) {

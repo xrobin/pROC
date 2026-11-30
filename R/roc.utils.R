@@ -1575,11 +1575,21 @@ roc_utils_auc_range <- function(auc) {
 # - curves: the curves as they are tested, smoothed again if they were;
 # - paired: whether the curves are tested as paired (roc_utils_paired_list);
 # - paired.ml: whether they are two paired curves smoothed with
-#   method = "binormal", which have a paired fit (binormal_paired_fit).
+#   method = "binormal", which have a paired fit (binormal_paired_fit);
+# - type: for a list of aupr or auprg objects, their class: the areas under
+#   the PR or PRG curve of their curves are compared, not their AUCs.
 # 'what' completes the error for a smoothing that cannot be replayed.
 roc_utils_list_rocs <- function(rocs, paired, what) {
   if (length(rocs) < 2) {
     stop("At least 2 ROC curves are required.")
+  }
+  type <- NULL
+  if (any(vapply(rocs, inherits, logical(1), c("aupr", "auprg")))) {
+    type <- class(rocs[[1]])
+    if (!all(vapply(rocs, inherits, logical(1), type))) {
+      stop("'aupr' or 'auprg' objects can only be compared with objects of the same class.")
+    }
+    rocs <- lapply(rocs, attr, "roc")
   }
   curves <- rocs
   smoothing.args <- vector("list", length(rocs))
@@ -1623,14 +1633,27 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
   }
   list(
     rocs = rocs, has.ml = has.ml, smoothing.args = smoothing.args, curves = curves, paired = paired,
-    paired.ml = paired && length(rocs) == 2 && roc_utils_has_paired_ml(curves[[1]], curves[[2]])
+    paired.ml = paired && length(rocs) == 2 && roc_utils_has_paired_ml(curves[[1]], curves[[2]]),
+    type = type
   )
+}
+
+# The (partial) AUCs of the curves of the value 'x' of roc_utils_list_rocs,
+# or their areas under the PR or PRG curve
+roc_utils_list_theta <- function(x) {
+  vapply(x$curves, function(curve) {
+    if (is.null(x$type)) as.numeric(curve$auc) else bootstrap.pr.statistic(curve, x$type)
+  }, numeric(1))
 }
 
 # The method of roc.test.list and cov.list ('method' is NULL if missing) among
 # 'methods', as roc.test.roc and cov.roc choose it. 'x' is the value of
 # roc_utils_list_rocs. Also checks the AUC specifications.
 roc_utils_list_method <- function(x, method, methods) {
+  if (!is.null(x$type)) {
+    roc_utils_pr_warn_percent(x$rocs)
+    return(roc_utils_pr_method(if (is.null(method)) "bootstrap" else method))
+  }
   rocs <- x$rocs
   smoothing.args <- x$smoothing.args
   partial <- any(vapply(rocs, has.partial.auc, logical(1)))
@@ -1748,12 +1771,12 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
     return(list(theta = calcs$theta * scale, S = calcs$S * scale^2, W = calcs$W * scale, absW = calcs$absW * scale))
   }
   resampled.values <- bootstrap.list(x$rocs, x$smoothing.args, x$paired, boot.n, boot.stratified,
-    progress = roc_utils_normalise_progress(progress), cl = cl
+    progress = roc_utils_normalise_progress(progress), cl = cl, type = x$type
   )
   S <- stats::cov(t(resampled.values))
   rownames(S) <- colnames(S) <- names(x$rocs)
   list(
-    theta = vapply(x$curves, function(curve) as.numeric(curve$auc), numeric(1)),
+    theta = roc_utils_list_theta(x),
     S = S, W = roc_utils_cov_factor(t(resampled.values)),
     absW = roc_utils_cov_factor(t(resampled.values), centre = FALSE), resampled.values = resampled.values
   )

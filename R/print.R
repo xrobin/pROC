@@ -178,6 +178,28 @@ print.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   invisible(x)
 }
 
+print.aupr <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  print_pr_area(x, "PR", digits)
+}
+
+print.auprg <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  print_pr_area(x, "PRG", digits)
+}
+
+# An area under the PR or PRG curve, with the level of the cases, whose
+# precision it is (unless the curve was built from 'cases' and 'controls'),
+# and the prevalence
+print_pr_area <- function(x, curve, digits) {
+  roc <- attr(x, "roc")
+  percent <- ifelse(attr(x, "percent"), "%", "")
+  cat("Area under the ", curve, " curve: ", signif(x, digits = digits), percent, " (",
+    if (!isFALSE(roc$response.given)) paste0("cases: '", roc$levels[2], "', "),
+    "prevalence ", signif(roc_utils_prevalence(roc), digits = digits), percent, ")\n",
+    sep = ""
+  )
+  invisible(x)
+}
+
 print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   percent <- ifelse(attr(x, "percent"), "%", "")
   partial <- !identical(attr(x, "partial.auc"), FALSE)
@@ -217,11 +239,17 @@ print_ci_level <- function(x) {
   cat(attr(x, "conf.level") * 100, "% ", if (one.sided) "one-sided ", "CI", sep = "")
 }
 
-print.ci.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+# The area (auc, aupr or auprg object) of a ci.auc, ci.aupr or ci.auprg
+roc_utils_ci_area <- function(ci) {
+  attr(ci, sub("ci.", "", class(ci)[1], fixed = TRUE))
+}
+
+print.ci.auc <- print.ci.aupr <- print.ci.auprg <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   signif.ci <- signif(x, digits = digits)
+  percent <- ifelse(attr(roc_utils_ci_area(x), "percent"), "%", "")
   print_ci_level(x)
   cat(": ")
-  cat(signif.ci[1], ifelse(attr(attr(x, "auc"), "percent"), "%", ""), "-", signif.ci[3], ifelse(attr(attr(x, "auc"), "percent"), "%", ""), sep = "")
+  cat(signif.ci[1], percent, "-", signif.ci[3], percent, sep = "")
   # The logit scale is shown; the AUC scale, the default, is not
   logit <- ifelse(identical(attr(x, "scale"), "logit"), ", logit scale", "")
   if (attr(x, "method") == "delong") {
