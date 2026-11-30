@@ -590,9 +590,9 @@ PROPROC in `r sum(proproc$ll.diff < -1e-4, na.rm = TRUE)` fits, and by pROC
 in `r sum(proproc$ll.diff > 1e-4, na.rm = TRUE)`.
 
 **Local maxima.** On the reader-study data, DOB3 (modality 3, reader 5)
-has two local maxima. Of the `r nrow(dob3.starts)` starts, those at
-`r paste(sprintf("$c = %.2f$", dob3.starts$c.start[dob3.starts$ll > dob3$proper$logLik - 1e-4]), collapse = ", ")`
-reach the higher one, which PROPROC finds (AUC
+has two local maxima. Of the `r nrow(dob3.starts)` starts,
+`r higher <- dob3.starts$ll > dob3$proper$logLik - 1e-4; paste0(if (sum(higher) == 1) "the one at " else "those at ", paste(sprintf("$c = %.2f$", dob3.starts$c.start[higher]), collapse = ", "))`
+reach`r if (sum(higher) == 1) "es"` the higher one, which PROPROC finds (AUC
 `r sprintf("%.3f", auc(dob3))`), and the others a lower one (AUC
 `r sprintf("%.3f", min(dob3.starts$auc))`). On the small or unbalanced
 samples, the fit is more than 1e-4 below the reference in log-likelihood in
