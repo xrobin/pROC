@@ -172,8 +172,3 @@ test_that("print shows the level of the cases and the prevalence", {
   weighted <- roc(aSAH$outcome, aSAH$wfns, weights = pr.weights, quiet = TRUE)
   expect_output(print(aupr(weighted)), "Area under the PR curve: 0.6786 (cases: 'Poor', prevalence 0.362)", fixed = TRUE)
 })
-
-test_that("the curve stored in an aupr or auprg does not nest further curves", {
-  expect_null(attr(attr(aupr(r.s100b), "roc")$auc, "roc"))
-  expect_null(attr(attr(auprg(r.s100b), "roc")$auc, "roc"))
-})

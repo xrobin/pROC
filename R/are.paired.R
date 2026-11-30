@@ -75,19 +75,22 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
     roc2 <- roc_utils_curve_of_area(roc2)
   }
   oroc1 <- oroc2 <- NULL # the original smoothed curves, if any
+  # The empirical curve of a smoothed curve. It is returned with
+  # reuse.smooth = FALSE, with the AUC specification of the smoothed curve.
+  unsmoothed <- function(smooth.roc) {
+    roc <- attr(smooth.roc, "roc")
+    if (return.paired.rocs && !reuse.smooth && reuse.auc && !is.null(roc) && !is.null(smooth.roc$auc)) {
+      roc$auc <- roc_utils_reuse_auc(roc, smooth.roc$auc)
+    }
+    roc
+  }
   if ("smooth.roc" %in% class(roc1)) {
     oroc1 <- roc1
-    roc1 <- attr(roc1, "roc")
-    if (reuse.auc && !is.null(oroc1$auc)) {
-      roc1$auc <- roc_utils_reuse_auc(roc1, oroc1$auc)
-    }
+    roc1 <- unsmoothed(oroc1)
   }
   if ("smooth.roc" %in% class(roc2)) {
     oroc2 <- roc2
-    roc2 <- attr(roc2, "roc")
-    if (reuse.auc && !is.null(oroc2$auc)) {
-      roc2$auc <- roc_utils_reuse_auc(roc2, oroc2$auc)
-    }
+    roc2 <- unsmoothed(oroc2)
   }
   if (given.only && (isFALSE(roc1$response.given) || isFALSE(roc2$response.given))) {
     return(FALSE)

@@ -190,7 +190,8 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
 
   Smoothed ROC curves can be passed to smooth again. In this case, the
   smoothing is not re-applied on the smoothed ROC curve but the
-  original \dQuote{\link{roc}} object will be re-used.
+  original \dQuote{\link{roc}} object will be re-used, with the AUC and
+  CI of the smoothed curve for \code{reuse.auc} and \code{reuse.ci}.
   
   Note that a \code{smooth.roc} curve has no threshold.
 }

@@ -394,7 +394,7 @@ test_that("the partial auc of a proper binormal curve is the integral of the fit
 
 test_that("the curves stored in other objects are bare", {
   s <- smooth(r.s100b)
-  mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
+  mc <- mc.uv.ovo
   rci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, of = "se", boot.n = 10, quiet = TRUE)
   stored <- list(
     attr(r.s100b$auc, "roc"), attr(r.ndka.partial1$auc, "roc"), attr(auc(s), "roc"),
@@ -410,7 +410,7 @@ test_that("the curves stored in other objects are bare", {
 })
 
 test_that("the areas stored in CIs have no curve", {
-  mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
+  mc <- mc.uv.ovo
   expect_null(attr(attr(ci(r.s100b), "auc"), "roc"))
   expect_null(attr(attr(ci(r.ndka.partial1, boot.n = 10), "auc"), "roc"))
   expect_null(attr(attr(ci(mc), "auc"), "roc"))
@@ -439,7 +439,7 @@ test_that("the AUC stored in a CI errors clearly where a curve is needed", {
   plot(r.s100b)
   expect_error(points(a), "no ROC curve")
   expect_error(polygon_auc(a), "no ROC curve")
-  mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
+  mc <- mc.uv.ovo
   expect_error(ci(attr(ci(mc), "auc")), "no ROC curve")
 })
 
@@ -469,7 +469,8 @@ test_that("the aupr and auprg stored in a CI print and error clearly where a cur
 
 test_that("smoothing a smoothed curve keeps its AUC and CI", {
   r <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), partial.auc.correct = TRUE, quiet = TRUE)
-  s <- smooth(r)
+  # its stored curve has no AUC: the specification comes from the smoothed curve
+  s <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), partial.auc.correct = TRUE, smooth = TRUE, quiet = TRUE)
   smoothed.auc <- smooth(s, method = "density")$auc
   expected <- smooth(r, method = "density")$auc
   expect_equal(as.numeric(smoothed.auc), as.numeric(expected))
@@ -507,4 +508,14 @@ test_that("the curves tested by roc.test of smoothed curves hold no copy of thei
   t <- roc.test(smooth(r.s100b), smooth(r.ndka))
   expect_identical(attr(t$roc1$auc, "roc")$call$roc, quote(roc))
   expect_identical(attr(t$roc2$auc, "roc")$call$roc, quote(roc))
+})
+
+test_that("are.paired of smoothed curves computes no empirical AUC unless it returns the empirical curve", {
+  x <- seq(-3, 3, length.out = 100)
+  rdens <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
+  expect_false(are.paired(rdens, r.wfns))
+  expect_false(are.paired(r.wfns, rdens, return.paired.rocs = TRUE, reuse.smooth = FALSE))
+  # the corrected partial AUC of this empirical curve is not defined
+  s <- smooth(r.ndka, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
+  expect_silent(are.paired(s, r.wfns, return.paired.rocs = TRUE))
 })
