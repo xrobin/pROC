@@ -56,12 +56,14 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   }
   # An auc given as input is the AUC of its paired curve (reuse.auc), as in
   # ci.auc.auc: re-computed only if the curve is not the one it holds. That
-  # curve may store another AUC, and the CI of that one.
+  # curve may store another AUC and the CI of that one: an auc has no CI.
   auc1 <- roc1
   auc2 <- roc2
+  takes.auc <- function(auc) inherits(auc, "auc") && reuse.auc
   take.auc <- function(roc, auc) {
-    if (inherits(auc, "auc") && reuse.auc) {
+    if (takes.auc(auc)) {
       roc$auc <- if (identical(roc, attr(auc, "roc"))) auc else roc_utils_reuse_auc(roc, auc)
+      roc$ci <- NULL
     }
     roc
   }
@@ -139,7 +141,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
       if (!is.null(source.roc1$auc) && reuse.auc) {
         roc1.paired$auc <- roc_utils_reuse_auc(roc1.paired, source.roc1$auc)
       }
-      if (!is.null(source.roc1$ci) && reuse.ci) {
+      if (!is.null(source.roc1$ci) && reuse.ci && !takes.auc(auc1)) {
         args <- attributes(source.roc1$ci)
         args$roc <- NULL
         roc1.paired$ci <- do.call(class(source.roc1$ci)[1], c(list(roc1.paired), args))
@@ -155,7 +157,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
       if (!is.null(source.roc2$auc) && reuse.auc) {
         roc2.paired$auc <- roc_utils_reuse_auc(roc2.paired, source.roc2$auc)
       }
-      if (!is.null(source.roc2$ci) && reuse.ci) {
+      if (!is.null(source.roc2$ci) && reuse.ci && !takes.auc(auc2)) {
         args <- attributes(source.roc2$ci)
         args$roc <- NULL
         roc2.paired$ci <- do.call(class(source.roc2$ci)[1], c(list(roc2.paired), args))

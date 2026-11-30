@@ -70,7 +70,8 @@ are.paired(...)
   In addition, if \code{TRUE} and \code{return.paired.rocs=TRUE}, the
   following attributes are defined:
   \item{roc1, roc2}{the two ROC curve with all \code{NA}s values removed
-    in both curves.
+    in both curves. With \code{reuse.auc=TRUE}, the curve returned for an
+    \dQuote{\link{auc}} has its AUC and no CI.
   }
 }
 

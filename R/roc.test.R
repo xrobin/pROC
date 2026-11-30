@@ -115,11 +115,13 @@ roc.test.default <- function(response, predictor1, predictor2 = NULL, na.rm = TR
 roc.test.auc <- function(roc1, roc2, ...) {
   # First save the names
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
-  # Change roc1 from an auc to a roc object but keep the auc specifications
+  # Change roc1 from an auc to a roc object but keep the auc specifications,
+  # without the CI stored in the curve: an auc has no CI
   auc1 <- roc1
   attr(auc1, "roc") <- NULL
   roc1 <- attr(roc1, "roc")
   roc1$auc <- auc1
+  roc1$ci <- NULL
   # Pass to roc.test.roc
   testres <- roc.test.roc(roc1, roc2, ...)
   testres$call <- match.call()
@@ -443,6 +445,7 @@ roc.test.roc <- function(roc1, roc2,
     attr(auc2, "roc") <- NULL
     roc2 <- attr(roc2, "roc")
     roc2$auc <- auc2
+    roc2$ci <- NULL
   }
 
   if (roc_utils_is_perfect_curve(roc1) && roc_utils_is_perfect_curve(roc2)) {

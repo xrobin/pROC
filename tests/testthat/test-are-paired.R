@@ -330,13 +330,18 @@ test_that("the paired curves take the AUC specification of an auc input", {
   }
 })
 
-test_that("the paired curves of an auc input keep the CI stored in its curve", {
+test_that("the paired curves of an auc input have no CI", {
   for (predictor in list(aSAH$s100b, c(NA, aSAH$s100b[-1]))) {
-    keep <- !is.na(predictor)
     r <- roc(aSAH$outcome, predictor, ci = TRUE, quiet = TRUE)
-    pair <- are.paired(auc(r, partial.auc = c(1, 0.8)), r.wfns, return.paired.rocs = TRUE, reuse.ci = TRUE)
-    paired <- attr(pair, "roc1")
-    expect_identical(attr(paired$auc, "partial.auc"), c(1, 0.8))
-    expect_identical(as.numeric(paired$ci), as.numeric(ci.auc(roc(aSAH$outcome[keep], aSAH$s100b[keep], quiet = TRUE))))
+    for (a in list(auc(r), auc(r, partial.auc = c(1, 0.8)))) {
+      pair <- are.paired(a, r.wfns, return.paired.rocs = TRUE, reuse.ci = TRUE)
+      expect_identical(attr(attr(pair, "roc1")$auc, "partial.auc"), attr(a, "partial.auc"))
+      expect_null(attr(pair, "roc1")$ci)
+      pair <- are.paired(r.wfns, a, return.paired.rocs = TRUE)
+      expect_null(attr(pair, "roc2")$ci)
+    }
+    # reuse.auc = FALSE: the curve stored in the auc, with its AUC and CI
+    pair <- are.paired(auc(r, partial.auc = c(1, 0.8)), r.wfns, return.paired.rocs = TRUE, reuse.auc = FALSE, reuse.ci = TRUE)
+    expect_s3_class(attr(pair, "roc1")$ci, "ci.auc")
   }
 })

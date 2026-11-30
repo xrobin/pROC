@@ -1597,11 +1597,13 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
   for (i in seq_along(rocs)) {
     roc <- rocs[[i]]
     if (methods::is(roc, "auc")) {
-      # take the roc but keep the auc specifications
+      # take the roc but keep the auc specifications, without the CI stored
+      # in the curve: an auc has no CI
       auc <- roc
       roc <- attr(auc, "roc")
       attr(auc, "roc") <- NULL
       roc$auc <- auc
+      roc$ci <- NULL
     }
     smoothed <- methods::is(roc, "smooth.roc")
     has.ml[i] <- roc_utils_has_ml(roc)
