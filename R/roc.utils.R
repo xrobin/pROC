@@ -137,6 +137,16 @@ roc_utils_class_weights <- function(roc) {
   )
 }
 
+# The curve to store in attr(, "roc") of an area of this curve. Its own AUC
+# keeps its value and attributes but not its curve, which would nest further
+# copies of the curve (all written out by serialize()).
+roc_utils_unnest <- function(roc) {
+  if (!is.null(roc$auc)) {
+    attr(roc$auc, "roc") <- NULL
+  }
+  roc
+}
+
 # The number of controls and cases of a curve: with observation weights, their total
 # weights
 roc_utils_class_sizes <- function(roc) {

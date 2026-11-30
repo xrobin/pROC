@@ -212,7 +212,7 @@ auc.roc <- function(roc,
   auc <- as.vector(auc) # remove potential pre-existing attributes
   attr(auc, "partial.auc") <- partial.auc
   attr(auc, "percent") <- percent
-  attr(auc, "roc") <- roc
+  attr(auc, "roc") <- roc_utils_unnest(roc)
   if (!identical(partial.auc, FALSE)) {
     attr(auc, "partial.auc.focus") <- partial.auc.focus
     attr(auc, "partial.auc.correct") <- partial.auc.correct

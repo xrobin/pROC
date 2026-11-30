@@ -95,11 +95,11 @@ test_that("aupr and auprg objects mirror auc objects", {
   expect_true(is.numeric(pr))
   expect_false(inherits(pr, "auc"))
   expect_true(attr(pr, "percent"))
-  expect_identical(attr(pr, "roc"), r.wfns.percent)
+  expect_identical(attr(pr, "roc"), roc_utils_unnest(r.wfns.percent))
   prg <- auprg(r.wfns)
   expect_s3_class(prg, "auprg", exact = TRUE)
   expect_false(attr(prg, "percent"))
-  expect_identical(attr(prg, "roc"), r.wfns)
+  expect_identical(attr(prg, "roc"), roc_utils_unnest(r.wfns))
 })
 
 test_that("aupr and auprg are not taken as an AUC", {
@@ -171,4 +171,9 @@ test_that("print shows the level of the cases and the prevalence", {
   # With weights, the weighted share of the cases
   weighted <- roc(aSAH$outcome, aSAH$wfns, weights = pr.weights, quiet = TRUE)
   expect_output(print(aupr(weighted)), "Area under the PR curve: 0.6786 (cases: 'Poor', prevalence 0.362)", fixed = TRUE)
+})
+
+test_that("the curve stored in an aupr or auprg does not nest further curves", {
+  expect_null(attr(attr(aupr(r.s100b), "roc")$auc, "roc"))
+  expect_null(attr(attr(auprg(r.s100b), "roc")$auc, "roc"))
 })

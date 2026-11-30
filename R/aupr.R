@@ -43,7 +43,7 @@ auprg.roc <- function(roc) {
 roc_utils_pr_area <- function(roc, type) {
   area <- if (any(roc_utils_class_sizes(roc) == 0)) NA_real_ else bootstrap.pr.statistic(roc, type)
   attr(area, "percent") <- roc$percent
-  attr(area, "roc") <- roc
+  attr(area, "roc") <- roc_utils_unnest(roc)
   class(area) <- type
   area
 }

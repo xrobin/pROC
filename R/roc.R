@@ -439,7 +439,7 @@ roc.default <- function(response, predictor,
   roc$original.weights <- if (!is.null(weights)) original.weights
 
   if (auc) {
-    attr(roc$auc, "roc") <- roc
+    attr(roc$auc, "roc") <- roc_utils_unnest(roc)
   }
 
   # compute CI
