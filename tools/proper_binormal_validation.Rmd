@@ -178,7 +178,7 @@ se.continuous <- do.call(rbind, lapply(seq_along(continuous), function(i) {
     mean.se = mean(res[, "se"]), published.se = published.se[i], median.se = median(res[, "se"]),
     # the 95% CI of ci.auc(scale = "logit"): normal on the logit scale (Pepe p. 107)
     coverage = mean(mapply(function(auc, se) {
-      ci <- pROC:::roc_utils_logit_ci(auc, se, 0.95)
+      ci <- pROC:::roc_utils_logit_ci(auc, se, 0.95, "two.sided")
       ci[1] <= table1$auc[i] && table1$auc[i] <= ci[3]
     }, res[, "proper"], res[, "se"]))
   )
