@@ -128,7 +128,7 @@ polygon_auc.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NU
 
 polygon_auc.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
-  polygon_auc(x$auc, ...)
+  polygon_auc(roc_utils_auc_with_curve(x), ...)
   invisible(x)
 }
 

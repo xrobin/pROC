@@ -137,16 +137,6 @@ roc_utils_class_weights <- function(roc) {
   )
 }
 
-# The curve to store in attr(, "roc") of an area of this curve. Its own AUC
-# keeps its value and attributes but not its curve, which would nest further
-# copies of the curve (all written out by serialize()).
-roc_utils_unnest <- function(roc) {
-  if (!is.null(roc$auc)) {
-    attr(roc$auc, "roc") <- NULL
-  }
-  roc
-}
-
 # The number of controls and cases of a curve: with observation weights, their total
 # weights
 roc_utils_class_sizes <- function(roc) {
@@ -1281,6 +1271,24 @@ roc_utils_warn_deprecated_coords <- function(drop, as.matrix, transpose, as.list
   if (as.list) {
     roc_utils_deprecated("'as.list' is deprecated.", call = call)
   }
+}
+
+# The curve to store in attr(, "roc") of an object built from it. Its own AUC
+# keeps its value and attributes but not its curve, which would nest further
+# copies of the curve (all written out by serialize()).
+roc_utils_unnest <- function(roc) {
+  if (!is.null(roc$auc)) {
+    attr(roc$auc, "roc") <- NULL
+  }
+  roc
+}
+
+# The AUC of a curve with the curve in attr(, "roc"): the AUC of a curve
+# stored by roc_utils_unnest() has none.
+roc_utils_auc_with_curve <- function(roc) {
+  auc <- roc$auc
+  attr(auc, "roc") <- roc_utils_unnest(roc)
+  auc
 }
 
 # Returns the empirical ROC curve a smooth.roc was built from, with the AUC

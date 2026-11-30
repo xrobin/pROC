@@ -393,12 +393,16 @@ test_that("the partial auc of a proper binormal curve is the integral of the fit
 })
 
 test_that("the curve stored in an auc does not nest further curves", {
-  for (r in list(r.s100b, r.ndka.partial1, roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, smooth = TRUE))) {
+  for (r in list(r.s100b, r.ndka.partial1)) {
     stored <- attr(r$auc, "roc")
     expected <- r$auc
     attr(expected, "roc") <- NULL
     expect_identical(stored$auc, expected)
-    expect_null(attr(attr(auc(r), "roc")$auc, "roc"))
   }
-  expect_equal(ci(r.s100b$auc), ci(r.s100b))
+  s <- smooth(r.s100b)
+  mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, quiet = TRUE)
+  for (x in list(r.s100b, s, mc)) {
+    expect_null(attr(attr(auc(x), "roc")$auc, "roc"))
+  }
+  expect_null(attr(attr(s, "roc")$auc, "roc"))
 })

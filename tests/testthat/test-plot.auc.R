@@ -67,6 +67,16 @@ test_that("polygon_auc partial polygon area matches the (uncorrected) partial AU
   expect_equal(polygon_area(captured$x, captured$y), as.numeric(r.s100b.partial1$auc))
 })
 
+test_that("polygon_auc of a curve stored in its auc draws that curve", {
+  pdf(NULL)
+  on.exit(dev.off())
+
+  stored <- attr(r.s100b.partial1$auc, "roc")
+  plot(stored)
+  captured <- capture_polygon_call(polygon_auc(stored))
+  expect_equal(polygon_area(captured$x, captured$y), as.numeric(r.s100b.partial1$auc))
+})
+
 test_that("polygon_auc partial polygon area matches the (uncorrected) partial AUC: focus se, percent", {
   pdf(NULL)
   on.exit(dev.off())

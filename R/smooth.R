@@ -69,7 +69,7 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
   # anchor SE/SP at 0/100
   sesp$specificities <- c(0, as.vector(sesp$specificities), ifelse(roc$percent, 100, 1))
   sesp$sensitivities <- c(ifelse(roc$percent, 100, 1), as.vector(sesp$sensitivities), 0)
-  attr(sesp, "roc") <- roc # keep the original roc. May be useful in CI.
+  attr(sesp, "roc") <- roc_utils_unnest(roc) # keep the original roc. May be useful in CI.
   sesp$percent <- roc$percent # keep some basic roc specifications
   sesp$direction <- roc$direction
   sesp$call <- match.call()

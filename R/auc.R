@@ -75,7 +75,7 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
   # Prepare auc object
   auc <- as.vector(auc) # remove potential pre-existing attributes
   attr(auc, "percent") <- multiclass.roc$percent
-  attr(auc, "roc") <- multiclass.roc
+  attr(auc, "roc") <- roc_utils_unnest(multiclass.roc)
   attr(auc, "average") <- average
   if (average != "micro") {
     attr(auc, "aucs") <- unit.aucs
