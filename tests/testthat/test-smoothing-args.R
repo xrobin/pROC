@@ -13,7 +13,7 @@ test_that("B1: roc(smooth = TRUE) stores all its ... in smoothing.args, as in 1.
 
 test_that("B2: curves smoothed the same way are compared without warning", {
   set.seed(42)
-  expect_no_warning(roc.test(smooth(r.s100b), smooth(r.ndka), boot.n = 5), message = msg.smoothing)
+  expect_no_warning(roc.test(smooth(r.s100b), smooth(r.ndka), method = "bootstrap", boot.n = 5), message = msg.smoothing)
 })
 
 test_that("B3: the plot arguments of roc(smooth = TRUE) count as smoothing arguments, as in 1.19.1", {
@@ -21,9 +21,9 @@ test_that("B3: the plot arguments of roc(smooth = TRUE) count as smoothing argum
   on.exit(dev.off())
   s1 <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, plot = TRUE, col = "red", quiet = TRUE)
   set.seed(42)
-  expected <- roc.test(smooth(r.s100b), smooth(r.ndka), boot.n = 5)$p.value
+  expected <- roc.test(smooth(r.s100b), smooth(r.ndka), method = "bootstrap", boot.n = 5)$p.value
   set.seed(42)
-  expect_warning(t <- roc.test(s1, smooth(r.ndka), boot.n = 5), msg.smoothing)
+  expect_warning(t <- roc.test(s1, smooth(r.ndka), method = "bootstrap", boot.n = 5), msg.smoothing)
   expect_equal(t$p.value, expected)
 })
 
@@ -37,7 +37,7 @@ test_that("B4: an explicit default counts as a difference, as in 1.19.1", {
 
 test_that("B5: n = 512L counts as a difference from the default 512, as in 1.19.1", {
   set.seed(42)
-  expect_warning(cov(smooth(r.s100b, n = 512L), smooth(r.ndka), boot.n = 5), msg.smoothing)
+  expect_warning(cov(smooth(r.s100b, n = 512L), smooth(r.ndka), method = "bootstrap", boot.n = 5), msg.smoothing)
 })
 
 test_that("B6: an abbreviated kernel counts as a difference, as in 1.19.1", {
@@ -64,9 +64,9 @@ test_that("B8: roc.test of a curve with an expression in smoothing.args (1.19.1:
   on.exit(dev.off())
   s <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, plot = TRUE, main = quote(italic(s100b)), quiet = TRUE)
   set.seed(42)
-  expected <- roc.test(smooth(r.s100b), smooth(r.ndka), boot.n = 5)$p.value
+  expected <- roc.test(smooth(r.s100b), smooth(r.ndka), method = "bootstrap", boot.n = 5)$p.value
   set.seed(42)
-  expect_warning(t <- roc.test(s, smooth(r.ndka), boot.n = 5), msg.smoothing)
+  expect_warning(t <- roc.test(s, smooth(r.ndka), method = "bootstrap", boot.n = 5), msg.smoothing)
   expect_equal(t$p.value, expected)
   # The returned curve keeps the stored expression
   expect_identical(t$roc1$smoothing.args$main, quote(italic(s100b)))

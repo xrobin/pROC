@@ -337,6 +337,299 @@ smooth_roc_binormal_degenerate <- function(df) {
   length(unique(df$se)) == 1 || length(unique(df$sp)) == 1
 }
 
+# Maximum-likelihood fit of the bivariate binormal model to two paired
+# curves. References:
+# - MHR: Metz CE, Herman BA, Roe CA (1998) Med Decis Making 18:110-121;
+# - Z&C: Zhai X, Chakraborty DP (2017) Med Phys 44:2207-2222.
+# The pairs of results of the controls and of the cases arise from "a pair
+# of bivariate-normal distributions with generally different means,
+# variances, and correlations" (MHR p. 111): the standard bivariate normal
+# distribution with correlation rho[1] for the controls (Z&C Eqs. 14-15),
+# and for the cases "a single bivariate peak at (a_x/b_x, a_y/b_y) with
+# standard deviations (1/b_x, 1/b_y) and correlation parameter" rho[2] (Z&C
+# p. 2220). Each curve alone follows the model of binormal_probs.
+# The parameters are theta = c(a1, b1, a2, b2, rho, t, u), with t and u the
+# cut-points of the categories of the two curves (binormal_categories: the
+# truth-state runs of MHR p. 113).
+
+# Nodes and weights of the Gauss-Legendre quadrature with n points on
+# [-1, 1] (Golub and Welsch: the eigenvalues of the Jacobi matrix)
+binormal_gauss_legendre <- function(n) {
+  i <- seq_len(n - 1)
+  jacobi <- matrix(0, n, n)
+  jacobi[cbind(i, i + 1)] <- jacobi[cbind(i + 1, i)] <- i / sqrt(4 * i^2 - 1)
+  e <- eigen(jacobi, symmetric = TRUE)
+  list(x = e$values, w = 2 * e$vectors[1, ]^2)
+}
+
+# Standard bivariate normal distribution function with correlation rho at
+# every (h[i], k[j]). Its derivative with respect to rho is the density, so
+# with rho = sin(angle):
+# F(h, k; rho) = pnorm(h) pnorm(k) + 1 / (2 pi) integral from 0 to asin(rho)
+#   of exp(-(h^2 + k^2 - 2 h k sin(angle)) / (2 cos(angle)^2)) d angle.
+# 64 nodes compute it to machine precision for |rho| up to 0.999.
+binormal_pbivnorm <- function(h, k, rho) {
+  quadrature <- binormal_gauss_legendre(64)
+  hk <- outer(h, k)
+  hs <- outer(h^2, k^2, `+`) / 2
+  asr <- asin(rho)
+  integral <- 0
+  for (n in seq_along(quadrature$x)) {
+    sn <- sin(asr * (quadrature$x[n] + 1) / 2)
+    integral <- integral + quadrature$w[n] * exp((sn * hk - hs) / (1 - sn^2))
+  }
+  outer(pnorm(h), pnorm(k)) + integral * asr / (4 * pi)
+}
+
+# Second difference of a matrix: the probabilities of the cells from the
+# distribution function at their corners (Z&C Eq. 23)
+binormal_cell_diff <- function(m) {
+  i <- nrow(m)
+  j <- ncol(m)
+  m[-1, -1, drop = FALSE] - m[-i, -1, drop = FALSE] - m[-1, -j, drop = FALSE] + m[-i, -j, drop = FALSE]
+}
+
+# Probabilities P of the I x J cells between the standardized cut-points s
+# (rows) and v (columns) of a bivariate normal distribution with correlation
+# rho. With derivatives: RS[i, j], the derivative of P[i, j] with respect to
+# s[i] (that of P[i + 1, j] is -RS[i, j]); CV[i, j], the derivative of
+# P[i, j] with respect to v[j] (that of P[i, j + 1] is -CV[i, j]); and DR,
+# the derivative of P with respect to rho.
+binormal_paired_cells <- function(s, v, rho, derivatives = TRUE) {
+  I <- length(s) + 1
+  J <- length(v) + 1
+  # distribution function at the corners, from -Inf (0) to Inf (the margins)
+  corners <- rbind(0, cbind(0, binormal_pbivnorm(s, v, rho), pnorm(s)), c(0, pnorm(v), 1))
+  P <- binormal_cell_diff(corners)
+  if (!derivatives) {
+    return(P)
+  }
+  q <- sqrt(1 - rho^2)
+  # derivatives of the distribution function at the corners
+  ds <- cbind(0, dnorm(s) * pnorm(outer(-rho * s, v, `+`) / q), dnorm(s))
+  dv <- rbind(0, t(dnorm(v) * pnorm(outer(-rho * v, s, `+`) / q)), dnorm(v))
+  drho <- matrix(0, I + 1, J + 1)
+  drho[2:I, 2:J] <- exp((rho * outer(s, v) - outer(s^2, v^2, `+`) / 2) / q^2) / (2 * pi * q)
+  list(
+    P = P,
+    RS = ds[, -1, drop = FALSE] - ds[, -(J + 1), drop = FALSE],
+    CV = dv[-1, , drop = FALSE] - dv[-(I + 1), , drop = FALSE],
+    DR = binormal_cell_diff(drho)
+  )
+}
+
+# The controls and the cases at theta: their standardized cut-points and
+# correlation, and the scale of the cut-points (as binormal_probs)
+binormal_paired_groups <- function(theta, I, J) {
+  t <- theta[6 + seq_len(I - 1)]
+  u <- theta[5 + I + seq_len(J - 1)]
+  list(
+    t = t, u = u,
+    controls = list(s = t, v = u, rho = theta[5], b1 = 1, b2 = 1),
+    cases = list(s = theta[2] * t - theta[1], v = theta[4] * u - theta[3], rho = theta[6], b1 = theta[2], b2 = theta[4])
+  )
+}
+
+# Log-likelihood (MHR Eq. 1: sum of k_ij log p_ij + sum of l_ij log q_ij) of
+# the I x J tables of controls k and cases l at theta; -Inf outside the
+# parameter space
+binormal_paired_loglik <- function(theta, k, l) {
+  g <- binormal_paired_groups(theta, nrow(k), ncol(k))
+  if (theta[2] <= 0 || theta[4] <= 0 || any(abs(theta[5:6]) >= 1) || any(diff(g$t) <= 0) || any(diff(g$u) <= 0)) {
+    return(-Inf)
+  }
+  p <- binormal_paired_cells(g$controls$s, g$controls$v, g$controls$rho, FALSE)
+  q <- binormal_paired_cells(g$cases$s, g$cases$v, g$cases$rho, FALSE)
+  if (any(p[k > 0] <= 0) || any(q[l > 0] <= 0)) {
+    return(-Inf)
+  }
+  sum(k[k > 0] * log(p[k > 0])) + sum(l[l > 0] * log(q[l > 0]))
+}
+
+# Score and expected information at theta (MHR p. 120): for the controls and
+# the cases, the sum over the cells of n p' p'^T / p, as for one curve
+# (binormal_derivatives). A cell depends on the cut-points at its four
+# sides only.
+binormal_paired_derivatives <- function(theta, k, l) {
+  I <- nrow(k)
+  J <- ncol(k)
+  g <- binormal_paired_groups(theta, I, J)
+  it <- 6 + seq_len(I - 1)
+  iu <- 5 + I + seq_len(J - 1)
+  score <- numeric(length(theta))
+  info <- matrix(0, length(theta), length(theta))
+  for (group in c("controls", "cases")) {
+    r <- if (group == "controls") k else l
+    gr <- g[[group]]
+    cells <- binormal_paired_cells(gr$s, gr$v, gr$rho)
+    RS <- cells$RS
+    CV <- cells$CV
+    # sums over the cells of m times their derivatives with respect to
+    # the cut-points t and u
+    cutpoint_sums <- function(m) {
+      list(
+        t = gr$b1 * rowSums(RS * (m[-I, , drop = FALSE] - m[-1, , drop = FALSE])),
+        u = gr$b2 * colSums(CV * (m[, -J, drop = FALSE] - m[, -1, drop = FALSE]))
+      )
+    }
+    # derivatives of the cells with respect to a1, b1, a2, b2 and rho
+    if (group == "controls") {
+      d <- list(cells$DR)
+      id <- 5
+    } else {
+      CVu <- t(t(CV) * g$u)
+      d <- list(
+        rbind(0, RS) - rbind(RS, 0), rbind(g$t * RS, 0) - rbind(0, g$t * RS),
+        cbind(0, CV) - cbind(CV, 0), cbind(CVu, 0) - cbind(0, CVu),
+        cells$DR
+      )
+      id <- c(1:4, 6)
+    }
+    w <- ifelse(r > 0, r / cells$P, 0)
+    score[id] <- score[id] + vapply(d, function(dm) sum(w * dm), numeric(1))
+    sums <- cutpoint_sums(w)
+    score[it] <- score[it] + sums$t
+    score[iu] <- score[iu] + sums$u
+
+    w <- ifelse(cells$P > 0, sum(r) / cells$P, 0)
+    for (m in seq_along(d)) {
+      info[id[m], id] <- info[id[m], id] + vapply(d, function(dm) sum(w * d[[m]] * dm), numeric(1))
+      sums <- cutpoint_sums(w * d[[m]])
+      info[id[m], it] <- info[it, id[m]] <- info[id[m], it] + sums$t
+      info[id[m], iu] <- info[iu, id[m]] <- info[id[m], iu] + sums$u
+    }
+    # cut-points of the same curve: tridiagonal, as for one curve
+    add_tridiagonal <- function(index, diagonal, off) {
+      n <- length(index)
+      info[cbind(index, index)] <<- info[cbind(index, index)] + diagonal
+      info[cbind(index[-1], index[-n])] <<- info[cbind(index[-1], index[-n])] + off
+      info[cbind(index[-n], index[-1])] <<- info[cbind(index[-n], index[-1])] + off
+    }
+    add_tridiagonal(
+      it, gr$b1^2 * rowSums(RS^2 * (w[-I, , drop = FALSE] + w[-1, , drop = FALSE])),
+      -gr$b1^2 * rowSums(RS[-(I - 1), , drop = FALSE] * RS[-1, , drop = FALSE] * w[-c(1, I), , drop = FALSE])
+    )
+    add_tridiagonal(
+      iu, gr$b2^2 * colSums(CV^2 * (w[, -J, drop = FALSE] + w[, -1, drop = FALSE])),
+      -gr$b2^2 * colSums(CV[, -(J - 1), drop = FALSE] * CV[, -1, drop = FALSE] * w[, -c(1, J), drop = FALSE])
+    )
+    # a cut-point of each curve: the four cells around their corner
+    RSa <- RS[, -J, drop = FALSE]
+    RSb <- RS[, -1, drop = FALSE]
+    CVa <- CV[-I, , drop = FALSE]
+    CVb <- CV[-1, , drop = FALSE]
+    tu <- gr$b1 * gr$b2 * (
+      RSa * CVa * w[-I, -J, drop = FALSE] - RSa * CVb * w[-1, -J, drop = FALSE] -
+        RSb * CVa * w[-I, -1, drop = FALSE] + RSb * CVb * w[-1, -1, drop = FALSE]
+    )
+    info[it, iu] <- info[it, iu] + tu
+    info[iu, it] <- info[iu, it] + t(tu)
+  }
+  list(score = score, info = info)
+}
+
+# Maximize from theta by the method of scoring (MHR p. 119), with the step
+# halved until the log-likelihood does not decrease (their damped method),
+# until a full step gains (score . step) no more than the rounding slack
+# of the log-likelihood (as binormal_scoring). With highly correlated
+# predictors the expected information differs from the curvature of the
+# log-likelihood and the method of scoring stalls close to the maximum:
+# BFGS steps finish.
+binormal_paired_scoring <- function(theta, k, l) {
+  ll <- binormal_paired_loglik(theta, k, l)
+  tolerance <- 1e-10 * max(1, abs(ll))
+  # the step information^-1 score and its gain; NULL if it fails
+  scoring_step <- function(theta) {
+    d <- binormal_paired_derivatives(theta, k, l)
+    step <- tryCatch(solve(d$info, d$score), error = function(e) NULL)
+    if (is.null(step) || !all(is.finite(step))) {
+      return(NULL)
+    }
+    list(step = step, gain = sum(d$score * step))
+  }
+  for (iteration in 1:50) {
+    st <- scoring_step(theta)
+    if (is.null(st)) {
+      break
+    }
+    for (halving in 0:30) {
+      candidate <- theta + st$step / 2^halving
+      ll.candidate <- binormal_paired_loglik(candidate, k, l)
+      if (ll.candidate >= ll - tolerance) {
+        break
+      }
+    }
+    if (!(ll.candidate >= ll - tolerance)) {
+      break
+    }
+    theta <- candidate
+    ll <- ll.candidate
+    if (halving == 0 && st$gain <= tolerance) {
+      return(list(theta = theta, logLik = ll, converged = TRUE))
+    }
+  }
+  if (is.finite(ll)) {
+    bfgs <- optim(theta, function(theta) -binormal_paired_loglik(theta, k, l),
+      function(theta) -binormal_paired_derivatives(theta, k, l)$score,
+      method = "BFGS", control = list(reltol = 1e-14, maxit = 1000)
+    )
+    theta <- bfgs$par
+    ll <- -bfgs$value
+    st <- scoring_step(theta)
+  }
+  list(theta = theta, logLik = ll, converged = is.finite(ll) && !is.null(st) && st$gain <= tolerance)
+}
+
+# Fit of the paired curves roc1 and roc2 (empirical, with the same
+# observations), started as MHR (p. 119) from the fits of each curve (fit1
+# and fit2, the 'binormal' element of the smoothed curves) and from the
+# product-moment correlations of the controls and of the cases. Returns the
+# estimates a, b and rho (of the controls and of the cases), the AUCs
+# (binormal_var_auc) and their covariance matrix by the delta method, from
+# the inverse of the expected information (MHR p. 120), as fractions.
+binormal_paired_fit <- function(roc1, roc2, fit1, fit2) {
+  categories1 <- binormal_categories(roc1)$category
+  categories2 <- binormal_categories(roc2)$category
+  I <- length(fit1$cutpoints) + 1
+  J <- length(fit2$cutpoints) + 1
+  tables <- lapply(c(controls = "controls", cases = "cases"), function(group) {
+    matrix(tabulate(categories1[[group]] + I * (categories2[[group]] - 1), I * J), I, J)
+  })
+  rho <- vapply(c("controls", "cases"), function(group) {
+    binormal_cor(roc1[[group]], roc2[[group]]) * ifelse(roc1$direction == roc2$direction, 1, -1)
+  }, numeric(1))
+  start <- unname(c(fit1$a, fit1$b, fit2$a, fit2$b, rho, fit1$cutpoints, fit2$cutpoints))
+  fit <- binormal_paired_scoring(start, tables$controls, tables$cases)
+  if (!fit$converged) {
+    stop("The paired binormal fit did not converge. Use method=\"bootstrap\" instead.", call. = FALSE)
+  }
+  a <- fit$theta[c(1, 3)]
+  b <- fit$theta[c(2, 4)]
+  rho <- c(controls = fit$theta[5], cases = fit$theta[6])
+  # MHR p. 118
+  n <- min(length(roc1$controls), length(roc1$cases))
+  if ((max(rho) > 0.9 && n <= 50) || (max(rho) > 0.85 && n <= 40)) {
+    warning("The ML method can be misleading with highly correlated ROC curves and few controls or cases.", call. = FALSE)
+  }
+  vcov <- solve(binormal_paired_derivatives(fit$theta, tables$controls, tables$cases)$info)[1:4, 1:4]
+  gradient <- cbind(
+    c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
+    c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
+  )
+  list(a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = crossprod(gradient, vcov %*% gradient), logLik = fit$logLik)
+}
+
+# Product-moment correlation of two paired predictors; 0 if it is
+# undefined (a constant predictor)
+binormal_cor <- function(x, y) {
+  x <- as.numeric(x)
+  y <- as.numeric(y)
+  if (length(unique(x)) == 1 || length(unique(y)) == 1) {
+    return(0)
+  }
+  stats::cor(x, y)
+}
+
 # Maximum-likelihood fit of the "proper" binormal model (PBM). References:
 # - Metz CE, Pan X (1999) J Math Psychol 43:1-33 (M&P)
 # - Pesce LL, Metz CE (2007) Acad Radiol 14:814-829 (P&M)
@@ -401,7 +694,7 @@ smooth_roc_proper <- function(roc, n) {
 # Categories of continuous data (M&P pp. 24-25, P&M p. 816): the
 # rank-ordered data are split into runs of a single truth state, and tied
 # control and case values form a category of their own. From the least to
-# the most "positive" category.
+# the most "positive" category. 'category' is that of each control and case.
 binormal_categories <- function(roc) {
   controls <- roc$controls
   cases <- roc$cases
@@ -419,7 +712,10 @@ binormal_categories <- function(roc) {
   # 0: tied controls and cases, 1: controls only, 2: cases only
   state <- ifelse(k > 0 & l > 0, 0L, ifelse(k > 0, 1L, 2L))
   run <- cumsum(c(TRUE, state[-1] != state[-length(state)] | state[-1] == 0L))
-  list(controls = as.vector(rowsum(k, run)), cases = as.vector(rowsum(l, run)))
+  list(
+    controls = as.vector(rowsum(k, run)), cases = as.vector(rowsum(l, run)),
+    category = list(controls = run[match(controls, values)], cases = run[match(cases, values)])
+  )
 }
 
 # FPF and TPF of the PBM (M&P p. 12, Eqs. 33 and 34) at the cut-points v

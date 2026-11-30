@@ -181,15 +181,20 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \enumerate{
     \item \dQuote{bootstrap} for a partial AUC;
     \item \dQuote{ml} for unpaired curves all smoothed with
-    \code{method="binormal"} or \code{"proper"}, or a single such
-    curve;
+    \code{method="binormal"} or \code{"proper"}, a single such
+    curve, or two paired curves smoothed with \code{method="binormal"};
     \item \dQuote{bootstrap} for other smoothed curves, for curves with
     observation weights and for curves with different \code{direction};
     \item \dQuote{delong}.
   }
+  No method is selected for paired curves of which one is smoothed with
+  \code{method="proper"}: they have no \dQuote{ml} method, and the
+  bootstrap, which fits the curves again at each replicate, can take
+  hours. It must be requested with \code{method="bootstrap"}.
   \dQuote{delong} and \dQuote{venkatraman} do not support partial AUCs,
   smoothed curves nor observation weights, and \dQuote{ml} only supports the full AUC of
-  unpaired binormal or proper smoothed curves. \dQuote{delong} and
+  binormal or proper smoothed curves if they are unpaired, and of two
+  binormal smoothed curves if they are paired. \dQuote{delong} and
   \dQuote{venkatraman} ignore the \code{direction} of the curves: with
   different directions the comparison is spurious (a warning is issued
   but the comparison is enforced).
@@ -320,6 +325,30 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   }
   is compared to the normal distribution (Dorfman and Alf, 1969, p. 494;
   Pesce and Metz, 2007, p. 822).
+
+  For two paired curves, \code{method="ml"} fits the bivariate binormal
+  model of Metz \emph{et al.} (1998) to the two predictors together: the
+  pairs of results of the controls, and those of the cases, follow a
+  bivariate normal distribution (after an unknown monotone
+  transformation of each predictor), each with its own correlation
+  (Zhai and Chakraborty, 2017, Eqs. 14--15 and p. 2220). The model is
+  fitted by maximum likelihood to the categories of binormal smoothing
+  (see \code{\link[=smooth.roc]{smooth}}) of the two predictors, with
+  the method of scoring, and the Wald statistic
+  \deqn{
+    Z=\frac{\theta^r - \theta^s}{\sqrt{V^r + V^s - 2 C^{rs}}}
+  }{
+    Z=(\theta^r - \theta^s) / sqrt(V^r + V^s - 2 C^rs)
+  }
+  is compared to the normal distribution (Metz \emph{et al.}, 1998,
+  p. 120). The AUCs, their variances and their covariance
+  \eqn{C^{rs}}{C^rs} (see \code{\link[=cov.roc]{cov}}) are those of this
+  fit: the AUCs tested and returned as \code{estimate} differ slightly
+  from those of the two curves, which are fitted separately. The type I
+  error rate of this test can differ from the nominal level with highly
+  correlated predictors and few controls or cases (Metz \emph{et al.},
+  1998, p. 118): a warning is issued when a correlation is above 0.9
+  with 50 controls or cases or less, or above 0.85 with 40 or less.
 
   For a list of \var{k} ROC curves, with \eqn{\theta} the vector
   of their AUCs, \var{S} its covariance matrix (see
@@ -459,6 +488,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   the areas under receiver operating characteristic curves derived from
   the same cases''. \emph{Radiology} \bold{148}, 839--843.
 
+  Charles E. Metz, Benjamin A. Herman and Cheryl A. Roe (1998)
+  ``Statistical comparison of two ROC-curve estimates obtained from
+  partially-paired datasets''. \emph{Medical Decision Making}
+  \bold{18}, 110--121. DOI: \doi{10.1177/0272989X9801800118}.
+
   Margaret Pepe, Gary Longton and Holly Janes (2009) ``Estimation and
   Comparison of Receiver Operating Characteristic Curves''. \emph{The
   Stata journal} \bold{9}(1), 1--16. DOI: \doi{10.1177/1536867X0900900101}.
@@ -490,6 +524,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   E. S. Venkatraman (2000) ``A Permutation Test to Compare Receiver
   Operating Characteristic Curves''. \emph{Biometrics} \bold{56},
   1134--1138. DOI: \doi{10.1111/j.0006-341X.2000.01134.x}.
+
+  Xuetong Zhai and Dev P. Chakraborty (2017) ``A bivariate contaminated
+  binormal model for robust fitting of proper ROC curves to a pair of
+  correlated, possibly degenerate, ROC datasets''. \emph{Medical
+  Physics} \bold{44}, 2207--2222. DOI: \doi{10.1002/mp.12263}.
 }
 
 \seealso{
@@ -540,11 +579,14 @@ male <- aSAH$gender == "Male"
 roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
          smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male])))
 
-# Paired smoothed curves, and other smoothings, are bootstrapped, and smoothing
-# is redone at each replicate
+# Two paired binormal smoothed curves: ML method
+roc.test(smooth(roc1), smooth(roc2))
+
+# Other smoothed curves are bootstrapped, and smoothing is redone at each
+# replicate
 \dontrun{
-roc.test(smooth(roc1), smooth(roc2))}\dontshow{
-roc.test(smooth(roc1), smooth(roc2), boot.n = 10)}
+roc.test(smooth(roc1, method = "density"), smooth(roc(aSAH$outcome, aSAH$ndka), method = "density"))}\dontshow{
+roc.test(smooth(roc1, method = "density"), smooth(roc(aSAH$outcome, aSAH$ndka), method = "density"), boot.n = 10)}
 
 # So is the partial AUC, given as auc objects
 pauc1 <- auc(roc1, partial.auc = c(1, 0.8), partial.auc.focus = "se")
