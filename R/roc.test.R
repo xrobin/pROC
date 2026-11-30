@@ -115,8 +115,8 @@ roc.test.default <- function(response, predictor1, predictor2 = NULL, na.rm = TR
 roc.test.auc <- function(roc1, roc2, ...) {
   # First save the names
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
-  # Change roc1 from an auc to a roc object but keep the auc specifications,
-  # without the CI stored in the curve: an auc has no CI
+  # Change roc1 from an auc to a roc object but keep the auc specifications.
+  # An auc has no CI; the curve of an auc saved by pROC < 1.20 may hold one
   auc1 <- roc1
   attr(auc1, "roc") <- NULL
   roc1 <- roc_utils_curve_of_area(roc1)
@@ -572,7 +572,7 @@ roc.test.roc <- function(roc1, roc2,
   curve1 <- roc1
   if (smooth1) {
     curve1 <- roc_utils_resmooth(roc1, smoothing.args$roc1, reuse.auc = TRUE)
-    # do.call() put the whole curve in the call: print the call of the input curve
+    # print the call of the input curve, not the replay of its smoothing
     curve1$call <- smooth.call1
   }
   curve2 <- roc2

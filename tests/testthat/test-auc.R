@@ -502,3 +502,9 @@ test_that("are.paired with reuse.smooth = FALSE does not return an undefined cor
   expect_warning(p <- are.paired(s, r.wfns, return.paired.rocs = TRUE, reuse.smooth = FALSE), "not defined")
   expect_true(is.na(attr(p, "roc1")$auc))
 })
+
+test_that("the curves tested by roc.test of smoothed curves hold no copy of their empirical curve in their call", {
+  t <- roc.test(smooth(r.s100b), smooth(r.ndka))
+  expect_identical(attr(t$roc1$auc, "roc")$call$roc, quote(roc))
+  expect_identical(attr(t$roc2$auc, "roc")$call$roc, quote(roc))
+})

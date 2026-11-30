@@ -55,8 +55,8 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
     stop("'return.paired.rocs' must be either TRUE or FALSE.")
   }
   # An auc given as input is the AUC of its paired curve (reuse.auc), as in
-  # ci.auc.auc: re-computed only if the curve is not the one it holds. That
-  # curve may store another AUC and the CI of that one: an auc has no CI.
+  # ci.auc.auc: re-computed only if the curve is not the one it holds. An auc
+  # has no CI; the curve of an auc saved by pROC < 1.20 may still hold one.
   auc1 <- roc1
   auc2 <- roc2
   takes.auc <- function(auc) inherits(auc, "auc") && reuse.auc
