@@ -991,8 +991,8 @@ proper_binormal_isopleth <- function(auc, c) {
 # symmetrical curve (c = 0) and two curves skewed in opposite directions,
 # with the same AUC (P&M p. 819). These are on the isopleth of the empirical
 # (trapezoidal) AUC (M&P p. 19), with the skewed ones at 90% of the largest
-# |c| the isopleth reaches: P&M do not give the skew, and they discarded the
-# grid search of M&P (P&M p. 818). If the starts reach different maxima, 5
+# |c| the isopleth reaches (chosen on simulations): P&M do not give the skew,
+# and they discarded the grid search of M&P (P&M p. 818). If the starts reach different maxima, 5
 # more are spread on the isopleth of the best one, between its smallest and
 # largest c.
 proper_binormal_fit <- function(k, l, start) {

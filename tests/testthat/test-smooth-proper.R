@@ -186,8 +186,9 @@ test_that("the fit lies inside the range of Eq. 35, with its logLik", {
 
 test_that("the skewed starts find a maximum the least-squares start misses", {
   # A sample of 25 + 25 cases of a Pesce & Metz population: the
-  # least-squares c is about 0, and the starts at c = 0 and +-c all reached
-  # logLik -148.4139; the global maximum is -148.4079
+  # least-squares c is about 0: the least-squares start and the starts at
+  # c = 0 and c > 0 reach logLik -148.4139, the start at c < 0 the maximum,
+  # -148.4079
   k <- c(0, 5, 0, 1, 0, 7, 0, 1, 0, 1, 0, 1, 0, 1, 0, 2, 0, 2, 0, 1, 0, 2, 0, 1, 0)
   l <- c(2, 0, 1, 0, 2, 0, 1, 0, 4, 0, 1, 0, 3, 0, 1, 0, 1, 0, 1, 0, 3, 0, 2, 0, 3)
   s <- smooth(roc(controls = rep(seq_along(k), k), cases = rep(seq_along(l), l), quiet = TRUE), method = "proper")
