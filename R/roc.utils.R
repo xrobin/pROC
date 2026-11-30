@@ -1293,7 +1293,7 @@ roc_utils_auc_with_curve <- function(roc) {
 
 # The curve of an auc object. The AUC of a curve stored by roc_utils_unnest()
 # has none.
-roc_utils_auc_curve <- function(auc) {
+roc_utils_curve_of_auc <- function(auc) {
   roc <- attr(auc, "roc")
   if (is.null(roc)) {
     stop("This AUC has no ROC curve: it was taken from a curve stored in another object. Pass that curve instead.")
@@ -1627,7 +1627,7 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     if (methods::is(roc, "auc")) {
       # take the roc but keep the auc specifications
       auc <- roc
-      roc <- roc_utils_auc_curve(auc)
+      roc <- roc_utils_curve_of_auc(auc)
       attr(auc, "roc") <- NULL
       roc$auc <- auc
     }

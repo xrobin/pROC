@@ -77,6 +77,7 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
   attr(auc, "percent") <- multiclass.roc$percent
   attr(auc, "roc") <- roc_utils_unnest(multiclass.roc)
   attr(auc, "average") <- average
+  attr(auc, "versus") <- multiclass_versus(multiclass.roc)
   if (average != "micro") {
     attr(auc, "aucs") <- unit.aucs
   }

@@ -56,10 +56,10 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   }
   # Recover base ROC curves (not auc, aupr, auprg or smoothed)
   if (inherits(roc1, c("auc", "aupr", "auprg"))) {
-    roc1 <- roc_utils_auc_curve(roc1)
+    roc1 <- roc_utils_curve_of_auc(roc1)
   }
   if (inherits(roc2, c("auc", "aupr", "auprg"))) {
-    roc2 <- roc_utils_auc_curve(roc2)
+    roc2 <- roc_utils_curve_of_auc(roc2)
   }
   oroc1 <- oroc2 <- NULL # the original smoothed curves, if any
   if ("smooth.roc" %in% class(roc1)) {

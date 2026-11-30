@@ -121,7 +121,7 @@ polygon_auc <- function(x, ...) {
 polygon_auc.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
                             angle = 45, border = NULL, ...) {
   roc_utils_stop_if_no_device("polygon_auc")
-  roc <- roc_utils_auc_curve(x)
+  roc <- roc_utils_curve_of_auc(x)
   roc_utils_draw_auc_polygon(roc, x, col = col, lty = lty, density = density, angle = angle, border = border, ...)
   invisible(x)
 }
@@ -188,7 +188,7 @@ points.smooth.roc <- points.roc
 
 points.auc <- function(x, ...) {
   # The curve, with the (partial) AUC specification of the auc object
-  roc <- roc_utils_auc_curve(x)
+  roc <- roc_utils_curve_of_auc(x)
   roc$auc <- x
   points(roc, ...)
   invisible(x)

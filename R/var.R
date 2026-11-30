@@ -29,7 +29,7 @@ var.auc <- function(auc, ...) {
   # Change roc from an auc to a roc object but keep the auc specifications
   roc <- auc
   attr(auc, "roc") <- NULL
-  roc <- roc_utils_auc_curve(roc)
+  roc <- roc_utils_curve_of_auc(roc)
   roc$auc <- auc
   # Pass to var.roc
   var.roc(roc, ...)

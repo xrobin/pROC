@@ -118,7 +118,7 @@ roc.test.auc <- function(roc1, roc2, ...) {
   # Change roc1 from an auc to a roc object but keep the auc specifications
   auc1 <- roc1
   attr(auc1, "roc") <- NULL
-  roc1 <- roc_utils_auc_curve(roc1)
+  roc1 <- roc_utils_curve_of_auc(roc1)
   roc1$auc <- auc1
   # Pass to roc.test.roc
   testres <- roc.test.roc(roc1, roc2, ...)
@@ -441,7 +441,7 @@ roc.test.roc <- function(roc1, roc2,
   if (methods::is(roc2, "auc")) {
     auc2 <- roc2
     attr(auc2, "roc") <- NULL
-    roc2 <- roc_utils_auc_curve(roc2)
+    roc2 <- roc_utils_curve_of_auc(roc2)
     roc2$auc <- auc2
   }
 

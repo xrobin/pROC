@@ -208,7 +208,7 @@ print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ..
   # What is not the default: partial AUC, one-vs-rest, average
   details <- c(
     if (partial) paste0(attr(x, "partial.auc.focus"), " ", attr(x, "partial.auc")[1], percent, "-", attr(x, "partial.auc")[2], percent),
-    if (multiclass_versus(attr(x, "roc")) == "rest") "one-vs-rest",
+    if (multiclass_versus(attributes(x)) == "rest") "one-vs-rest",
     if (!is.null(attr(x, "average")) && attr(x, "average") != "macro") paste(attr(x, "average"), "average")
   )
   cat("Multi-class ", if (partial && identical(attr(x, "partial.auc.correct"), TRUE)) "corrected ",
@@ -224,7 +224,7 @@ print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ..
 print_multiclass_aucs <- function(x, digits) {
   aucs <- attr(x, "aucs")
   if (!is.null(aucs)) {
-    cat(if (multiclass_versus(attr(x, "roc")) == "rest") "AUC of each class" else "AUC of each pair",
+    cat(if (multiclass_versus(attributes(x)) == "rest") "AUC of each class" else "AUC of each pair",
       if (attr(x, "percent")) " (%)", ":\n",
       sep = ""
     )

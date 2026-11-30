@@ -183,9 +183,10 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   \item{roc}{the original ROC curve, as a \dQuote{\link{roc}},
     \dQuote{\link{smooth.roc}} or \dQuote{\link{multiclass.roc}} object.
     The AUC of this curve (\code{attr(auc, "roc")$auc}), if any, has no
-    \code{roc} attribute, so that the curve does not contain copies of
-    itself: pass the curve, not that AUC, to functions that need it.}
+    \code{roc} attribute.}
   \item{average}{only for a multi-class AUC, as defined in argument.}
+  \item{versus}{only for a multi-class AUC, \code{"one"} (one-vs-one) or
+    \code{"rest"} (one-vs-rest), as the \code{versus} of the curve.}
   \item{aucs}{only for a multi-class AUC, the AUC of each pair of
     classes (one-vs-one) or of each class (one-vs-rest), named as the
     curves. Not with \code{average="micro"}.}

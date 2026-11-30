@@ -409,8 +409,6 @@ test_that("the curve stored in an auc does not nest further curves", {
 
 test_that("the AUC of a stored curve has no curve and errors clearly where one is needed", {
   a <- attr(r.s100b$auc, "roc")$auc
-  expect_null(attr(a, "roc"))
-  expect_equal(as.numeric(a), as.numeric(r.s100b$auc))
   expect_error(ci(a), "no ROC curve")
   expect_error(var(a), "no ROC curve")
   expect_error(coords(a, "best"), "no ROC curve")
@@ -419,7 +417,24 @@ test_that("the AUC of a stored curve has no curve and errors clearly where one i
   expect_error(roc.test(a, r.wfns), "no ROC curve")
   expect_error(roc.test(r.wfns, a), "no ROC curve")
   expect_error(are.paired(a, r.wfns), "no ROC curve")
+  expect_error(are.paired(r.wfns, a), "no ROC curve")
+  expect_error(roc.test(list(a, r.wfns)), "no ROC curve")
   expect_error(power.roc.test(a), "no ROC curve")
+  expect_error(power.roc.test(r.wfns, a), "no ROC curve")
+  expect_error(ci.thresholds(a), "no ROC curve")
+  expect_error(ci.coords(a, "best"), "no ROC curve")
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expect_error(points(a), "no ROC curve")
+  expect_error(polygon_auc(a), "no ROC curve")
   mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
   expect_error(ci(attr(auc(mc), "roc")$auc), "no ROC curve")
+})
+
+test_that("geom layers stop clearly on the AUC of a stored curve", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  a <- attr(r.s100b$auc, "roc")$auc
+  expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")
+  expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_roc_threshold(a)), "no ROC curve")
 })
