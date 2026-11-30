@@ -449,3 +449,35 @@ test_that("geom layers stop clearly on the AUC stored in a CI", {
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_roc_threshold(a)), "no ROC curve")
 })
+
+test_that("the aupr and auprg stored in a CI print and error clearly where a curve is needed", {
+  pr <- attr(ci.aupr(r.s100b, boot.n = 10), "aupr")
+  prg <- attr(ci.auprg(r.s100b, boot.n = 10), "auprg")
+  expect_identical(capture.output(print(pr)), paste0("Area under the PR curve: ", signif(pr, 4)))
+  expect_identical(capture.output(print(prg)), paste0("Area under the PRG curve: ", signif(prg, 4)))
+  expect_error(ci(pr), "no ROC curve")
+  expect_error(var(prg), "no ROC curve")
+  expect_error(cov(pr, aupr(r.wfns)), "no ROC curve")
+  expect_error(roc.test(aupr(r.wfns), pr), "no ROC curve")
+  expect_error(roc.test(prg), "no ROC curve")
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_error(plot(pr), "no ROC curve")
+})
+
+test_that("smoothing a smoothed curve keeps its AUC and CI", {
+  r <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), partial.auc.correct = TRUE, quiet = TRUE)
+  s <- smooth(r)
+  smoothed.auc <- smooth(s, method = "density")$auc
+  expected <- smooth(r, method = "density")$auc
+  expect_equal(as.numeric(smoothed.auc), as.numeric(expected))
+  spec <- c("partial.auc", "partial.auc.focus", "partial.auc.correct")
+  expect_identical(attributes(smoothed.auc)[spec], attributes(expected)[spec])
+  s$ci <- ci.sp(s, boot.n = 10)
+  expect_s3_class(smooth(s, method = "density", reuse.ci = TRUE)$ci, "ci.sp")
+})
+
+test_that("are.paired keeps the AUC of a smoothed curve with reuse.smooth = FALSE", {
+  p <- are.paired(smooth(r.s100b), r.wfns, return.paired.rocs = TRUE, reuse.smooth = FALSE)
+  expect_equal(as.numeric(attr(p, "roc1")$auc), as.numeric(r.s100b$auc))
+})

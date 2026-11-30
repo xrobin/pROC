@@ -29,7 +29,7 @@ var.auc <- function(auc, ...) {
   # Change roc from an auc to a roc object but keep the auc specifications
   roc <- auc
   attr(auc, "roc") <- NULL
-  roc <- roc_utils_curve_of_auc(roc)
+  roc <- roc_utils_curve_of_area(roc)
   roc$auc <- auc
   # Pass to var.roc
   var.roc(roc, ...)
@@ -50,7 +50,7 @@ var.auprg <- function(auprg, method = "bootstrap", boot.n = 2000, boot.stratifie
 # Bootstrap variance of 'area', an aupr or auprg object
 var_pr_area <- function(area, method, boot.n, boot.stratified, progress, cl) {
   roc_utils_pr_method(method)
-  if (roc_utils_is_perfect_curve(attr(area, "roc"))) {
+  if (roc_utils_is_perfect_curve(roc_utils_curve_of_area(area))) {
     warning("var() of a ROC curve with AUC == 1 is always 0 and can be misleading.")
   }
   var(bootstrap.pr.area(area, boot.n, boot.stratified, roc_utils_normalise_progress(progress), cl))

@@ -56,7 +56,7 @@ ci.auc.default <- function(response, predictor, ...) {
 }
 
 ci.auc.auc <- function(auc, ...) {
-  roc <- roc_utils_curve_of_auc(auc)
+  roc <- roc_utils_curve_of_area(auc)
   roc$auc <- auc
   ci.auc(roc, reuse.auc = TRUE, ...)
 }

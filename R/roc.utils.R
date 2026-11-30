@@ -1289,19 +1289,20 @@ roc_utils_area_without_curve <- function(area) {
   area
 }
 
-# The AUC of a curve with the curve in attr(, "roc"), which the AUC stored in a
-# CI has not.
+# The AUC of a curve with the curve in attr(, "roc"): roc.test, cov and var
+# strip it from the AUCs they are given, and the AUC computed by
+# roc_cc_nochecks() holds the curve as it was then.
 roc_utils_auc_with_curve <- function(roc) {
   auc <- roc$auc
   attr(auc, "roc") <- roc_utils_bare_curve(roc)
   auc
 }
 
-# The curve of an auc object. The AUC stored in a CI has none.
-roc_utils_curve_of_auc <- function(auc) {
-  roc <- attr(auc, "roc")
+# The curve of an area (auc, aupr or auprg). The area stored in a CI has none.
+roc_utils_curve_of_area <- function(area) {
+  roc <- attr(area, "roc")
   if (is.null(roc)) {
-    stop("This AUC has no ROC curve: it was taken from a curve stored in another object. Pass that curve instead.")
+    stop("This area has no ROC curve (as the area stored in a CI): pass the curve instead.")
   }
   roc
 }
@@ -1632,7 +1633,7 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     if (methods::is(roc, "auc")) {
       # take the roc but keep the auc specifications
       auc <- roc
-      roc <- roc_utils_curve_of_auc(auc)
+      roc <- roc_utils_curve_of_area(auc)
       attr(auc, "roc") <- NULL
       roc$auc <- auc
     }

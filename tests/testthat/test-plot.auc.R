@@ -71,7 +71,7 @@ test_that("polygon_auc of a curve whose auc has no curve draws that curve", {
   pdf(NULL)
   on.exit(dev.off())
 
-  curve <- roc.test(r.s100b.partial1$auc, auc(r.wfns, partial.auc = attr(r.s100b.partial1$auc, "partial.auc")))$roc1
+  curve <- roc.test(r.s100b.partial1$auc, auc(r.wfns, partial.auc = attr(r.s100b.partial1$auc, "partial.auc")), boot.n = 10)$roc1
   plot(curve)
   captured <- capture_polygon_call(polygon_auc(curve))
   expect_equal(polygon_area(captured$x, captured$y), as.numeric(r.s100b.partial1$auc))

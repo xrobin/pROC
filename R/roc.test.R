@@ -118,7 +118,7 @@ roc.test.auc <- function(roc1, roc2, ...) {
   # Change roc1 from an auc to a roc object but keep the auc specifications
   auc1 <- roc1
   attr(auc1, "roc") <- NULL
-  roc1 <- roc_utils_curve_of_auc(roc1)
+  roc1 <- roc_utils_curve_of_area(roc1)
   roc1$auc <- auc1
   # Pass to roc.test.roc
   testres <- roc.test.roc(roc1, roc2, ...)
@@ -153,7 +153,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     if (isTRUE(paired)) {
       stop("'roc2' is missing for paired test")
     }
-    roc <- attr(roc1, "roc")
+    roc <- roc_utils_curve_of_area(roc1)
     d <- as.numeric(roc1)
     sig <- sqrt(var(roc1, boot.n = boot.n, boot.stratified = boot.stratified, progress = progress, cl = cl))
     htest$estimate <- htest$null.value <- stats::setNames(d, labels$area)
@@ -441,7 +441,7 @@ roc.test.roc <- function(roc1, roc2,
   if (methods::is(roc2, "auc")) {
     auc2 <- roc2
     attr(auc2, "roc") <- NULL
-    roc2 <- roc_utils_curve_of_auc(roc2)
+    roc2 <- roc_utils_curve_of_area(roc2)
     roc2$auc <- auc2
   }
 

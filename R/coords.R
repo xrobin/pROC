@@ -52,7 +52,7 @@ coords_special_x <- function(x, roc = NULL, keywords = c("all", "local maximas",
 
 coords.auc <- function(auc,
                        ...) {
-  roc <- roc_utils_curve_of_auc(auc)
+  roc <- roc_utils_curve_of_area(auc)
   roc$auc <- auc
   return(coords(roc, ...))
 }
