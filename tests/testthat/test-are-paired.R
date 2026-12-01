@@ -347,14 +347,26 @@ test_that("the paired curves of an auc input have no CI", {
   }
 })
 
-test_that("the empirical curve returned for a smoothed curve takes its AUC specification and has no CI", {
+test_that("the empirical curve returned for a smoothed curve takes its AUC specification and CI arguments", {
   s <- smooth(r.s100b)
   s$auc <- auc(s, partial.auc = c(1, 0.9))
-  s$ci <- ci.auc(s, boot.n = 10)
-  pair <- are.paired(s, r.wfns, return.paired.rocs = TRUE, reuse.smooth = FALSE, reuse.ci = TRUE)
-  expect_false(inherits(attr(pair, "roc1"), "smooth.roc"))
-  expect_equal(as.numeric(attr(pair, "roc1")$auc), as.numeric(auc(r.s100b, partial.auc = c(1, 0.9))))
-  expect_null(attr(pair, "roc1")$ci)
+  s$ci <- ci.auc(s, method = "bootstrap", boot.n = 10, conf.level = 0.9)
+  wfns.na <- roc(aSAH$outcome, replace(aSAH$wfns, 2, NA), quiet = TRUE)
+  # same observations, then re-paired
+  for (other in list(r.wfns, wfns.na)) {
+    pair <- are.paired(s, other, return.paired.rocs = TRUE, reuse.smooth = FALSE, reuse.ci = TRUE)
+    expect_false(inherits(attr(pair, "roc1"), "smooth.roc"))
+    expect_identical(attr(attr(pair, "roc1")$auc, "partial.auc"), c(1, 0.9))
+    expect_identical(attributes(attr(pair, "roc1")$ci)[c("method", "boot.n", "conf.level")], list(method = "bootstrap", boot.n = 10, conf.level = 0.9))
+    pair <- are.paired(other, s, return.paired.rocs = TRUE, reuse.smooth = FALSE, reuse.ci = TRUE)
+    expect_s3_class(attr(pair, "roc2")$ci, "ci.auc")
+  }
+  expect_equal(as.numeric(attr(are.paired(s, r.wfns, return.paired.rocs = TRUE, reuse.smooth = FALSE), "roc1")$auc), as.numeric(auc(r.s100b, partial.auc = c(1, 0.9))))
+  # An ML CI has no equivalent on the empirical curve
+  s <- smooth(r.s100b)
+  s$ci <- ci.auc(s)
+  expect_identical(attr(s$ci, "method"), "ml")
+  expect_error(are.paired(s, r.wfns, return.paired.rocs = TRUE, reuse.smooth = FALSE, reuse.ci = TRUE), "ML method")
 })
 
 test_that("are.paired with reuse.smooth = FALSE does not return an undefined corrected partial AUC", {
