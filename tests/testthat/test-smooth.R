@@ -644,5 +644,6 @@ test_that("an ML CI is re-used only on a curve with an ML CI", {
   rs$ci <- ci(rs)
   expect_identical(attr(rs$ci, "method"), "ml")
   expect_error(smooth(rs, method = "density", reuse.ci = TRUE), "ml")
+  skip_if_not_installed("mvtnorm")
   expect_identical(attr(smooth(rs, method = "proper", reuse.ci = TRUE)$ci, "method"), "ml")
 })
