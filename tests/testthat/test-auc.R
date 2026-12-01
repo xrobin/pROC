@@ -413,7 +413,7 @@ test_that("the areas stored in CIs have no curve", {
   mc <- mc.uv.ovo
   expect_null(attr(attr(ci(r.s100b), "auc"), "roc"))
   expect_null(attr(attr(ci(r.ndka.partial1, boot.n = 10), "auc"), "roc"))
-  expect_null(attr(attr(ci(mc), "auc"), "roc"))
+  expect_null(attr(attr(ci(mc, boot.n = 10), "auc"), "roc"))
   expect_null(attr(attr(ci.aupr(r.s100b, boot.n = 10), "aupr"), "roc"))
   expect_null(attr(attr(ci.auprg(r.s100b, boot.n = 10), "auprg"), "roc"))
 })
@@ -440,7 +440,7 @@ test_that("the AUC stored in a CI errors clearly where a curve is needed", {
   expect_error(points(a), "no ROC curve")
   expect_error(polygon_auc(a), "no ROC curve")
   mc <- mc.uv.ovo
-  expect_error(ci(attr(ci(mc), "auc")), "no ROC curve")
+  expect_error(ci(attr(ci(mc, boot.n = 10), "auc")), "no ROC curve")
 })
 
 test_that("geom layers stop clearly on the AUC stored in a CI", {
@@ -516,6 +516,20 @@ test_that("are.paired of smoothed curves computes no empirical AUC unless it ret
   expect_false(are.paired(rdens, r.wfns))
   expect_false(are.paired(r.wfns, rdens, return.paired.rocs = TRUE, reuse.smooth = FALSE))
   # the corrected partial AUC of this empirical curve is not defined
-  s <- smooth(r.ndka, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
+  s <- smooth(r.ndka)
+  s$auc <- auc(s, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
   expect_silent(are.paired(s, r.wfns, return.paired.rocs = TRUE))
+  # re-paired curves: one warning, for the curve returned
+  s.na <- smooth(roc(aSAH$outcome, replace(aSAH$ndka, 1, NA), quiet = TRUE))
+  s.na$auc <- auc(s.na, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
+  r.na <- roc(aSAH$outcome, replace(aSAH$s100b, 2, NA), quiet = TRUE)
+  warnings <- character(0)
+  withCallingHandlers(
+    are.paired(s.na, r.na, return.paired.rocs = TRUE, reuse.smooth = FALSE),
+    warning = function(w) {
+      warnings <<- c(warnings, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  expect_length(warnings, 1)
 })

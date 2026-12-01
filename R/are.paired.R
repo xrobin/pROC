@@ -75,22 +75,21 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
     roc2 <- roc_utils_curve_of_area(roc2)
   }
   oroc1 <- oroc2 <- NULL # the original smoothed curves, if any
-  # The empirical curve of a smoothed curve. It is returned with
-  # reuse.smooth = FALSE, with the AUC specification of the smoothed curve.
-  unsmoothed <- function(smooth.roc) {
-    roc <- attr(smooth.roc, "roc")
-    if (return.paired.rocs && !reuse.smooth && reuse.auc && !is.null(roc) && !is.null(smooth.roc$auc)) {
-      roc$auc <- roc_utils_reuse_auc(roc, smooth.roc$auc)
+  # 'roc' with the AUC specification of 'source' (reuse.auc): the input curve,
+  # or the smoothed curve for its empirical curve (whose AUC is not stored)
+  with.auc <- function(roc, source) {
+    if (reuse.auc && !is.null(source$auc)) {
+      roc$auc <- roc_utils_reuse_auc(roc, source$auc)
     }
     roc
   }
   if ("smooth.roc" %in% class(roc1)) {
     oroc1 <- roc1
-    roc1 <- unsmoothed(oroc1)
+    roc1 <- attr(roc1, "roc")
   }
   if ("smooth.roc" %in% class(roc2)) {
     oroc2 <- roc2
-    roc2 <- unsmoothed(oroc2)
+    roc2 <- attr(roc2, "roc")
   }
   if (given.only && (isFALSE(roc1$response.given) || isFALSE(roc2$response.given))) {
     return(FALSE)
@@ -113,8 +112,8 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
     retval <- TRUE
     if (return.paired.rocs) {
       # Return the smoothed curves if the input was smoothed
-      attr(retval, "roc1") <- take.auc(if (!is.null(oroc1) && reuse.smooth) oroc1 else roc1, auc1)
-      attr(retval, "roc2") <- take.auc(if (!is.null(oroc2) && reuse.smooth) oroc2 else roc2, auc2)
+      attr(retval, "roc1") <- take.auc(if (is.null(oroc1)) roc1 else if (reuse.smooth) oroc1 else with.auc(roc1, oroc1), auc1)
+      attr(retval, "roc2") <- take.auc(if (is.null(oroc2)) roc2 else if (reuse.smooth) oroc2 else with.auc(roc2, oroc2), auc2)
     }
     return(retval)
   } else {
@@ -147,9 +146,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
         roc1.paired <- roc_utils_resmooth(roc1.paired, oroc1$smoothing.args)
         roc1.paired$call <- oroc1$call
       }
-      if (!is.null(source.roc1$auc) && reuse.auc) {
-        roc1.paired$auc <- roc_utils_reuse_auc(roc1.paired, source.roc1$auc)
-      }
+      roc1.paired <- with.auc(roc1.paired, if (is.null(oroc1)) roc1 else oroc1)
       if (!is.null(source.roc1$ci) && reuse.ci && !takes.auc(auc1)) {
         args <- attributes(source.roc1$ci)
         args$roc <- NULL
@@ -163,9 +160,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
         roc2.paired <- roc_utils_resmooth(roc2.paired, oroc2$smoothing.args)
         roc2.paired$call <- oroc2$call
       }
-      if (!is.null(source.roc2$auc) && reuse.auc) {
-        roc2.paired$auc <- roc_utils_reuse_auc(roc2.paired, source.roc2$auc)
-      }
+      roc2.paired <- with.auc(roc2.paired, if (is.null(oroc2)) roc2 else oroc2)
       if (!is.null(source.roc2$ci) && reuse.ci && !takes.auc(auc2)) {
         args <- attributes(source.roc2$ci)
         args$roc <- NULL
