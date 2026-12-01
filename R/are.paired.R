@@ -61,7 +61,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   auc2 <- roc2
   takes.auc <- function(auc) inherits(auc, "auc") && reuse.auc
   take.auc <- function(roc, auc) {
-    if (takes.auc(auc)) {
+    if (takes.auc(auc) && !is.null(roc)) {
       roc$auc <- if (identical(roc, attr(auc, "roc"))) auc else roc_utils_reuse_auc(roc, auc)
       roc$ci <- NULL
     }
@@ -78,18 +78,18 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   # 'roc' with the AUC specification of 'source' (reuse.auc): the input curve,
   # or the smoothed curve for its empirical curve (whose AUC is not stored)
   with.auc <- function(roc, source) {
-    if (reuse.auc && !is.null(source$auc)) {
+    if (reuse.auc && !is.null(roc) && !is.null(source$auc)) {
       roc$auc <- roc_utils_reuse_auc(roc, source$auc)
     }
     roc
   }
   if ("smooth.roc" %in% class(roc1)) {
     oroc1 <- roc1
-    roc1 <- attr(roc1, "roc")
+    roc1 <- roc_utils_bare_curve(attr(roc1, "roc"))
   }
   if ("smooth.roc" %in% class(roc2)) {
     oroc2 <- roc2
-    roc2 <- attr(roc2, "roc")
+    roc2 <- roc_utils_bare_curve(attr(roc2, "roc"))
   }
   if (given.only && (isFALSE(roc1$response.given) || isFALSE(roc2$response.given))) {
     return(FALSE)

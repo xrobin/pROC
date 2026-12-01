@@ -1275,10 +1275,17 @@ roc_utils_warn_deprecated_coords <- function(drop, as.matrix, transpose, as.list
 
 # The curve to store in attr(, "roc") of an object built from it: without its
 # AUC and CI, which would hold further copies of the curve (all written out by
-# serialize()).
+# serialize()), nor those of the curve a smoothed curve keeps (as smoothed
+# curves saved by pROC < 1.20 do). NULL (no curve) as is.
 roc_utils_bare_curve <- function(roc) {
+  if (is.null(roc)) {
+    return(NULL)
+  }
   roc$auc <- NULL
   roc$ci <- NULL
+  if (!is.null(attr(roc, "roc"))) {
+    attr(roc, "roc") <- roc_utils_bare_curve(attr(roc, "roc"))
+  }
   roc
 }
 
@@ -1302,7 +1309,7 @@ roc_utils_auc_with_curve <- function(roc) {
 roc_utils_curve_of_area <- function(area) {
   roc <- attr(area, "roc")
   if (is.null(roc)) {
-    stop("This area has no ROC curve (as the area stored in a CI): pass the curve instead.")
+    stop("This area has no ROC curve: pass the curve instead.")
   }
   roc
 }
@@ -1311,7 +1318,7 @@ roc_utils_curve_of_area <- function(area) {
 # specification of the smoothed curve (partial.auc etc.) rather than the one
 # of the empirical curve, so that the smoothed curve can be rebuilt as it was.
 roc_utils_unsmooth <- function(smooth.roc) {
-  roc <- attr(smooth.roc, "roc")
+  roc <- roc_utils_bare_curve(attr(smooth.roc, "roc"))
   if (!is.null(smooth.roc$auc)) {
     # Only the specification matters: the (corrected) partial AUC of the
     # empirical curve may not be defined, and is never reported
