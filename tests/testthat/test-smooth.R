@@ -429,32 +429,18 @@ test_that("negative density values are set to 0, as density() does", {
   expect_identical(s$specificities, s.ref$specificities)
 })
 
-test_that("smooth with reuse.ci skips a stored ci.thresholds", {
+test_that("smooth with reuse.ci stops on a stored CI of thresholds", {
   set.seed(42)
   r <- r.s100b
   r$ci <- ci.thresholds(r, thresholds = 0.5, boot.n = 2)
-  expect_warning(s <- smooth(r, reuse.ci = TRUE), "not available for smoothed ROC curves", fixed = TRUE)
-  expect_s3_class(s, "smooth.roc")
-  expect_null(s$ci)
-  expect_equal(as.numeric(s$auc), as.numeric(smooth(r.s100b)$auc))
-})
-
-test_that("smooth with reuse.ci skips a stored ci.coords of thresholds", {
-  set.seed(42)
-  r <- r.s100b
-  # default ret of x = "best": the threshold is ignored, as in ci.coords(<smoothed curve>)
+  expect_error(smooth(r, reuse.ci = TRUE), "no thresholds")
+  # the default ret of x = "best" has the threshold
   r$ci <- ci.coords(r, "best", best.policy = "random", boot.n = 2, progress = "none")
-  expect_warning(s <- smooth(r, reuse.ci = TRUE), "'threshold' is not available for smoothed ROC curves: it is not re-used in 'ci.coords'.", fixed = TRUE)
-  expect_s3_class(s$ci, "ci.coords")
-  expect_identical(names(s$ci), c("specificity", "sensitivity"))
-  # only the threshold: nothing left to compute
+  expect_error(smooth(r, reuse.ci = TRUE), "no thresholds")
   r$ci <- ci.coords(r, "best", ret = "threshold", best.policy = "random", boot.n = 2, progress = "none")
-  expect_warning(s <- smooth(r, reuse.ci = TRUE), "not available for smoothed ROC curves", fixed = TRUE)
-  expect_s3_class(s, "smooth.roc")
-  expect_null(s$ci)
+  expect_error(smooth(r, reuse.ci = TRUE), "no thresholds")
   r$ci <- ci.coords(r, 0.2, input = "threshold", ret = c("se", "sp"), boot.n = 2, progress = "none")
-  expect_warning(s <- smooth(r, reuse.ci = TRUE), "not available for smoothed ROC curves", fixed = TRUE)
-  expect_null(s$ci)
+  expect_error(smooth(r, reuse.ci = TRUE), "no thresholds")
   # other inputs are still recomputed
   r$ci <- ci.coords(r, 0.9, input = "specificity", ret = "se", boot.n = 2, progress = "none")
   s <- smooth(r, reuse.ci = TRUE)
@@ -653,11 +639,10 @@ test_that("smoothing a smoothed curve keeps its AUC and CI", {
   expect_s3_class(smooth(s, method = "density", reuse.ci = TRUE)$ci, "ci.sp")
 })
 
-test_that("smoothing again a curve with an ML CI re-uses the CI with the default method", {
+test_that("an ML CI is re-used only on a curve with an ML CI", {
   rs <- smooth(r.ndka)
-  rs$ci <- ci(rs, boot.n = 10)
+  rs$ci <- ci(rs)
   expect_identical(attr(rs$ci, "method"), "ml")
-  s <- smooth(rs, method = "density", reuse.ci = TRUE)
-  expect_identical(attr(s$ci, "method"), "bootstrap")
-  expect_null(attr(s$ci, "scale"))
+  expect_error(smooth(rs, method = "density", reuse.ci = TRUE), "ml")
+  expect_identical(attr(smooth(rs, method = "proper", reuse.ci = TRUE)$ci, "method"), "ml")
 })

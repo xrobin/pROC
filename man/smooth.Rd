@@ -70,7 +70,10 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   \item{reuse.auc, reuse.ci}{if \code{TRUE} (default for reuse.auc) and the \dQuote{roc} objects
     contain \dQuote{auc} or \dQuote{ci} fields, re-use these
     specifications to regenerate \code{\link{auc}} or \code{\link{ci}}
-    on the smoothed ROC curve with the original parameters. If
+    on the smoothed ROC curve with the original parameters. A CI that
+    these parameters cannot give on the smoothed curve (thresholds,
+    \code{method="delong"}, or \code{"ml"} without a binormal or proper
+    fit) is an error. If
     \code{FALSE}, the object returned will not contain
     \dQuote{auc} or \dQuote{ci} fields. It is currently not possible to
     redefine \code{\link{auc}} and \code{\link{ci}} options directly: you need to call \code{\link{auc}} or

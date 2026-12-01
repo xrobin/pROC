@@ -110,36 +110,24 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
     sesp$auc <- do.call("auc.smooth.roc", args)
   }
   if (!is.null(roc$ci) && reuse.ci) {
-    if (methods::is(roc$ci, "ci.thresholds")) {
-      warning("'ci.thresholds' is not available for smoothed ROC curves: the CI is not re-used.")
-    } else if (methods::is(roc$ci, "ci.coords") &&
-      ((identical(attr(roc$ci, "input"), "threshold") && !identical(attr(roc$ci, "x"), "best")) ||
-        all(attr(roc$ci, "ret") == "threshold"))) {
-      # A smoothed curve has no thresholds
-      warning("'ci.coords' of thresholds is not available for smoothed ROC curves: the CI is not re-used.")
-    } else {
-      args <- attributes(roc$ci)
-      args$roc <- NULL
-      # Not for smoothed curves (delong) or not for this one (ml): their
-      # default, whose bootstrap has no scale
-      if (identical(args$method, "delong") || (identical(args$method, "ml") && !roc_utils_has_ml(sesp))) {
-        args$method <- NULL
-        if (!roc_utils_has_ml(sesp)) {
-          args$scale <- NULL
-        }
-      }
-      if (methods::is(roc$ci, "ci.coords") && identical(args$x, "best")) {
-        # input is ignored for x = "best" (and "threshold" is not a valid
-        # input on a smoothed curve)
-        args$input <- NULL
-      }
-      if (methods::is(roc$ci, "ci.coords") && "threshold" %in% args$ret) {
-        warning("'threshold' is not available for smoothed ROC curves: it is not re-used in 'ci.coords'.")
-        args$ret <- setdiff(args$ret, "threshold")
-      }
-      args$smooth.roc <- sesp
-      sesp$ci <- do.call(paste(class(roc$ci)[1], "smooth.roc", sep = "."), args)
+    # The CI is computed again with the same arguments: a smoothed curve has
+    # no thresholds, no DeLong CI, and an ML CI only if binormal or proper
+    args <- attributes(roc$ci)
+    args$roc <- NULL
+    if (methods::is(roc$ci, "ci.thresholds") || (methods::is(roc$ci, "ci.coords") &&
+      ((identical(args$input, "threshold") && !identical(args$x, "best")) || "threshold" %in% args$ret))) {
+      stop("A CI of thresholds cannot be re-used ('reuse.ci') on a smoothed ROC curve, which has no thresholds.")
     }
+    if (identical(args$method, "delong") || (identical(args$method, "ml") && !roc_utils_has_ml(sesp))) {
+      stop(sprintf("A CI with method = \"%s\" cannot be re-used ('reuse.ci') on this smoothed ROC curve: call ci() on the smoothed curve instead.", args$method))
+    }
+    if (methods::is(roc$ci, "ci.coords") && identical(args$x, "best")) {
+      # input is ignored for x = "best" (and "threshold" is not a valid
+      # input on a smoothed curve)
+      args$input <- NULL
+    }
+    args$smooth.roc <- sesp
+    sesp$ci <- do.call(paste(class(roc$ci)[1], "smooth.roc", sep = "."), args)
   }
 
   return(sesp)
