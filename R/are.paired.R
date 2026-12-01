@@ -86,8 +86,11 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   }
   with.ci <- function(roc, source, auc) {
     if (reuse.ci && !is.null(roc) && !is.null(source$ci) && !takes.auc(auc)) {
+      # The arguments of the CI: not its stored area (the area of 'roc' is
+      # computed again), nor its names and class
       args <- attributes(source$ci)
-      args$roc <- NULL
+      args[vapply(args, inherits, logical(1), c("auc", "aupr", "auprg"))] <- NULL
+      args$roc <- args$names <- args$class <- NULL
       roc$ci <- do.call(class(source$ci)[1], c(list(roc), args))
     }
     roc

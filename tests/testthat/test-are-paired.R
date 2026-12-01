@@ -427,3 +427,15 @@ test_that("the curve stored by a smoothed curve of pROC < 1.20 holds no AUC or C
     expect_null(attr(p, "roc1")$ci)
   }
 })
+
+test_that("the CI of a PR area is computed again on the re-paired curve", {
+  r2 <- roc(aSAH$outcome, replace(aSAH$wfns, which(aSAH$outcome == "Poor")[1:3], NA), quiet = TRUE)
+  for (ci.fun in list(ci.aupr, ci.auprg)) {
+    r <- r.s100b
+    r$ci <- ci.fun(r, boot.n = 10)
+    set.seed(42)
+    expect_no_warning(paired <- attr(are.paired(r, r2, return.paired.rocs = TRUE, reuse.ci = TRUE), "roc1"))
+    set.seed(42)
+    expect_equal(as.numeric(paired$ci), as.numeric(ci.fun(paired, boot.n = 10)))
+  }
+})
