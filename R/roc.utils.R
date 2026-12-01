@@ -1658,7 +1658,8 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     if (!methods::is(roc, "roc")) {
       stop("All the elements of the list must be 'roc', 'smooth.roc' or 'auc' objects.")
     }
-    if (is.null(roc$auc)) {
+    # (the curves of PR areas need no AUC)
+    if (is.null(roc$auc) && is.null(type)) {
       roc$auc <- if (smoothed) auc(smooth.roc = roc_utils_resmooth(roc, smoothing.args[[i]])) else auc(roc)
     }
     rocs[[i]] <- curves[[i]] <- roc

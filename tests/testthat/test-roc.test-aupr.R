@@ -232,3 +232,10 @@ test_that("roc.test and cov of aupr work with weights", {
   expect_identical(ht$method, "Bootstrap test for two PR curves")
   expect_error(cov(weighted.s100b, pr.wfns, paired = TRUE), "different observation weights")
 })
+
+test_that("roc.test of a list of aupr returns the bare curves, as for a pair", {
+  t <- roc.test(list(aupr(r.s100b), aupr(r.wfns), aupr(r.ndka)), boot.n = 10)
+  for (curve in t$rocs) {
+    expect_null(curve$auc)
+  }
+})

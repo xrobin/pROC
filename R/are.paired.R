@@ -138,8 +138,8 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
         roc1.paired[[field]] <- roc1[[field]]
         roc2.paired[[field]] <- roc2[[field]]
       }
-      # Re-use auc/ci/smooth for roc1
-      # Take auc and ci from the smoothed curve if roc1.paired is smoothed
+      # Re-use auc/ci/smooth for roc1: the AUC specification of the input
+      # curve, and its CI from the smoothed curve if roc1.paired is smoothed
       source.roc1 <- roc1
       if (!is.null(oroc1) && reuse.smooth) {
         source.roc1 <- oroc1
@@ -152,8 +152,8 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
         args$roc <- NULL
         roc1.paired$ci <- do.call(class(source.roc1$ci)[1], c(list(roc1.paired), args))
       }
-      # Re-use auc/ci/smooth for roc2
-      # Take auc and ci from the smoothed curve if roc2.paired is smoothed
+      # Re-use auc/ci/smooth for roc2: the AUC specification of the input
+      # curve, and its CI from the smoothed curve if roc2.paired is smoothed
       source.roc2 <- roc2
       if (!is.null(oroc2) && reuse.smooth) {
         source.roc2 <- oroc2

@@ -639,3 +639,25 @@ test_that("smooth with reuse.ci keeps the best.method, best.weights and best.pol
   expect_equal(s$ci$specificity, direct$specificity)
   expect_equal(s$ci$sensitivity, direct$sensitivity)
 })
+
+test_that("smoothing a smoothed curve keeps its AUC and CI", {
+  r <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), partial.auc.correct = TRUE, quiet = TRUE)
+  # its stored curve has no AUC: the specification comes from the smoothed curve
+  s <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), partial.auc.correct = TRUE, smooth = TRUE, quiet = TRUE)
+  smoothed.auc <- smooth(s, method = "density")$auc
+  expected <- smooth(r, method = "density")$auc
+  expect_equal(as.numeric(smoothed.auc), as.numeric(expected))
+  spec <- c("partial.auc", "partial.auc.focus", "partial.auc.correct")
+  expect_identical(attributes(smoothed.auc)[spec], attributes(expected)[spec])
+  s$ci <- ci.sp(s, boot.n = 10)
+  expect_s3_class(smooth(s, method = "density", reuse.ci = TRUE)$ci, "ci.sp")
+})
+
+test_that("smoothing again a curve with an ML CI re-uses the CI with the default method", {
+  rs <- smooth(r.ndka)
+  rs$ci <- ci(rs, boot.n = 10)
+  expect_identical(attr(rs$ci, "method"), "ml")
+  s <- smooth(rs, method = "density", reuse.ci = TRUE)
+  expect_identical(attr(s$ci, "method"), "bootstrap")
+  expect_null(attr(s$ci, "scale"))
+})
