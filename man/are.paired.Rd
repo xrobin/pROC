@@ -37,6 +37,9 @@ are.paired(...)
     if \code{return.paired.rocs=TRUE}, determines if \code{\link{auc}},
     \code{\link{ci}} and \code{\link[=smooth.roc]{smooth}} should be re-computed
     (with the same parameters than the original ROC curves).
+    With \code{reuse.smooth=FALSE}, the empirical curve returned for a
+    smoothed curve takes the AUC specification of the smoothed curve,
+    and has no CI.
     \code{reuse.auc} and \code{reuse.ci} are superseded by calling
     \code{\link{auc}} and \code{\link{ci}} on the paired curves (see
     \link{all_in_one_calls}).

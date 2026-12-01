@@ -346,3 +346,13 @@ test_that("the paired curves of an auc input have no CI", {
     expect_null(attr(pair, "roc1")$ci)
   }
 })
+
+test_that("the empirical curve returned for a smoothed curve takes its AUC specification and has no CI", {
+  s <- smooth(r.s100b)
+  s$auc <- auc(s, partial.auc = c(1, 0.9))
+  s$ci <- ci.auc(s, boot.n = 10)
+  pair <- are.paired(s, r.wfns, return.paired.rocs = TRUE, reuse.smooth = FALSE, reuse.ci = TRUE)
+  expect_false(inherits(attr(pair, "roc1"), "smooth.roc"))
+  expect_equal(as.numeric(attr(pair, "roc1")$auc), as.numeric(auc(r.s100b, partial.auc = c(1, 0.9))))
+  expect_null(attr(pair, "roc1")$ci)
+})
