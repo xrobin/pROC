@@ -453,7 +453,7 @@ test_that("smooth with reuse.ci recomputes a stored ci.coords of the best point"
   # x = "best": the default input = "threshold" is irrelevant
   r$ci <- ci.coords(r, "best", ret = c("specificity", "sensitivity"), best.policy = "random", boot.n = 2, progress = "none")
   expect_identical(attr(r$ci, "input"), "threshold")
-  expect_no_warning(s <- smooth(r, reuse.ci = TRUE), message = "not re-used")
+  expect_no_warning(s <- smooth(r, reuse.ci = TRUE))
   expect_s3_class(s$ci, "ci.coords")
   expect_identical(attr(s$ci, "x"), "best")
   expect_identical(names(s$ci), c("specificity", "sensitivity"))

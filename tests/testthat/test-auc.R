@@ -456,6 +456,10 @@ test_that("an AUC without its curve errors clearly where a curve is needed", {
   plot(r.s100b)
   expect_error(points(a), "no ROC curve")
   expect_error(polygon_auc(a), "no ROC curve")
+  # a multiclass AUC stripped of its curve by hand
+  mc.auc <- auc(mc.uv.ovo)
+  attr(mc.auc, "roc") <- NULL
+  expect_error(ci(mc.auc), "no ROC curve")
 })
 
 test_that("geom layers stop clearly on an AUC without its curve", {

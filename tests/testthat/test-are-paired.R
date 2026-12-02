@@ -360,6 +360,9 @@ test_that("the empirical curve returned for a smoothed curve takes its AUC speci
     expect_identical(attributes(attr(pair, "roc1")$ci)[c("method", "boot.n", "conf.level")], list(method = "bootstrap", boot.n = 10, conf.level = 0.9))
     pair <- are.paired(other, s, return.paired.rocs = TRUE, reuse.smooth = FALSE, reuse.ci = TRUE)
     expect_s3_class(attr(pair, "roc2")$ci, "ci.auc")
+    # the defaults reuse.ci = FALSE, and reuse.auc = FALSE
+    expect_null(attr(are.paired(s, other, return.paired.rocs = TRUE, reuse.smooth = FALSE), "roc1")$ci)
+    expect_null(attr(are.paired(s, other, return.paired.rocs = TRUE, reuse.smooth = FALSE, reuse.auc = FALSE), "roc1")$auc)
   }
   expect_equal(as.numeric(attr(are.paired(s, r.wfns, return.paired.rocs = TRUE, reuse.smooth = FALSE), "roc1")$auc), as.numeric(auc(r.s100b, partial.auc = c(1, 0.9))))
   # An ML CI has no equivalent on the empirical curve
