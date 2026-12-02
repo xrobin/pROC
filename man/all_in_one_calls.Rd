@@ -118,6 +118,9 @@ ci.auc(auc(r1, partial.auc = c(1, 0.8)))
   \item{The default and formula methods of \code{auc}, \code{ci},
     \code{ci.*}, \code{roc.test}, \code{plot.roc} and
     \code{lines.roc}}{build the curve with \code{\link{roc}} first.}
+  \item{The \dQuote{auc} field of a curve, passed to a function that
+    needs the curve, such as \code{var(roc1$auc)}}{\code{var(auc(roc1))}
+    or \code{var(roc1)}.}
   \item{\code{print.auc} of \code{plot.roc}}{\code{text(auc1)} or
     \code{text(ci1)}.}
   \item{\code{auc.polygon} and \code{max.auc.polygon} of
@@ -181,7 +184,10 @@ a warning.
     \code{print.thres}, with their styling arguments) and \code{plot(ci,
     type = "shape")} of a \code{ci.se} or \code{ci.sp} will stay superseded, without a warning. They will
     keep working for the full curve.
-  \item Later, the deprecated arguments and methods will be removed.
+  \item Later, the deprecated arguments and methods will be removed. The
+    \dQuote{auc} field of \dQuote{roc}, \dQuote{smooth.roc} and
+    \dQuote{multiclass.roc} objects will become a plain number, without a
+    copy of the curve.
 }
 }
 
