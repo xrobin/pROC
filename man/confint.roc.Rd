@@ -20,8 +20,8 @@
   \item{object}{a \dQuote{roc} object from \code{\link{roc}}, or a
     \dQuote{smooth.roc} object from \code{\link[=smooth.roc]{smooth}}.
   }
-  \item{parm}{what to compute the confidence interval of, matched
-    exactly. Either any of \dQuote{auc} and the parameters of a curve
+  \item{parm}{what to compute the confidence interval of, partially
+    matched. Either any of \dQuote{auc} and the parameters of a curve
     smoothed by maximum likelihood (\dQuote{a} and \dQuote{b} with
     \code{method="binormal"}, \dQuote{da} and \dQuote{c} with
     \code{method="proper"}, see \code{\link{coef.smooth.roc}}), as names

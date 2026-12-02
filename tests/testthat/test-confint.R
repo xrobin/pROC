@@ -77,6 +77,9 @@ test_that("confint of a proper fit has the AUC and the parameters", {
   expect_identical(unname(x[c("da", "c"), ]), bounds(ci(s.proper, of = "parameters", conf.level = 0.9)))
   expect_identical(confint(s.proper, c("c", "auc"), level = 0.9), x[c("c", "auc"), ])
   expect_identical(confint(s.proper, 2, level = 0.9), x["da", , drop = FALSE])
+  # "c" is the parameter, not the coordinates
+  expect_identical(confint(s.proper, "c", level = 0.9), x["c", , drop = FALSE])
+  expect_identical(confint(s.proper, "d", level = 0.9), x["da", , drop = FALSE])
 })
 
 test_that("confint of curves without a maximum-likelihood fit has the AUC only", {
@@ -94,15 +97,30 @@ test_that("confint of curves without a maximum-likelihood fit has the AUC only",
   )
 })
 
-test_that("confint matches parm exactly", {
-  # ci(of = "a") is the AUC, and ci(of = "c") the coordinates
+test_that("confint matches parm partially, an exact match first", {
+  x <- confint(s.s100b)
+  expect_identical(confint(s.s100b, "au"), x["auc", , drop = FALSE])
+  expect_identical(confint(s.s100b, c("b", "au", "a")), x[c("b", "auc", "a"), ])
+  # "a" is the parameter of a binormal curve, and the AUC of the others
+  expect_identical(confint(r.s100b, "a"), confint(r.s100b, "auc"))
+  # "c" is the coordinates, except on proper curves
+  for (parm in c("c", "coord")) {
+    set.seed(42)
+    obtained <- confint(s.s100b, parm, x = 0.9, input = "specificity", boot.n = 10, progress = "none")
+    set.seed(42)
+    expect_identical(obtained, confint(s.s100b, "coords", x = 0.9, input = "specificity", boot.n = 10, progress = "none"))
+  }
+  set.seed(42)
+  obtained <- confint(r.s100b, "thres", thresholds = 0.2, boot.n = 10, progress = "none")
+  set.seed(42)
+  expect_identical(obtained, confint(r.s100b, "thresholds", thresholds = 0.2, boot.n = 10, progress = "none"))
+  # ambiguous and unknown names
   msg <- "'parm' must be any of \"auc\", or one of \"se\", \"sp\", \"coords\", \"thresholds\"."
-  expect_error(confint(r.s100b, "a"), msg, fixed = TRUE)
-  expect_error(confint(r.s100b, "c"), msg, fixed = TRUE)
+  expect_error(confint(r.s100b, "s"), msg, fixed = TRUE)
+  expect_error(confint(r.s100b, "b"), msg, fixed = TRUE)
+  expect_error(confint(r.s100b, "aucs"), msg, fixed = TRUE)
   expect_error(confint(r.s100b, 2), msg, fixed = TRUE)
-  expect_error(confint(smooth(r.s100b, method = "density"), "a"), "'parm' must be any of \"auc\", or one of \"se\", \"sp\", \"coords\".", fixed = TRUE)
   msg <- "'parm' must be any of \"auc\", \"a\", \"b\", or one of \"se\", \"sp\", \"coords\"."
-  expect_error(confint(s.s100b, "c"), msg, fixed = TRUE)
   expect_error(confint(s.s100b, "da"), msg, fixed = TRUE)
   # the CIs with one row per point are not combined
   expect_error(confint(s.s100b, c("a", "coords")), msg, fixed = TRUE)

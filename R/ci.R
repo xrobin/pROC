@@ -98,9 +98,9 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
 # confint: the CIs of ci() as the matrix of stats::confint, with one row per
 # parameter. 'parm' is either an 'of' of ci() with one row per point, or any
 # of "auc" and the parameters of the fit of a smoothed curve (coef), the rows
-# of of = "parameters". It is matched exactly, as by stats::confint: ci()
-# would take "a" for "auc" and "c" for "coords". Curves saved by pROC 1.19
-# have parameters without a CI (ml_parameters): they are not in the default.
+# of of = "parameters". It is matched partially among these names, an exact
+# match first, as by match.arg. Curves saved by pROC 1.19 have parameters
+# without a CI (ml_parameters): they are not in the default.
 confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
   parameters <- names(coef(object))
   pnames <- c("auc", if (!is.null(object$binormal) || !is.null(object$proper)) parameters)
@@ -111,6 +111,8 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
   }
   # ci() has no thresholds of smoothed curves
   points <- c("se", "sp", "coords", if (!inherits(object, "smooth.roc")) "thresholds")
+  valid <- c("auc", parameters, points)
+  parm <- valid[pmatch(parm, valid, duplicates.ok = TRUE)]
   if (length(parm) == 1 && parm %in% points) {
     return(roc_utils_ci_bounds(ci(object, of = parm, conf.level = level, ...)))
   }
