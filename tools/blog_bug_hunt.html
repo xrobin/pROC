@@ -1,0 +1,1933 @@
+<p>I let AI agents loose on pROC for several days in October. 
+They found 139 bugs in 1.19.1, plus 77 problems in its documentation and tests.
+I reviewed and revised everything. 
+Below: how the hunt worked, how I checked it, what might break your code with the next update (1.20), and every fix with its commit.
+
+<div class="note">
+<p><b>AI disclaimer.</b> The bugs were found, fixed and
+documented by AI agents (Claude Code, by Anthropic), working from my
+instructions with a large degree of autonomy. The review was also done
+with Claude, in a separate session: it audited the agents' work,
+reproduced the findings and prepared the decisions. Every decision about
+what to fix, and how, was mine, and I reviewed the results. This post
+was drafted by Claude from the agents' reports and the review records,
+and edited by me.</p>
+</div>
+
+<h2 id="breaking-changes">Breaking changes</h2>
+<p>These changes can break code that worked with 1.19.1:</p>
+<ul>
+<li><code>geom_polygon_auc()</code> has no
+<code>legacy.axes</code> argument anymore: it follows the axes of the
+<code>ggroc()</code> plot.</li>
+<li>The formula methods of <code>plot.roc()</code> and
+<code>lines.roc()</code> now take <code>subset</code> and
+<code>na.action</code> after <code>...</code>, so these must be named:
+<code>plot.roc(y ~ x, data, subset = g == "a")</code>. A positional
+<code>subset</code> now fails.</li>
+<li>The unpaired DeLong test of <code>roc.test()</code>
+no longer returns a <code>parameter</code> (df): it now compares its
+statistic to the normal distribution (Hanley &amp; McNeil, 1983), like
+the paired DeLong and the bootstrap tests, instead of a Student t
+distribution with ad hoc degrees of freedom. p-values change slightly
+with small samples.</li>
+<li><code>coords()</code> and <code>ci.coords()</code> stop on any
+invalid element of <code>ret</code>, such as a misspelt or ambiguous
+coordinate, instead of silently dropping it.</li>
+</ul>
+<h2 id="results-that-change">Results that change</h2>
+<p>Most fixes change results. Of the 139 bugs fixed, 57 change a
+returned value (a wrong number, curve, confidence interval, p-value or
+flag becomes right), 43 return a result where 1.19.1 failed with an
+error, 14 fail with an error where 1.19.1 returned a wrong or
+meaningless value, and 23 change only printed or plotted output. The
+other two change where pROC writes its bug-report file, and add a
+<code>paired</code> argument to <code>cov()</code> and
+<code>power.roc.test()</code>. Every fix is listed below with its
+commit.</p>
+<h2 id="what-was-done-the-bug-hunt">What was done: the bug hunt</h2>
+<p>The hunt ran several days, mostly unattended.</p>
+<h3>The brief</h3>
+<p>I gave the agent a written brief:</p>
+<ul>
+<li>The deliverable: one draft pull request with one
+commit per bug.</li>
+<li>What counts as a bug: wrong results,
+inconsistencies between interfaces, ignored arguments, input handling,
+side effects, C++ problems, platform problems, wrong documentation and
+wrong tests.</li>
+<li>The methods to use: review against the literature,
+parameter sweeps, property tests, differential tests, edge cases, static
+analysis and sanitizers, coverage, and the history.</li>
+<li>The evidence: every bug needed a standalone
+reproducible example, with its output before and after the fix.</li>
+<li>Autonomy: the agent was not to stop and ask about
+individual bugs. Anything that changed behaviour or the API went to an
+approval queue instead. Nothing destructive was allowed: no force-push,
+no push to the main branches, no merge.</li>
+</ul>
+<h3>The organisation.</h3>
+<ul>
+<li>The main session kept a ledger on disk with one
+entry per bug, and ran the static checks itself: compiler warnings,
+cppcheck, <code>codetools</code>, lintr, coverage, and a sanitizer
+(ASAN/UBSAN) run of the whole test suite.</li>
+<li>Hunter agents each searched one area: the
+<code>roc</code> core; AUC, smoothing and multiclass; the CIs, bootstrap
+and <code>coords</code>; DeLong, var/cov and the tests; power; plotting
+and printing; and the documentation. They couldn't touch git, and they
+ran R against a fixed copy of the package.</li>
+<li>Fix agents worked in separate git worktrees. Each
+fix came with a regression test that had to fail before the fix and pass
+after it, and the full test suite ran on every commit.</li>
+</ul>
+<h3>Six passes</h3>
+<p> Each pass added new methods:</p>
+<table class="smarttable">
+<thead>
+<tr>
+<th>Pass</th>
+<th>Methods</th>
+<th>Bugs found</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>The eight methods of the brief, on every area</td>
+<td>98</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Differential tests against brute force; features new in the
+development version</td>
+<td>9</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Other ROC packages as references; mutation testing (2574 mutants);
+real usage (all GitHub issues, Stack Overflow, the pROC calls of 216
+reverse dependencies); papers; 8 older CRAN releases; the test suite on
+R 4.0–4.3</td>
+<td>35</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Re-review of recent commits; deep dives where bugs clustered; the
+tests of 162 reverse dependencies; plot output; every use of
+<code>...</code>; unusual input types</td>
+<td>64</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Mutation testing of every line the pull request added (2219 mutants:
+no bug, the first method to find nothing); a crash fuzzer (about 20,000
+generated programs)</td>
+<td>21</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Review of the latest commits; an extended fuzzer (40,000 programs);
+environment perturbation and a statistical calibration sweep, both cut
+short when we stopped the hunt</td>
+<td>5</td>
+</tr>
+</tbody>
+</table>
+<p>The first method to find nothing was the mutation testing of pass 5.
+Pass 6 still found bugs, but minor ones, such as a
+<code>plot.roc()</code> option that ignored a partial AUC unless another
+option was also set, a pairing rule that was not documented, and an
+unclear error message. The hunt did not stop by itself.
+During pass 6, the review session and I stopped it: read together, the
+commits showed that in several places each point fix had widened the
+previous one, and that needed rules before any more fixes ("Policies",
+in the next section).</p>
+<p>By the end, the hunt had produced 233 bug reports, from BUG-001 to
+BUG-233, in one pull request: <a
+href="https://github.com/xrobin/pROC/pull/148">#148</a>.</p>
+<h2 id="how-it-was-reviewed">How it was reviewed</h2>
+<h3>First reviews, by the agent itself.</h3>
+<ul>
+<li>Every candidate was re-run before it got a bug number.</li>
+<li>An adversarial review agent re-read all the commits before the first
+push. It found two regressions and four incomplete fixes, which were
+corrected before anything was published.</li>
+<li>GitHub's continuous integration ran on every push.</li>
+</ul>
+<p>These reviews looked at one commit at a time, though. Several later
+fixes turned out to repair regressions introduced by earlier fixes of
+the same pull request.</p>
+<h3>Policies</h3>
+<p>With the hunt stopped, I set
+policies for the fixes:</p>
+<ul>
+<li>P1: degenerate input gives NA, as base R does;</li>
+<li>P2: no matching on warning messages, and no blanket
+suppression of warnings;</li>
+<li>P3: no floating-point tolerances as fixes;</li>
+<li>P4: fix in one place;</li>
+<li>P5: test hygiene;</li>
+<li>P6: classes from packages pROC doesn't depend on
+are out of scope;</li>
+<li>P7: every statistical change needs a source that
+was actually read.</li>
+</ul>
+<h3>Root causes</h3>
+<p>For each cluster of related fixes, the
+agent wrote a design note, and I decided how to fix the cause once:
+argument routing, smoothing settings, rounding, input normalisation,
+degenerate input, and the bootstrap. The agent then rewrote the history
+so that each commit holds one complete, reviewed fix.</p>
+<h3>An audit of the whole pull request</h3>
+<p>A second agent:</p>
+<ul>
+<li>checked every commit against the policies;</li>
+<li>compared the behaviour of the whole package with 1.19.1;</li>
+<li>loaded objects saved by 1.19.1 into the new version;</li>
+<li>compared performance with 1.19.1;</li>
+<li>measured every test that depends on a random seed over hundreds of
+seeds.</li>
+</ul>
+<p>I took each finding as a separate decision.</p>
+<h3>A check that every bug was reviewed</h3>
+<p>Some fixes had
+only been accepted as a number in a list. So every bug was traced back
+to the evidence I had actually seen:</p>
+<ul>
+<li>the 17 fixes that change numbers, or turn a value into an error,
+were reviewed again in full: all 17 were real bugs, and a few needed
+changes;</li>
+<li>the other 120 got a lighter pass, with each fix re-run against
+1.19.1.</li>
+</ul>
+<h3>Final check</h3>
+<p>After the last revision, 1520 test
+cases were compared between 1.19.1, the previous version of the pull
+request and the final one. Every difference traced back to a documented
+decision.</p>
+<h2 id="other-fixes">Other fixes</h2>
+<p>A few bugs were also fixed in the development version, separately
+from the hunt: 16 bugs and two warning or error messages (DEV-1 to
+DEV-18). They are included in the counts and in the lists below.</p>
+<h2 id="not-fixed">Not fixed</h2>
+<p>5 bugs of 1.19.1 are not fixed, by decision:</p>
+<ul>
+<li>three floating-point rounding cases (BUG-112, the
+weighted ties of BUG-113, and the fraction case of BUG-226): no
+floating-point tolerance as a fix;</li>
+<li>integer64 predictors (BUG-174): a class from a
+package pROC doesn't depend on;</li>
+<li>a single density value (BUG-205): degenerate input,
+which returns a value as in 1.19.1.</li>
+</ul>
+<h2 id="lessons-learned">Lessons learned</h2>
+<ul>
+<li>Settle the policies before the first fix, not after 230.
+I only wrote P1 to P7 once the commits were already contradicting each other. 
+By then the agent had made statistical claims from memory instead of checking them (P7), and was introducing tolerances in numeric comparisons everywhere (P3).
+But how do you know what policies are needed beforehand?</li>
+<li>When a third fix lands in the same function, it's time to take a step back. Reviewing commit by commit didn't catch the clusters. Reviewing by root cause did.</li>
+<li>Record who decided what. Once, the review agent put into the agent's brief a decision I had never made. Now every decision file quotes my answer, and anything else is labelled a proposal.</li>
+<li>Freeze history before writing about it. The branch was rewritten three times during the review, and every commit hash in the decision files and the pull request had to be updated each time.</li>
+</ul>
+<h2 id="all-the-changes">All the changes</h2>
+<p>Each entry links to its commit, with a reproducible example and the
+output before and after the fix.</p>
+<h3 id="bugs-fixed-129">Bugs fixed (139)</h3>
+<table class="smarttable">
+<thead>
+<tr>
+<th>Bug</th>
+<th>Area</th>
+<th>Fix</th>
+<th>Commit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BUG-001</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: the paired DeLong conf.int was on the 0-1 scale for
+percent=TRUE curves</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/4664e42618bf3f8a2bda5e7ca0c2287916c8e69b">4664e42</a></td>
+</tr>
+<tr>
+<td>BUG-002</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: conf.level unchecked with the automatic method (NaN or
+inverted CI)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/7563cd64f4f39e04af0951332177a4ec125703c8">7563cd6</a></td>
+</tr>
+<tr>
+<td>BUG-003</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/cov: the partial AUC of auc objects of smoothed curves was
+ignored</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/b511a3d25e5a90c70f12df7cf1a1a758b44c4c37">b511a3d</a></td>
+</tr>
+<tr>
+<td>BUG-004</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/cov/var: numeric-density smoothed curves gave D=Inf or 0
+instead of the documented error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/5b8a819bf081ff91654b1deed9f7ae6a8d70cfab">5b8a819</a></td>
+</tr>
+<tr>
+<td>BUG-005</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: unpaired Venkatraman mixing proportion used n1+n1 instead
+of n1+n2</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ba1d47140af082320c096f34221d5cebc0bc0b77">ba1d471</a></td>
+</tr>
+<tr>
+<td>BUG-006</td>
+<td>roc.test/cov/var</td>
+<td>cov: Obuchowski method returned NaN for percent curves with a
+partial AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/dd976e2db8fd05aab1aa19e4a08b12a3fccab4af">dd976e2</a></td>
+</tr>
+<tr>
+<td>BUG-008</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: paired Venkatraman p-value depended on the row order with
+ties</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/8822bcc3b4c7e40ad95fbd80ce2629892e3ba954">8822bcc</a></td>
+</tr>
+<tr>
+<td>BUG-011</td>
+<td>roc.test/cov/var</td>
+<td>cov: paired curves with NAs at different positions failed or gave a
+wrong bootstrap value</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/b2718f53be71ea9d7cbbb1d20c4757a38f8487d7">b2718f5</a></td>
+</tr>
+<tr>
+<td>BUG-013</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/cov: a partial AUC on roc2 only picked DeLong and crashed
+(wrote pROC_bug.RData)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/6adb5a31d3e85b27f0bcd0c673495b1b5b3c3530">6adb5a3</a></td>
+</tr>
+<tr>
+<td>BUG-014</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: Venkatraman ran on whole curves when only roc2 had a
+partial AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/96194ddceec211af6ae90ed495bc388793fc0ff7">96194dd</a></td>
+</tr>
+<tr>
+<td>BUG-016</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/cov: formula-built curves were not seen as paired with
+default-built ones</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/b5f4619abea4d0367a122cfbf1adbc0412577d03">b5f4619</a></td>
+</tr>
+<tr>
+<td>BUG-017</td>
+<td>roc</td>
+<td>roc/auc/ci* (formula): subset failed ("object not found") with
+plot=TRUE or smooth=TRUE</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/aac4e69a4c73bc20e659c8ebd0861d4b692e99fd">aac4e69</a></td>
+</tr>
+<tr>
+<td>BUG-018</td>
+<td>roc</td>
+<td>roc (formula, data.frame), roc_: malformed list instead of NA/NaN
+with NA data</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/3a34186f35e75b2dd294563ed92f453c2658e71d">3a34186</a></td>
+</tr>
+<tr>
+<td>BUG-019</td>
+<td>roc</td>
+<td>roc (densities): direction="auto" was not resolved with auc=FALSE
+(inverted curve)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ef34a6c874dfa606b14f285c3f4a1a1e5f937cc7">ef34a6c</a></td>
+</tr>
+<tr>
+<td>BUG-020</td>
+<td>roc.test/cov/var</td>
+<td>are.paired: user objects named oroc1/oroc2 broke roc.test and
+cov</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e784d77808577110590a45740d4573284cd6e71a">e784d77</a></td>
+</tr>
+<tr>
+<td>BUG-021</td>
+<td>roc.test/cov/var</td>
+<td>are.paired(return.paired.rocs=TRUE): unsmoothed curves returned for
+smoothed input</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/8f1ccd08e303fc5219470027d944cdbb4f44b15b">8f1ccd0</a></td>
+</tr>
+<tr>
+<td>BUG-022</td>
+<td>auc</td>
+<td>has.partial.auc: TRUE for a malformed partial.auc of length 1</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/87507b2ef0d250f7e775b191d4f99cecce2369dc">87507b2</a></td>
+</tr>
+<tr>
+<td>BUG-025</td>
+<td>coords</td>
+<td>coords: an NA threshold (input="threshold") failed instead of giving
+an NA row</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ae37c686ffc98c68da1cf257c3d7f9716591f425">ae37c68</a></td>
+</tr>
+<tr>
+<td>BUG-026</td>
+<td>roc</td>
+<td>roc: na.action attribute lost when some responses were outside
+levels</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/fb7b51a5c090ff5f704e2a7299accbab4f8e4abf">fb7b51a</a></td>
+</tr>
+<tr>
+<td>BUG-029</td>
+<td>roc</td>
+<td>roc(smooth=TRUE) via formula/data.frame: data names printed as
+"(unknown)"</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/5f7115e52af8773134f64310274bb724d2c8eedb">5f7115e</a></td>
+</tr>
+<tr>
+<td>BUG-030</td>
+<td>roc</td>
+<td>roc_: failed when called from a function through Map or mapply</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bf40bd1401872685ed0c98858a7e3d612f70a10f">bf40bd1</a></td>
+</tr>
+<tr>
+<td>BUG-031</td>
+<td>multiclass</td>
+<td>multiclass.roc: error when exactly half the classes had no predictor
+column</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/4517c6015a1ed51d1aa9cc32264f3f4401b5280d">4517c60</a></td>
+</tr>
+<tr>
+<td>BUG-032</td>
+<td>smooth</td>
+<td>smooth: logcondens smoothing ignored direction="&gt;"</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ae036360412ca20ca396ca9e3f4b933acd6e19ca">ae03636</a></td>
+</tr>
+<tr>
+<td>BUG-033</td>
+<td>smooth</td>
+<td>smooth(reuse.ci=TRUE): failed on every curve with a stored CI</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/97ae00f23ec8a6be78828c17b9b2e22c91bf1926">97ae00f</a></td>
+</tr>
+<tr>
+<td>BUG-035</td>
+<td>auc</td>
+<td>auc: partial.auc bounds outside [0, 1] returned NA or empty AUC
+instead of an error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/c0e00069b2c769dd7cbbd48348987467723f4921">c0e0006</a></td>
+</tr>
+<tr>
+<td>BUG-036</td>
+<td>smooth</td>
+<td>smooth(method="fitdistr"): curve truncated to the data range (AUC
+off by up to 0.27)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f3787d8aea63a359cebebcc90835e594184e4e4a">f3787d8</a></td>
+</tr>
+<tr>
+<td>BUG-037</td>
+<td>multiclass</td>
+<td>multiclass.roc: requested levels without observations failed for
+non-factor responses</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e9c1d73c1b49d7af8a252ed47257cc993bf3a8f7">e9c1d73</a></td>
+</tr>
+<tr>
+<td>BUG-040</td>
+<td>smooth</td>
+<td>smooth (binormal): points sharing one specificity ran backwards or
+failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bd0aa83b6bdf27faf9657f562a7ef33a5efb2c4d">bd0aa83</a>, <a href="https://github.com/xrobin/pROC/commit/36092b8b52807c3241e040ed9970c1bc8b21d9ff">36092b8</a></td>
+</tr>
+<tr>
+<td>BUG-041</td>
+<td>multiclass</td>
+<td>multiclass.roc: a tibble predictor matrix failed ("Predictor must be
+numeric or ordered")</td>
+<td><a 
+href="https://github.com/xrobin/pROC/commit/f64f87ef4d8be3891acd01aa1c43753836e7f943">f64f87e</a></td>
+</tr>
+<tr>
+<td>BUG-042</td>
+<td>smooth</td>
+<td>roc(smooth=TRUE, fitdistr): "unused argument" with the partial AUC
+arguments</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a2a71f531575147601ed2a63dd10b881a7faf7cd">a2a71f5</a></td>
+</tr>
+<tr>
+<td>BUG-043</td>
+<td>multiclass</td>
+<td>multiclass.roc: fewer than two usable levels gave AUC=Inf instead of
+an error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/eb399cfcbea42bd83dac83fecf7ef2843a6042e8">eb399cf</a></td>
+</tr>
+<tr>
+<td>BUG-044</td>
+<td>coords</td>
+<td>coords(x="best"): wrong youden/closest.topleft with a specificity
+partial AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/c5b94e28907700db9a2395960d4dc047e3a0d4d5">c5b94e2</a></td>
+</tr>
+<tr>
+<td>BUG-045</td>
+<td>coords</td>
+<td>coords: fpr, fnr and other complementary inputs picked the wrong end
+of flat segments</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/28487a4c40ddfbc72f3c38ed74925b9fd04112e8">28487a4</a></td>
+</tr>
+<tr>
+<td>BUG-046</td>
+<td>coords</td>
+<td>coords: NA threshold for exact points with numeric inputs other than
+se/sp</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/4aed903af6f92f70e6ff1ec3ad3bb9437c1b4291">4aed903</a></td>
+</tr>
+<tr>
+<td>BUG-047</td>
+<td>coords</td>
+<td>coords on an auc object: ignored all arguments and returned the
+whole curve</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/03366802c10064695dd4207afe61ec572beb5b52">0336680</a></td>
+</tr>
+<tr>
+<td>BUG-048</td>
+<td>ci</td>
+<td>ci.auc: NA CI for smoothed percent curves with a corrected partial
+AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/fb4b263aa8dca9ee7a0e21d449b5fe0f2eb461a4">fb4b263</a></td>
+</tr>
+<tr>
+<td>BUG-049</td>
+<td>ci</td>
+<td>ci.coords (smoothed): replicates shifted when some resamples failed
+to smooth</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d87f992ee57ad2bdea92eeba909a7fd7637a7141">d87f992</a></td>
+</tr>
+<tr>
+<td>BUG-050</td>
+<td>ci</td>
+<td>ci.coords(x="best"): failed when a resample had no point in the
+partial AUC range</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/77ec97cf518f30699e67735b90ba6247e1db8a34">77ec97c</a></td>
+</tr>
+<tr>
+<td>BUG-051</td>
+<td>ci</td>
+<td>ci/ci.* (formula, default): smooth=TRUE failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/10f5350c98fca63866c5be5740bd69aa50b2d7b0">10f5350</a></td>
+</tr>
+<tr>
+<td>BUG-052</td>
+<td>ci</td>
+<td>ci.se/sp/coords/thresholds: non-stratified resamples losing a class
+aborted</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/6c3051ae4d926a6b5a0a6dec0e75a612af39400c">6c3051a</a></td>
+</tr>
+<tr>
+<td>BUG-057</td>
+<td>coords</td>
+<td>coords(x="best"): closest.topleft 100 times too large on percent
+curves</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/c5b94e28907700db9a2395960d4dc047e3a0d4d5">c5b94e2</a></td>
+</tr>
+<tr>
+<td>BUG-058</td>
+<td>power.roc.test</td>
+<td>power.roc.test: paired curves with NAs at different positions failed
+or misaligned</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e94449d0a0f6e1fc516db9702ea66596b71b62b2">e94449d</a></td>
+</tr>
+<tr>
+<td>BUG-059</td>
+<td>power.roc.test</td>
+<td>power.roc.test: NaN for the auc of a percent curve</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/3b1311506bbd8a86b378bf3f48d2b60d999513aa">3b13115</a></td>
+</tr>
+<tr>
+<td>BUG-060</td>
+<td>power.roc.test</td>
+<td>var/cov/power.roc.test (Obuchowski): binormal A/B misused, pAUC
+variances far too small</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/fefccc6c75228e9992697d5983c79553133b6e49">fefccc6</a></td>
+</tr>
+<tr>
+<td>BUG-061</td>
+<td>power.roc.test</td>
+<td>power.roc.test (Obuchowski): null variance used the alternative's
+parameters</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/fba063edbf99b420addc742ae6e970914bc22b2c">fba063e</a></td>
+</tr>
+<tr>
+<td>BUG-061b</td>
+<td>power.roc.test</td>
+<td>power.roc.test (DeLong, bootstrap): result depended on curve order,
+NaN if better first</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/31de1a44dbea6ec0453cdbd49f089b64ccda6f30">31de1a4</a></td>
+</tr>
+<tr>
+<td>BUG-062</td>
+<td>power.roc.test</td>
+<td>power.roc.test (two curves): kappa ignored in the variances</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/25f4144840290b70c4042523838bd4be291dc221">25f4144</a></td>
+</tr>
+<tr>
+<td>BUG-063</td>
+<td>power.roc.test</td>
+<td>power.roc.test (one curve): a partial AUC was silently replaced by
+the full AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/baf62093ea0ecb4d280e1db1811bd2a471bf24cc">baf6209</a></td>
+</tr>
+<tr>
+<td>BUG-064</td>
+<td>power.roc.test</td>
+<td>power.roc.test (parameter list): FPR bound order flipped the
+covariance (107 vs 205)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ffe2ac2d1c2111f431f5e7e12e723d7d07d82ac5">ffe2ac2</a></td>
+</tr>
+<tr>
+<td>BUG-065</td>
+<td>power.roc.test</td>
+<td>power.roc.test (bootstrap): variances from the wrong margin, random
+sample sizes</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/0abf5cc75ca88d21ea601fb5b0d309273a30414d">0abf5cc</a></td>
+</tr>
+<tr>
+<td>BUG-066</td>
+<td>roc.test/cov/var</td>
+<td>var: failed on smoothed curves built with percent=TRUE</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/7eedc3347759d3638f41d6fb238dafb02cc9666e">7eedc33</a></td>
+</tr>
+<tr>
+<td>BUG-067</td>
+<td>smooth</td>
+<td>print (fitdistr-smoothed curve): fitted distributions never
+shown</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/2cc6e4d3ec2450bb779e5d8dfa9a8a2e86f135df">2cc6e4d</a></td>
+</tr>
+<tr>
+<td>BUG-068</td>
+<td>auc</td>
+<td>Ops on auc/ci: unary minus failed; auc + ci returned a ci with a
+warning</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/74f2b2b35530de6a8527f82757269003d80a8239">74f2b2b</a></td>
+</tr>
+<tr>
+<td>BUG-069</td>
+<td>multiclass</td>
+<td>print (multivariate multiclass.roc, formula): predictor names pasted
+together</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/5ba7ee0922e53897a9b5611be50701926f87d9c6">5ba7ee0</a></td>
+</tr>
+<tr>
+<td>BUG-070</td>
+<td>roc</td>
+<td>print (roc from densities): garbage "Data: (unknown) in 0 controls"
+line</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/3a8cb557be9dd84e8218d4b98f1c9069b0c27dbc">3a8cb55</a></td>
+</tr>
+<tr>
+<td>BUG-071</td>
+<td>ggroc</td>
+<td>ggroc: partially named lists gave blank labels or "Names must be
+unique"</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/66ad4caf4606669375c615bff7e46ae16b9a2cf7">66ad4ca</a></td>
+</tr>
+<tr>
+<td>BUG-072</td>
+<td>plot</td>
+<td>plot.roc/lines.roc (formula): returned curve printed "(unknown)"
+names</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/87d85ad9ca877022cf7b9d7908a0d1ae54542587">87d85ad</a></td>
+</tr>
+<tr>
+<td>BUG-074</td>
+<td>ggroc</td>
+<td>geom_polygon_auc: default fill (dark grey) unlike plot.roc's
+gainsboro polygon</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a5ad49b4de3f38daffa0fbceb14267fcdc666d5c">a5ad49b</a></td>
+</tr>
+<tr>
+<td>BUG-075</td>
+<td>plot</td>
+<td>plot.ci.coords: zero-width ticks for a single x; cryptic error for
+x="best"</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/7d16372526fc5eb97436506cfa694522f927338a">7d16372</a></td>
+</tr>
+<tr>
+<td>BUG-076</td>
+<td>roc</td>
+<td>roc(ci=TRUE, of="coords", x=..., plot=TRUE): x reached plot.roc and
+failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/552a364d2bacfe3f7f0cae63963f11b45ae63045">552a364</a></td>
+</tr>
+<tr>
+<td>BUG-090</td>
+<td>roc</td>
+<td>roc (densities): direction="auto" with a corrected pAUC failed below
+the diagonal</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/3509a281ff0c22b9b3820a618a08dd5a3bb887e0">3509a28</a></td>
+</tr>
+<tr>
+<td>BUG-091</td>
+<td>roc.test/cov/var</td>
+<td>roc.test (sensitivity/specificity methods): reported the AUCs as
+estimates</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/c622f4ad7e9749742e07d3367b2a88e446908909">c622f4a</a></td>
+</tr>
+<tr>
+<td>BUG-095</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: the documented data.name element was missing</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/9100cb8f88e5e002888ab4795a982d2c91f77299">9100cb8</a></td>
+</tr>
+<tr>
+<td>BUG-097</td>
+<td>coords</td>
+<td>coords (smoothed): transpose, drop and as.list gave the wrong
+shape</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d03dce35be1fd8c648c4ebe3a0b94fe291ffefd9">d03dce3</a></td>
+</tr>
+<tr>
+<td>BUG-098</td>
+<td>smooth</td>
+<td>smooth(method="fitdistr", density="t"): always failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ccfe199465e8f12c3670f7c40dad59737db61c21">ccfe199</a></td>
+</tr>
+<tr>
+<td>BUG-099</td>
+<td>ci</td>
+<td>ci.auc/var: non-stratified bootstrap aborted when a resample lost
+the controls</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/27d391436414ae24a5630b2398a20e59f494100d">27d3914</a></td>
+</tr>
+<tr>
+<td>BUG-106</td>
+<td>coords</td>
+<td>coords/ci.*: percent rates not exact (typed 57.5 missed points);
+"best" lost exact ties</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/72fc41b5dae0df9b08981d21a99cf9db30983cd9">72fc41b</a>,
+<a
+href="https://github.com/xrobin/pROC/commit/42b3d2fe618cdd1ab61d5fc4515f4e0edb324bbc">42b3d2f</a></td>
+</tr>
+<tr>
+<td>BUG-107</td>
+<td>coords</td>
+<td>coords("local maximas"): flat edges, straight segments and dents
+reported</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/3c4920f6a33e9e672e0a5cfd215fb34f6d9c1a79">3c4920f</a></td>
+</tr>
+<tr>
+<td>BUG-108</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: data.name garbled for long calls</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bfa969cc62ca01e16de84aeb471bf50429678d3f">bfa969c</a></td>
+</tr>
+<tr>
+<td>BUG-114</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: the unpaired Venkatraman statistic was not integrated over
+[0, 1]</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/5472f257f6e07e3902e164f616d7146d5c7a4fb5">5472f25</a></td>
+</tr>
+<tr>
+<td>BUG-115</td>
+<td>smooth</td>
+<td>smooth(fitdistr, density function): an extra ... argument failed
+("unused argument")</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/c091aa16abf86c869c850eda34dc834d3288238e">c091aa1</a></td>
+</tr>
+<tr>
+<td>BUG-116</td>
+<td>roc.test/cov/var</td>
+<td>roc.test (se/sp methods): D=NaN when the tested values never
+differ</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a2f9d330c0365d86259448ad3aab7b7ae4d664f1">a2f9d33</a></td>
+</tr>
+<tr>
+<td>BUG-117</td>
+<td>smooth</td>
+<td>smooth(fitdistr, discrete densities): pmf evaluated between
+integers, wrong curve</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/b9e15e86e26a6b6d2ad33d48b69bd48e476e6c77">b9e15e8</a></td>
+</tr>
+<tr>
+<td>BUG-117b</td>
+<td>smooth</td>
+<td>smooth(fitdistr): density names in another case ("Normal") rejected,
+unlike MASS</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e65b358805199d34ee102ae10b6cf12b48ee2af9">e65b358</a></td>
+</tr>
+<tr>
+<td>BUG-119</td>
+<td>roc.test/cov/var</td>
+<td>roc.test (one-sided paired DeLong): returned the two-sided
+conf.int</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/13e735af10bd44de8bd6d9ebea7564913524af06">13e735a</a></td>
+</tr>
+<tr>
+<td>BUG-120</td>
+<td>other</td>
+<td>internal errors: pROC_bug.RData written to the working directory
+without asking</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/9c3b658309245144ef6c194faf322fedcea5eb35">9c3b658</a></td>
+</tr>
+<tr>
+<td>BUG-121</td>
+<td>roc.test/cov/var</td>
+<td>roc.test (paired DeLong): single case/control crashed or gave p=1
+instead of NA</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/dc5282935cf7900374982ea6cbe76029360aff1b">dc52829</a></td>
+</tr>
+<tr>
+<td>BUG-122</td>
+<td>auc</td>
+<td>auc/ci* (response, predictor): failed instead of returning roc()'s
+NA/NaN</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/6813bdc04ab8a5d89b66b0f9aa5c4a927ed4eb54">6813bdc</a></td>
+</tr>
+<tr>
+<td>BUG-133</td>
+<td>smooth</td>
+<td>ci.coords/roc(smooth.method="density"): x of ci.coords passed to
+density()</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a2a71f531575147601ed2a63dd10b881a7faf7cd">a2a71f5</a></td>
+</tr>
+<tr>
+<td>BUG-140</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: unpaired Venkatraman permuted raw ranks, not the mixture
+CDF scale</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/55238cb95c1b2554f2e745dc0e8430acb2c584d3">55238cb</a></td>
+</tr>
+<tr>
+<td>BUG-141</td>
+<td>ci</td>
+<td>ci.se/ci.sp (smoothed): "dim(X)" error when no resample could be
+smoothed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/b621cfa278afb1f16f1b610ff5934ca2495daaeb">b621cfa</a></td>
+</tr>
+<tr>
+<td>BUG-144</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/multiclass.roc (formula): subset failed with plot=TRUE or
+smooth=TRUE</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/aac4e69a4c73bc20e659c8ebd0861d4b692e99fd">aac4e69</a></td>
+</tr>
+<tr>
+<td>BUG-146</td>
+<td>roc.test/cov/var</td>
+<td>roc.test (unpaired DeLong): D=NaN for two curves with zero
+variance</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e6e02b2753dabff6d1e57e5540b8243c7783bf47">e6e02b2</a></td>
+</tr>
+<tr>
+<td>BUG-151</td>
+<td>multiclass</td>
+<td>print (multiclass.roc from a formula in a variable): failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/43c569def30b85faa702fb1596d60df9aeb83f1e">43c569d</a></td>
+</tr>
+<tr>
+<td>BUG-156</td>
+<td>plot</td>
+<td>plot.roc(print.thres): percent curves showed thresholds with 1
+decimal</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/9646da2ccb6e3bd33dc87a4c20e90a1f947a9b54">9646da2</a></td>
+</tr>
+<tr>
+<td>BUG-157</td>
+<td>plot</td>
+<td>plot.ci/plot.roc(ci.type="shape"): shapes crossed for unordered CI
+points</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bbf2933fc95d2d751684f9bb27a5e4c7e5ed6f59">bbf2933</a></td>
+</tr>
+<tr>
+<td>BUG-158</td>
+<td>plot</td>
+<td>plot.roc(print.auc, new partial.auc): printed the stored full AUC's
+CI</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/34d40a97e1cbf5742e44257507a23b0fc55b9a72">34d40a9</a></td>
+</tr>
+<tr>
+<td>BUG-159</td>
+<td>plot</td>
+<td>plot.roc(legacy.axes=TRUE, percent): axis labels padded and
+off-centre</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/050b5d0dbb692653c1a0802d51db701cd5086e8a">050b5d0</a></td>
+</tr>
+<tr>
+<td>BUG-160</td>
+<td>plot</td>
+<td>plot.roc: ci.coords CIs drawn on wrong axes, or failing for
+x="best"</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f049d8fb05fea16fda54a9942056b2be7ce24eb9">f049d8f</a></td>
+</tr>
+<tr>
+<td>BUG-161</td>
+<td>plot</td>
+<td>plot.roc/roc(smooth=TRUE): panel.first/panel.last evaluated before
+the plot</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a2a71f531575147601ed2a63dd10b881a7faf7cd">a2a71f5</a></td>
+</tr>
+<tr>
+<td>BUG-162</td>
+<td>plot</td>
+<td>plot.roc/lines.roc (default, smooth=TRUE): curve printed internal
+names</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a4faf0a62886f0acd10ee0562d7dc1cf08cc3012">a4faf0a</a></td>
+</tr>
+<tr>
+<td>BUG-163</td>
+<td>plot</td>
+<td>plot.roc(print.thres="all", pAUC): window limits marked and labelled
+"NA"</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/74aba204eb2e9500dd12be11cf5b2ebc0dc7b6c9">74aba20</a></td>
+</tr>
+<tr>
+<td>BUG-164</td>
+<td>plot</td>
+<td>plot.roc/lines.roc (formula): sub= taken as subset; subset must now
+be named</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/aac4e69a4c73bc20e659c8ebd0861d4b692e99fd">aac4e69</a></td>
+</tr>
+<tr>
+<td>BUG-165</td>
+<td>ci</td>
+<td>ci.auc/ci (smooth=TRUE): failed with reuse.auc=FALSE or
+auc=FALSE</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/552a364d2bacfe3f7f0cae63963f11b45ae63045">552a364</a></td>
+</tr>
+<tr>
+<td>BUG-166</td>
+<td>ci</td>
+<td>ci/ci.auc (response, predictor, smooth=TRUE): 'method' collided with
+smooth.roc</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a2a71f531575147601ed2a63dd10b881a7faf7cd">a2a71f5</a></td>
+</tr>
+<tr>
+<td>BUG-167</td>
+<td>multiclass</td>
+<td>multiclass.roc: ci/auc arguments failed ("matched by multiple
+arguments")</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/552a364d2bacfe3f7f0cae63963f11b45ae63045">552a364</a></td>
+</tr>
+<tr>
+<td>BUG-168</td>
+<td>smooth</td>
+<td>roc(smooth=TRUE, plot=TRUE, main=quote(...)): CI all NA, roc.test
+failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/24da24cc9deae82b752d054112235e18638c20c2">24da24c</a></td>
+</tr>
+<tr>
+<td>BUG-169</td>
+<td>smooth</td>
+<td>roc(smooth=TRUE, density, plot=TRUE): graphical adj changed the
+curve or failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a2a71f531575147601ed2a63dd10b881a7faf7cd">a2a71f5</a></td>
+</tr>
+<tr>
+<td>BUG-170</td>
+<td>plot</td>
+<td>plot.roc: graphical parameter lab failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/552a364d2bacfe3f7f0cae63963f11b45ae63045">552a364</a></td>
+</tr>
+<tr>
+<td>BUG-171</td>
+<td>plot</td>
+<td>plot.roc(print.auc/print.thres/polygons): cex, pch, adj...
+failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/552a364d2bacfe3f7f0cae63963f11b45ae63045">552a364</a></td>
+</tr>
+<tr>
+<td>BUG-172</td>
+<td>smooth</td>
+<td>roc(smooth=TRUE, fitdistr, density=&lt;function&gt;): density name
+recorded wrong</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/b9e095f4b3ffee8cdfe4780d7c90c0b6c65fb710">b9e095f</a></td>
+</tr>
+<tr>
+<td>BUG-173</td>
+<td>roc</td>
+<td>roc (ordered, numeric labels): observations of an NA level
+dropped</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/0f43659a432ef5f77bf9dc1f6c5a1259367b8fff">0f43659</a></td>
+</tr>
+<tr>
+<td>BUG-175</td>
+<td>roc</td>
+<td>roc/multiclass.roc: duplicated levels compared a class with
+itself</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/803c146313b5d13b4e8c816b9e275819bd587347">803c146</a></td>
+</tr>
+<tr>
+<td>BUG-176</td>
+<td>roc.test/cov/var</td>
+<td>are.paired/roc.test: explicit levels=c(0, 1) made paired curves
+unpaired</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f7f04de2ed345ef4fc9bfa1fbd7bb88bed347b9d">f7f04de</a></td>
+</tr>
+<tr>
+<td>BUG-177</td>
+<td>roc</td>
+<td>roc/smooth (densities): negative density values gave a wrong
+AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/cab602e4b3e3114b2513204dc17c496ed860be47">cab602e</a></td>
+</tr>
+<tr>
+<td>BUG-191</td>
+<td>roc.test/cov/var</td>
+<td>ci.auc/var/cov/power.roc.test: a percent curve with a stored
+ci.coords failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/dd976e2db8fd05aab1aa19e4a08b12a3fccab4af">dd976e2</a></td>
+</tr>
+<tr>
+<td>BUG-192</td>
+<td>ci</td>
+<td>ci.coords (smoothed): all-NA threshold column; ret="threshold" alone
+now errors</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f4ec873034b3fa875af99019405e832c0b4eb243">f4ec873</a></td>
+</tr>
+<tr>
+<td>BUG-193</td>
+<td>coords</td>
+<td>coords (smoothed, numeric x): best.weights ignored for
+youden/closest.topleft</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/3be234fde3d4cbb09b5c04cdbe01a18b4511ba1c">3be234f</a></td>
+</tr>
+<tr>
+<td>BUG-195</td>
+<td>coords</td>
+<td>coords/ci.*: NA in x, specificities, sensitivities or thresholds
+failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ae37c686ffc98c68da1cf257c3d7f9716591f425">ae37c68</a></td>
+</tr>
+<tr>
+<td>BUG-196</td>
+<td>ci</td>
+<td>print (ci.coords with repeated x): "duplicate row.names" error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d1fd14d4a3c524aeeeececcc7ed11c2bfdc97270">d1fd14d</a></td>
+</tr>
+<tr>
+<td>BUG-198</td>
+<td>coords</td>
+<td>coords/ci.coords/plot.roc: negative cost in best.weights gave the
+worst threshold</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/abd55366e236fb3821a819347c4847edd0493dfe">abd5536</a></td>
+</tr>
+<tr>
+<td>BUG-201</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/are.paired: re-paired curves printed pROC internals</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/7822db24ba4a4b2a830e7fe192df5dff9f350622">7822db2</a></td>
+</tr>
+<tr>
+<td>BUG-202</td>
+<td>ci</td>
+<td>boot.n: fractions/NA unchecked; Venkatraman p divided by a
+fractional boot.n</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/41a8df66738fddf3d6092c5ba13e2cd5ad7c021f">41a8df6</a></td>
+</tr>
+<tr>
+<td>BUG-203</td>
+<td>ci</td>
+<td>ci*/roc.test/power.roc.test: vector or NA conf.level, kappa... gave
+garbled results</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/debd4d06e6576ef01fc196bdeb005cb7f81a0ed7">debd4d0</a></td>
+</tr>
+<tr>
+<td>BUG-204</td>
+<td>auc</td>
+<td>auc: partial.auc.correct=1 mislabelled; integer bounds warned in
+roc.test/cov</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/55edcaf7f40e172463645d56217ed745dcd7c510">55edcaf</a></td>
+</tr>
+<tr>
+<td>BUG-213</td>
+<td>ci</td>
+<td>ci.coords(ret="all", non-threshold input): failed instead of
+skipping threshold</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/57cde0ef1f1783a9105e7ed6febd067bebfd6b06">57cde0e</a></td>
+</tr>
+<tr>
+<td>BUG-218</td>
+<td>ci</td>
+<td>are.paired/smooth(reuse.ci=TRUE): stored "best" ci.coords recomputed
+with Youden</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e67489e3bbd100d2eb3b15a8cd14c189a1db1f63">e67489e</a></td>
+</tr>
+<tr>
+<td>BUG-223</td>
+<td>ci</td>
+<td>ci.thresholds("all", pAUC): quantile() error from window-limit
+points</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/24724b539ab2770094bcfd31cbcb36e2f839277f">24724b5</a></td>
+</tr>
+<tr>
+<td>BUG-224</td>
+<td>coords</td>
+<td>coords("best")/plot.roc(print.thres): pAUC window without points
+failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/6558c2e23c2bc22587e2240082139178f17e2fcf">6558c2e</a></td>
+</tr>
+<tr>
+<td>BUG-230</td>
+<td>plot</td>
+<td>plot.roc(print.thres, partial.auc, reuse.auc=FALSE): best ignored
+the pAUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d0ae66ef5fcee72e4261edfb6baf61a856e93333">d0ae66e</a></td>
+</tr>
+<tr>
+<td>BUG-231</td>
+<td>ci</td>
+<td>ci.coords (count input, non-stratified): failed when a resample had
+too few</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a0c465b1e0f51f7870d15ac243443b9a0506c753">a0c465b</a></td>
+</tr>
+<tr>
+<td>BUG-232</td>
+<td>roc.test/cov/var</td>
+<td>cov/power.roc.test: no 'paired' override; roc.test(paired=FALSE)
+warned</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e9fe809215a215b1fef189a39f5ba4e5b11efeba">e9fe809</a></td>
+</tr>
+<tr>
+<td>BUG-234</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/cov (bootstrap): extra smoothing argument failed, wrote
+pROC_bug.RData</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/24da24cc9deae82b752d054112235e18638c20c2">24da24c</a></td>
+</tr>
+<tr>
+<td>DEV-1 (develop)</td>
+<td>ci</td>
+<td>ci.coords: fractions instead of percentages on percent=TRUE
+curves</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bbf227037cce77dfde07bb978a88aa0b1560b0bc">bbf2270</a></td>
+</tr>
+<tr>
+<td>DEV-2 (develop)</td>
+<td>roc.test/cov/var</td>
+<td>cov/roc.test (bootstrap): an NA replicate dropped a whole curve's
+values</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bbf227037cce77dfde07bb978a88aa0b1560b0bc">bbf2270</a></td>
+</tr>
+<tr>
+<td>DEV-3 (develop)</td>
+<td>ci</td>
+<td>ci.coords (smoothed): failed for every x unless input was given,
+always for "best"</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/be0d834103e796ccf56f75fbe22f67ec2d469422">be0d834</a></td>
+</tr>
+<tr>
+<td>DEV-4 (develop)</td>
+<td>power.roc.test</td>
+<td>power.roc.test: two partial AUC curves failed instead of using the
+bootstrap</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/152c499cb0ca32f50ecb45a2ca164e9607c73fc5">152c499</a></td>
+</tr>
+<tr>
+<td>DEV-5 (develop)</td>
+<td>ggroc</td>
+<td>ggroc: a mixed list of roc and smooth.roc curves failed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/6072b2b69b23d7fa547a7b0a330d0a358d7ba69a">6072b2b</a></td>
+</tr>
+<tr>
+<td>DEV-6 (develop)</td>
+<td>plot</td>
+<td>plot.roc(print.auc=TRUE) on a curve with a CI: AUC label drawn
+twice</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/b2f09c425a102c6cca31cc7e83abba150beaf1ef">b2f09c4</a></td>
+</tr>
+<tr>
+<td>DEV-8 (develop)</td>
+<td>ci</td>
+<td>ci.coords(best.policy="omit"): resamples with several best points
+put thresholds in the rate columns</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/9afd18f6ffcdd90d24eff25a462f6c0792fb2246">9afd18f</a></td>
+</tr>
+<tr>
+<td>DEV-10 (develop)</td>
+<td>roc.test/cov/var</td>
+<td>var and cov with method = "obuchowski" ignored partial.auc.correct</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f4d568e7876f346db56d2b43d617f6097151a1f5">f4d568e</a></td>
+</tr>
+<tr>
+<td>DEV-11 (develop)</td>
+<td>ci</td>
+<td>ci.auc (smoothed): an invalid 'method' silently gave a bootstrap CI</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/5c25a7ec676a60f8d558d13ffaf7e853303ec590">5c25a7e</a></td>
+</tr>
+<tr>
+<td>DEV-12 (develop)</td>
+<td>roc.test/cov/var</td>
+<td>cov (obuchowski): a full and a partial AUC gave the full AUCs' covariance, or NA</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a296811f324683531574f5b08a7f55ba87c2fc47">a296811</a></td>
+</tr>
+<tr>
+<td>DEV-13 (develop)</td>
+<td>power.roc.test</td>
+<td>power.roc.test (binormal parameters): different FPR ranges gave a sample size without a defined null hypothesis</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d91d8a7225bdb89ecef2a408939f5c7a1c6393a8">d91d8a7</a></td>
+</tr>
+<tr>
+<td>DEV-14 (develop)</td>
+<td>power.roc.test</td>
+<td>power.roc.test: different AUC specifications failed instead of warning as in roc.test and cov</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d80264e7c227789854500f46f1c602641f3160bd">d80264e</a></td>
+</tr>
+<tr>
+<td>DEV-15 (develop)</td>
+<td>roc.test/cov/var</td>
+<td>are.paired(return.paired.rocs=TRUE): the AUC specification of an auc
+input was ignored</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ab65280797b5f3fd4ab4ec959ef1c2a6e2247888">ab65280</a></td>
+</tr>
+<tr>
+<td>DEV-16 (develop)</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/are.paired: the curve returned for an auc input kept the CI
+of another AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f0f6a93318e51d0ae192b4caf212efdfa8a2b33b">f0f6a93</a></td>
+</tr>
+<tr>
+<td>DEV-17 (develop)</td>
+<td>roc</td>
+<td>roc (formula, data.frame): the curve stored in the AUC and CI kept the
+internal call and data names</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/1c10790bc76c5df90f87897827288564e49039bb">1c10790</a></td>
+</tr>
+<tr>
+<td>DEV-18 (develop)</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/are.paired (fitdistr, density=&lt;function&gt;): returned
+curves printed the deparsed function instead of the density name</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/81fb80dfcd03a2b92489081e822dba572db776ba">81fb80d</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="documentation-and-tests-77">Documentation and tests (77)</h3>
+<table class="smarttable">
+<thead>
+<tr>
+<th>Bug</th>
+<th>Area</th>
+<th>Fix</th>
+<th>Commit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BUG-007</td>
+<td>roc.test/cov/var</td>
+<td>?roc.test: wrong method list, one-sided Venkatraman behaviour and
+return values</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/15107f5e5fb4b763838706e4107010b15f64b5ba">15107f5</a></td>
+</tr>
+<tr>
+<td>BUG-009</td>
+<td>roc.test/cov/var</td>
+<td>?var/?cov: documented a bootstrap fallback where the code errors;
+obuchowski unlisted</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/1d650b808b4bddb080c4c04f1eb9a555b052abed">1d650b8</a></td>
+</tr>
+<tr>
+<td>BUG-010</td>
+<td>roc.test/cov/var</td>
+<td>var: Obuchowski errors said "Using bootstrap instead" though nothing
+ran</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/1d650b808b4bddb080c4c04f1eb9a555b052abed">1d650b8</a></td>
+</tr>
+<tr>
+<td>BUG-012</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: an explicit predictor2 = NULL gave an unrelated error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f4039ed72075129b5bd3ac198c0f95c342d24cf6">f4039ed</a></td>
+</tr>
+<tr>
+<td>BUG-015</td>
+<td>roc.test/cov/var</td>
+<td>?roc.test: conf.level range described as excluding 0 and 1</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/703175de8bcb43280ae536abd1803b54697725fb">703175d</a></td>
+</tr>
+<tr>
+<td>BUG-023</td>
+<td>roc</td>
+<td>roc: the deprecated 'algorithm' warning showed a literal %s</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/aee1c0633572cac22af02cbcd7559f23c79c7226">aee1c06</a></td>
+</tr>
+<tr>
+<td>BUG-024</td>
+<td>roc</td>
+<td>roc (formula): cryptic stopifnot error for formulas without response
+or with odd terms</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/9b5f3e30a52c8845f904331d396829065cf89a6a">9b5f3e3</a></td>
+</tr>
+<tr>
+<td>BUG-027</td>
+<td>roc</td>
+<td>?roc: said combined input sets were ignored (they give an
+error)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/767e7a66e0c500e3b9376fec7cff060e72a49caa">767e7a6</a></td>
+</tr>
+<tr>
+<td>BUG-028</td>
+<td>roc</td>
+<td>roc: the density error named response/predictor instead of
+cases/controls</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/3f2f0d9e6672950e026d77254aab885162e6c6ef">3f2f0d9</a></td>
+</tr>
+<tr>
+<td>BUG-034</td>
+<td>other</td>
+<td>pROC: partial matching of list elements warned with
+warnPartialMatchDollar</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/70c22fa97f89f62d4f2b78c7252085a2e508647e">70c22fa</a></td>
+</tr>
+<tr>
+<td>BUG-038</td>
+<td>multiclass</td>
+<td>multiclass.roc: false "classes not found" warning with a subset of
+levels</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/5e95a52e9de7acad4c26cdf0b979456e0c6fdf7c">5e95a52</a></td>
+</tr>
+<tr>
+<td>BUG-039</td>
+<td>multiclass</td>
+<td>?multiclass.roc/?auc: wrong value description and smoothing
+docs</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e98d1db3475acdd9b4865b90bc8a51de43926ec4">e98d1db</a></td>
+</tr>
+<tr>
+<td>BUG-053</td>
+<td>ci</td>
+<td>?ci.auc: documented a warning and fallback for DeLong partial AUC
+(it errors)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/6eb2944e03cbb5626b7606b73352db5016f7c91e">6eb2944</a></td>
+</tr>
+<tr>
+<td>BUG-054</td>
+<td>coords</td>
+<td>?coords: ignore.partial.auc description reversed</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/1fdcb96c859b8b7455bf408f4260183f359a6afe">1fdcb96</a></td>
+</tr>
+<tr>
+<td>BUG-055</td>
+<td>other</td>
+<td>?ci and others: claimed char/style were passed to
+txtProgressBar</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/fc65cae73600b03ab3689ff684e75dcb4c9d4b6a">fc65cae</a></td>
+</tr>
+<tr>
+<td>BUG-073</td>
+<td>ggroc</td>
+<td>geom_polygon_auc: "no applicable method" on a curve without AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/4f5d7f367adaca7796be7b9427a0eec894297f46">4f5d7f3</a></td>
+</tr>
+<tr>
+<td>BUG-077</td>
+<td>other</td>
+<td>Help pages: wrong volume (7, not 12) of the pROC paper</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/607b7c72296494eb0fe15f1b48df37a02a2fd402">607b7c7</a></td>
+</tr>
+<tr>
+<td>BUG-078</td>
+<td>ci</td>
+<td>?ci.auc: the partial AUC example computed the full-AUC CI</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ddbaf52eeed019ef1cc8b0dbbcfea5b83fb5817e">ddbaf52</a></td>
+</tr>
+<tr>
+<td>BUG-079</td>
+<td>roc</td>
+<td>?roc: example claimed smooth(roc()) has no AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e81dfbd741c5ea3cabde0a149a6a1bf53e90f1fb">e81dfbd</a></td>
+</tr>
+<tr>
+<td>BUG-080</td>
+<td>ci</td>
+<td>?ci.coords: wrong class and a broken link in the value section</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/051a08fee2b29343e54be08199a372141f2250bc">051a08f</a></td>
+</tr>
+<tr>
+<td>BUG-081</td>
+<td>coords</td>
+<td>?coords: wrong sign in the closest.topleft formula</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/46219a28bba587588ae42ab535ebda8339d08e21">46219a2</a></td>
+</tr>
+<tr>
+<td>BUG-082</td>
+<td>coords</td>
+<td>?coords_transpose: wrong 1.16 default and deprecation
+conditions</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bb74e6bfb07b2154131c3d0369fdc9822b271027">bb74e6b</a></td>
+</tr>
+<tr>
+<td>BUG-083</td>
+<td>roc.test/cov/var</td>
+<td>?cov: wrong bootstrap covariance formula, replicate shape and
+example</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/4610f1a405f02c26272d8df763fb3eab22f7d67e">4610f1a</a></td>
+</tr>
+<tr>
+<td>BUG-084</td>
+<td>plot</td>
+<td>?plot.roc: the example built roc.ndka from wfns</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d9b8fbb4ab066b11be612525b504d0457a81bfa6">d9b8fbb</a></td>
+</tr>
+<tr>
+<td>BUG-086</td>
+<td>other</td>
+<td>?pROC: wrong number of aSAH patients (141, not 113)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/382237cec110f2c58801a11be3be15e722136fa4">382237c</a></td>
+</tr>
+<tr>
+<td>BUG-087</td>
+<td>other</td>
+<td>FAQ vignette: stale and incorrect statements</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/de17f5839aa7e4eb54cf65e9c55ff692851df979">de17f58</a></td>
+</tr>
+<tr>
+<td>BUG-088a</td>
+<td>other</td>
+<td>?groupGeneric: aliases of nonexistent Ops/Math methods</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/2d7286e8e2c00d7b8d04026d11db5dd7e8ddb945">2d7286e</a></td>
+</tr>
+<tr>
+<td>BUG-088b</td>
+<td>ci</td>
+<td>?ci.auc: the middle value was called the median for every
+method</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/9ff1d45f5c4f1401314c076cd02b076fb6b699ae">9ff1d45</a></td>
+</tr>
+<tr>
+<td>BUG-088c</td>
+<td>ci</td>
+<td>?ci.auc/?cov/?var: copy-pasted roc.test references</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/91516042bd98a1155550882916e0b814a6fd6d27">9151604</a></td>
+</tr>
+<tr>
+<td>BUG-088d</td>
+<td>ci</td>
+<td>?ci.auc: duplicated usage line</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f3ed0ee92c8b257fb07e4190177cf1efc67f9faa">f3ed0ee</a></td>
+</tr>
+<tr>
+<td>BUG-088e</td>
+<td>other</td>
+<td>Help pages: cited the plyr paper, no longer used</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/39ac7aec4c0145092d91cd3fca6b88f1d793e057">39ac7ae</a></td>
+</tr>
+<tr>
+<td>BUG-088f</td>
+<td>plot</td>
+<td>?lines.roc: wrong x argument names and return value</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/6cf69a94861a7c8b3b754630339c1a5c5ba8cbb4">6cf69a9</a></td>
+</tr>
+<tr>
+<td>BUG-088g</td>
+<td>plot</td>
+<td>?plot.ci: type="shape" did not mention ci.coords</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/c2d01839ca792d6c7c25ca7507e54694e0821c93">c2d0183</a></td>
+</tr>
+<tr>
+<td>BUG-088h</td>
+<td>smooth</td>
+<td>?smooth: quoted a missing-package error pROC never gives</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/9226d5d012b047b33a5807bf030deffe4efdf065">9226d5d</a></td>
+</tr>
+<tr>
+<td>BUG-088i</td>
+<td>smooth</td>
+<td>?smooth: incomplete description of 'start'</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/81c0de3caaf4aa5a62049705d3893eb5caf3dbd9">81c0de3</a></td>
+</tr>
+<tr>
+<td>BUG-088j</td>
+<td>smooth</td>
+<td>?smooth: percent and direction said to come from arguments, not the
+curve</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bda5ddf6d76d233acfcf850c119a8aaf2d693a77">bda5ddf</a></td>
+</tr>
+<tr>
+<td>BUG-088l</td>
+<td>other</td>
+<td>?aSAH: one laboratory variable instead of two</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/fcd27fa99b612e761b2327183f40d396ef8c0d69">fcd27fa</a></td>
+</tr>
+<tr>
+<td>BUG-088m</td>
+<td>other</td>
+<td>?aSAH: example comment named a nonexistent 'set' variable</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/75c269e406caadf5b531c0f594e7cfa624d427db">75c269e</a></td>
+</tr>
+<tr>
+<td>BUG-088o</td>
+<td>auc</td>
+<td>?auc: wrong destination of auc.smooth.roc's ...</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/65959d0a0c457973453d1b2af4461d818d708452">65959d0</a></td>
+</tr>
+<tr>
+<td>BUG-088p</td>
+<td>roc.test/cov/var</td>
+<td>?roc.test: wrong unpaired DeLong statistic formula</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a5f77785bcd26225d5dc85ae0be296092fe95f62">a5f7778</a></td>
+</tr>
+<tr>
+<td>BUG-088r</td>
+<td>other</td>
+<td>Help pages: spelling mistakes, including in cited references</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/30c8670ce836b5c69eae41bfe17624068df959c7">30c8670</a></td>
+</tr>
+<tr>
+<td>BUG-089</td>
+<td>multiclass</td>
+<td>ci.se: multiclass error message named ci.sp</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ba4000a0baed9a671055e3343195a9a254b39e5f">ba4000a</a></td>
+</tr>
+<tr>
+<td>BUG-092</td>
+<td>coords</td>
+<td>coords (smoothed): each deprecation warning given two or three
+times</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d03dce35be1fd8c648c4ebe3a0b94fe291ffefd9">d03dce3</a></td>
+</tr>
+<tr>
+<td>BUG-093</td>
+<td>roc</td>
+<td>?roc: said na.rm is ignored by roc.formula</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bcf6e97794d2a739c74299084923bcbf6e59a8e7">bcf6e97</a></td>
+</tr>
+<tr>
+<td>BUG-094</td>
+<td>coords</td>
+<td>tests: the coords se/sp range test never used its smoothed percent
+curve</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/5c9e145e775b5060dbc5363c3d744c3aeb1b52d2">5c9e145</a></td>
+</tr>
+<tr>
+<td>BUG-104</td>
+<td>plot</td>
+<td>plot.roc(ci=TRUE) on a curve without CI: cryptic "need finite
+'xlim'" error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ae078fa3022b0b2f4cd15384b3b75483e342e734">ae078fa</a></td>
+</tr>
+<tr>
+<td>BUG-111</td>
+<td>coords</td>
+<td>?coords: did not say "local maximas" is unavailable on smoothed
+curves</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f1673eabf6fd76f0be0121d1ccce5d70c6468ae2">f1673ea</a></td>
+</tr>
+<tr>
+<td>BUG-125</td>
+<td>ggroc</td>
+<td>ggroc: partial argument match warning ('lim') with
+warnPartialMatchArgs</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/503079cf2a1803a4798b838debb7c86f33a2188e">503079c</a></td>
+</tr>
+<tr>
+<td>BUG-127</td>
+<td>roc</td>
+<td>?roc: how direction="auto" is chosen was never described</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ef34a6c874dfa606b14f285c3f4a1a1e5f937cc7">ef34a6c</a></td>
+</tr>
+<tr>
+<td>BUG-128</td>
+<td>roc.test/cov/var</td>
+<td>?roc.test/?cov: re-pairing of curves on common observations
+undocumented</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ea0a6e33a7912faa38829586820b49eeec87ff1c">ea0a6e3</a></td>
+</tr>
+<tr>
+<td>BUG-130</td>
+<td>roc</td>
+<td>roc/auc/ci* (response, predictor): cryptic error for a data.frame
+response</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/162d3928af506750660ccdf0746dc8fe87a7d3ca">162d392</a></td>
+</tr>
+<tr>
+<td>BUG-131</td>
+<td>roc.test/cov/var</td>
+<td>?roc.test: misleading description of na.rm = FALSE</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e20cabffd813cf902ce323ec1b8abb6834893e4a">e20cabf</a></td>
+</tr>
+<tr>
+<td>BUG-134</td>
+<td>roc</td>
+<td>?roc: wrong names of the arguments roc() forwards</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/4b3b20163f7bdd7dfe628c9d25747d2dd402a653">4b3b201</a></td>
+</tr>
+<tr>
+<td>BUG-136</td>
+<td>multiclass</td>
+<td>ci* (multivariate multiclass): misleading "No valid data provided"
+error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/a2c1682a77c7b827ff750d220a0f9758f507015b">a2c1682</a></td>
+</tr>
+<tr>
+<td>BUG-137</td>
+<td>roc</td>
+<td>?roc: did not say ci.coords' ret cannot go through roc_</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d2a918e8e221f94844b0f8159129125edde90b8e">d2a918e</a></td>
+</tr>
+<tr>
+<td>BUG-138</td>
+<td>other</td>
+<td>?smooth/?roc.test: wrong Zou, Rufibach and Pepe references</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/14460c6b24147cdcc4c0c17bbb2f66c5d3b1cbb0">14460c6</a></td>
+</tr>
+<tr>
+<td>BUG-139</td>
+<td>multiclass</td>
+<td>?multiclass.roc/?auc: univariate AUC wrongly attributed to Hand and
+Till</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/3aeb7f26d16fdf804eb34fbc0ae2cfcc8c27b306">3aeb7f2</a></td>
+</tr>
+<tr>
+<td>BUG-147</td>
+<td>multiclass</td>
+<td>multiclass.roc: cryptic error for a data.frame response</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/162d3928af506750660ccdf0746dc8fe87a7d3ca">162d392</a></td>
+</tr>
+<tr>
+<td>BUG-148</td>
+<td>multiclass</td>
+<td>multiclass.roc(smooth=TRUE): cryptic "$ operator" error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/552a364d2bacfe3f7f0cae63963f11b45ae63045">552a364</a></td>
+</tr>
+<tr>
+<td>BUG-149</td>
+<td>ci</td>
+<td>var/ci.se/ci.sp/ci.coords (smoothed, corrected pAUC): a warning per
+replicate</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/0de1e677aef75a40fe739340ebb352941e5d7492">0de1e67</a></td>
+</tr>
+<tr>
+<td>BUG-152</td>
+<td>multiclass</td>
+<td>?multiclass.roc: levels field wrong, rocs field undocumented (code
+part reverted)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/bd24db628b4f8ce9efeafcbd1203862328bc03b2">bd24db6</a></td>
+</tr>
+<tr>
+<td>BUG-154</td>
+<td>smooth</td>
+<td>smooth(fitdistr, logcondens): cryptic optim/logcondens errors for a
+single-value class</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ec0b962ad0296af8fa8befb894a99b7fb79d1633">ec0b962</a></td>
+</tr>
+<tr>
+<td>BUG-155</td>
+<td>power.roc.test</td>
+<td>power.roc.test: errors asked for an 'auc' that was given or not
+accepted</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/85b253c391578fc12a0c21fad9ae79a551a330f7">85b253c</a></td>
+</tr>
+<tr>
+<td>BUG-166b</td>
+<td>ci</td>
+<td>ci.auc (smoothed curve): method="delong" silently ignored (now
+warns)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ae4327a2bb8454f2177e59e05cef725866907f3d">ae4327a</a></td>
+</tr>
+<tr>
+<td>BUG-181</td>
+<td>roc</td>
+<td>?roc: said na.action is not supported by the formula method</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/aac4e69a4c73bc20e659c8ebd0861d4b692e99fd">aac4e69</a></td>
+</tr>
+<tr>
+<td>BUG-184</td>
+<td>roc.test/cov/var</td>
+<td>?roc.test: wrong per-method details (boot.n, estimates,
+warnings)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/e568f7e639ffb6820100ce749ea987923c08dbfd">e568f7e</a></td>
+</tr>
+<tr>
+<td>BUG-187</td>
+<td>plot</td>
+<td>?plot.roc: x and value said "roc" only, not smooth.roc</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ae078fa3022b0b2f4cd15384b3b75483e342e734">ae078fa</a></td>
+</tr>
+<tr>
+<td>BUG-188</td>
+<td>ci</td>
+<td>?ci.se/?ci.sp: quoted a density error that doesn't exist</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/8e96fc6a9eabeec71d348f85a3ecd067c9da4972">8e96fc6</a></td>
+</tr>
+<tr>
+<td>BUG-197</td>
+<td>coords</td>
+<td>coords/ci.coords: misspelt ret elements silently dropped (now
+warns)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/090b467fbcf87d26ca917ee3158469d31ef68b31">090b467</a>,
+<a 
+href="https://github.com/xrobin/pROC/commit/88bad5d0322d0a7eee800169f7b764d9bb9d36aa">88bad5d</a></td>
+</tr>
+<tr>
+<td>BUG-207</td>
+<td>multiclass</td>
+<td>auc (multiclass): each pairwise warning emitted twice</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/276533146a4aaac4232d44a84d23c93d719e1e92">2765331</a></td>
+</tr>
+<tr>
+<td>BUG-221</td>
+<td>smooth</td>
+<td>?smooth: 'start' documented as optional where fitdistr requires
+it</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/cc977b6102d75064d6a2556cd0a3a56968aa1738">cc977b6</a></td>
+</tr>
+<tr>
+<td>BUG-222</td>
+<td>smooth</td>
+<td>smooth(fitdistr): a fixed parameter of a closed-form density gave a
+cryptic error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/ec0b962ad0296af8fa8befb894a99b7fb79d1633">ec0b962</a></td>
+</tr>
+<tr>
+<td>BUG-227</td>
+<td>other</td>
+<td>coords/roc warnings: typos "cased by" and "values(s)"</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/d7fd7b42996c790ec21a8646cf3228c805026862">d7fd7b4</a></td>
+</tr>
+<tr>
+<td>BUG-233</td>
+<td>multiclass</td>
+<td>multiclass.roc: misleading error when only one matrix column
+matched</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/2396fd16f53f80003805b73cfde597b7774246aa">2396fd1</a></td>
+</tr>
+<tr>
+<td>BUG-235</td>
+<td>roc.test/cov/var</td>
+<td>roc.test: curves it returned warned "Different smoothing parameters"
+when reused</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/24da24cc9deae82b752d054112235e18638c20c2">24da24c</a></td>
+</tr>
+<tr>
+<td>DEV-7 (develop)</td>
+<td>plot</td>
+<td>plot.ci.*: low-level "plot.new has not been called" error with no
+plot open</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/4e084c364bb59384a70d75c7e4e527fd33c3338c">4e084c3</a></td>
+</tr>
+<tr>
+<td>DEV-9 (develop)</td>
+<td>other</td>
+<td>parallel: the documented deprecation warning was never given</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/c332ddf4d512eacac2021555c388684d72f9d14d">c332ddf</a></td>
+</tr>
+</tbody>
+</table>
+
