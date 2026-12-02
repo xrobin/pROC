@@ -187,8 +187,28 @@ alternative = c("two.sided", "one.sided"), ...)
   contents defined in the \dQuote{Arguments} section. The variance and
   covariance are computed from Table 1 and Equation 4 and 5 of
   Obuchowski and McClish (1997), p. 1530--1531.
+}
 
-  Power calculation for unpaired ROC curves is not implemented.
+\section{Two unpaired ROC curves power calculation}{
+  For two unpaired ROC curves (see \code{paired}), the same formula is
+  used without the covariance (Obuchowski \emph{et al.}, 2004, p. 1124).
+  The variances are those of the unpaired test of
+  \code{\link{roc.test}}, with the method it selects by default. With
+  \code{method="obuchowski"}, the variance under the null hypothesis
+  uses the binormal parameters of \code{roc1} for both curves, as for
+  paired curves.
+
+  The curves can have different numbers of cases and controls: the power
+  and the significance level are those of the test of the curves as
+  they are, and \code{ncases} and \code{ncontrols} then hold the
+  numbers of \code{roc1} and \code{roc2}.
+
+  The sample size is for a study with the same \code{ncases} and
+  \code{ncontrols} for each of the two curves, and \code{kappa}
+  defaults to the ratio of controls to cases of \code{roc1}.
+
+  In a list of parameters, \code{rn = 0} and \code{ra = 0} define
+  unpaired curves.
 }
 
 \section{AUC specification}{
@@ -284,6 +304,9 @@ power.roc.test(roc1, roc2, power = 0.9, sig.level = NULL)
 
 # With Obuchowski variance
 power.roc.test(roc1, roc2, method = "obuchowski")
+
+# Sample size of each test if they are done on different patients
+power.roc.test(roc1, roc2, power = 0.9, paired = FALSE)
 
 # Partial AUC, given as auc objects, with bootstrap variance by default
 pauc1 <- auc(roc1, partial.auc = c(1, 0.9))

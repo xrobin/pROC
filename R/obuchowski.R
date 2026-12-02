@@ -169,10 +169,7 @@ cov0.roc.obuchowski <- function(roc1, roc2, kappa = length(roc1$controls) / leng
   B <- params[["B"]]
   ra <- cor(as.numeric(roc1$cases), as.numeric(roc2$cases))
   rn <- cor(as.numeric(roc1$controls), as.numeric(roc2$controls))
-  # The null hypothesis is defined for one FPR range only
-  if (!identical(attr(roc1$auc, "partial.auc"), attr(roc2$auc, "partial.auc"))) {
-    stop("The FPR ranges of the two ROC curves must be identical.")
-  }
+  stop_if_different_fpr_obuchowski(roc1, roc2)
   if (!identical(attr(roc1$auc, "partial.auc"), FALSE)) {
     FPR1 <- 1 - attr(roc1$auc, "partial.auc")[2]
     FPR2 <- 1 - attr(roc1$auc, "partial.auc")[1]
@@ -183,6 +180,13 @@ cov0.roc.obuchowski <- function(roc1, roc2, kappa = length(roc1$controls) / leng
   return(co)
 }
 
+# The null hypothesis (both curves with the parameters of roc1) is defined
+# for one FPR range only
+stop_if_different_fpr_obuchowski <- function(roc1, roc2) {
+  if (!identical(attr(roc1$auc, "partial.auc"), attr(roc2$auc, "partial.auc"))) {
+    stop("The FPR ranges of the two ROC curves must be identical.")
+  }
+}
 
 # Covariance of a ROC curve given the parameters
 # Obuchowski 1997, formula 5 p. 1531

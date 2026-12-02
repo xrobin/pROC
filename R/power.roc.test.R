@@ -110,15 +110,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       }
       roc2 <- roc_utils_unpercent(roc2)
 
-      # Make sure the ROC curves are paired
-      input1 <- roc1
-      input2 <- roc2
       rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
-      if (!rocs.are.paired) {
-        stop("The sample size for a difference in AUC cannot be applied to unpaired ROC curves yet.")
-      }
-      roc1 <- attr(rocs.are.paired, "roc1")
-      roc2 <- attr(rocs.are.paired, "roc2")
 
       if (is.null(power) && is.null(sig.level)) {
         stop("'sig.level' or 'power' must be provided.")
@@ -126,19 +118,30 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       # Formula 2 of Obuchowski and McClish (1997), with the AUCs and their
       # variances and covariance of 'method'. 'kappa' applies to the sample
       # size only.
-      covvar <- covvar(roc1, roc2, method, kappa = if (!is.null(power) && !is.null(sig.level)) kappa, input1 = input1, input2 = input2, ...)
+      size <- !is.null(power) && !is.null(sig.level)
+      if (rocs.are.paired) {
+        input1 <- roc1
+        input2 <- roc2
+        roc1 <- attr(rocs.are.paired, "roc1")
+        roc2 <- attr(rocs.are.paired, "roc2")
+        covvar <- covvar(roc1, roc2, method, kappa = if (size) kappa, input1 = input1, input2 = input2, ...)
+      } else {
+        covvar <- covvar_unpaired(roc1, roc2, method, kappa = kappa, size = size, ...)
+      }
+      # Unpaired curves of different sizes have two numbers: the variances
+      # are for those of roc1
       ncontrols <- covvar$n[["controls"]]
       ncases <- covvar$n[["cases"]]
       if (is.null(kappa)) {
-        kappa <- ncontrols / ncases
+        kappa <- ncontrols[1] / ncases[1]
       }
       v0 <- var0.delta.covvar(covvar)
       va <- var_delta_covvar(covvar)
       delta <- covvar$auc[1] - covvar$auc[2]
       if (is.null(power)) {
-        power <- pnorm(solve_zbeta(nd = ncases, zalpha = qnorm(1 - sig.level), v0 = v0, va = va, delta = delta))
+        power <- pnorm(solve_zbeta(nd = ncases[1], zalpha = qnorm(1 - sig.level), v0 = v0, va = va, delta = delta))
       } else if (is.null(sig.level)) {
-        sig.level <- 1 - pnorm(solve_zalpha(nd = ncases, zbeta = qnorm(power), v0 = v0, va = va, delta = delta))
+        sig.level <- 1 - pnorm(solve_zalpha(nd = ncases[1], zbeta = qnorm(power), v0 = v0, va = va, delta = delta))
       } else {
         ncases <- solve_nd(zalpha = qnorm(1 - sig.level), zbeta = qnorm(power), v0 = v0, va = va, delta = delta)
         ncontrols <- kappa * ncases
@@ -151,7 +154,11 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       # The AUCs that were compared
       roc1$auc[] <- covvar$auc[1]
       roc2$auc[] <- covvar$auc[2]
-      return(structure(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = "Two ROC curves power calculation"), class = "power.htest"))
+      res <- list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = "Two ROC curves power calculation")
+      if (!rocs.are.paired) {
+        res$note <- "ncases and ncontrols are the numbers for *each* ROC curve"
+      }
+      return(structure(res, class = "power.htest"))
     } else {
       stop("'roc2' must be an object of class 'roc' or 'smooth.roc'.")
     }
@@ -220,12 +227,17 @@ var_per_case <- function(roc, method, kappa = NULL, ...) {
       # the method var() chose
       power_roc_test_warn_kappa(if (roc_utils_has_ml(roc) && !identical(method, "bootstrap")) "ml" else "bootstrap")
     } else {
-      # var(X) + var(Y) / kappa (structural components)
-      V <- delongPlacements(roc)
-      v <- var(V$X) + var(V$Y) / kappa
+      v <- var_per_case_delong(roc, kappa)
     }
   }
   v
+}
+
+# n_cases * var(roc) of DeLong with kappa controls per case:
+# var(X) + var(Y) / kappa (structural components)
+var_per_case_delong <- function(roc, kappa) {
+  V <- delongPlacements(roc)
+  var(V$X) + var(V$Y) / kappa
 }
 
 power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), ...) {
@@ -500,11 +512,11 @@ var_delta_covvar <- function(covvar) {
 
 # Compute variance of a delta from a 'covvar' list (see 'covvar' below)
 # under the null hypothesis
-# cov0 is the covariance under the null hypothesis (Obuchowski: both curves
-# with the parameters of roc1, taken as reference).
+# var0 is this variance with Obuchowski: both curves with the parameters of
+# roc1, taken as reference.
 var0.delta.covvar <- function(covvar) {
-  if (!is.null(covvar$cov0)) {
-    2 * covvar$var1 - 2 * covvar$cov0
+  if (!is.null(covvar$var0)) {
+    covvar$var0
   } else {
     # DeLong and bootstrap: roc.test divides the difference by its standard
     # error estimated from the data, so the variance of the difference is used
@@ -514,14 +526,16 @@ var0.delta.covvar <- function(covvar) {
 }
 
 # Variances and covariances of the binormal parameters in parslist, with
-# the covariance under the null hypothesis (both curves with the parameters
-# of roc1) as cov0
+# the variance of the difference under the null hypothesis (both curves with
+# the parameters of roc1) as var0
 covvar_params_obuchowski <- function(parslist, kappa) {
+  var1 <- var_params_obuchowski(parslist$A1, parslist$B1, kappa, parslist$FPR11, parslist$FPR12)
+  cov0 <- cov_params_obuchowski(parslist$A1, parslist$B1, parslist$A1, parslist$B1, parslist$rn, parslist$ra, kappa, parslist$FPR11, parslist$FPR12, parslist$FPR11, parslist$FPR12)
   list(
-    var1 = var_params_obuchowski(parslist$A1, parslist$B1, kappa, parslist$FPR11, parslist$FPR12),
+    var1 = var1,
     var2 = var_params_obuchowski(parslist$A2, parslist$B2, kappa, parslist$FPR21, parslist$FPR22),
     cov12 = cov_params_obuchowski(parslist$A1, parslist$B1, parslist$A2, parslist$B2, parslist$rn, parslist$ra, kappa, parslist$FPR11, parslist$FPR12, parslist$FPR21, parslist$FPR22),
-    cov0 = cov_params_obuchowski(parslist$A1, parslist$B1, parslist$A1, parslist$B1, parslist$rn, parslist$ra, kappa, parslist$FPR11, parslist$FPR12, parslist$FPR11, parslist$FPR12)
+    var0 = 2 * var1 - 2 * cov0
   )
 }
 
@@ -660,12 +674,12 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
       method <- if (bootstrapped) "bootstrap" else if (ml) "ml" else "delong"
     }
     if (method == "delong") {
-      # n_cases * var = var(X) + var(Y) / kappa (structural components)
+      # the covariance as the variances (structural components)
       V1 <- delongPlacements(roc1)
       V2 <- delongPlacements(roc2)
       covvar <- list(
-        var1 = var(V1$X) + var(V1$Y) / kappa,
-        var2 = var(V2$X) + var(V2$Y) / kappa,
+        var1 = var_per_case_delong(roc1, kappa),
+        var2 = var_per_case_delong(roc2, kappa),
         cov12 = cov(V1$X, V2$X) + cov(V1$Y, V2$Y) / kappa
       )
     } else if (method == "obuchowski") {
@@ -682,9 +696,67 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
     kappa <- observed.kappa
   }
   if (identical(method, "obuchowski")) {
-    covvar$cov0 <- cov0.roc.obuchowski(roc1, roc2, kappa)
+    covvar$var0 <- 2 * covvar$var1 - 2 * cov0.roc.obuchowski(roc1, roc2, kappa)
   }
   covvar$auc <- auc
   covvar$n <- n
   return(covvar)
+}
+
+# As covvar(), for two unpaired ROC curves: the variances of the unpaired
+# roc.test, without covariance (Obuchowski et al., 2004, p. 1124)
+# size: TRUE for the sample size, of a study with as many cases, and 'kappa'
+# controls per case, for both curves (Obuchowski and McClish, 1997, p. 1531):
+# the variance of each curve is multiplied by its number of cases. Otherwise
+# the variances of the curves as they are are both multiplied by the number
+# of cases of roc1.
+covvar_unpaired <- function(roc1, roc2, method, kappa, size,
+                            boot.n = 2000, boot.stratified = TRUE,
+                            progress = getOption("pROCProgress", interactive()),
+                            parallel = FALSE, cl = NULL, ...) {
+  rocs <- list(roc1, roc2)
+  observed <- lapply(rocs, power_roc_test_observed)
+  ncases <- vapply(observed, function(roc) length(roc$cases), integer(1))
+  ncontrols <- vapply(observed, function(roc) length(roc$controls), integer(1))
+  observed.kappa <- ncontrols / ncases
+  cases <- if (size) ncases else ncases[c(1, 1)]
+  kappa <- if (!size) observed.kappa else rep(if (is.null(kappa)) observed.kappa[1] else kappa, 2)
+  if (identical(method, "obuchowski")) {
+    stop_if_different_fpr_obuchowski(roc1, roc2)
+    auc <- vapply(rocs, function(roc) as.numeric(roc$auc), numeric(1))
+    # var() checks the curves
+    v <- vapply(rocs, function(roc) var(roc, method = method, ...), numeric(1))
+    cov12 <- 0
+  } else {
+    roc_utils_warn_deprecated_parallel(parallel)
+    # The method, AUCs and variances of roc.test for a list of curves
+    x <- roc_utils_list_rocs(rocs, FALSE, "the power of")
+    method <- roc_utils_list_method(x, method, c("delong", "bootstrap", "ml"))
+    calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
+    auc <- calcs$theta
+    v <- diag(calcs$S)
+    # 0, except between the resampled AUCs of the bootstrap: roc.test divides
+    # by the standard deviation of their differences
+    cov12 <- calcs$S[1, 2] * sqrt(prod(cases))
+  }
+  v <- v * cases
+  if (any(kappa != observed.kappa)) {
+    # n_cases * var is a function of kappa only
+    if (method == "delong") {
+      v <- mapply(var_per_case_delong, rocs, kappa)
+    } else if (method == "obuchowski") {
+      v <- mapply(var_roc_obuchowski, rocs, kappa)
+    } else {
+      power_roc_test_warn_kappa(method)
+    }
+  }
+  covvar <- list(
+    var1 = v[1], var2 = v[2], cov12 = cov12, auc = auc,
+    n = list(controls = unique(ncontrols), cases = unique(ncases))
+  )
+  if (method == "obuchowski") {
+    # roc2 with the parameters of roc1
+    covvar$var0 <- v[1] + var_roc_obuchowski(roc1, kappa[2]) * cases[2] / ncases[2]
+  }
+  covvar
 }

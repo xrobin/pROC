@@ -845,3 +845,191 @@ test_that("power.roc.test uses the partial AUC of auc objects", {
   expect_equal(res.auc$power, res.roc$power)
   expect_equal(as.numeric(res.auc$auc1), as.numeric(pauc1))
 })
+
+# Two unpaired curves, with different numbers of cases and controls
+u.s100b <- roc(aSAH$outcome[1:60], aSAH$s100b[1:60], quiet = TRUE)
+u.ndka <- roc(aSAH$outcome[61:113], aSAH$ndka[61:113], quiet = TRUE)
+
+test_that("power.roc.test of unpaired curves is the power of the unpaired roc.test", {
+  expect_message(res <- power.roc.test(u.s100b, u.ndka), "Setting paired: FALSE")
+  z <- roc.test(u.s100b, u.ndka, paired = FALSE)$statistic[[1]]
+  expect_equal(res$power, pnorm(z - qnorm(0.975)))
+  expect_equal(res$power, 0.289806, tolerance = 1e-6)
+  # The numbers of each curve
+  expect_identical(res$ncases, c(20L, 21L))
+  expect_identical(res$ncontrols, c(40L, 32L))
+  expect_equal(as.numeric(res$auc1), as.numeric(u.s100b$auc))
+  expect_equal(as.numeric(res$auc2), as.numeric(u.ndka$auc))
+  expect_match(res$note, "each", fixed = TRUE)
+  expect_null(power.roc.test(r.s100b, r.ndka, paired = TRUE)$note)
+  expect_equal(
+    power.roc.test(u.s100b, u.ndka, alternative = "one.sided", paired = FALSE)$power,
+    pnorm(z - qnorm(0.95))
+  )
+  # The same test with the curves in the other order
+  res21 <- power.roc.test(u.ndka, u.s100b, paired = FALSE)
+  expect_equal(res21$power, res$power)
+  expect_identical(res21$ncases, c(21L, 20L))
+  # auc objects, percent
+  expect_equal(unclass(power.roc.test(u.s100b$auc, u.ndka$auc, paired = FALSE)), unclass(res))
+  u.s100b.percent <- roc(aSAH$outcome[1:60], aSAH$s100b[1:60], percent = TRUE, quiet = TRUE)
+  u.ndka.percent <- roc(aSAH$outcome[61:113], aSAH$ndka[61:113], percent = TRUE, quiet = TRUE)
+  expect_equal(power.roc.test(u.s100b.percent, u.ndka.percent, paired = FALSE)$power, res$power)
+  # The significance level is solved from the power
+  expect_equal(power.roc.test(u.s100b, u.ndka, power = res$power, sig.level = NULL, paired = FALSE)$sig.level, 0.05)
+  # Paired curves tested as unpaired: one number of cases and controls
+  res <- power.roc.test(r.s100b, r.ndka, paired = FALSE)
+  expect_equal(res$power, pnorm(roc.test(r.s100b, r.ndka, paired = FALSE)$statistic[[1]] - qnorm(0.975)))
+  expect_identical(res$ncases, length(r.s100b$cases))
+  expect_identical(res$ncontrols, length(r.s100b$controls))
+  expect_equal(power.roc.test(r.s100b, r.ndka, power = res$power, paired = FALSE)$ncases, res$ncases)
+})
+
+test_that("power.roc.test of unpaired curves uses the method of roc.test", {
+  power_of <- function(roc.test) pnorm(abs(roc.test$statistic[[1]]) - qnorm(0.975))
+  # ML for binormal smoothed curves
+  s1 <- smooth(u.s100b)
+  s2 <- smooth(u.ndka)
+  res <- power.roc.test(s1, s2, paired = FALSE)
+  rt <- roc.test(s1, s2, paired = FALSE)
+  expect_equal(res$power, power_of(rt))
+  expect_equal(c(as.numeric(res$auc1), as.numeric(res$auc2)), unname(rt$estimate))
+  expect_identical(res$ncases, c(20L, 21L))
+  expect_equal(power.roc.test(s1, s2, method = "ml", paired = FALSE), res)
+  expect_equal(power.roc.test(auc(s1), auc(s2), paired = FALSE), res)
+  # Bootstrap: the resampling of roc.test
+  # (partial AUC, other smoothings, a smoothed curve with an empirical one)
+  d1 <- smooth(u.s100b, method = "density")
+  d2 <- smooth(u.ndka, method = "density")
+  for (curves in list(
+    list(u.s100b, u.ndka, method = "bootstrap"),
+    list(auc(u.s100b, partial.auc = c(1, 0.8)), auc(u.ndka, partial.auc = c(1, 0.8))),
+    list(d1, d2)
+  )) {
+    set.seed(42)
+    rt <- do.call(roc.test, c(curves, list(boot.n = 10, paired = FALSE)))
+    set.seed(42)
+    res <- do.call(power.roc.test, c(curves, list(boot.n = 10, paired = FALSE)))
+    expect_equal(res$power, power_of(rt))
+    expect_identical(res$ncases, c(20L, 21L))
+  }
+  set.seed(42)
+  expect_warning(rt <- roc.test(s1, u.ndka, boot.n = 10, paired = FALSE), "Different smoothing parameters")
+  set.seed(42)
+  expect_warning(res <- power.roc.test(s1, u.ndka, boot.n = 10, paired = FALSE), "Different smoothing parameters")
+  expect_equal(res$power, power_of(rt))
+  # The methods that roc.test and var refuse
+  expect_error(power.roc.test(u.s100b, u.ndka, method = "ml", paired = FALSE), "The ML method is only supported", fixed = TRUE)
+  expect_error(power.roc.test(s1, s2, method = "delong", paired = FALSE), "not supported for smoothed ROCs", fixed = TRUE)
+  expect_error(power.roc.test(s1, s2, method = "obuchowski", paired = FALSE), "not supported for smoothed ROCs", fixed = TRUE)
+  expect_error(
+    power.roc.test(auc(u.s100b, partial.auc = c(1, 0.8)), u.ndka, method = "delong", paired = FALSE),
+    "not supported for partial AUC",
+    fixed = TRUE
+  )
+  expect_error(power.roc.test(u.s100b, u.ndka, paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
+})
+
+test_that("power.roc.test of unpaired proper binormal curves uses ML", {
+  skip_if_not_installed("mvtnorm")
+  s1 <- smooth(u.s100b, method = "proper")
+  s2 <- smooth(u.ndka, method = "proper")
+  z <- roc.test(s1, s2, paired = FALSE)$statistic[[1]]
+  expect_equal(power.roc.test(s1, s2, paired = FALSE)$power, pnorm(z - qnorm(0.975)))
+})
+
+test_that("power.roc.test computes the sample size of unpaired curves", {
+  # Obuchowski et al. (2004), Eq. 4 without covariance, for the same numbers
+  # of cases and controls in each curve
+  V1 <- pROC:::delongPlacements(u.s100b)
+  V2 <- pROC:::delongPlacements(u.ndka)
+  delta <- as.numeric(u.s100b$auc - u.ndka$auc)
+  # kappa defaults to the ratio of roc1
+  for (kappa in list(NULL, 0.5, 4)) {
+    res <- power.roc.test(u.s100b, u.ndka, power = 0.9, kappa = kappa, paired = FALSE)
+    if (is.null(kappa)) {
+      kappa <- 2
+    }
+    # DeLong: n_cases * var = var(X) + var(Y) / kappa
+    va <- var(V1$X) + var(V1$Y) / kappa + var(V2$X) + var(V2$Y) / kappa
+    expect_equal(res$ncases, (qnorm(0.975) + qnorm(0.9))^2 * va / delta^2)
+    expect_equal(res$ncontrols, kappa * res$ncases)
+  }
+  expect_equal(power.roc.test(u.s100b, u.ndka, power = 0.9, paired = FALSE)$ncases, 104.3298, tolerance = 1e-6)
+  expect_equal(
+    power.roc.test(u.ndka, u.s100b, power = 0.9, kappa = 2, paired = FALSE)$ncases,
+    power.roc.test(u.s100b, u.ndka, power = 0.9, paired = FALSE)$ncases
+  )
+  # ML: the variance per case of each curve
+  s1 <- smooth(u.s100b)
+  s2 <- smooth(u.ndka)
+  expect_warning(
+    res <- power.roc.test(s1, s2, power = 0.9, paired = FALSE),
+    "'kappa' cannot be taken into account in the variance"
+  )
+  va <- var(s1) * 20 + var(s2) * 21
+  expect_equal(res$ncases, (qnorm(0.975) + qnorm(0.9))^2 * va / as.numeric(s1$auc - s2$auc)^2)
+  expect_equal(res$ncontrols, 2 * res$ncases)
+  # Bootstrap: of the resampling of roc.test
+  set.seed(42)
+  expect_warning(
+    res <- power.roc.test(u.s100b, u.ndka, power = 0.9, method = "bootstrap", boot.n = 10, paired = FALSE),
+    "'kappa' cannot be taken into account in the variance"
+  )
+  set.seed(42)
+  rv <- attr(cov(list(u.s100b, u.ndka), method = "bootstrap", boot.n = 10, boot.return = TRUE, paired = FALSE), "resampled.values")
+  va <- var(sqrt(20) * rv[1, ] - sqrt(21) * rv[2, ])
+  expect_equal(res$ncases, (qnorm(0.975) + qnorm(0.9))^2 * va / delta^2)
+  # No warning for curves with the ratio of 'kappa'
+  set.seed(42)
+  expect_no_warning(res <- power.roc.test(r.s100b, r.ndka, method = "bootstrap", boot.n = 10, paired = FALSE))
+  set.seed(42)
+  expect_no_warning(size <- power.roc.test(r.s100b, r.ndka, power = res$power, method = "bootstrap", boot.n = 10, paired = FALSE))
+  expect_equal(size$ncases, res$ncases)
+})
+
+test_that("power.roc.test of unpaired curves works with Obuchowski variance", {
+  # The parameters of the curves without correlation
+  p1 <- pROC:::binormal_params_obuchowski(r.s100b)
+  p2 <- pROC:::binormal_params_obuchowski(r.ndka)
+  parslist <- list(
+    A1 = p1[["A"]], B1 = p1[["B"]], A2 = p2[["A"]], B2 = p2[["B"]], rn = 0, ra = 0,
+    delta = as.numeric(r.s100b$auc - r.ndka$auc)
+  )
+  expect_equal(
+    power.roc.test(r.s100b, r.ndka, method = "obuchowski", paired = FALSE)$power,
+    power.roc.test(parslist, ncases = 41, ncontrols = 72)$power
+  )
+  expect_equal(
+    power.roc.test(r.s100b, r.ndka, method = "obuchowski", power = 0.9, sig.level = NULL, paired = FALSE)$sig.level,
+    power.roc.test(parslist, ncases = 41, ncontrols = 72, power = 0.9, sig.level = NULL)$sig.level
+  )
+  for (kappa in c(72 / 41, 1)) {
+    expect_equal(
+      power.roc.test(r.s100b, r.ndka, method = "obuchowski", power = 0.9, kappa = kappa, paired = FALSE)$ncases,
+      power.roc.test(parslist, power = 0.9, kappa = kappa)$ncases
+    )
+  }
+  # Curves of different sizes: each variance for its curve, and under the
+  # null hypothesis the parameters of roc1 for both
+  p1 <- pROC:::binormal_params_obuchowski(u.s100b)
+  p2 <- pROC:::binormal_params_obuchowski(u.ndka)
+  v <- function(p, kappa) pROC:::var_params_obuchowski(p[["A"]], p[["B"]], kappa)
+  va <- v(p1, 40 / 20) / 20 + v(p2, 32 / 21) / 21
+  v0 <- v(p1, 40 / 20) / 20 + v(p1, 32 / 21) / 21
+  delta <- abs(as.numeric(u.s100b$auc - u.ndka$auc))
+  res <- power.roc.test(u.s100b, u.ndka, method = "obuchowski", paired = FALSE)
+  expect_equal(res$power, pnorm((delta - qnorm(0.975) * sqrt(v0)) / sqrt(va)))
+  expect_identical(res$ncases, c(20L, 21L))
+  res <- power.roc.test(u.s100b, u.ndka, method = "obuchowski", power = 0.9, paired = FALSE)
+  expect_equal(res$ncases, (qnorm(0.975) * sqrt(2 * v(p1, 2)) + qnorm(0.9) * sqrt(v(p1, 2) + v(p2, 2)))^2 / delta^2)
+  # Its null hypothesis is defined for one AUC specification
+  expect_error(
+    power.roc.test(auc(u.s100b, partial.auc = c(1, 0.8)), u.ndka, method = "obuchowski", paired = FALSE),
+    "The FPR ranges of the two ROC curves must be identical.",
+    fixed = TRUE
+  )
+  pauc1 <- auc(u.s100b, partial.auc = c(1, 0.8))
+  pauc2 <- auc(u.ndka, partial.auc = c(1, 0.8))
+  expect_equal(power.roc.test(pauc1, pauc2, method = "obuchowski", paired = FALSE)$power, 0.2861708, tolerance = 1e-6)
+})
