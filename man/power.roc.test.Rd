@@ -78,8 +78,8 @@ alternative = c("two.sided", "one.sided"), ...)
     expected balance between control and case observations. Must be
     positive. Only for sample size determination, that is to determine
     \code{ncontrols} and \code{ncases}. The bootstrap and ML variances
-    cannot be computed for another balance than that of the curves: that
-    one is used, with a warning.
+    are those of the balance of the curves, with a warning if
+    \code{kappa} differs.
   }
   \item{alternative}{whether a one or two-sided test is performed.}
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
@@ -147,11 +147,13 @@ alternative = c("two.sided", "one.sided"), ...)
   (formulas 2 and 3, p. 1530--1531). The null hypothesis is that the AUC
   of \code{roc1} is the same than the AUC of \code{roc2}.
 
-  With \code{method="delong"} or \code{"bootstrap"}, the variance of the
-  AUC difference estimated from the curves is used for both the
-  significance and the power terms, as in Jung (2024), because
+  With \code{method="delong"}, \code{"bootstrap"} or \code{"ml"}, the
+  variance of the AUC difference estimated from the curves is used for
+  both the significance and the power terms, as in Jung (2024), because
   \code{\link{roc.test}} divides by the variance estimated from the data.
   The result does not depend on which curve is \code{roc1}.
+  With \code{method="ml"}, the AUCs, variances and covariance are those
+  of the paired fit of \code{\link{roc.test}}.
   With \code{method="obuchowski"} and binormal parameter lists, the
   variance under the null hypothesis uses the binormal parameters of
   \code{roc1} for both curves (\code{roc1} is the reference), as in

@@ -699,15 +699,20 @@ test_that("power.roc.test works with two binormal smoothed curves", {
   s1 <- smooth(r.s100b)
   s2 <- smooth(r.ndka)
   expect_message(res <- power.roc.test(s1, s2), "Setting paired: TRUE")
-  expect_equal(as.numeric(res$auc1), as.numeric(s1$auc))
-  expect_equal(as.numeric(res$auc2), as.numeric(s2$auc))
   expect_equal(res$ncases, length(r.s100b$cases))
   expect_equal(res$ncontrols, length(r.s100b$controls))
-  # The ML variances and covariance of var and cov
-  v <- var(s1) + var(s2) - 2 * cov(s1, s2, paired = TRUE)
-  z <- (as.numeric(s1$auc) - as.numeric(s2$auc)) / sqrt(v)
-  expect_equal(res$power, pnorm(z - qnorm(0.975)))
-  expect_equal(res$power, 0.3514275, tolerance = 1e-6)
+  # The power of roc.test(s1, s2), which compares the AUCs of the paired fit
+  rt <- roc.test(s1, s2, paired = TRUE)
+  expect_equal(as.numeric(res$auc1), rt$estimate[[1]])
+  expect_equal(as.numeric(res$auc2), rt$estimate[[2]])
+  expect_equal(res$power, pnorm(rt$statistic[[1]] - qnorm(0.975)))
+  expect_equal(res$power, 0.3550417, tolerance = 1e-6)
+  expect_equal(
+    power.roc.test(s1, s2, alternative = "one.sided", paired = TRUE)$power,
+    pnorm(rt$statistic[[1]] - qnorm(0.95))
+  )
+  # The same test with the curves in the other order
+  expect_equal(power.roc.test(s2, s1, paired = TRUE)$power, res$power)
   expect_equal(power.roc.test(s1, s2, method = "ml", paired = TRUE), res)
   # auc objects, percent, arguments given by name
   expect_equal(power.roc.test(auc(s1), auc(s2), paired = TRUE), res)
@@ -733,6 +738,11 @@ test_that("power.roc.test takes the sample size of re-paired smoothed curves", {
   res <- power.roc.test(s1, s2, paired = TRUE)
   expect_equal(res$ncases, sum(aSAH$outcome[-(1:5)] == "Poor"))
   expect_equal(res$ncontrols, sum(aSAH$outcome[-(1:5)] == "Good"))
+  # As the curves of the observations they share
+  shared <- aSAH[-(1:5), ]
+  s1.shared <- smooth(roc(shared$outcome, shared$s100b, quiet = TRUE))
+  s2.shared <- smooth(roc(shared$outcome, shared$ndka, quiet = TRUE))
+  expect_equal(res$power, power.roc.test(s1.shared, s2.shared, paired = TRUE)$power)
 })
 
 test_that("power.roc.test bootstraps the other smoothed curves", {
@@ -801,7 +811,10 @@ test_that("power.roc.test refuses the methods that var and cov refuse for smooth
   # Curves smoothed from numeric densities cannot be resampled
   x <- seq(-5, 6, length.out = 512)
   numeric.density <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
-  expect_error(power.roc.test(numeric.density), "numeric density.controls and density.cases", fixed = TRUE)
+  msg <- "Cannot compute the power of ROC curves smoothed with numeric density.controls and density.cases."
+  expect_error(power.roc.test(numeric.density), msg, fixed = TRUE)
+  expect_error(power.roc.test(numeric.density, r.ndka), msg, fixed = TRUE)
+  expect_error(power.roc.test(r.ndka, numeric.density, paired = TRUE), msg, fixed = TRUE)
 })
 
 test_that("power.roc.test explains that an auc object given as 'auc' is a curve", {

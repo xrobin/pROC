@@ -32,9 +32,9 @@
     - Added Metz and Kronman's test of two unpaired binormal smoothed curves with 'roc.test(method = "metz.kronman")' (issue #191)
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
     - More accurate AUC of 'logcondens' smoothed curves
-    - 'power.roc.test' accepts smoothed ROC curves, with the "ml" or bootstrap variance (issue #196)
+    - 'power.roc.test' accepts smoothed ROC curves (issue #196)
   * Variance, CIs and tests:
-    - Added the "ml" method to 'var', 'ci.auc', 'roc.test' and 'cov' for binormal and proper smoothed curves (paired curves: binormal only)
+    - Added the "ml" method to 'var', 'ci.auc', 'roc.test', 'cov' and 'power.roc.test' for binormal and proper smoothed curves (paired curves: binormal only)
     - The "obuchowski" methods of 'var', 'cov' and 'power.roc.test' use the maximum-likelihood binormal parameters
     - 'ci.auc' computes the DeLong and ML CIs on the logit scale with 'scale = "logit"' (the default will change from "auc" to "logit" in pROC 1.21)
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)
