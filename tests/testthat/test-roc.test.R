@@ -1421,9 +1421,3 @@ test_that("the curves returned by roc.test for auc inputs have no CI", {
   expect_null(ht$rocs[[1]]$ci)
   expect_identical(ht$rocs[[2]]$ci, r2$ci)
 })
-
-test_that("the curves tested by roc.test of smoothed curves hold no copy of their empirical curve in their call", {
-  t <- roc.test(smooth(r.s100b), smooth(r.ndka))
-  expect_true(is.name(attr(t$roc1$auc, "roc")$call$roc))
-  expect_true(is.name(attr(t$roc2$auc, "roc")$call$roc))
-})

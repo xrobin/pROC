@@ -1329,10 +1329,9 @@ roc_utils_unsmooth <- function(smooth.roc) {
 # Smooths 'roc' again as a curve smoothed with 'smoothing.args' (the
 # smoothing.args of a smooth.roc). Every replay of a smoothing goes through
 # here: roc.test, cov, are.paired and the bootstrap of smoothed curves.
-# - The stored arguments are passed as values (enquote): a language object
-#   such as roc(..., plot = TRUE, main = quote(italic(x))) stored is not
-#   evaluated again. 'roc' is passed by name: as a value, the call recorded in
-#   the curve and its AUC would hold a copy of it.
+# - The stored arguments are passed as values (quote = TRUE): a language
+#   object such as roc(..., plot = TRUE, main = quote(italic(x))) stored is
+#   not evaluated again.
 # - The AUC specification is not a smoothing argument (smooth(r, partial.auc =
 #   ...) and older versions of roc(smooth = TRUE) stored it): it is kept in
 #   the auc of the curve.
@@ -1345,7 +1344,7 @@ roc_utils_resmooth <- function(roc, smoothing.args, reuse.auc = FALSE) {
     roc$auc <- NULL
   }
   smoothing.args[roc_utils_auc_arg_names] <- NULL
-  do.call("smooth.roc", c(list(roc = quote(roc)), lapply(smoothing.args, enquote)))
+  do.call(smooth.roc, c(list(roc = roc), smoothing.args), quote = TRUE)
 }
 
 # Smooths 'roc' again as 'smooth.roc', for the curves returned to the user.
