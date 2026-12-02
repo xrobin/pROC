@@ -400,7 +400,8 @@ test_that("the curves stored in other objects are bare", {
     attr(auc(mc.uv.ovo), "roc"), attr(aupr(r.s100b), "roc"), attr(auprg(r.s100b), "roc"),
     attr(s, "roc"), attr(smooth(rci), "roc"), attr(rci$ci, "roc"), attr(rci$auc, "roc"),
     attr(ci.sp(r.s100b, boot.n = 10), "roc"), attr(ci.thresholds(r.s100b, boot.n = 10), "roc"),
-    attr(ci.coords(r.s100b, "best", boot.n = 10), "roc"), attr(ci.se(s, boot.n = 10), "roc")
+    attr(ci.coords(r.s100b, "best", boot.n = 10), "roc"), attr(ci.se(s, boot.n = 10), "roc"),
+    attr(ci.sp(s, boot.n = 10), "roc"), attr(ci.coords(s, 0.9, input = "specificity", boot.n = 10), "roc")
   )
   for (curve in stored) {
     expect_null(curve$auc)
@@ -409,12 +410,17 @@ test_that("the curves stored in other objects are bare", {
 })
 
 test_that("the areas stored in CIs hold a bare copy of their curve", {
+  s.no.curve <- smooth(r.s100b)
+  attr(s.no.curve$auc, "roc") <- NULL
   areas <- list(
     attr(ci(r.s100b), "auc"), attr(ci(r.ndka.partial1, boot.n = 10), "auc"),
     attr(ci(smooth(r.s100b)), "auc"), attr(ci(mc.uv.ovo, boot.n = 10), "auc"),
     attr(ci.aupr(r.s100b, boot.n = 10), "aupr"), attr(ci.auprg(r.s100b, boot.n = 10), "auprg"),
     # a curve that holds a CI
-    attr(ci(roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)), "auc")
+    attr(ci(roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)), "auc"),
+    # curves whose AUC has no curve: as returned by roc.test, and stripped by hand
+    attr(ci(roc.test(r.s100b$auc, r.wfns)$roc1), "auc"),
+    attr(ci(s.no.curve), "auc")
   )
   for (area in areas) {
     curve <- attr(area, "roc")
@@ -457,4 +463,17 @@ test_that("geom layers stop clearly on an AUC without its curve", {
   a <- roc.test(r.s100b$auc, r.wfns)$roc1$auc
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_roc_threshold(a)), "no ROC curve")
+})
+
+test_that("a smoothed curve of pROC < 1.20 without an AUC is compared on its full AUC", {
+  rp <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, 0.8), quiet = TRUE)
+  s <- smooth(rp, reuse.auc = FALSE)
+  expect_null(s$auc)
+  s.old <- s
+  attr(s.old, "roc") <- rp # as stored by pROC < 1.20, with its partial AUC
+  s2 <- smooth(r.wfns)
+  set.seed(42)
+  expected <- cov(s, s2, method = "bootstrap", boot.n = 10)
+  set.seed(42)
+  expect_identical(cov(s.old, s2, method = "bootstrap", boot.n = 10), expected)
 })

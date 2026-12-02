@@ -111,15 +111,15 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
   }
   if (!is.null(roc$ci) && reuse.ci) {
     # The CI is computed again with the same arguments: a smoothed curve has
-    # no thresholds, no DeLong CI, and an ML CI only if binormal or proper
+    # no thresholds and no DeLong CI (ci.auc stops on an ML CI it cannot give)
     args <- attributes(roc$ci)
     args$roc <- NULL
     if (methods::is(roc$ci, "ci.thresholds") || (methods::is(roc$ci, "ci.coords") &&
       ((identical(args$input, "threshold") && !identical(args$x, "best")) || "threshold" %in% args$ret))) {
       stop("A CI of thresholds cannot be re-used ('reuse.ci') on a smoothed ROC curve, which has no thresholds.")
     }
-    if (identical(args$method, "delong") || (identical(args$method, "ml") && !roc_utils_has_ml(sesp))) {
-      stop(sprintf("A CI with method = \"%s\" cannot be re-used ('reuse.ci') on this smoothed ROC curve: call ci() on the smoothed curve instead.", args$method))
+    if (identical(args$method, "delong")) {
+      stop("A CI with method = \"delong\" cannot be re-used ('reuse.ci') on a smoothed ROC curve: call ci() on the smoothed curve instead.")
     }
     if (methods::is(roc$ci, "ci.coords") && identical(args$x, "best")) {
       # input is ignored for x = "best" (and "threshold" is not a valid
