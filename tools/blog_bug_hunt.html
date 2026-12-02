@@ -1,5 +1,5 @@
 <p>I let AI agents loose on pROC for several days in October. 
-They found 144 bugs in 1.19.1, plus 77 problems in its documentation and tests.
+They found 147 bugs in 1.19.1, plus 77 problems in its documentation and tests.
 I reviewed and revised everything. 
 Below: how the hunt worked, how I checked it, what might break your code with the next update (1.20), and every fix with its commit.
 
@@ -36,11 +36,11 @@ invalid element of <code>ret</code>, such as a misspelt or ambiguous
 coordinate, instead of silently dropping it.</li>
 </ul>
 <h2 id="results-that-change">Results that change</h2>
-<p>Most fixes change results. Of the 144 bugs fixed, 59 change a
+<p>Most fixes change results. Of the 147 bugs fixed, 59 change a
 returned value (a wrong number, curve, confidence interval, p-value or
 flag becomes right), 43 return a result where 1.19.1 failed with an
-error, 15 fail with an error where 1.19.1 returned a wrong or
-meaningless value, and 25 change only printed or plotted output. The
+error, 16 fail with an error where 1.19.1 returned a wrong or
+meaningless value, and 27 change only printed or plotted output. The
 other two change where pROC writes its bug-report file, and add a
 <code>paired</code> argument to <code>cov()</code> and
 <code>power.roc.test()</code>. Every fix is listed below with its
@@ -208,8 +208,8 @@ request and the final one. Every difference traced back to a documented
 decision.</p>
 <h2 id="other-fixes">Other fixes</h2>
 <p>A few bugs were also fixed in the development version, separately
-from the hunt: 21 bugs and two warning or error messages (DEV-1 to
-DEV-23). They are included in the counts and in the lists below.</p>
+from the hunt: 24 bugs and two warning or error messages (DEV-1 to
+DEV-26). They are included in the counts and in the lists below.</p>
 <h2 id="not-fixed">Not fixed</h2>
 <p>5 bugs of 1.19.1 are not fixed, by decision:</p>
 <ul>
@@ -234,7 +234,7 @@ But how do you know what policies are needed beforehand?</li>
 <h2 id="all-the-changes">All the changes</h2>
 <p>Each entry links to its commit, with a reproducible example and the
 output before and after the fix.</p>
-<h3 id="bugs-fixed-129">Bugs fixed (144)</h3>
+<h3 id="bugs-fixed-129">Bugs fixed (147)</h3>
 <table class="smarttable">
 <thead>
 <tr>
@@ -1378,6 +1378,31 @@ href="https://github.com/xrobin/pROC/commit/3175c5a153be17b53fa0236149ba52b15184
 the curve</td>
 <td><a
 href="https://github.com/xrobin/pROC/commit/780e7f6ee0046d1b8de195bf07437fd28a7a9f66">780e7f6</a></td>
+</tr>
+<tr>
+<td>DEV-24 (develop)</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/cov: warned "Different AUC specifications" when one
+corrected partial AUC was undefined (NA) and the other was not</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/eb53271008855ada194d601913088182fa2138ef">eb53271</a></td>
+</tr>
+<tr>
+<td>DEV-25 (develop)</td>
+<td>power.roc.test</td>
+<td>power.roc.test: a smoothed curve given as roc1 by name gave NaN
+power, and other smoothed inputs unclear errors, instead of a clear
+error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/f353725e50a075e82f0fb2b76c806967bcb1028e">f353725</a></td>
+</tr>
+<tr>
+<td>DEV-26 (develop)</td>
+<td>roc.test/cov/var</td>
+<td>roc.test/cov: warned "correction not defined" when re-pairing
+smoothed curves with a corrected partial AUC</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/17cda4acc9cad2e5ad90b86011eb1236780d0ffc">17cda4a</a></td>
 </tr>
 </tbody>
 </table>

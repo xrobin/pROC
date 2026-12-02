@@ -158,6 +158,7 @@ These rules apply to every change: bug fixes, reviews, and the bug-hunt PR (#148
   - how bad it is (silent wrong numbers, an error, cosmetic, inconsistency).
 
   Say plainly when it is not a bug.
+- **Reviews report bugs, not feature requests.** Input that the Rd doesn't document as supported, and that the release also refuses, is not a bug, even when a twin function accepts it: "Twin functions behave the same" applies to changes, and an existing gap is a feature request. At most, report a wrong or misleading error message as such. File missing support only as a feature request (label `feature-request`), and only when asked.
 - **One item at a time.** Short, direct answers to the question asked.
 - **Only treat an answer as approval when it clearly answers the question asked.** Never claim the maintainer approved something without a record of it.
 - **Verify by running:** the release and the current code, before reporting numbers. Check delegated work yourself.

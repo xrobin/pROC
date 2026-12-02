@@ -256,6 +256,16 @@ test_that("auc stores the partial AUC specification in a canonical form", {
   expect_no_warning(roc.test(p1, p2, boot.n = 2), message = "Different AUC specifications")
 })
 
+test_that("an undefined corrected partial AUC is a double NA with the same specification", {
+  expect_warning(a1 <- auc(r.ndka, partial.auc = c(1, .9), partial.auc.focus = "se", partial.auc.correct = TRUE), "Partial AUC correction not defined")
+  a2 <- auc(r.s100b, partial.auc = c(1, .9), partial.auc.focus = "se", partial.auc.correct = TRUE)
+  expect_identical(class(a1), class(a2))
+  expect_type(a1, "double")
+  expect_true(is.na(a1))
+  expect_silent(roc.test(a1, a2, paired = TRUE, boot.n = 2, progress = FALSE))
+  expect_silent(cov(a1, a2, paired = TRUE, boot.n = 2, progress = FALSE))
+})
+
 test_that("the partial auc of a binormal curve is the integral of the fitted curve", {
   s <- smooth(r.s100b, method = "binormal")
   a <- s$binormal$a

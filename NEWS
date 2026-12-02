@@ -1,5 +1,5 @@
 1.19.9999 (development)
-  * 144 bugs fixed and 77 documentation and test problems corrected (https://xavier.robin.info/en/blog/2026/11/02/130-bugs-fixed-in-proc-1.20 and pr #148)
+  * 147 bugs fixed and 77 documentation and test problems corrected (https://xavier.robin.info/en/blog/2026/11/02/130-bugs-fixed-in-proc-1.20 and pr #148)
   * Breaking changes:
     - 'geom_polygon_auc' has no 'legacy.axes' argument
     - The formula methods of 'plot.roc' and 'lines.roc' take 'subset' and 'na.action' after '...'
@@ -29,6 +29,7 @@
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
     - The ML method of paired binormal curves uses partially paired data (issue #189)
+    - Added Metz and Kronman's test of two unpaired binormal smoothed curves with 'roc.test(method = "metz.kronman")' (issue #191)
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
     - More accurate AUC of 'logcondens' smoothed curves
   * Variance, CIs and tests:

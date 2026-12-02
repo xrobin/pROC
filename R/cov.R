@@ -123,13 +123,11 @@ cov.roc <- function(roc1, roc2,
   if (smooth1) {
     roc_utils_stop_if_numeric_density(roc1, "the covariance of")
     smoothing.args$roc1 <- roc1$smoothing.args
-    roc1 <- roc_utils_unsmooth(roc1)
   }
   smooth2 <- methods::is(roc2, "smooth.roc")
   if (smooth2) {
     roc_utils_stop_if_numeric_density(roc2, "the covariance of")
     smoothing.args$roc2 <- roc2$smoothing.args
-    roc2 <- roc_utils_unsmooth(roc2)
   }
 
   # then determine whether the rocs are paired or not
@@ -137,12 +135,17 @@ cov.roc <- function(roc1, roc2,
   if (!rocs.are.paired) {
     return(0)
   }
-  # all the observations, paired or not, for the ML method
-  full1 <- roc1
-  full2 <- roc2
   # use the curves without the observations missing in either of them
   roc1 <- attr(rocs.are.paired, "roc1")
   roc2 <- attr(rocs.are.paired, "roc2")
+  # Unsmooth after the pairing, which re-pairs smoothed curves with their
+  # smoothed AUC
+  if (smooth1) {
+    roc1 <- roc_utils_unsmooth(roc1)
+  }
+  if (smooth2) {
+    roc2 <- roc_utils_unsmooth(roc2)
+  }
 
   # check that the AUC was computed, or do it now
   if (is.null(roc1$auc) | !reuse.auc) {
@@ -176,7 +179,7 @@ cov.roc <- function(roc1, roc2,
     if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
-    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && roc_utils_has_paired_ml(input1, input2)) {
+    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && roc_utils_has_binormal_fits(input1, input2)) {
       method <- "ml"
     } else if (smooth1 || smooth2) {
       # other smoothings in one or both: bootstrap
@@ -237,7 +240,8 @@ cov.roc <- function(roc1, roc2,
       cov <- cov * (100^2)
     }
   } else if (method == "ml") {
-    cov <- binormal_paired_fit(full1, full2, input1$binormal, input2$binormal)$vcov[1, 2] * ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
+    # the fit to all the observations of the curves, paired or not
+    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)$vcov[1, 2] * ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
   } else { # method == "bootstrap"
     cov <- bootstrap.cov(roc1, roc2, boot.n, boot.stratified, boot.return, smoothing.args,
       progress = progress, cl = cl

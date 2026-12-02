@@ -1262,15 +1262,20 @@ var_roc_ml <- function(smooth.roc) {
 # (Obuchowski NA, McClish DK (1997) Stat Med 16:1529-1542, p. 1531):
 # var = f^2 var(a) + g^2 var(b) + 2 f g cov(a, b), with f and g the
 # derivatives of the AUC with respect to a and b (O&M Table I, f.full and
-# g.full; their A and B are a and b). The variance-covariance matrix of a and
-# b is the (a, b) block of A^-1, the inverse of the expected information at
-# the maximum (D&A p. 490): the inverse of the Schur complement of its block
-# of cut-points.
+# g.full; their A and B are a and b), and the variance-covariance matrix of
+# a and b (binormal_vcov).
 binormal_var_auc <- function(fit) {
-  d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
-  vcov <- solve(binormal_schur(d)$complement)
   fg <- c(f.full(fit$a, fit$b), g.full(fit$a, fit$b))
-  sum(fg * (vcov %*% fg))
+  sum(fg * (binormal_vcov(fit) %*% fg))
+}
+
+# Variance-covariance matrix of a and b of the binormal fit: the (a, b)
+# block of A^-1, the inverse of the expected information at the maximum
+# (D&A p. 490), which is the inverse of the Schur complement of its block of
+# cut-points.
+binormal_vcov <- function(fit) {
+  d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
+  solve(binormal_schur(d)$complement)
 }
 
 # Variance of the AUC of the proper binormal fit (M&P Eq. 36) by the delta

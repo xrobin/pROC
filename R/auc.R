@@ -202,7 +202,7 @@ auc.roc <- function(roc,
     # The correction is defined only when auc >= min
     if (!allow.invalid.partial.auc.correct && isTRUE(auc < min)) {
       warning("Partial AUC correction not defined for ROC curves below the diagonal.")
-      auc <- NA
+      auc <- NA_real_
     } else if (percent) {
       auc <- (100 + ((auc - min) * 100 / (max - min))) / 2 # McClish formula adapted for %
     } else {
