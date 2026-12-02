@@ -31,6 +31,7 @@
     - The ML method of paired binormal curves uses partially paired data (issue #189)
     - Added Metz and Kronman's test of two unpaired binormal smoothed curves with 'roc.test(method = "metz.kronman")' (issue #191)
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
+    - Added 'coef' and 'vcov' methods and 'ci(of = "parameters")' for binormal and proper smoothed curves (issue #190)
     - More accurate AUC of 'logcondens' smoothed curves
     - 'power.roc.test' accepts smoothed ROC curves (issue #196)
   * Variance, CIs and tests:

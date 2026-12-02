@@ -9,6 +9,7 @@
 \alias{print.ci.auprg}
 \alias{print.ci.thresholds}
 \alias{print.ci.coords}
+\alias{print.ci.parameters}
 \alias{print.ci.se}
 \alias{print.ci.sp}
 \alias{print.auc}
@@ -41,6 +42,7 @@ call=TRUE, ...)
 \S3method{print}{ci.se}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.sp}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.coords}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{ci.parameters}(x, digits=max(3, getOption("digits") - 3), ...)
 }
 
 		   

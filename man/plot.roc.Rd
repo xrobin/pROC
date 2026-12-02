@@ -296,11 +296,11 @@ panel.last=NULL,
     \item The grid is added if \code{grid.v} and \code{grid.h} are not NULL.
     \item \code{panel.first} is evaluated, if \code{add=FALSE}.
     \item The maximal AUC polygon is added if \code{max.auc.polygon=TRUE}.
-	\item The CI shape is added if \code{ci=TRUE}, \code{ci.type="shape"} and \code{x$ci} isn't a \dQuote{ci.auc}.
+	\item The CI shape is added if \code{ci=TRUE}, \code{ci.type="shape"} and \code{x$ci} isn't a \dQuote{ci.auc} or \dQuote{ci.parameters}.
     \item The AUC polygon is added if \code{auc.polygon=TRUE}.
     \item The identity line if \code{identity=TRUE}.
     \item The actual ROC line is added.
-	\item The CI bars are added if \code{ci=TRUE}, \code{ci.type="bars"} and \code{x$ci} isn't a \dQuote{ci.auc}.
+	\item The CI bars are added if \code{ci=TRUE}, \code{ci.type="bars"} and \code{x$ci} isn't a \dQuote{ci.auc} or \dQuote{ci.parameters}.
     \item The selected thresholds are printed if \code{print.thres} is \code{TRUE} or numeric.
     \item The AUC is printed if \code{print.auc=TRUE}.
     \item \code{panel.last} is evaluated.

@@ -103,6 +103,12 @@ roc_utils_unpercent.ci.se <- function(x) {
   return(x)
 }
 
+# the parameters do not depend on the scale of the curve
+roc_utils_unpercent.ci.parameters <- function(x) {
+  attr(x, "roc") <- roc_utils_unpercent(attr(x, "roc"))
+  return(x)
+}
+
 # A ci.coords cannot be converted: the callers compute on the curve, so drop it
 roc_utils_unpercent.ci.coords <- function(x) {
   NULL
