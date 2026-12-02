@@ -135,8 +135,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
       source.roc1 <- roc1
       if (!is.null(oroc1) && reuse.smooth) {
         source.roc1 <- oroc1
-        roc1.paired <- roc_utils_resmooth(roc1.paired, oroc1$smoothing.args)
-        roc1.paired$call <- oroc1$call
+        roc1.paired <- roc_utils_resmooth_as(roc1.paired, oroc1)
       }
       if (!is.null(source.roc1$auc) && reuse.auc) {
         roc1.paired$auc <- roc_utils_reuse_auc(roc1.paired, source.roc1$auc)
@@ -151,8 +150,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
       source.roc2 <- roc2
       if (!is.null(oroc2) && reuse.smooth) {
         source.roc2 <- oroc2
-        roc2.paired <- roc_utils_resmooth(roc2.paired, oroc2$smoothing.args)
-        roc2.paired$call <- oroc2$call
+        roc2.paired <- roc_utils_resmooth_as(roc2.paired, oroc2)
       }
       if (!is.null(source.roc2$auc) && reuse.auc) {
         roc2.paired$auc <- roc_utils_reuse_auc(roc2.paired, source.roc2$auc)

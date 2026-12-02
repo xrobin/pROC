@@ -1312,6 +1312,27 @@ roc_utils_resmooth <- function(roc, smoothing.args, reuse.auc = FALSE) {
   do.call(smooth.roc, c(list(roc = roc), smoothing.args), quote = TRUE)
 }
 
+# Smooths 'roc' again as 'smooth.roc', for the curves returned to the user.
+# The replay passes the stored values: it cannot recover the call of
+# 'smooth.roc' nor the names of its density functions (fitdistr), which are
+# taken with substitute(). Take them from 'smooth.roc', also on the copy of
+# the curve that the AUC computed in the replay keeps.
+roc_utils_resmooth_as <- function(roc, smooth.roc, reuse.auc = FALSE) {
+  as.source <- function(curve) {
+    curve$call <- smooth.roc$call
+    if (identical(curve$smoothing.args$method, "fitdistr")) {
+      curve$fit.controls$densfun <- smooth.roc$fit.controls$densfun
+      curve$fit.cases$densfun <- smooth.roc$fit.cases$densfun
+    }
+    curve
+  }
+  curve <- as.source(roc_utils_resmooth(roc, smooth.roc$smoothing.args, reuse.auc))
+  if (!is.null(curve$auc)) {
+    attr(curve$auc, "roc") <- as.source(attr(curve$auc, "roc"))
+  }
+  curve
+}
+
 # plot.roc() for roc(..., plot = TRUE). The dots may carry ci.coords()' 'x'
 # (roc(..., ci = TRUE, of = "coords", x = ...)), which would bind to the 'x'
 # of plot.roc() and replace the curve: capture it here so it is not forwarded.
@@ -1615,7 +1636,7 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     if (smoothed) {
       roc_utils_stop_if_numeric_density(roc, what)
       smoothing.args[[i]] <- roc$smoothing.args
-      smooth.call <- roc$call
+      smoothed.roc <- roc
       roc <- roc_utils_unsmooth(roc)
     }
     if (!methods::is(roc, "roc")) {
@@ -1626,8 +1647,7 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     }
     rocs[[i]] <- curves[[i]] <- roc
     if (smoothed) {
-      curves[[i]] <- roc_utils_resmooth(roc, smoothing.args[[i]], reuse.auc = TRUE)
-      curves[[i]]$call <- smooth.call
+      curves[[i]] <- roc_utils_resmooth_as(roc, smoothed.roc, reuse.auc = TRUE)
     }
   }
   paired <- roc_utils_paired_list(rocs, paired)
