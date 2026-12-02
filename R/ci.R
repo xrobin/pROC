@@ -136,6 +136,9 @@ confint.auprg <- function(object, parm = "auprg", level = 0.95, ...) {
 # others one row per point. Without 'ofs', ci() has no 'of' and computes the
 # CI of 'name' only.
 roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc", parameters = NULL) {
+  if (!roc_utils_is_single_number(level) || level > 1 || level < 0) {
+    stop("'level' must be a single number within the interval [0,1].")
+  }
   compute <- if (is.null(ofs)) {
     function(of) ci(object, conf.level = level, ...)
   } else {

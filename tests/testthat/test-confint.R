@@ -345,3 +345,15 @@ test_that("rows and columns of confint results keep the record", {
   expect_frame(both, rbind(frame(x), frame(x)))
   expect_output(print(both), "95% CI (10 stratified bootstrap replicates):", fixed = TRUE)
 })
+
+test_that("confint checks level before computing anything", {
+  msg <- "'level' must be a single number within the interval [0,1]."
+  expect_error(confint(r.s100b, level = 2), msg, fixed = TRUE)
+  expect_error(confint(r.s100b, character(0), level = 2), msg, fixed = TRUE)
+  expect_error(confint(r.s100b, level = c(0.9, 0.95)), msg, fixed = TRUE)
+  expect_error(confint(r.s100b, level = "0.9"), msg, fixed = TRUE)
+  expect_error(confint(auc(r.s100b), level = -0.1), msg, fixed = TRUE)
+  # before the bootstrap of a partial AUC, or an unknown parm
+  expect_error(confint(r.s100b.partial1, level = 2), msg, fixed = TRUE)
+  expect_error(confint(r.s100b, "nothing", level = 2), msg, fixed = TRUE)
+})
