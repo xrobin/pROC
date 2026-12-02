@@ -126,8 +126,8 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
       # input on a smoothed curve)
       args$input <- NULL
     }
-    args$smooth.roc <- sesp
-    sesp$ci <- do.call(paste(class(roc$ci)[1], "smooth.roc", sep = "."), args)
+    # the function named after the class, as in are.paired
+    sesp$ci <- do.call(class(roc$ci)[1], c(list(sesp), args))
   }
 
   return(sesp)

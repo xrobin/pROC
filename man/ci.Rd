@@ -16,7 +16,8 @@
 \usage{
 ci(...)
 \S3method{ci}{roc}(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...)
-\S3method{ci}{smooth.roc}(smooth.roc, of = c("auc", "sp", "se", "coords"), ...)
+\S3method{ci}{smooth.roc}(smooth.roc, of = c("auc", "sp", "se", "coords",
+  "parameters"), ...)
 \S3method{ci}{formula}(formula, data, ..., subset, na.action)
 \S3method{ci}{default}(response, predictor, ...)
 }
@@ -36,9 +37,11 @@ ci(...)
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
   }
   \item{of}{The type of confidence interval. One of \dQuote{auc},
-	\dQuote{thresholds}, \dQuote{sp}, \dQuote{se} or \dQuote{coords}. Note that
+	\dQuote{thresholds}, \dQuote{sp}, \dQuote{se}, \dQuote{coords} or
+	\dQuote{parameters}. Note that
 	confidence interval on \dQuote{thresholds} are not available for
-	smoothed ROC curves.
+	smoothed ROC curves, and \dQuote{parameters} is available only for
+	curves smoothed with \code{method="binormal"} or \code{"proper"}.
   }
   \item{\dots}{further arguments passed to or from other methods,
     especially \code{\link{auc}}, \code{\link{roc}}, and the specific
@@ -68,6 +71,20 @@ ci(...)
   not properly assess the variance in this case. This result is misleading, as the variance is of course not null.
   A \code{\link{warning}} will be displayed to inform of this condition, and of the misleading output.
   
+  With \code{of = "parameters"}, the CI of the parameters of the
+  binormal or proper fit (see \code{\link{coef.smooth.roc}}) is the
+  Wald interval \eqn{\hat\theta \pm z S_\theta}{theta +- z S_theta}
+  (Dorfman and Alf, 1969, pp. 493--494, for the binormal model), with the standard errors
+  \eqn{S_\theta}{S_theta} from \code{\link[=vcov.smooth.roc]{vcov}} and
+  \eqn{z} = \code{qnorm(1 - (1 - conf.level) / 2)}, or
+  \code{qnorm(conf.level)} for a one-sided interval. It
+  takes the \code{conf.level} and \code{sides} arguments as
+  \code{\link{ci.auc}}, and \code{method} can only be
+  \dQuote{ml}. The interval is bounded to the range of the parameter:
+  \eqn{b > 0}, \eqn{d_a \ge 0}{d_a >= 0} and \eqn{-1 < c < 1}. A
+  one-sided interval extends to the limit of that range. Where
+  \code{vcov} is \code{NA}, so are the bounds.
+
   For multiclass ROC curves, only the CI of the AUC is available: see
   \code{\link{ci.auc.multiclass.roc}}.
 
@@ -79,9 +96,22 @@ ci(...)
 The return value of the specific \code{ci} functions
 \code{\link{ci.auc}}, \code{\link{ci.thresholds}}, \code{\link{ci.sp}}, \code{\link{ci.se}} or \code{\link{ci.coords}}, depending on the
 \code{of} argument.
+
+With \code{of = "parameters"}, a matrix of class \dQuote{ci.parameters}
+and \dQuote{ci} with one row per parameter (as \code{\link[=coef.smooth.roc]{coef}}) and columns the lower
+bound, the estimate and the upper bound, named after their probabilities
+as by \code{\link{quantile}} (\dQuote{2.5\%}, \dQuote{50\%} and
+\dQuote{97.5\%} for a 95\% two-sided CI), and the attributes \code{conf.level},
+\code{sides}, \code{method} (\dQuote{ml}) and \code{roc} (the smoothed curve).
 }
 
 \references{
+  Donald D. Dorfman, Edward Alf, Jr. (1969) ``Maximum-likelihood
+  estimation of parameters of signal-detection theory and determination
+  of confidence intervals---rating-method data''. \emph{Journal of
+  Mathematical Psychology} \bold{6}, 487--496.
+  DOI: \doi{10.1016/0022-2496(69)90019-4}.
+
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
   compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
@@ -91,7 +121,7 @@ The return value of the specific \code{ci} functions
 \seealso{
   \code{\link{roc}}, \code{\link{auc}}, \code{\link{ci.auc}},
   \code{\link{ci.thresholds}}, \code{\link{ci.sp}}, \code{\link{ci.se}}, \code{\link{ci.coords}},
-  \code{\link{ci.aupr}}, \code{\link{ci.auprg}}
+  \code{\link{ci.aupr}}, \code{\link{ci.auprg}}, \code{\link{coef.smooth.roc}}
 }
 
 \examples{
@@ -116,6 +146,9 @@ ci(roc1, of = "thresholds", boot.n = 10)
 ci(roc1, of = "se", boot.n = 10)
 ci(roc1, of = "sp", boot.n = 10)
 ci(roc1, of = "coords", x = "best", boot.n = 10)}
+
+## Parameters of a binormal smoothed curve ##
+ci(smooth(roc1), of = "parameters")
 
 
 ## Bootstrap options ##

@@ -1275,8 +1275,74 @@ binormal_var_auc <- function(fit) {
 # cut-points.
 binormal_vcov <- function(fit) {
   d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
-  solve(binormal_schur(d)$complement)
+  vcov <- solve(binormal_schur(d)$complement)
+  dimnames(vcov) <- list(c("a", "b"), c("a", "b"))
+  vcov
 }
+
+# The parameters of a curve smoothed by maximum likelihood, for vcov and
+# ci(of = "parameters"): their estimates, the limits of their range, and
+# their variance-covariance matrix. Curves saved by pROC 1.19 and earlier
+# hold the least-squares model instead (smooth_roc_binormal_params).
+ml_parameters <- function(smooth.roc) {
+  if (!is.null(smooth.roc$binormal)) {
+    fit <- smooth.roc$binormal
+    # b > 0 (binormal_loglik)
+    list(estimate = c(a = fit$a, b = fit$b), low = c(-Inf, 0), high = c(Inf, Inf), vcov = binormal_vcov(fit))
+  } else if (!is.null(smooth.roc$proper)) {
+    fit <- smooth.roc$proper
+    # da >= 0 and |c| < 1 (proper_binormal_range)
+    list(estimate = c(da = fit$da, c = fit$c), low = c(0, -1), high = c(Inf, 1), vcov = proper_binormal_vcov(fit))
+  } else {
+    stop("Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later.", call. = FALSE)
+  }
+}
+
+# NULL for other smoothings, as coef.default
+coef.smooth.roc <- function(object, ...) {
+  method <- object$smoothing.args$method
+  if (identical(method, "binormal")) {
+    return(smooth_roc_binormal_params(object))
+  } else if (identical(method, "proper")) {
+    return(c(da = object$proper$da, c = object$proper$c))
+  }
+  NextMethod()
+}
+
+vcov.smooth.roc <- function(object, ...) {
+  ml_parameters(object)$vcov
+}
+
+# Wald CI of the parameters, theta +- z S_theta (D&A pp. 493-494), with
+# S_theta from vcov, bounded to the range of the parameter. A one-sided
+# interval extends to the limit of the range. Named ci.parameters for
+# are.paired, which calls the function named after the class of a CI to
+# compute it again.
+ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", "lower", "upper"), method = "ml", ...) {
+  match.arg(method, "ml")
+  if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
+    stop("'conf.level' must be a single number within the interval [0,1].")
+  }
+  sides <- match.arg(sides)
+  parameters <- ml_parameters(smooth.roc)
+  estimate <- parameters$estimate
+  # the probabilities of the bounds and the estimate, as in the other CIs
+  # (roc_utils_ci_quantile)
+  tail <- roc_utils_ci_tail(conf.level, sides)
+  probs <- c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail)
+  ci <- estimate + outer(sqrt(diag(parameters$vcov)), qnorm(probs))
+  ci[, 2] <- estimate
+  ci <- pmin(pmax(ci, parameters$low), parameters$high)
+  # named by quantile() as in the other CIs
+  colnames(ci) <- names(quantile(0, probs))
+  class(ci) <- c("ci.parameters", "ci", class(ci))
+  attr(ci, "conf.level") <- conf.level
+  attr(ci, "sides") <- sides
+  attr(ci, "method") <- "ml"
+  attr(ci, "roc") <- smooth.roc
+  ci
+}
+
 
 # Variance of the AUC of the proper binormal fit (M&P Eq. 36) by the delta
 # method (P&M p. 820), from the inverse of the expected information over (da, c, v)
@@ -1295,20 +1361,14 @@ proper_binormal_var_auc <- function(fit) {
   if (is.na(fit$logLik)) {
     return(0)
   }
-  if (fit$da == 0 && fit$c == 0) {
-    warning("The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading.", call. = FALSE)
-  } else if (nrow(fit$categories) == 2) {
+  if (!proper_binormal_warn_chance(fit) && nrow(fit$categories) == 2) {
     # A single point (smooth_roc_proper): the direction left out below is
     # the one along which the curves through the point change their AUC
     warning("The ML variance of a proper curve through a single point is unreliable and can be misleading.", call. = FALSE)
   }
-  info <- proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases)
-  e <- eigen(info, symmetric = TRUE) # decreasing eigenvalues
+  e <- proper_binormal_eigen(fit)
   n <- length(e$values)
-  keep <- seq_len(n)
-  if (e$values[n] < 1e-6 * e$values[n - 1]) {
-    keep <- keep[-n]
-  }
+  keep <- seq_len(n - e$singular)
   h <- 1e-6
   gradient <- c(
     proper_binormal_auc(fit$da + h, fit$c) - proper_binormal_auc(fit$da - h, fit$c),
@@ -1316,6 +1376,59 @@ proper_binormal_var_auc <- function(fit) {
     numeric(n - 2)
   ) / (2 * h)
   sum(crossprod(e$vectors[, keep], gradient)^2 / e$values[keep])
+}
+
+# At the chance line (AUC 0.5, da = 0 and c = 0, proper_binormal_fit) the
+# log-likelihood has a cusp and the inverse of the information is unstable
+# (P&M p. 828): warn, and return whether it is the case
+proper_binormal_warn_chance <- function(fit) {
+  chance <- fit$da == 0 && fit$c == 0
+  if (chance) {
+    warning("The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading.", call. = FALSE)
+  }
+  chance
+}
+
+# Eigen-decomposition of the expected information of the proper fit (P&M
+# p. 819), decreasing eigenvalues, and whether it is singular: its smallest
+# eigenvalue is less than 1e-6 times the next one (P&M p. 821)
+proper_binormal_eigen <- function(fit) {
+  info <- proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases)
+  e <- eigen(info, symmetric = TRUE)
+  n <- length(e$values)
+  e$singular <- e$values[n] < 1e-6 * e$values[n - 1]
+  e
+}
+
+# Variance-covariance matrix of da and c: the (da, c) block of the inverse
+# of the expected information, "the inverse of the Hessian matrix after
+# iteration stops" (P&M p. 820). Where the information is singular, "the
+# variance in d_a estimated by inverting the Hessian is nearly infinite"
+# (P&M p. 821): NA, with a warning. The pseudo-inverse of
+# proper_binormal_var_auc leaves out that direction, which barely changes
+# the AUC but moves da. The limit of perfect performance has no maximum
+# (smooth_roc_proper): NA too. At the chance line, when it is not NA, the
+# warning of proper_binormal_var_auc.
+proper_binormal_vcov <- function(fit) {
+  vcov <- matrix(NA_real_, 2, 2)
+  if (is.na(fit$logLik)) {
+    warning("The variance of the parameters of the proper binormal fit is undefined at the limit of perfect performance.", call. = FALSE)
+  } else {
+    e <- proper_binormal_eigen(fit)
+    if (e$singular && nrow(fit$categories) == 2) {
+      # two categories, three parameters (smooth_roc_proper)
+      warning("The variance of the parameters of the proper binormal fit is undefined for a curve through a single point.", call. = FALSE)
+    } else if (e$singular) {
+      # "When the d_a parameter is sufficiently small, it becomes
+      # essentially redundant" (P&M p. 820)
+      warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction, as when d_a is close to 0.", call. = FALSE)
+    } else {
+      proper_binormal_warn_chance(fit)
+      vcov <- (e$vectors %*% (t(e$vectors) / e$values))[1:2, 1:2]
+    }
+  }
+  dimnames(vcov) <- list(c("da", "c"), c("da", "c"))
+  vcov
 }
 
 # Expected information of the PBM over (da, c, v): for the controls and the

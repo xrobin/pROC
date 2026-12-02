@@ -36,6 +36,107 @@ test_that("the ML variance of a binormal fit is O&M Eq. 6 with the inverse expec
   expect_equal(var(s.s100b), 0.0026694004298121847)
 })
 
+test_that("vcov of a binormal fit is the (a, b) block of the inverse expected information", {
+  fit <- s.s100b$binormal
+  k <- fit$categories$controls
+  l <- fit$categories$cases
+  probs <- function(theta) unlist(pROC:::binormal_probs(theta[1], theta[2], theta[-(1:2)]))
+  info <- numerical_information(probs, c(fit$a, fit$b, fit$cutpoints), rep(c(sum(k), sum(l)), each = length(k)))
+  expect_identical(coef(s.s100b), c(a = fit$a, b = fit$b))
+  expect_identical(dimnames(vcov(s.s100b)), list(c("a", "b"), c("a", "b")))
+  expect_equal(unname(vcov(s.s100b)), solve(info)[1:2, 1:2], tolerance = 1e-6)
+  expect_equal(unname(vcov(s.s100b)), matrix(c(0.03800122, 0.00687215, 0.00687215, 0.01266863), 2), tolerance = 1e-6)
+  # the scale of the curve does not change the parameters
+  s.percent <- smooth(r.s100b.percent)
+  expect_equal(coef(s.percent), coef(s.s100b))
+  expect_equal(vcov(s.percent), vcov(s.s100b))
+})
+
+test_that("ci of the parameters of a binormal fit is the Wald interval of D&A pp. 493-494", {
+  ci <- ci(s.s100b, of = "parameters")
+  se <- sqrt(diag(vcov(s.s100b)))
+  expect_s3_class(ci, c("ci.parameters", "ci"))
+  expect_identical(attr(ci, "method"), "ml")
+  expect_identical(attr(ci, "conf.level"), 0.95)
+  expect_identical(dimnames(ci), list(c("a", "b"), c("2.5%", "50%", "97.5%")))
+  # as the other CIs
+  expect_identical(colnames(ci), colnames(ci.se(r.s100b, boot.n = 2, progress = "none")))
+  expect_identical(ci[, "50%"], coef(s.s100b))
+  expect_equal(ci[, "2.5%"], coef(s.s100b) - qnorm(0.975) * se)
+  expect_equal(ci[, "97.5%"], coef(s.s100b) + qnorm(0.975) * se)
+  expect_equal(unname(ci[, c("2.5%", "97.5%")]), unname(confint.default(s.s100b)))
+  expect_equal(unname(ci(s.s100b, of = "parameters", conf.level = 0.9)[, "95%"]), unname(coef(s.s100b) + qnorm(0.95) * se))
+  # one-sided
+  lower <- ci(s.s100b, of = "parameters", conf.level = 0.9, sides = "lower")
+  expect_equal(lower[, "10%"], coef(s.s100b) - qnorm(0.9) * se)
+  expect_identical(unname(lower[, "100%"]), c(Inf, Inf))
+  upper <- ci(s.s100b, of = "parameters", conf.level = 0.9, sides = "upper")
+  expect_identical(unname(upper[, "0%"]), c(-Inf, 0))
+  expect_equal(upper[, "90%"], coef(s.s100b) + qnorm(0.9) * se)
+  expect_equal(ci(smooth(r.s100b.percent), of = "parameters")[, ], ci[, ])
+  # b > 0: its interval is bounded at 0
+  r <- roc(rep(0:1, each = 10), c(rep(1, 5), rep(2, 3), rep(3, 2), rep(1, 2), rep(2, 3), rep(3, 5)), quiet = TRUE)
+  s <- smooth(r)
+  wide <- ci(s, of = "parameters")
+  expect_lt(coef(s)[["b"]] - qnorm(0.975) * sqrt(vcov(s)[2, 2]), 0)
+  expect_identical(wide["b", "2.5%"], 0)
+  expect_lt(wide["a", "2.5%"], 0)
+  expect_equal(wide["b", "97.5%"], coef(s)[["b"]] + qnorm(0.975) * sqrt(vcov(s)[2, 2]))
+  expect_error(ci(s.s100b, of = "parameters", conf.level = 2), "'conf.level' must be a single number within the interval [0,1].", fixed = TRUE)
+  expect_output(print(ci), "95% CI (maximum likelihood):", fixed = TRUE)
+  expect_output(print(ci), "a 0.3570 0.7391 1.1210", fixed = TRUE)
+  expect_output(print(lower), "90% one-sided CI (maximum likelihood):", fixed = TRUE)
+  # arithmetic drops the attributes
+  expect_identical(attributes(ci * 2), list(dim = c(2L, 3L), dimnames = dimnames(ci)))
+})
+
+test_that("the parameters are refused for curves without a binormal or proper fit", {
+  msg <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later."
+  s.density <- smooth(r.s100b, method = "density")
+  # NULL as coef.default
+  expect_null(coef(s.density))
+  expect_error(vcov(s.density), msg, fixed = TRUE)
+  expect_error(ci(s.density, of = "parameters"), msg, fixed = TRUE)
+  # curves smoothed by pROC 1.19 hold the least-squares a and b, without their variance
+  s.legacy <- s.s100b
+  s.legacy$binormal <- NULL
+  s.legacy$model <- lm(sp ~ se, data.frame(sp = c(1, 0.5, -0.2), se = c(-1, 0.3, 1)))
+  expect_identical(coef(s.legacy), pROC:::binormal_ls_params(s.legacy$model))
+  expect_error(vcov(s.legacy), msg, fixed = TRUE)
+  expect_error(ci(s.legacy, of = "parameters"), msg, fixed = TRUE)
+  expect_error(ci(s.s100b, of = "parameters", method = "bootstrap"), "'arg' should be", fixed = TRUE)
+  # curves of densities have no parameters
+  expect_null(coef(roc(density.controls = dnorm(seq(-3, 3, .1)), density.cases = dnorm(seq(-3, 3, .1), 1))))
+  expect_error(ci(r.s100b, of = "parameters"), "'arg' should be one of", fixed = TRUE)
+})
+
+test_that("curves hold a CI of the parameters", {
+  x <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  expect_identical(x$ci[, ], ci(s.s100b, of = "parameters")[, ])
+  expect_identical(ci(outcome ~ s100b, aSAH, smooth = TRUE, of = "parameters", quiet = TRUE)[, ], x$ci[, ])
+  expect_output(print(x), "a 0.3570 0.7391 1.1210", fixed = TRUE)
+  # the plot has no CI shape or bars
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  expect_no_warning(plot(x))
+  usr <- par("usr")
+  plot(s.s100b)
+  expect_identical(usr, par("usr"))
+  # percent curves
+  x.percent <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  expect_equal(var(x.percent), var(s.s100b) * 100^2)
+  # the paired curves of are.paired
+  d <- aSAH
+  d$s100b[1:3] <- NA
+  d$ndka[4:6] <- NA
+  x1 <- roc(d$outcome, d$s100b, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  x2 <- roc(d$outcome, d$ndka, smooth = TRUE, quiet = TRUE)
+  paired <- are.paired(x1, x2, return.paired.rocs = TRUE, reuse.ci = TRUE)
+  roc1 <- attr(paired, "roc1")
+  expect_s3_class(roc1$ci, "ci.parameters")
+  expect_identical(roc1$ci[, ], ci(roc1, of = "parameters")[, ])
+})
+
 test_that("var and ci.auc of binormal and proper fits default to the ML method", {
   expect_identical(var(s.s100b), var(s.s100b, method = "ml"))
   expect_identical(var(s.s100b), var(auc(s.s100b)))
@@ -494,6 +595,114 @@ test_that("the ML variance of a proper fit uses the inverse expected information
   gradient <- proper_auc_gradient(fit$da, fit$c, length(theta))
   expect_equal(var(s), drop(gradient %*% solve(info, gradient)), tolerance = 1e-8)
   expect_identical(attr(ci.auc(s), "method"), "ml")
+})
+
+test_that("vcov and ci of the parameters of a proper fit (P&M pp. 820-821)", {
+  skip_if_not_installed("mvtnorm")
+  s <- smooth(r.wfns, method = "proper")
+  fit <- s$proper
+  k <- fit$categories$controls
+  l <- fit$categories$cases
+  info <- numerical_information(proper_probs, c(fit$da, fit$c, fit$cutpoints), rep(c(sum(k), sum(l)), each = length(k)))
+  expect_identical(coef(s), c(da = fit$da, c = fit$c))
+  expect_identical(dimnames(vcov(s)), list(c("da", "c"), c("da", "c")))
+  expect_equal(unname(vcov(s)), solve(info)[1:2, 1:2], tolerance = 1e-6)
+  ci <- ci(s, of = "parameters")
+  se <- sqrt(diag(vcov(s)))
+  expect_identical(dimnames(ci), list(c("da", "c"), c("2.5%", "50%", "97.5%")))
+  expect_equal(ci[, "2.5%"], coef(s) - qnorm(0.975) * se)
+  expect_equal(ci[, "97.5%"], coef(s) + qnorm(0.975) * se)
+  # bounded to da >= 0 and |c| < 1
+  upper <- ci(s, of = "parameters", sides = "upper")
+  expect_identical(unname(upper[, "0%"]), c(0, -1))
+  lower <- ci(s, of = "parameters", sides = "lower")
+  expect_identical(unname(lower[, "100%"]), c(Inf, 1))
+  s.ndka <- smooth(r.ndka, method = "proper")
+  expect_lt(coef(s.ndka)[["da"]] - qnorm(0.975) * sqrt(vcov(s.ndka)[1, 1]), 0)
+  expect_identical(ci(s.ndka, of = "parameters")["da", "2.5%"], 0)
+  # conf.level = 1: the whole range
+  expect_identical(unname(ci(s, of = "parameters", conf.level = 1)[, c(1, 3)]), cbind(c(0, -1), c(Inf, 1)))
+})
+
+test_that("the parameters of a proper fit have no variance where the information is singular (P&M p. 821)", {
+  skip_if_not_installed("mvtnorm")
+  msg <- "The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction, as when d_a is close to 0."
+  # da close to 0: the log-likelihood is flat in a direction that moves da
+  s <- smooth(r.s100b, method = "proper")
+  fit <- s$proper
+  e <- eigen(pROC:::proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases), symmetric = TRUE)
+  n <- length(e$values)
+  expect_lt(e$values[n], 1e-6 * e$values[n - 1])
+  expect_warning(v <- vcov(s), msg, fixed = TRUE)
+  expect_identical(unname(v), matrix(NA_real_, 2, 2))
+  expect_warning(ci <- ci(s, of = "parameters"), msg, fixed = TRUE)
+  expect_identical(unname(ci[, c("2.5%", "97.5%")]), matrix(NA_real_, 2, 2))
+  expect_identical(ci[, "50%"], coef(s))
+  # the variance of the AUC leaves that direction out
+  expect_no_warning(var(s))
+  # a single point: two categories, three parameters
+  expect_warning(s.point <- smooth(roc(controls = c(1, 1, 1, 2, 2), cases = c(1, 2, 2, 2, 2), quiet = TRUE), method = "proper"), "single point")
+  expect_warning(v <- vcov(s.point), "The variance of the parameters of the proper binormal fit is undefined for a curve through a single point.", fixed = TRUE)
+  expect_identical(unname(v), matrix(NA_real_, 2, 2))
+  # perfect performance: no maximum
+  expect_warning(s.perfect <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "Perfect performance")
+  expect_identical(coef(s.perfect), c(da = 0, c = 1))
+  expect_warning(v <- vcov(s.perfect), "The variance of the parameters of the proper binormal fit is undefined at the limit of perfect performance.", fixed = TRUE)
+  expect_identical(unname(v), matrix(NA_real_, 2, 2))
+})
+
+test_that("the parameters of a proper fit at the chance line warn as var (P&M p. 828)", {
+  skip_if_not_installed("mvtnorm")
+  msg <- "The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading."
+  s <- smooth(roc(rep(0:1, each = 20), rep(rep(1:4, each = 5), 2), quiet = TRUE), method = "proper")
+  expect_identical(coef(s), c(da = 0, c = 0))
+  expect_warning(v <- vcov(s), msg, fixed = TRUE)
+  expect_true(all(is.finite(v)))
+  expect_warning(ci <- ci(s, of = "parameters"), msg, fixed = TRUE)
+  expect_identical(ci["da", "2.5%"], 0)
+  # a single point on the chance line: NA, without the warning about unstable values
+  s.point <- smooth(roc(c(0, 0, 0, 0, 1, 1, 1, 1), c(1, 1, 2, 2, 1, 1, 2, 2), quiet = TRUE), method = "proper")
+  expect_identical(coef(s.point), c(da = 0, c = 0))
+  expect_warning(v <- vcov(s.point), "The variance of the parameters of the proper binormal fit is undefined for a curve through a single point.", fixed = TRUE)
+  expect_identical(unname(v), matrix(NA_real_, 2, 2))
+})
+
+test_that("the columns of the CI of the parameters are named as the other CIs", {
+  old <- options(digits = 3)
+  on.exit(options(old))
+  for (sides in c("two.sided", "lower", "upper")) {
+    expect_identical(
+      colnames(ci(s.s100b, of = "parameters", conf.level = 0.999, sides = sides)),
+      colnames(ci.se(r.s100b, conf.level = 0.999, sides = sides, boot.n = 2, progress = "none"))
+    )
+  }
+})
+
+test_that("the CI of the parameters stays in their range, and is NA without a variance", {
+  # conf.level = 0, one-sided: qnorm(0) is -Inf on the bounded side
+  upper <- ci(s.s100b, of = "parameters", conf.level = 0, sides = "upper")
+  expect_identical(unname(upper["b", c(1, 3)]), c(0, 0))
+  expect_identical(unname(upper["a", c(1, 3)]), c(-Inf, -Inf))
+  skip_if_not_installed("mvtnorm")
+  lower <- ci(smooth(r.wfns, method = "proper"), of = "parameters", conf.level = 0, sides = "lower")
+  expect_identical(unname(lower["c", c(1, 3)]), c(1, 1))
+  # one-sided where vcov is NA: both bounds NA
+  s <- smooth(r.s100b, method = "proper")
+  for (sides in c("lower", "upper")) {
+    expect_warning(ci <- ci(s, of = "parameters", sides = sides), "undefined", fixed = TRUE)
+    expect_identical(unname(ci[, c(1, 3)]), matrix(NA_real_, 2, 2))
+  }
+})
+
+test_that("smooth re-uses a CI of the parameters", {
+  x <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  expect_identical(smooth(x, reuse.ci = TRUE)$ci[, ], x$ci[, ])
+  expect_error(smooth(x, method = "density", reuse.ci = TRUE), "Parameters are only available", fixed = TRUE)
+  skip_if_not_installed("mvtnorm")
+  x.wfns <- roc(aSAH$outcome, aSAH$wfns, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  proper <- smooth(x.wfns, method = "proper", reuse.ci = TRUE)
+  expect_s3_class(proper$ci, "ci.parameters")
+  expect_identical(proper$ci[, ], ci(proper, of = "parameters")[, ])
 })
 
 test_that("the proper ML variance of a single point leaves out the singular direction, with a warning", {
