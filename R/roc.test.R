@@ -372,7 +372,7 @@ roc_test_auc_name <- function(auc, name, smooth = FALSE) {
 }
 
 roc.test.roc <- function(roc1, roc2,
-                         method = c("delong", "bootstrap", "venkatraman", "sensitivity", "specificity", "ml"),
+                         method = c("delong", "bootstrap", "venkatraman", "sensitivity", "specificity", "ml", "metz.kronman"),
                          sensitivity = NULL, specificity = NULL,
                          alternative = c("two.sided", "less", "greater"),
                          paired = NULL,
@@ -519,7 +519,7 @@ roc.test.roc <- function(roc1, roc2,
     if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
-    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && (!paired || roc_utils_has_paired_ml(input1, input2))) {
+    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && (!paired || roc_utils_has_binormal_fits(input1, input2))) {
       method <- "ml"
     } else if (smooth1 || smooth2) {
       # other smoothings in one or both, or paired proper curves: bootstrap
@@ -567,6 +567,19 @@ roc.test.roc <- function(roc1, roc2,
       roc_utils_stop_if_no_ml(input2, roc2$auc)
       if (paired) {
         roc_utils_stop_if_no_paired_ml(input1, input2)
+      }
+    } else if (method == "metz.kronman") {
+      if (!roc_utils_has_binormal_fits(input1, input2)) {
+        stop("Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\".")
+      }
+      if (paired) {
+        stop("Metz and Kronman's test is only supported for unpaired ROC curves.")
+      }
+      if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
+        stop("Metz and Kronman's test is not supported for partial AUC.")
+      }
+      if (alternative != "two.sided") {
+        stop("Only two-sided tests are available for Metz and Kronman's test.")
       }
     }
   }
@@ -638,6 +651,25 @@ roc.test.roc <- function(roc1, roc2,
     htest$statistic <- stat
     htest$conf.int <- roc_test_ci_normal(d, sqrt(variance), conf.level, alternative)
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
+  } else if (method == "metz.kronman") {
+    # Metz CE, Kronman HB (1979), preprint of the International Conference
+    # on Information Processing in Medical Imaging: with A_d and B_d the
+    # differences of a and b (p. 2), and W the sum of the
+    # variance-covariance matrices of (a, b) of the two curves (p. 3),
+    # [A_d B_d] W^-1 [A_d B_d]' is chi-square with 2 degrees of freedom:
+    # p = exp(-X^2 / 2) (p. 5)
+    fits <- list(curve1$binormal, curve2$binormal)
+    d <- c(fits[[1]]$a - fits[[2]]$a, fits[[1]]$b - fits[[2]]$b)
+    W <- binormal_vcov(fits[[1]]) + binormal_vcov(fits[[2]])
+    htest$statistic <- c("X-squared" = sum(d * solve(W, d)))
+    htest$parameter <- c("df" = 2)
+    htest$p.value <- pchisq(htest$statistic, 2, lower.tail = FALSE)
+    htest$method <- "Metz and Kronman's test for two binormal ROC curves"
+    htest$null.value <- c("difference in binormal a and b" = 0)
+    htest$estimate <- stats::setNames(
+      c(fits[[1]]$a, fits[[1]]$b, fits[[2]]$a, fits[[2]]$b),
+      paste(c("a", "b"), "of", rep(c("roc1", "roc2"), each = 2))
+    )
   } else if (method == "venkatraman") {
     boot.n <- roc_utils_check_boot_n(boot.n)
     if (paired) {

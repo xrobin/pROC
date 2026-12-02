@@ -28,6 +28,7 @@
     - Added 'ci', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
+    - Added Metz and Kronman's test of two unpaired binormal smoothed curves with 'roc.test(method = "metz.kronman")' (issue #191)
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
     - More accurate AUC of 'logcondens' smoothed curves
   * Variance, CIs and tests:
