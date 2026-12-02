@@ -1177,10 +1177,60 @@ var_roc_ml <- function(smooth.roc) {
 # the maximum (D&A p. 490): the inverse of the Schur complement of its block
 # of cut-points.
 binormal_var_auc <- function(fit) {
+  fg <- c(f.full(fit$a, fit$b), g.full(fit$a, fit$b))
+  sum(fg * (binormal_vcov(fit) %*% fg))
+}
+
+# Variance-covariance matrix of a and b: the (a, b) block of A^-1, the
+# inverse of the expected information at the maximum (D&A p. 490), as the
+# inverse of the Schur complement of its block of cut-points
+binormal_vcov <- function(fit) {
   d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
   vcov <- solve(binormal_schur(d)$complement)
-  fg <- c(f.full(fit$a, fit$b), g.full(fit$a, fit$b))
-  sum(fg * (vcov %*% fg))
+  dimnames(vcov) <- list(c("a", "b"), c("a", "b"))
+  vcov
+}
+
+# The binormal fit of a curve smoothed with method = "binormal", for
+# coef, vcov and ci(of = "parameters"). Curves saved by pROC 1.19 and
+# earlier hold the least-squares model instead (smooth_roc_binormal_params).
+binormal_fit_of <- function(smooth.roc) {
+  if (is.null(smooth.roc$binormal)) {
+    stop("Parameters are only available for curves smoothed with method=\"binormal\" by pROC 1.20 or later.", call. = FALSE)
+  }
+  smooth.roc$binormal
+}
+
+coef.smooth.roc <- function(object, ...) {
+  fit <- binormal_fit_of(object)
+  c(a = fit$a, b = fit$b)
+}
+
+vcov.smooth.roc <- function(object, ...) {
+  binormal_vcov(binormal_fit_of(object))
+}
+
+# Wald CI of the parameters a and b, theta +- z S_theta (D&A pp. 493-494),
+# with S_theta from vcov. A one-sided interval extends to -Inf or Inf.
+binormal_ci_parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", "lower", "upper"), method = "ml", ...) {
+  match.arg(method, "ml")
+  if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
+    stop("'conf.level' must be a single number within the interval [0,1].")
+  }
+  sides <- match.arg(sides)
+  estimate <- coef(smooth.roc)
+  half <- qnorm(1 - roc_utils_ci_tail(conf.level, sides)) * sqrt(diag(vcov(smooth.roc)))
+  ci <- cbind(
+    low = if (sides == "upper") -Inf else estimate - half,
+    estimate = estimate,
+    high = if (sides == "lower") Inf else estimate + half
+  )
+  class(ci) <- c("ci.parameters", "ci", class(ci))
+  attr(ci, "conf.level") <- conf.level
+  attr(ci, "sides") <- sides
+  attr(ci, "method") <- "ml"
+  attr(ci, "roc") <- smooth.roc
+  ci
 }
 
 # Variance of the AUC of the proper binormal fit (M&P Eq. 36) by the delta

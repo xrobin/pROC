@@ -30,6 +30,64 @@ test_that("the ML variance of a binormal fit is O&M Eq. 6 with the inverse expec
   expect_equal(var(s.s100b), 0.0026694004298121847)
 })
 
+test_that("vcov of a binormal fit is the (a, b) block of the inverse expected information", {
+  fit <- s.s100b$binormal
+  k <- fit$categories$controls
+  l <- fit$categories$cases
+  probs <- function(theta) unlist(pROC:::binormal_probs(theta[1], theta[2], theta[-(1:2)]))
+  info <- numerical_information(probs, c(fit$a, fit$b, fit$cutpoints), rep(c(sum(k), sum(l)), each = length(k)))
+  expect_identical(coef(s.s100b), c(a = fit$a, b = fit$b))
+  expect_identical(dimnames(vcov(s.s100b)), list(c("a", "b"), c("a", "b")))
+  expect_equal(unname(vcov(s.s100b)), solve(info)[1:2, 1:2], tolerance = 1e-6)
+  expect_equal(unname(vcov(s.s100b)), matrix(c(0.03800122, 0.00687215, 0.00687215, 0.01266863), 2), tolerance = 1e-6)
+  # the scale of the curve does not change the parameters
+  s.percent <- smooth(r.s100b.percent)
+  expect_equal(coef(s.percent), coef(s.s100b))
+  expect_equal(vcov(s.percent), vcov(s.s100b))
+})
+
+test_that("ci of the parameters of a binormal fit is the Wald interval of D&A pp. 493-494", {
+  ci <- ci(s.s100b, of = "parameters")
+  se <- sqrt(diag(vcov(s.s100b)))
+  expect_s3_class(ci, c("ci.parameters", "ci"))
+  expect_identical(attr(ci, "method"), "ml")
+  expect_identical(attr(ci, "conf.level"), 0.95)
+  expect_identical(dimnames(ci), list(c("a", "b"), c("low", "estimate", "high")))
+  expect_identical(ci[, "estimate"], coef(s.s100b))
+  expect_equal(ci[, "low"], coef(s.s100b) - qnorm(0.975) * se)
+  expect_equal(ci[, "high"], coef(s.s100b) + qnorm(0.975) * se)
+  expect_equal(unname(ci[, c("low", "high")]), unname(confint.default(s.s100b)))
+  expect_equal(unname(ci(s.s100b, of = "parameters", conf.level = 0.9)[, "high"]), unname(coef(s.s100b) + qnorm(0.95) * se))
+  # one-sided
+  lower <- ci(s.s100b, of = "parameters", conf.level = 0.9, sides = "lower")
+  expect_equal(lower[, "low"], coef(s.s100b) - qnorm(0.9) * se)
+  expect_identical(unname(lower[, "high"]), c(Inf, Inf))
+  upper <- ci(s.s100b, of = "parameters", conf.level = 0.9, sides = "upper")
+  expect_identical(unname(upper[, "low"]), c(-Inf, -Inf))
+  expect_equal(upper[, "high"], coef(s.s100b) + qnorm(0.9) * se)
+  expect_equal(ci(smooth(r.s100b.percent), of = "parameters")[, ], ci[, ])
+  expect_error(ci(s.s100b, of = "parameters", conf.level = 2), "'conf.level' must be a single number within the interval [0,1].", fixed = TRUE)
+  expect_error(ci(s.s100b, of = "parameters", method = "bootstrap"))
+  expect_output(print(ci), "95% CI (maximum likelihood):", fixed = TRUE)
+  expect_output(print(ci), "a 0.3570   0.7391 1.1210", fixed = TRUE)
+  expect_output(print(lower), "90% one-sided CI (maximum likelihood):", fixed = TRUE)
+  # arithmetic drops the attributes
+  expect_identical(attributes(ci * 2), list(dim = c(2L, 3L), dimnames = dimnames(ci)))
+})
+
+test_that("the parameters are refused for curves without a binormal fit", {
+  msg <- "Parameters are only available for curves smoothed with method=\"binormal\" by pROC 1.20 or later."
+  s.density <- smooth(r.s100b, method = "density")
+  expect_error(coef(s.density), msg, fixed = TRUE)
+  expect_error(vcov(s.density), msg, fixed = TRUE)
+  expect_error(ci(s.density, of = "parameters"), msg, fixed = TRUE)
+  s.legacy <- s.s100b
+  s.legacy$binormal <- NULL
+  expect_error(vcov(s.legacy), msg, fixed = TRUE)
+  # empirical curves have no parameters
+  expect_error(ci(r.s100b, of = "parameters"))
+})
+
 test_that("var and ci.auc of binormal and proper fits default to the ML method", {
   expect_identical(var(s.s100b), var(s.s100b, method = "ml"))
   expect_identical(var(s.s100b), var(auc(s.s100b)))

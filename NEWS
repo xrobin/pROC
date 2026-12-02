@@ -31,6 +31,7 @@
     - More accurate AUC of 'logcondens' smoothed curves
   * Variance, CIs and tests:
     - Added the "ml" method to 'var', 'ci.auc', 'roc.test' and 'cov' for binormal and proper smoothed curves (paired curves: binormal only)
+    - Added 'coef' and 'vcov' methods and 'ci(of = "parameters")' for binormal smoothed curves (issue #190)
     - The "obuchowski" methods of 'var', 'cov' and 'power.roc.test' use the maximum-likelihood binormal parameters
     - 'ci.auc' computes the DeLong and ML CIs on the logit scale with 'scale = "logit"' (the default will change from "auc" to "logit" in pROC 1.21)
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)

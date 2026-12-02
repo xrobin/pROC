@@ -288,6 +288,13 @@ print.ci.se <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   invisible(x)
 }
 
+print.ci.parameters <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  print_ci_level(x)
+  cat(" (maximum likelihood):\n")
+  print(signif(unclass(remove.ci.attributes(x)), digits = digits))
+  invisible(x)
+}
+
 print.ci.coords <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   print_ci_level(x)
   cat(" (", attr(x, "boot.n"), " ", ifelse(attr(x, "boot.stratified"), "stratified", "non-stratified"), " bootstrap replicates):\n", sep = "")
