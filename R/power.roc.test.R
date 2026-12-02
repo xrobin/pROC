@@ -32,12 +32,24 @@ power.roc.test.auc <- function(roc1, roc2, ...) {
   power.roc.test(roc, roc2, ...)
 }
 
+# Dispatched on the first argument, whatever its name
+power.roc.test.smooth.roc <- function(...) {
+  power_roc_test_stop_if_smooth(..1)
+}
+
+power_roc_test_stop_if_smooth <- function(roc) {
+  if (inherits(roc, "smooth.roc")) {
+    stop("Power calculation is not supported for smoothed ROCs.", call. = FALSE)
+  }
+}
+
 power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa = NULL,
                                alternative = c("two.sided", "one.sided"),
                                reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski"),
                                paired = NULL,
                                ...) {
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
+  power_roc_test_stop_if_smooth(roc1)
   # Basic sanity checks
   if (!is.null(power) && (!roc_utils_is_single_number(power) || power < 0 || power > 1)) {
     stop("'power' must be a single number ranging from 0 to 1")
@@ -76,6 +88,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       roc2 <- roc_utils_curve_of_area(roc2)
       roc2$auc <- auc2
     }
+    power_roc_test_stop_if_smooth(roc2)
     if ("roc" %in% class(roc2)) {
       roc_utils_stop_if_weighted(roc2, "power.roc.test")
       # check that the AUC of roc2 was computed, or do it now

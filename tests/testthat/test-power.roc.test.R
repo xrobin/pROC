@@ -669,12 +669,19 @@ test_that("power.roc.test takes auc objects as their curves", {
   expect_equal(power.roc.test(r.s100b$auc, r.ndka$auc)$power, 0.2846123, tolerance = 1e-6)
 })
 
-test_that("power.roc.test refuses auc objects of smoothed curves as it refuses the curves", {
+test_that("power.roc.test refuses smoothed curves and their auc objects", {
   s <- smooth(r.s100b)
-  expect_error(power.roc.test(s), "no applicable method")
-  expect_error(power.roc.test(auc(s)), "no applicable method")
-  expect_error(power.roc.test(auc(s), r.ndka), "no applicable method")
-  expect_error(power.roc.test(r.ndka, auc(s)), "'roc2' must be an object of class 'roc'")
+  msg <- "Power calculation is not supported for smoothed ROCs."
+  expect_error(power.roc.test(s), msg, fixed = TRUE)
+  expect_error(power.roc.test(s, r.ndka), msg, fixed = TRUE)
+  expect_error(power.roc.test(r.ndka, s), msg, fixed = TRUE)
+  expect_error(power.roc.test(auc(s)), msg, fixed = TRUE)
+  expect_error(power.roc.test(auc(s), r.ndka), msg, fixed = TRUE)
+  expect_error(power.roc.test(r.ndka, auc(s)), msg, fixed = TRUE)
+  # Given by name, in any order
+  expect_error(power.roc.test(roc2 = s, roc1 = r.ndka), msg, fixed = TRUE)
+  expect_error(power.roc.test(roc2 = r.ndka, roc1 = s), msg, fixed = TRUE)
+  expect_error(power.roc.test(auc = s), msg, fixed = TRUE)
 })
 
 test_that("power.roc.test explains that an auc object given as 'auc' is a curve", {
