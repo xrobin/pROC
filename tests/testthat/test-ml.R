@@ -105,8 +105,7 @@ test_that("the parameters are refused for curves without a binormal or proper fi
   expect_error(vcov(s.legacy), msg, fixed = TRUE)
   expect_error(ci(s.legacy, of = "parameters"), msg, fixed = TRUE)
   expect_error(ci(s.s100b, of = "parameters", method = "bootstrap"), "'arg' should be", fixed = TRUE)
-  # empirical curves and curves of densities have no parameters
-  expect_null(coef(r.s100b))
+  # curves of densities have no parameters
   expect_null(coef(roc(density.controls = dnorm(seq(-3, 3, .1)), density.cases = dnorm(seq(-3, 3, .1), 1))))
   expect_error(ci(r.s100b, of = "parameters"), "'arg' should be one of", fixed = TRUE)
 })
@@ -668,12 +667,42 @@ test_that("the parameters of a proper fit at the chance line warn as var (P&M p.
   expect_identical(unname(v), matrix(NA_real_, 2, 2))
 })
 
-test_that("the columns of the CI of the parameters do not depend on the digits option", {
+test_that("the columns of the CI of the parameters are named as the other CIs", {
   old <- options(digits = 3)
   on.exit(options(old))
-  ci <- ci(s.s100b, of = "parameters", conf.level = 0.999)
-  expect_identical(colnames(ci), c("0.05%", "50%", "99.95%"))
-  expect_identical(colnames(ci), colnames(ci.se(r.s100b, conf.level = 0.999, boot.n = 2, progress = "none")))
+  for (sides in c("two.sided", "lower", "upper")) {
+    expect_identical(
+      colnames(ci(s.s100b, of = "parameters", conf.level = 0.999, sides = sides)),
+      colnames(ci.se(r.s100b, conf.level = 0.999, sides = sides, boot.n = 2, progress = "none"))
+    )
+  }
+})
+
+test_that("the CI of the parameters stays in their range, and is NA without a variance", {
+  # conf.level = 0, one-sided: qnorm(0) is -Inf on the bounded side
+  upper <- ci(s.s100b, of = "parameters", conf.level = 0, sides = "upper")
+  expect_identical(unname(upper["b", c(1, 3)]), c(0, 0))
+  expect_identical(unname(upper["a", c(1, 3)]), c(-Inf, -Inf))
+  skip_if_not_installed("mvtnorm")
+  lower <- ci(smooth(r.wfns, method = "proper"), of = "parameters", conf.level = 0, sides = "lower")
+  expect_identical(unname(lower["c", c(1, 3)]), c(1, 1))
+  # one-sided where vcov is NA: both bounds NA
+  s <- smooth(r.s100b, method = "proper")
+  for (sides in c("lower", "upper")) {
+    expect_warning(ci <- ci(s, of = "parameters", sides = sides), "undefined", fixed = TRUE)
+    expect_identical(unname(ci[, c(1, 3)]), matrix(NA_real_, 2, 2))
+  }
+})
+
+test_that("smooth re-uses a CI of the parameters", {
+  x <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  expect_identical(smooth(x, reuse.ci = TRUE)$ci[, ], x$ci[, ])
+  expect_error(smooth(x, method = "density", reuse.ci = TRUE), "Parameters are only available", fixed = TRUE)
+  skip_if_not_installed("mvtnorm")
+  x.wfns <- roc(aSAH$outcome, aSAH$wfns, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  proper <- smooth(x.wfns, method = "proper", reuse.ci = TRUE)
+  expect_s3_class(proper$ci, "ci.parameters")
+  expect_identical(proper$ci[, ], ci(proper, of = "parameters")[, ])
 })
 
 test_that("the proper ML variance of a single point leaves out the singular direction, with a warning", {
