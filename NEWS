@@ -26,12 +26,11 @@
     - Added 'plot', 'lines' and 'ggroc' methods (issue #56)
     - Added 'ci', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
   * Smoothing:
-    - 'smooth(method = "binormal")' fits by maximum likelihood
+    - 'smooth(method = "binormal")' fits by maximum likelihood, with 'coef' and 'vcov' methods and 'ci(of = "parameters")' (issue #190)
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
     - More accurate AUC of 'logcondens' smoothed curves
   * Variance, CIs and tests:
     - Added the "ml" method to 'var', 'ci.auc', 'roc.test' and 'cov' for binormal and proper smoothed curves (paired curves: binormal only)
-    - Added 'coef' and 'vcov' methods and 'ci(of = "parameters")' for binormal smoothed curves (issue #190)
     - The "obuchowski" methods of 'var', 'cov' and 'power.roc.test' use the maximum-likelihood binormal parameters
     - 'ci.auc' computes the DeLong and ML CIs on the logit scale with 'scale = "logit"' (the default will change from "auc" to "logit" in pROC 1.21)
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)
