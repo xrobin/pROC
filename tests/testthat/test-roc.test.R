@@ -807,6 +807,29 @@ test_that("roc.test returns the smoothed curves with the call of the input curve
   expect_equal(t$roc1$sensitivities, s1$sensitivities)
 })
 
+test_that("roc.test returns fitdistr curves with the names of the density functions", {
+  skip_if_not_installed("MASS")
+  # sd = exp(logsd) needs no 'lower': the bounded (L-BFGS-B) fit fails in
+  # some bootstrap resamples
+  dnorm.logsd <- function(x, mean, logsd, log = FALSE) dnorm(x, mean, exp(logsd), log = log)
+  smooth.logsd <- function(curve) {
+    smooth(curve, method = "fitdistr", density = dnorm.logsd, start = list(mean = 1, logsd = 0))
+  }
+  s100b <- aSAH$s100b
+  s100b[c(3, 10, 20)] <- NA # re-paired curves
+  s1 <- smooth.logsd(r.s100b)
+  s2 <- smooth.logsd(roc(aSAH$outcome, s100b, quiet = TRUE))
+  t <- roc.test(s1, s2, boot.n = 2, progress = "none")
+  expect_identical(t$roc1$fit.controls$densfun, "dnorm.logsd")
+  expect_identical(t$roc2$fit.cases$densfun, "dnorm.logsd")
+  # also the curve stored in the AUC
+  expect_identical(attr(t$roc1$auc, "roc")$fit.controls$densfun, "dnorm.logsd")
+  expect_identical(attr(t$roc1$auc, "roc")$call, s1$call)
+  t <- roc.test(list(s1, s1), boot.n = 2, progress = "none")
+  expect_identical(t$rocs[[1]]$fit.controls$densfun, "dnorm.logsd")
+  expect_identical(attr(t$rocs[[1]]$auc, "roc")$call, s1$call)
+})
+
 test_that("roc(smooth = TRUE) does not take the x of ci.coords as a smoothing argument", {
   set.seed(42)
   # x is a formal of density(), but the data of the smoother

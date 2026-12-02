@@ -462,14 +462,12 @@ roc.test.roc <- function(roc1, roc2,
   if (smooth1) {
     roc_utils_stop_if_numeric_density(roc1, "the statistic on")
     smoothing.args$roc1 <- roc1$smoothing.args
-    smooth.call1 <- roc1$call
     roc1 <- roc_utils_unsmooth(roc1)
   }
   smooth2 <- methods::is(roc2, "smooth.roc")
   if (smooth2) {
     roc_utils_stop_if_numeric_density(roc2, "the statistic on")
     smoothing.args$roc2 <- roc2$smoothing.args
-    smooth.call2 <- roc2$call
     roc2 <- roc_utils_unsmooth(roc2)
   }
 
@@ -571,14 +569,11 @@ roc.test.roc <- function(roc1, roc2,
   # observations), with the AUC specification of the test
   curve1 <- roc1
   if (smooth1) {
-    curve1 <- roc_utils_resmooth(roc1, smoothing.args$roc1, reuse.auc = TRUE)
-    # print the call of the input curve, not the replay of its smoothing
-    curve1$call <- smooth.call1
+    curve1 <- roc_utils_resmooth_as(roc1, input1, reuse.auc = TRUE)
   }
   curve2 <- roc2
   if (smooth2) {
-    curve2 <- roc_utils_resmooth(roc2, smoothing.args$roc2, reuse.auc = TRUE)
-    curve2$call <- smooth.call2
+    curve2 <- roc_utils_resmooth_as(roc2, input2, reuse.auc = TRUE)
   }
 
   # Prepare the return value htest

@@ -153,15 +153,13 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
       # Re-use auc/ci/smooth for roc1: those of the input curve
       source.roc1 <- if (is.null(oroc1)) roc1 else oroc1
       if (!is.null(oroc1) && reuse.smooth) {
-        roc1.paired <- roc_utils_resmooth(roc1.paired, oroc1$smoothing.args)
-        roc1.paired$call <- oroc1$call
+        roc1.paired <- roc_utils_resmooth_as(roc1.paired, oroc1)
       }
       roc1.paired <- with.ci(with.auc(roc1.paired, source.roc1), source.roc1, auc1)
       # Re-use auc/ci/smooth for roc2: those of the input curve
       source.roc2 <- if (is.null(oroc2)) roc2 else oroc2
       if (!is.null(oroc2) && reuse.smooth) {
-        roc2.paired <- roc_utils_resmooth(roc2.paired, oroc2$smoothing.args)
-        roc2.paired$call <- oroc2$call
+        roc2.paired <- roc_utils_resmooth_as(roc2.paired, oroc2)
       }
       roc2.paired <- with.ci(with.auc(roc2.paired, source.roc2), source.roc2, auc2)
 
