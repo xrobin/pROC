@@ -126,7 +126,9 @@ cov(...)
 
   Two paired curves with different missing values are re-paired as in
   \code{\link{are.paired}}; the covariance refers to the re-paired
-  curves. The curves of a list are not re-paired.
+  curves, except with \code{method="ml"}, which also uses the
+  observations of only one curve, as described in \code{\link{roc.test}}.
+  The curves of a list are not re-paired.
 
   The default is to use \dQuote{delong} method except with
   partial AUC, smoothed curves and curves with observation weights where

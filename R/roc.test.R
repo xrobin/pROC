@@ -631,9 +631,9 @@ roc.test.roc <- function(roc1, roc2,
     roc_test_check_conf_level(conf.level)
     scale <- ifelse(c(curve1$percent, curve2$percent), 100, 1)
     if (paired) {
-      # The AUCs of the bivariate binormal fit:
+      # The AUCs of the bivariate binormal fit to all the observations:
       # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120)
-      fit <- binormal_paired_fit(roc1, roc2, curve1$binormal, curve2$binormal)
+      fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)
       htest$estimate[] <- estimate[] <- fit$auc * scale
       variance <- sum(fit$vcov * tcrossprod(scale * c(1, -1)))
       htest$method <- "Wald test for two correlated binormal ROC curves"

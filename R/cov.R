@@ -240,10 +240,8 @@ cov.roc <- function(roc1, roc2,
       cov <- cov * (100^2)
     }
   } else if (method == "ml") {
-    # the curves fitted again, to the paired observations
-    fit1 <- roc_utils_resmooth(roc1, smoothing.args$roc1)$binormal
-    fit2 <- roc_utils_resmooth(roc2, smoothing.args$roc2)$binormal
-    cov <- binormal_paired_fit(roc1, roc2, fit1, fit2)$vcov[1, 2] * ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
+    # the fit to all the observations of the curves, paired or not
+    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)$vcov[1, 2] * ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
   } else { # method == "bootstrap"
     cov <- bootstrap.cov(roc1, roc2, boot.n, boot.stratified, boot.return, smoothing.args,
       progress = progress, cl = cl

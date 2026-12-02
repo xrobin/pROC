@@ -103,7 +103,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     two curves are built (only when \code{predictor1} and
     \code{predictor2} are vectors). Setting it to \code{FALSE} does not
     keep the \code{NA}s: \code{\link{roc}} still removes them from each
-    curve, and a paired test then uses the observations complete in both.
+    curve, and a paired test then re-pairs the curves (see Details).
   }
   \item{method}{the method to use, either \dQuote{delong},
     \dQuote{bootstrap}, \dQuote{venkatraman}, \dQuote{sensitivity},
@@ -239,7 +239,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 
   Two paired curves with different missing values are re-paired as in
   \code{\link{are.paired}}; the test and the \code{estimate} refer to
-  the re-paired curves, returned as \code{roc1} and \code{roc2}. The
+  the re-paired curves, returned as \code{roc1} and \code{roc2},
+  except with \code{method="ml"}, which also uses the observations of
+  only one curve (see the \dQuote{Computation details} section). The
   curves of a list are not re-paired.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
@@ -374,7 +376,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   (Zhai and Chakraborty, 2017, Eqs. 14--15 and p. 2220). The model is
   fitted by maximum likelihood to the categories of binormal smoothing
   (see \code{\link[=smooth.roc]{smooth}}) of the two predictors, with
-  the method of scoring, and the Wald statistic
+  the method of scoring. With different missing values in the two
+  curves, the observations of only one predictor follow its own binormal
+  model, and their log-likelihood is added to that of the paired
+  observations (Metz \emph{et al.}, 1998, Eq. 3); the categories of
+  each predictor are those of all its observations. The Wald statistic
   \deqn{
     Z=\frac{\theta^r - \theta^s}{\sqrt{V^r + V^s - 2 C^{rs}}}
   }{
