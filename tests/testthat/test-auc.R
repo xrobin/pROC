@@ -475,7 +475,7 @@ test_that("a smoothed curve of pROC < 1.20 without an AUC is compared on its ful
   expect_null(s$auc)
   s.old <- s
   attr(s.old, "roc") <- rp # as stored by pROC < 1.20, with its partial AUC
-  s2 <- smooth(r.wfns)
+  s2 <- smooth(r.ndka)
   set.seed(42)
   expected <- cov(s, s2, method = "bootstrap", boot.n = 10)
   set.seed(42)
