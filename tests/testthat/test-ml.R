@@ -63,9 +63,17 @@ test_that("ci of the parameters of a binormal fit is the Wald interval of D&A pp
   expect_equal(lower[, "low"], coef(s.s100b) - qnorm(0.9) * se)
   expect_identical(unname(lower[, "high"]), c(Inf, Inf))
   upper <- ci(s.s100b, of = "parameters", conf.level = 0.9, sides = "upper")
-  expect_identical(unname(upper[, "low"]), c(-Inf, -Inf))
+  expect_identical(unname(upper[, "low"]), c(-Inf, 0))
   expect_equal(upper[, "high"], coef(s.s100b) + qnorm(0.9) * se)
   expect_equal(ci(smooth(r.s100b.percent), of = "parameters")[, ], ci[, ])
+  # b > 0: its interval is bounded at 0
+  r <- roc(rep(0:1, each = 10), c(rep(1, 5), rep(2, 3), rep(3, 2), rep(1, 2), rep(2, 3), rep(3, 5)), quiet = TRUE)
+  s <- smooth(r)
+  wide <- ci(s, of = "parameters")
+  expect_lt(coef(s)[["b"]] - qnorm(0.975) * sqrt(vcov(s)[2, 2]), 0)
+  expect_identical(wide["b", "low"], 0)
+  expect_lt(wide["a", "low"], 0)
+  expect_equal(wide["b", "high"], coef(s)[["b"]] + qnorm(0.975) * sqrt(vcov(s)[2, 2]))
   expect_error(ci(s.s100b, of = "parameters", conf.level = 2), "'conf.level' must be a single number within the interval [0,1].", fixed = TRUE)
   expect_output(print(ci), "95% CI (maximum likelihood):", fixed = TRUE)
   expect_output(print(ci), "a 0.3570   0.7391 1.1210", fixed = TRUE)
@@ -89,8 +97,9 @@ test_that("the parameters are refused for curves without a binormal fit", {
   expect_error(vcov(s.legacy), msg, fixed = TRUE)
   expect_error(ci(s.legacy, of = "parameters"), msg, fixed = TRUE)
   expect_error(ci(s.s100b, of = "parameters", method = "bootstrap"), "'arg' should be", fixed = TRUE)
-  # empirical curves have no parameters
+  # empirical curves and curves of densities have no parameters
   expect_null(coef(r.s100b))
+  expect_null(coef(roc(density.controls = dnorm(seq(-3, 3, .1)), density.cases = dnorm(seq(-3, 3, .1), 1))))
   expect_error(ci(r.s100b, of = "parameters"), "'arg' should be one of", fixed = TRUE)
 })
 

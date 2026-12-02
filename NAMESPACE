@@ -356,6 +356,7 @@ S3method("ci", "coords")
 S3method("ci", "se")
 S3method("ci", "sp")
 S3method("ci", "thresholds")
+S3method("ci", "parameters")
 
 import(Rcpp, grDevices, graphics, stats)
 importFrom("parallel", "clusterApply", "getDefaultCluster",

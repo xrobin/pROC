@@ -76,11 +76,13 @@ ci(...)
   Wald interval \eqn{\hat\theta \pm z S_\theta}{theta +- z S_theta}
   (Dorfman and Alf, 1969, pp. 493--494), with the standard errors
   \eqn{S_\theta}{S_theta} from \code{\link[=vcov.smooth.roc]{vcov}} and
-  \eqn{z} the standard normal quantile of the \code{conf.level}. It
+  \eqn{z} = \code{qnorm(1 - (1 - conf.level) / 2)}, or
+  \code{qnorm(conf.level)} for a one-sided interval. It
   takes the \code{conf.level} and \code{sides} arguments as
   \code{\link{ci.auc}}, and \code{method} can only be
-  \dQuote{ml}. A one-sided interval extends to \code{-Inf} or
-  \code{Inf}.
+  \dQuote{ml}. The model requires \eqn{b > 0}: the interval of \eqn{b}
+  is bounded at 0. A one-sided interval extends to the limit of the range
+  of the parameter: \code{-Inf} or 0 below, \code{Inf} above.
 
   For multiclass ROC curves, only the CI of the AUC is available: see
   \code{\link{ci.auc.multiclass.roc}}.

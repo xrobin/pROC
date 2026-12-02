@@ -67,7 +67,7 @@ ci.smooth.roc <- function(smooth.roc, of = c("auc", "sp", "se", "coords", "param
   } else if (of == "coords") {
     ci <- ci.coords.smooth.roc(smooth.roc = smooth.roc, ...)
   } else if (of == "parameters") {
-    ci <- ci.parameters.smooth.roc(smooth.roc = smooth.roc, ...)
+    ci <- ci.parameters(smooth.roc = smooth.roc, ...)
   } else {
     stop(sprintf("Unknown 'of' for CI: %s", of))
   }
