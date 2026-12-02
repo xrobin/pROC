@@ -638,6 +638,10 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
     # observations, and warned
     fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, warn = FALSE)
     auc <- fit$auc
+    # n * var is that of a study with the same proportions of paired and
+    # unpaired controls and cases: the expected information is a sum of
+    # terms for each of them, each multiplied by their number (Metz, Herman
+    # and Roe, 1998, p. 120)
     n <- fit$n
     var1 <- fit$vcov[1, 1]
     var2 <- fit$vcov[2, 2]
