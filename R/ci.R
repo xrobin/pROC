@@ -130,16 +130,16 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
 }
 
 # The lower and upper bounds of a CI as a matrix, with one row per value
-# and the columns named after their probabilities as by stats::confint. The
-# open end of a one-sided interval (0 or 100) does not take the decimals of
-# the other bound.
+# and the columns named after their probabilities, formatted together as by
+# stats::confint. The open end of a one-sided interval is 0 or 100.
 # ci.coords and ci.thresholds hold one matrix per coordinate, with the same
 # rows: the rows are named coordinate.row. The single row of a ci.coords has
 # no name: it is that of its 'x', as print.ci.coords.
 roc_utils_ci_bounds <- function(ci) {
-  probs <- 100 * roc_utils_ci_probs(attr(ci, "conf.level"), attr(ci, "sides"))[-2]
-  open <- probs %in% c(0, 100)
-  pct <- replace(as.character(probs), !open, format(probs[!open], trim = TRUE, scientific = FALSE, digits = 3))
+  sides <- attr(ci, "sides")
+  tail <- roc_utils_ci_tail(attr(ci, "conf.level"), sides)
+  pct <- format(100 * c(tail, 1 - tail), trim = TRUE, scientific = FALSE, digits = 3)
+  pct <- c(if (sides == "upper") "0" else pct[1], if (sides == "lower") "100" else pct[2])
   if (is.list(ci)) {
     rows <- rownames(ci[[1]])
     if (is.null(rows)) {

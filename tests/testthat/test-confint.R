@@ -36,9 +36,10 @@ test_that("confint names the columns of one-sided CIs after their probabilities"
   upper <- confint(s.s100b, level = 0.9, sides = "upper")
   expect_identical(colnames(upper), c("0 %", "90 %"))
   expect_identical(unname(upper[c("a", "b"), ]), bounds(ci(s.s100b, of = "parameters", conf.level = 0.9, sides = "upper")))
-  # the open end does not take the decimals of the other bound
+  # the open end is 0 or 100, and the other bound keeps its decimals
   expect_identical(colnames(confint(r.s100b, level = 0.975, sides = "lower")), c("2.5 %", "100 %"))
   expect_identical(colnames(confint(r.s100b, level = 0.975, sides = "upper")), c("0 %", "97.5 %"))
+  expect_identical(colnames(confint(r.s100b, level = 0.9999, sides = "upper")), c("0 %", "99.99 %"))
   for (level in c(0, 0.975, 0.999, 1)) {
     expect_identical(colnames(confint(s.s100b, "a", level = level)), colnames(confint(lm(s100b ~ 1, aSAH), level = level)))
   }
@@ -59,7 +60,8 @@ test_that("confint of a binormal fit has the AUC and the parameters", {
   expect_equal(percent["auc", ], x["auc", ] * 100)
   expect_equal(percent[c("a", "b"), ], x[c("a", "b"), ])
   # the parameters only have the ML method
-  expect_error(confint(s.s100b, method = "bootstrap", boot.n = 10), "'arg' should be", fixed = TRUE)
+  # they are refused before the AUC is bootstrapped
+  expect_no_warning(expect_error(confint(s.s100b, method = "delong"), "'arg' should be", fixed = TRUE))
   set.seed(42)
   x <- confint(s.s100b, "auc", method = "bootstrap", boot.n = 10, progress = "none")
   set.seed(42)
@@ -106,7 +108,6 @@ test_that("confint matches parm exactly", {
   expect_error(confint(s.s100b, c("a", "coords")), msg, fixed = TRUE)
   expect_error(confint(s.s100b, c("se", "sp")), msg, fixed = TRUE)
   # no thresholds of smoothed curves, and no parameters of the curves of pROC 1.19
-  msg <- "'parm' must be any of \"auc\", \"a\", \"b\", or one of \"se\", \"sp\", \"coords\"."
   expect_error(confint(s.s100b, "thresholds"), msg, fixed = TRUE)
   s.legacy <- s.s100b
   s.legacy$binormal <- NULL
