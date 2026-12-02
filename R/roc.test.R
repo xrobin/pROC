@@ -474,6 +474,9 @@ roc.test.roc <- function(roc1, roc2,
   # Check if we do a paired or unpaired roc.test
   rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
   paired <- isTRUE(rocs.are.paired)
+  # all the observations, paired or not, for the ML method
+  full1 <- roc1
+  full2 <- roc2
   if (paired) {
     roc1 <- attr(rocs.are.paired, "roc1")
     roc2 <- attr(rocs.are.paired, "roc2")
@@ -612,9 +615,9 @@ roc.test.roc <- function(roc1, roc2,
     roc_test_check_conf_level(conf.level)
     scale <- ifelse(c(curve1$percent, curve2$percent), 100, 1)
     if (paired) {
-      # The AUCs of the bivariate binormal fit:
+      # The AUCs of the bivariate binormal fit to all the observations:
       # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120)
-      fit <- binormal_paired_fit(roc1, roc2, curve1$binormal, curve2$binormal)
+      fit <- binormal_paired_fit(full1, full2, input1$binormal, input2$binormal)
       htest$estimate[] <- estimate[] <- fit$auc * scale
       variance <- sum(fit$vcov * tcrossprod(scale * c(1, -1)))
       htest$method <- "Wald test for two correlated binormal ROC curves"

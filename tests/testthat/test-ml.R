@@ -14,6 +14,12 @@ numerical_information <- function(probs, theta, n) {
 
 s.s100b <- smooth(r.s100b)
 
+# The data of binormal_paired_loglik: the paired tables k and l, and the
+# unpaired observations of each curve (none by default)
+paired_data <- function(k, l, unpaired = list(list(controls = 0 * k[, 1], cases = 0 * k[, 1]), list(controls = 0 * k[1, ], cases = 0 * k[1, ]))) {
+  list(controls = k, cases = l, unpaired = unpaired)
+}
+
 test_that("the ML variance of a binormal fit is O&M Eq. 6 with the inverse expected information", {
   fit <- s.s100b$binormal
   k <- fit$categories$controls
@@ -162,21 +168,22 @@ test_that("the paired binormal fit maximizes the likelihood of MHR Eq. 1, with t
   J <- length(s.wfns$binormal$cutpoints) + 1
   k <- unclass(table(factor(categories[[1]]$controls, 1:I), factor(categories[[2]]$controls, 1:J)))
   l <- unclass(table(factor(categories[[1]]$cases, 1:I), factor(categories[[2]]$cases, 1:J)))
+  data <- paired_data(k, l)
   fit <- pROC:::binormal_paired_fit(r.s100b, r.wfns, s.s100b$binormal, s.wfns$binormal)
   # the fit of each curve alone is in the parameter space, with a lower likelihood
   start <- c(s.s100b$binormal$a, s.s100b$binormal$b, s.wfns$binormal$a, s.wfns$binormal$b, 0.5, 0.5, s.s100b$binormal$cutpoints, s.wfns$binormal$cutpoints)
-  expect_lt(pROC:::binormal_paired_loglik(start, k, l), fit$logLik)
-  theta <- pROC:::binormal_paired_scoring(start, k, l)$theta
+  expect_lt(pROC:::binormal_paired_loglik(start, data), fit$logLik)
+  theta <- pROC:::binormal_paired_scoring(start, data)$theta
   expect_equal(theta[1:6], unname(c(fit$a[1], fit$b[1], fit$a[2], fit$b[2], fit$rho)), tolerance = 1e-6)
   # the score is the gradient of the log-likelihood, null at the maximum
-  d <- pROC:::binormal_paired_derivatives(start, k, l)
+  d <- pROC:::binormal_paired_derivatives(start, data)
   h <- 1e-6
   gradient <- vapply(seq_along(start), function(i) {
     e <- replace(numeric(length(start)), i, h)
-    (pROC:::binormal_paired_loglik(start + e, k, l) - pROC:::binormal_paired_loglik(start - e, k, l)) / (2 * h)
+    (pROC:::binormal_paired_loglik(start + e, data) - pROC:::binormal_paired_loglik(start - e, data)) / (2 * h)
   }, numeric(1))
   expect_equal(d$score, gradient, tolerance = 1e-6)
-  expect_lt(max(abs(pROC:::binormal_paired_derivatives(theta, k, l)$score)), 1e-3)
+  expect_lt(max(abs(pROC:::binormal_paired_derivatives(theta, data)$score)), 1e-3)
   # the expected information, from the probabilities of all the cells
   probs <- function(theta) {
     g <- pROC:::binormal_paired_groups(theta, I, J)
@@ -211,6 +218,134 @@ test_that("the paired binormal fit of independent predictors is the fit of each 
   expect_equal(fit$auc, c(as.numeric(auc(s1)), as.numeric(auc(s2))))
   expect_equal(fit$vcov, diag(c(var(s1), var(s2))))
   expect_equal(cov(s1, s2, method = "ml", paired = TRUE), 0)
+})
+
+test_that("the partially paired binormal fit maximizes the likelihood of MHR Eq. 3, with the expected information", {
+  s100b <- aSAH$s100b
+  ndka <- aSAH$ndka
+  s100b[seq(1, 113, 7)] <- NA
+  ndka[seq(3, 113, 9)] <- NA
+  r1 <- roc(aSAH$outcome, s100b, quiet = TRUE)
+  r2 <- roc(aSAH$outcome, ndka, quiet = TRUE)
+  s1 <- smooth(r1)
+  s2 <- smooth(r2)
+  I <- length(s1$binormal$cutpoints) + 1
+  J <- length(s2$binormal$cutpoints) + 1
+  # the categories of each curve, from all its observations: that of a
+  # control or case with the same value
+  categories <- function(roc, x) {
+    category <- pROC:::binormal_categories(roc)$category
+    c(category$controls, category$cases)[match(x, c(roc$controls, roc$cases))]
+  }
+  category1 <- factor(categories(r1, s100b), 1:I)
+  category2 <- factor(categories(r2, ndka), 1:J)
+  control <- aSAH$outcome == "Good"
+  only1 <- !is.na(ndka) | is.na(s100b)
+  only2 <- !is.na(s100b) | is.na(ndka)
+  data <- paired_data(
+    unclass(table(category1[control], category2[control])), unclass(table(category1[!control], category2[!control])),
+    list(
+      list(controls = as.vector(table(category1[control & !only1])), cases = as.vector(table(category1[!control & !only1]))),
+      list(controls = as.vector(table(category2[control & !only2])), cases = as.vector(table(category2[!control & !only2])))
+    )
+  )
+  # 84 paired observations, 12 of s100b only and 16 of ndka only
+  expect_equal(sum(data$controls, data$cases), 84)
+  expect_equal(vapply(data$unpaired, function(u) sum(u$controls, u$cases), numeric(1)), c(12, 16))
+  fit <- pROC:::binormal_paired_fit(r1, r2, s1$binormal, s2$binormal)
+  start <- c(s1$binormal$a, s1$binormal$b, s2$binormal$a, s2$binormal$b, 0.3, 0.3, s1$binormal$cutpoints, s2$binormal$cutpoints)
+  expect_lt(pROC:::binormal_paired_loglik(start, data), fit$logLik)
+  # from another start, the same maximum
+  theta <- pROC:::binormal_paired_scoring(start, data)$theta
+  expect_equal(theta[1:6], unname(c(fit$a[1], fit$b[1], fit$a[2], fit$b[2], fit$rho)), tolerance = 1e-5)
+  # the score is the gradient of the log-likelihood, null at the maximum
+  d <- pROC:::binormal_paired_derivatives(start, data)
+  h <- 1e-6
+  gradient <- vapply(seq_along(start), function(i) {
+    e <- replace(numeric(length(start)), i, h)
+    (pROC:::binormal_paired_loglik(start + e, data) - pROC:::binormal_paired_loglik(start - e, data)) / (2 * h)
+  }, numeric(1))
+  expect_equal(d$score, gradient, tolerance = 1e-6)
+  expect_lt(max(abs(pROC:::binormal_paired_derivatives(theta, data)$score)), 1e-3)
+  # the expected information, from the probabilities of the paired cells
+  # and of the categories of each curve (the margins, MHR Eq. 2)
+  probs <- function(theta) {
+    g <- pROC:::binormal_paired_groups(theta, I, J)
+    c(
+      pROC:::binormal_paired_cells(g$controls$s, g$controls$v, g$controls$rho, FALSE),
+      pROC:::binormal_paired_cells(g$cases$s, g$cases$v, g$cases$rho, FALSE),
+      unlist(pROC:::binormal_probs(theta[1], theta[2], g$t)),
+      unlist(pROC:::binormal_probs(theta[3], theta[4], g$u))
+    )
+  }
+  n <- c(rep(c(sum(data$controls), sum(data$cases)), each = I * J), unlist(lapply(seq_along(data$unpaired), function(i) {
+    rep(c(sum(data$unpaired[[i]]$controls), sum(data$unpaired[[i]]$cases)), each = c(I, J)[i])
+  })))
+  expect_equal(d$info, numerical_information(probs, start, n), tolerance = 1e-6)
+})
+
+test_that("the partially paired binormal fit of independent predictors is the fit of each curve", {
+  # every combination of the categories of the two predictors, and
+  # observations of one predictor only, in the same proportions: the fit of
+  # each curve to all its observations fits the paired ones as well
+  grid <- function(n1, n2) expand.grid(x = rep(seq_along(n1), n1), y = rep(seq_along(n2), n2))
+  only <- function(n, predictor, outcome) {
+    d <- data.frame(x = NA, y = NA, outcome = outcome)[rep(1, sum(n)), ]
+    d[[predictor]] <- rep(seq_along(n), n)
+    d
+  }
+  d <- rbind(
+    cbind(grid(c(6, 4, 2, 1), c(5, 3, 2, 2)), outcome = 0), cbind(grid(c(1, 3, 4, 5), c(2, 2, 3, 6)), outcome = 1),
+    only(c(6, 4, 2, 1), "x", 0), only(c(1, 3, 4, 5), "x", 1), only(2 * c(5, 3, 2, 2), "y", 0), only(2 * c(2, 2, 3, 6), "y", 1)
+  )
+  s1 <- smooth(roc(d$outcome, d$x, quiet = TRUE))
+  s2 <- smooth(roc(d$outcome, d$y, quiet = TRUE))
+  fit <- pROC:::binormal_paired_fit(attr(s1, "roc"), attr(s2, "roc"), s1$binormal, s2$binormal)
+  expect_equal(fit$rho, c(controls = 0, cases = 0))
+  expect_equal(fit$a, unname(c(s1$binormal$a, s2$binormal$a)))
+  expect_equal(fit$b, unname(c(s1$binormal$b, s2$binormal$b)))
+  expect_equal(fit$vcov, diag(c(var(s1), var(s2))))
+  expect_equal(cov(s1, s2, method = "ml"), 0)
+  expect_message(t <- roc.test(s1, s2, method = "ml"), "Setting paired: TRUE")
+  expect_equal(unname(t$estimate), c(as.numeric(auc(s1)), as.numeric(auc(s2))))
+  expect_equal(unname(t$statistic), unname(roc.test(s1, s2, method = "ml", paired = FALSE)$statistic))
+})
+
+test_that("paired roc.test and cov of binormal fits use the unpaired observations of curves with different missing values", {
+  s100b <- aSAH$s100b
+  ndka <- aSAH$ndka
+  s100b[seq(1, 113, 7)] <- NA
+  ndka[seq(3, 113, 9)] <- NA
+  s1 <- smooth(roc(aSAH$outcome, s100b, quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome, ndka, quiet = TRUE))
+  fit <- pROC:::binormal_paired_fit(attr(s1, "roc"), attr(s2, "roc"), s1$binormal, s2$binormal)
+  expect_message(t <- roc.test(s1, s2), "Setting paired: TRUE")
+  expect_identical(t$method, "Wald test for two correlated binormal ROC curves")
+  expect_identical(unname(t$estimate), fit$auc)
+  # pinned within the convergence of the fit
+  expect_equal(unname(t$estimate), c(0.7219282, 0.6091849), tolerance = 1e-5)
+  expect_equal(t$statistic, c(Z = 1.280447), tolerance = 1e-5)
+  # the returned curves are those of the paired observations
+  expect_length(c(attr(t$roc1, "roc")$controls, attr(t$roc1, "roc")$cases), 84)
+  expect_identical(cov(s1, s2), fit$vcov[1, 2])
+  expect_equal(cov(s1, s2), -0.0005440315, tolerance = 1e-5)
+  # a predictor in the other direction
+  t.minus <- roc.test(smooth(roc(aSAH$outcome, -s100b, quiet = TRUE)), s2)
+  expect_equal(t.minus[c("estimate", "statistic")], t[c("estimate", "statistic")])
+  # an ordered predictor, and in the other direction (levels reversed)
+  wfns <- aSAH$wfns
+  wfns[seq(5, 113, 6)] <- NA
+  t.wfns <- roc.test(s1, smooth(roc(aSAH$outcome, wfns, quiet = TRUE)))
+  expect_equal(unname(t.wfns$estimate), c(0.7365730, 0.8169758), tolerance = 1e-5)
+  expect_equal(t.wfns$statistic, c(Z = -1.696968), tolerance = 1e-5)
+  wfns.reversed <- factor(wfns, levels = rev(levels(wfns)), ordered = TRUE)
+  t.reversed <- roc.test(s1, smooth(roc(aSAH$outcome, wfns.reversed, quiet = TRUE)))
+  expect_equal(t.reversed[c("estimate", "statistic")], t.wfns[c("estimate", "statistic")])
+  # the same observations, from 'controls' and 'cases'
+  control <- aSAH$outcome == "Good"
+  c1 <- smooth(roc(controls = s100b[control], cases = s100b[!control], quiet = TRUE))
+  c2 <- smooth(roc(controls = ndka[control], cases = ndka[!control], quiet = TRUE))
+  expect_equal(roc.test(c1, c2, paired = TRUE)[c("estimate", "statistic")], t[c("estimate", "statistic")])
 })
 
 test_that("paired roc.test and cov of binormal fits default to the ML method", {
@@ -308,6 +443,24 @@ test_that("the paired ML method warns about high correlations with few observati
   expect_warning(t <- roc.test(s1, s2, method = "ml"), message, fixed = TRUE)
   expect_equal(t$statistic, c(Z = 3.441475), tolerance = 1e-5)
   expect_warning(cov(s1, s2, method = "ml"), message, fixed = TRUE)
+  # M_n and M_p count the controls and cases of each predictor, paired or
+  # not (MHR pp. 113-114): 50 per curve warn, not 51
+  unpaired <- function(m) {
+    z <- qnorm(ppoints(m))
+    data.frame(outcome = rep(0:1, each = m, times = 2), x = c(z, 1.5 + 1.2 * z, rep(NA, 2 * m)), y = c(rep(NA, 2 * m), z + 0.1, 1.3 + 1.2 * z))
+  }
+  for (m in 20:21) {
+    partial <- rbind(d, unpaired(m))
+    s1 <- smooth(roc(partial$outcome, partial$x, quiet = TRUE))
+    s2 <- smooth(roc(partial$outcome, partial$y, quiet = TRUE))
+    expect_length(attr(s1, "roc")$controls, n + m)
+    if (m == 20) {
+      expect_warning(fit <- pROC:::binormal_paired_fit(attr(s1, "roc"), attr(s2, "roc"), s1$binormal, s2$binormal), message, fixed = TRUE)
+    } else {
+      expect_no_warning(fit <- pROC:::binormal_paired_fit(attr(s1, "roc"), attr(s2, "roc"), s1$binormal, s2$binormal))
+    }
+    expect_gt(min(fit$rho), 0.98)
+  }
 })
 
 # Probabilities of the categories of the proper binormal model at theta = c(da, c, cut-points)
