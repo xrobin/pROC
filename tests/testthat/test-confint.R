@@ -14,7 +14,6 @@ test_that("confint of a ROC curve is the CI of the AUC, as a matrix", {
   # the columns of confint in base R
   expect_identical(colnames(x), colnames(confint(lm(s100b ~ 1, aSAH))))
   expect_identical(confint(r.s100b, "auc"), x)
-  expect_identical(confint(r.s100b, 1), x)
   # level is the conf.level, and the other arguments are those of ci
   x <- confint(r.s100b, "auc", level = 0.9, method = "delong", scale = "logit")
   expect_identical(colnames(x), c("5 %", "95 %"))
@@ -50,9 +49,8 @@ test_that("confint of a binormal fit has the AUC and the parameters", {
   expect_identical(dimnames(x), list(c("auc", "a", "b"), c("2.5 %", "97.5 %")))
   expect_identical(unname(x["auc", , drop = FALSE]), bounds(ci(s.s100b)))
   expect_identical(unname(x[c("a", "b"), ]), bounds(ci(s.s100b, of = "parameters")))
-  # rows in the order of parm, by name or number
+  # rows in the order of parm
   expect_identical(confint(s.s100b, c("b", "auc")), x[c("b", "auc"), ])
-  expect_identical(confint(s.s100b, 2:3), x[c("a", "b"), ])
   expect_identical(confint(s.s100b, "b"), x["b", , drop = FALSE])
   expect_identical(unname(confint(s.s100b, c("a", "b"), level = 0.9)), bounds(ci(s.s100b, of = "parameters", conf.level = 0.9)))
   # the AUC is on the scale of the curve, a and b have no scale
@@ -76,7 +74,6 @@ test_that("confint of a proper fit has the AUC and the parameters", {
   expect_identical(unname(x["auc", , drop = FALSE]), bounds(ci(s.proper, conf.level = 0.9)))
   expect_identical(unname(x[c("da", "c"), ]), bounds(ci(s.proper, of = "parameters", conf.level = 0.9)))
   expect_identical(confint(s.proper, c("c", "auc"), level = 0.9), x[c("c", "auc"), ])
-  expect_identical(confint(s.proper, 2, level = 0.9), x["da", , drop = FALSE])
   # "c" is the parameter, not the coordinates
   expect_identical(confint(s.proper, "c", level = 0.9), x["c", , drop = FALSE])
   expect_identical(confint(s.proper, "d", level = 0.9), x["da", , drop = FALSE])
@@ -109,7 +106,8 @@ test_that("confint matches parm partially, an exact match first", {
   expect_error(confint(r.s100b, "s"), msg, fixed = TRUE)
   expect_error(confint(r.s100b, "b"), msg, fixed = TRUE)
   expect_error(confint(r.s100b, "aucs"), msg, fixed = TRUE)
-  expect_error(confint(r.s100b, 2), msg, fixed = TRUE)
+  # parameters are not numbered
+  expect_error(confint(r.s100b, 1), msg, fixed = TRUE)
   msg <- "'parm' must be any of \"auc\", \"a\", \"b\", or one of \"se\", \"sp\", \"coords\"."
   expect_error(confint(s.s100b, "da"), msg, fixed = TRUE)
   # the CIs with one row per point are not combined

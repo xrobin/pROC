@@ -24,11 +24,10 @@
     matched. Either any of \dQuote{auc} and the parameters of a curve
     smoothed by maximum likelihood (\dQuote{a} and \dQuote{b} with
     \code{method="binormal"}, \dQuote{da} and \dQuote{c} with
-    \code{method="proper"}, see \code{\link{coef.smooth.roc}}), as names
-    or as numbers in this order; or one of \dQuote{se}, \dQuote{sp},
-    \dQuote{coords} or \dQuote{thresholds} (not for smoothed curves),
-    the other \code{of} of \code{\link{ci}}. By default, \dQuote{auc}
-    and the parameters of the curve.
+    \code{method="proper"}, see \code{\link{coef.smooth.roc}}); or one
+    of \dQuote{se}, \dQuote{sp}, \dQuote{coords} or \dQuote{thresholds}
+    (not for smoothed curves), the other \code{of} of \code{\link{ci}}.
+    By default, \dQuote{auc} and the parameters of the curve.
   }
   \item{level}{the confidence level: the \code{conf.level} of
     \code{\link{ci}}.

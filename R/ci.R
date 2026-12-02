@@ -104,8 +104,6 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
   pnames <- c("auc", names(coef(object)))
   if (missing(parm)) {
     parm <- pnames
-  } else if (is.numeric(parm)) {
-    parm <- pnames[parm]
   }
   # ci() has no thresholds of smoothed curves
   points <- c("se", "sp", "coords", if (!inherits(object, "smooth.roc")) "thresholds")
