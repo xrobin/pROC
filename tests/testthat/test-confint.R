@@ -54,7 +54,7 @@ test_that("confint of a binormal fit has the AUC and the parameters", {
   expect_equal(percent[1, -1], x[1, -1] * 100)
   expect_equal(percent[-1, ], x[-1, ])
   # the parameters only have the ML method: they are refused before the AUC is bootstrapped
-  expect_no_warning(expect_error(confint(s.s100b, method = "delong"), "'arg' should be", fixed = TRUE))
+  expect_no_warning(expect_error(confint(s.s100b, method = "delong"), "The CI of the parameters is only available with method=\"ml\".", fixed = TRUE))
   set.seed(42)
   x <- confint(s.s100b, "auc", method = "bootstrap", boot.n = 10, progress = "none")
   set.seed(42)
