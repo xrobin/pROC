@@ -25,9 +25,9 @@
     \code{method="binormal"}, \dQuote{da} and \dQuote{c} with
     \code{method="proper"}, see \code{\link{coef.smooth.roc}}), as names
     or as numbers in this order; or one of \dQuote{se}, \dQuote{sp},
-    \dQuote{coords} or \dQuote{thresholds}, the other \code{of} of
-    \code{\link{ci}}. By default, \dQuote{auc} and the parameters of the
-    curve.
+    \dQuote{coords} or \dQuote{thresholds} (not for smoothed curves),
+    the other \code{of} of \code{\link{ci}}. By default, \dQuote{auc}
+    and the parameters of the curve.
   }
   \item{level}{the confidence level: the \code{conf.level} of
     \code{\link{ci}}.
@@ -43,7 +43,7 @@
   and those of the parameters with \code{ci(of = "parameters")}, both
   with the same arguments in \code{\dots}. The intervals of the
   parameters only have \code{method="ml"}: to use another \code{method},
-  \code{parm} must be \dQuote{auc} only.
+  \code{parm} must not include them.
 }
 
 \value{

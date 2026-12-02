@@ -109,17 +109,20 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
   } else if (is.numeric(parm)) {
     parm <- pnames[parm]
   }
-  points <- c("se", "sp", "coords", "thresholds")
+  # ci() has no thresholds of smoothed curves
+  points <- c("se", "sp", "coords", if (!inherits(object, "smooth.roc")) "thresholds")
   if (length(parm) == 1 && parm %in% points) {
     return(roc_utils_ci_bounds(ci(object, of = parm, conf.level = level, ...)))
   }
   if (!all(parm %in% c("auc", parameters))) {
     stop(sprintf(
       "'parm' must be any of %s, or one of %s.",
-      paste(dQuote(c("auc", parameters), FALSE), collapse = ", "), paste(dQuote(points, FALSE), collapse = ", ")
+      paste(dQuote(pnames, FALSE), collapse = ", "), paste(dQuote(points, FALSE), collapse = ", ")
     ))
   }
-  of <- unique(ifelse(parm == "auc", "auc", "parameters"))
+  # The parameters first: they are immediate, and refuse the methods that
+  # the AUC would bootstrap
+  of <- intersect(c("parameters", "auc"), ifelse(parm == "auc", "auc", "parameters"))
   ci <- do.call(rbind, lapply(of, function(of) {
     roc_utils_ci_bounds(ci(object, of = of, conf.level = level, ...))
   }))
@@ -127,12 +130,16 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
 }
 
 # The lower and upper bounds of a CI as a matrix, with one row per value
-# and the columns named after their probabilities as by stats::confint.
+# and the columns named after their probabilities as by stats::confint. The
+# open end of a one-sided interval (0 or 100) does not take the decimals of
+# the other bound.
 # ci.coords and ci.thresholds hold one matrix per coordinate, with the same
 # rows: the rows are named coordinate.row. The single row of a ci.coords has
 # no name: it is that of its 'x', as print.ci.coords.
 roc_utils_ci_bounds <- function(ci) {
-  probs <- roc_utils_ci_probs(attr(ci, "conf.level"), attr(ci, "sides"))[-2]
+  probs <- 100 * roc_utils_ci_probs(attr(ci, "conf.level"), attr(ci, "sides"))[-2]
+  open <- probs %in% c(0, 100)
+  pct <- replace(as.character(probs), !open, format(probs[!open], trim = TRUE, scientific = FALSE, digits = 3))
   if (is.list(ci)) {
     rows <- rownames(ci[[1]])
     if (is.null(rows)) {
@@ -146,6 +153,6 @@ roc_utils_ci_bounds <- function(ci) {
     bounds <- matrix(ci, nrow = 1, dimnames = list("auc", NULL))
   }
   bounds <- bounds[, -2, drop = FALSE]
-  colnames(bounds) <- paste(format(100 * probs, trim = TRUE, scientific = FALSE, digits = 3), "%")
+  colnames(bounds) <- paste(pct, "%")
   bounds
 }

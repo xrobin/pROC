@@ -36,6 +36,12 @@ test_that("confint names the columns of one-sided CIs after their probabilities"
   upper <- confint(s.s100b, level = 0.9, sides = "upper")
   expect_identical(colnames(upper), c("0 %", "90 %"))
   expect_identical(unname(upper[c("a", "b"), ]), bounds(ci(s.s100b, of = "parameters", conf.level = 0.9, sides = "upper")))
+  # the open end does not take the decimals of the other bound
+  expect_identical(colnames(confint(r.s100b, level = 0.975, sides = "lower")), c("2.5 %", "100 %"))
+  expect_identical(colnames(confint(r.s100b, level = 0.975, sides = "upper")), c("0 %", "97.5 %"))
+  for (level in c(0, 0.975, 0.999, 1)) {
+    expect_identical(colnames(confint(s.s100b, "a", level = level)), colnames(confint(lm(s100b ~ 1, aSAH), level = level)))
+  }
 })
 
 test_that("confint of a binormal fit has the AUC and the parameters", {
@@ -92,15 +98,20 @@ test_that("confint matches parm exactly", {
   expect_error(confint(r.s100b, "a"), msg, fixed = TRUE)
   expect_error(confint(r.s100b, "c"), msg, fixed = TRUE)
   expect_error(confint(r.s100b, 2), msg, fixed = TRUE)
-  expect_error(confint(smooth(r.s100b, method = "density"), "a"), msg, fixed = TRUE)
-  msg <- "'parm' must be any of \"auc\", \"a\", \"b\", or one of \"se\", \"sp\", \"coords\", \"thresholds\"."
+  expect_error(confint(smooth(r.s100b, method = "density"), "a"), "'parm' must be any of \"auc\", or one of \"se\", \"sp\", \"coords\".", fixed = TRUE)
+  msg <- "'parm' must be any of \"auc\", \"a\", \"b\", or one of \"se\", \"sp\", \"coords\"."
   expect_error(confint(s.s100b, "c"), msg, fixed = TRUE)
   expect_error(confint(s.s100b, "da"), msg, fixed = TRUE)
   # the CIs with one row per point are not combined
   expect_error(confint(s.s100b, c("a", "coords")), msg, fixed = TRUE)
   expect_error(confint(s.s100b, c("se", "sp")), msg, fixed = TRUE)
-  # thresholds are refused by ci
-  expect_error(confint(s.s100b, "thresholds"), "'arg' should be one of", fixed = TRUE)
+  # no thresholds of smoothed curves, and no parameters of the curves of pROC 1.19
+  msg <- "'parm' must be any of \"auc\", \"a\", \"b\", or one of \"se\", \"sp\", \"coords\"."
+  expect_error(confint(s.s100b, "thresholds"), msg, fixed = TRUE)
+  s.legacy <- s.s100b
+  s.legacy$binormal <- NULL
+  s.legacy$model <- lm(sp ~ se, data.frame(sp = c(1, 0.5, -0.2), se = c(-1, 0.3, 1)))
+  expect_error(confint(s.legacy, "da"), "'parm' must be any of \"auc\", or one of \"se\", \"sp\", \"coords\".", fixed = TRUE)
 })
 
 test_that("confint has one row per point of the other CIs", {
