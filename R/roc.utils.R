@@ -1401,16 +1401,21 @@ roc_utils_stop_if_numeric_density <- function(smooth.roc, what) {
 }
 
 # Set the call of a curve built by a wrapper (and the variable names, for the
-# formula methods), also on the curve a smoothed curve keeps in attr(x, "roc"),
-# from which print() takes the data names.
+# formula methods), also on the copies the curve keeps: the curve a smoothed
+# curve was built from (attr(x, "roc"), from which print() takes the data
+# names), and the curves stored in its AUC and CI.
 roc_utils_set_call_names <- function(roc, call, predictor.name = NULL, response.name = NULL) {
   roc$call <- call
   if (!is.null(predictor.name)) {
     roc$predictor.name <- predictor.name
     roc$response.name <- response.name
   }
-  if (!is.null(attr(roc, "roc"))) {
-    attr(roc, "roc") <- roc_utils_set_call_names(attr(roc, "roc"), call, predictor.name, response.name)
+  set <- function(x) if (is.null(x)) x else roc_utils_set_call_names(x, call, predictor.name, response.name)
+  attr(roc, "roc") <- set(attr(roc, "roc"))
+  if (!is.null(roc$auc)) attr(roc$auc, "roc") <- set(attr(roc$auc, "roc"))
+  if (!is.null(roc$ci)) {
+    attr(roc$ci, "roc") <- set(attr(roc$ci, "roc"))
+    if (!is.null(attr(roc$ci, "auc"))) attr(attr(roc$ci, "auc"), "roc") <- set(attr(attr(roc$ci, "auc"), "roc"))
   }
   roc
 }
