@@ -95,12 +95,12 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
   return(ci)
 }
 
-# confint: the CIs of ci() as the matrix of stats::confint, with one row per
-# parameter. 'parm' is an 'of' of the ci method of the curve, or a parameter
-# of the fit of a smoothed curve (coef), a row of of = "parameters". It is
-# matched partially among these names, an exact match first, as by match.arg.
-# "auc" and the parameters have one row each and can be combined; the other
-# 'of' have one row per point.
+# confint: the bounds of the CIs of ci() as a data frame. 'parm' is an 'of'
+# of the ci method of the curve, or a parameter of the fit of a smoothed
+# curve (coef), a row of of = "parameters". It is matched partially among
+# these names, an exact match first, as by match.arg. "auc" and the
+# parameters have one row each and can be combined; the other 'of' have one
+# row per point.
 confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
   parameters <- names(coef(object))
   if (missing(parm)) {
@@ -111,7 +111,7 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
   points <- setdiff(ofs, rows)
   parm <- c(rows, points)[pmatch(parm, c(rows, points), duplicates.ok = TRUE)]
   if (length(parm) == 1 && parm %in% points) {
-    return(roc_utils_ci_bounds(ci(object, of = parm, conf.level = level, ...)))
+    return(roc_utils_ci_points(ci(object, of = parm, conf.level = level, ...)))
   }
   if (!all(parm %in% rows)) {
     stop(sprintf(
@@ -122,37 +122,38 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
   # The parameters first: they are immediate, and refuse the methods that
   # the AUC would bootstrap
   of <- intersect(c("parameters", "auc"), ifelse(parm == "auc", "auc", "parameters"))
-  ci <- do.call(rbind, lapply(of, function(of) {
-    roc_utils_ci_bounds(ci(object, of = of, conf.level = level, ...))
-  }))
+  bounds <- do.call(rbind, c(list(matrix(numeric(0), 0, 2)), lapply(of, function(of) {
+    x <- ci(object, of = of, conf.level = level, ...)
+    if (of == "auc") rbind(auc = as.numeric(x)[-2]) else x[, -2, drop = FALSE]
+  })))
   # "parameters" is all of them
-  ci[unlist(lapply(parm, function(p) if (p == "parameters") parameters else p)), , drop = FALSE]
+  parm <- as.character(unlist(lapply(parm, function(p) if (p == "parameters") parameters else p)))
+  bounds <- bounds[match(parm, rownames(bounds)), , drop = FALSE]
+  data.frame(parm = parm, lower = bounds[, 1], upper = bounds[, 2], row.names = NULL)
 }
 
-# The lower and upper bounds of a CI as a matrix, with one row per value
-# and the columns named after their probabilities, formatted together as by
-# stats::confint. The open end of a one-sided interval is 0 or 100.
-# ci.coords and ci.thresholds hold one matrix per coordinate, with the same
-# rows: the rows are named coordinate.row. The single row of a ci.coords has
-# no name: it is that of its 'x', as print.ci.coords.
-roc_utils_ci_bounds <- function(ci) {
-  sides <- attr(ci, "sides")
-  tail <- roc_utils_ci_tail(attr(ci, "conf.level"), sides)
-  pct <- format(100 * c(tail, 1 - tail), trim = TRUE, scientific = FALSE, digits = 3)
-  pct <- c(if (sides == "upper") "0" else pct[1], if (sides == "lower") "100" else pct[2])
-  if (is.list(ci)) {
-    rows <- rownames(ci[[1]])
-    if (is.null(rows)) {
-      rows <- attr(ci, "x")
-    }
-    bounds <- do.call(rbind, ci)
-    rownames(bounds) <- paste(rep(names(ci), each = length(rows)), rows, sep = ".")
-  } else if (is.matrix(ci)) {
-    bounds <- ci
+# The bounds of a CI with one row per point as a data frame: what the
+# points are given as ('input') and where ('x'), and what the CI is of
+# ('parm'). ci.coords and ci.thresholds hold one matrix per coordinate.
+roc_utils_ci_points <- function(ci) {
+  if (inherits(ci, "ci.se")) {
+    input <- "specificity"
+    x <- attr(ci, "specificities")
+    ci <- list(sensitivity = ci)
+  } else if (inherits(ci, "ci.sp")) {
+    input <- "sensitivity"
+    x <- attr(ci, "sensitivities")
+    ci <- list(specificity = ci)
+  } else if (inherits(ci, "ci.thresholds")) {
+    input <- "threshold"
+    x <- as.vector(attr(ci, "thresholds"))
   } else {
-    bounds <- matrix(ci, nrow = 1, dimnames = list("auc", NULL))
+    input <- attr(ci, "input")
+    x <- attr(ci, "x")
   }
-  bounds <- bounds[, -2, drop = FALSE]
-  colnames(bounds) <- paste(pct, "%")
-  bounds
+  data.frame(
+    input = input, x = rep(x, length(ci)), parm = rep(names(ci), each = length(x)),
+    lower = unlist(lapply(ci, function(m) m[, 1]), use.names = FALSE),
+    upper = unlist(lapply(ci, function(m) m[, 3]), use.names = FALSE)
+  )
 }

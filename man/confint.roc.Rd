@@ -5,11 +5,11 @@
 \alias{confint.smooth.roc}
 
 \title{
-  Confidence intervals of a ROC curve as a matrix
+  Confidence intervals of a ROC curve as a data frame
 }
 \description{
-  The confidence intervals computed by \code{\link{ci}}, as the matrix
-  of \code{\link[stats]{confint}}.
+  The bounds of the confidence intervals computed by \code{\link{ci}},
+  as a data frame with one row per interval.
 }
 \usage{
 \S3method{confint}{roc}(object, parm, level = 0.95, ...)
@@ -49,20 +49,27 @@
 }
 
 \value{
-  A matrix with the lower and upper bounds of the confidence intervals
-  in columns, named after their probabilities as by
-  \code{\link[stats]{confint}} (\dQuote{2.5 \%} and \dQuote{97.5 \%}
-  for a 95\% two-sided interval), and one row per interval:
-  \itemize{
-    \item \dQuote{auc} and the parameters: one row each, in the order
-      of \code{parm};
-    \item \dQuote{se} and \dQuote{sp}: one row per specificity or
-      sensitivity, named as by \code{\link{ci.se}} and \code{\link{ci.sp}};
-    \item \dQuote{coords} and \dQuote{thresholds}: one row per coordinate
-      and point, named after both (\dQuote{sensitivity.0.9}).
+  A data frame with one row per confidence interval, and its bounds in
+  the columns \code{lower} and \code{upper}, with the values of
+  \code{\link{ci}}.
+
+  For \dQuote{auc} and the parameters, the column \code{parm} names the
+  interval, in the order of the \code{parm} argument.
+
+  For \dQuote{se}, \dQuote{sp}, \dQuote{coords} and
+  \dQuote{thresholds}, there is one row per point and coordinate, with
+  the columns:
+  \describe{
+    \item{\code{input}}{what the points are given as:
+      \dQuote{specificity} for \dQuote{se}, \dQuote{sensitivity} for
+      \dQuote{sp}, \dQuote{threshold} for \dQuote{thresholds}, and the
+      \code{input} of \code{\link{ci.coords}} for \dQuote{coords};}
+    \item{\code{x}}{the points: the \code{specificities},
+      \code{sensitivities}, \code{thresholds} or \code{x} of the
+      \code{\link{ci}} function;}
+    \item{\code{parm}}{the coordinate the interval is of;}
+    \item{\code{lower}, \code{upper}}{the bounds.}
   }
-  The values are those of \code{\link{ci}}, without its estimate or
-  median.
 }
 
 \seealso{
