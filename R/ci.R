@@ -100,15 +100,8 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
 # of "auc" and the parameters of the fit of a smoothed curve (coef), the rows
 # of of = "parameters". It is matched partially among these names, an exact
 # match first, as by match.arg.
-# Curves saved by pROC 1.19 and earlier have parameters without a CI
-# (ml_parameters): they are not in the default 'parm'. The condition on the
-# fit in 'pnames' exists only for them: drop it (pnames is then
-# c("auc", parameters)), with the test "confint of binormal curves smoothed
-# by pROC 1.19 has the AUC only" in test-confint.R, once they no longer need
-# to be read (smooth_roc_binormal_params).
 confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
-  parameters <- names(coef(object))
-  pnames <- c("auc", if (!is.null(object$binormal) || !is.null(object$proper)) parameters)
+  pnames <- c("auc", names(coef(object)))
   if (missing(parm)) {
     parm <- pnames
   } else if (is.numeric(parm)) {
@@ -116,12 +109,12 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
   }
   # ci() has no thresholds of smoothed curves
   points <- c("se", "sp", "coords", if (!inherits(object, "smooth.roc")) "thresholds")
-  valid <- c("auc", parameters, points)
+  valid <- c(pnames, points)
   parm <- valid[pmatch(parm, valid, duplicates.ok = TRUE)]
   if (length(parm) == 1 && parm %in% points) {
     return(roc_utils_ci_bounds(ci(object, of = parm, conf.level = level, ...)))
   }
-  if (!all(parm %in% c("auc", parameters))) {
+  if (!all(parm %in% pnames)) {
     stop(sprintf(
       "'parm' must be any of %s, or one of %s.",
       paste(dQuote(pnames, FALSE), collapse = ", "), paste(dQuote(points, FALSE), collapse = ", ")

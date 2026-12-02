@@ -87,22 +87,6 @@ test_that("confint of curves without a maximum-likelihood fit has the AUC only",
   expect_identical(rownames(confint(s.density, boot.n = 10, progress = "none")), "auc")
 })
 
-# To drop with the condition on the fit in 'pnames' of confint.roc (R/ci.R)
-test_that("confint of binormal curves smoothed by pROC 1.19 has the AUC only", {
-  # they hold a and b without their variance
-  s.legacy <- s.s100b
-  s.legacy$binormal <- NULL
-  s.legacy$model <- lm(sp ~ se, data.frame(sp = c(1, 0.5, -0.2), se = c(-1, 0.3, 1)))
-  expect_identical(rownames(confint(s.legacy, boot.n = 10, progress = "none")), "auc")
-  expect_error(
-    confint(s.legacy, c("auc", "a")),
-    "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later.",
-    fixed = TRUE
-  )
-  # a and b are not listed
-  expect_error(confint(s.legacy, "da"), "'parm' must be any of \"auc\", or one of \"se\", \"sp\", \"coords\".", fixed = TRUE)
-})
-
 test_that("confint matches parm partially, an exact match first", {
   x <- confint(s.s100b)
   expect_identical(confint(s.s100b, "au"), x["auc", , drop = FALSE])
