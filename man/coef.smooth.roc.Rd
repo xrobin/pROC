@@ -4,12 +4,13 @@
 \alias{vcov.smooth.roc}
 
 \title{
-  Parameters of a binormal smoothed ROC curve
+  Parameters of a binormal or proper smoothed ROC curve
 }
 \description{
-  The maximum-likelihood estimates of the parameters \eqn{a} and
-  \eqn{b} of a ROC curve smoothed with \code{method="binormal"}, and
-  their variance-covariance matrix.
+  The maximum-likelihood estimates of the parameters of a ROC curve
+  smoothed with \code{method="binormal"} (\eqn{a} and \eqn{b}) or
+  \code{method="proper"} (\eqn{d_a}{d_a} and \eqn{c}), and their
+  variance-covariance matrix.
 }
 \usage{
 \S3method{coef}{smooth.roc}(object, ...)
@@ -19,7 +20,7 @@
 \arguments{
   \item{object}{a \dQuote{smooth.roc} object from
     \code{\link[=smooth.roc]{smooth}}. \code{vcov} needs
-    \code{method="binormal"}.
+    \code{method="binormal"} or \code{"proper"}.
   }
   \item{\dots}{ignored.}
 }
@@ -30,17 +31,31 @@
   (see \code{\link[=smooth.roc]{smooth}}). The variance-covariance
   matrix is the \eqn{(a, b)} block of the inverse of the expected
   information at the maximum of the likelihood over \eqn{a}, \eqn{b} and
-  the category boundaries (Dorfman and Alf, 1969, p. 490). The category
-  boundaries are not included. \code{ci(smooth.roc, of = "parameters")}
-  gives the confidence intervals of \eqn{a} and \eqn{b} (see
-  \code{\link{ci}}).
+  the category boundaries (Dorfman and Alf, 1969, p. 490).
+
+  For the proper binormal model of Metz and Pan (1999), it is the
+  \eqn{(d_a, c)}{(d_a, c)} block of the inverse of the expected
+  information over \eqn{d_a}{d_a}, \eqn{c} and the category boundaries
+  (Pesce and Metz, 2007, pp. 819--820). When the log-likelihood is nearly
+  flat in one direction (the smallest eigenvalue of the information is
+  less than \eqn{10^{-6}}{1e-6} times the next one, as when \eqn{d_a}{d_a}
+  is close to 0), the variance of the parameters is undefined (Pesce and
+  Metz, 2007, p. 821): \code{vcov} returns \code{NA} with a warning. The
+  limit of perfect performance has no variance either. Pesce and Metz
+  (2007, p. 821) found the estimated variances of the parameters less
+  reliable than that of the AUC.
+
+  The category boundaries are not included.
+  \code{ci(smooth.roc, of = "parameters")} gives the confidence intervals
+  of the parameters (see \code{\link{ci}}).
 }
 
 \value{
   \code{coef}: a named vector with \code{a} and \code{b}, or
-  \code{NULL} for curves smoothed with other methods.
+  \code{da} and \code{c}, or \code{NULL} for curves smoothed with
+  other methods.
 
-  \code{vcov}: a 2x2 matrix with rows and columns \code{a} and \code{b}.
+  \code{vcov}: a 2x2 matrix with rows and columns named as \code{coef}.
 }
 
 \references{
@@ -49,6 +64,16 @@
   of confidence intervals---rating-method data''. \emph{Journal of
   Mathematical Psychology} \bold{6}, 487--496.
   DOI: \doi{10.1016/0022-2496(69)90019-4}.
+
+  Charles E. Metz, Xiaochuan Pan (1999) ``"Proper" binormal ROC curves:
+  theory and maximum-likelihood estimation''. \emph{Journal of
+  Mathematical Psychology} \bold{43}, 1--33.
+  DOI: \doi{10.1006/jmps.1998.1218}.
+
+  Lorenzo L. Pesce, Charles E. Metz (2007) ``Reliable and computationally
+  efficient maximum-likelihood estimation of "proper" binormal ROC
+  curves''. \emph{Academic Radiology} \bold{14}, 814--829.
+  DOI: \doi{10.1016/j.acra.2007.03.012}.
 }
 
 \seealso{
@@ -64,6 +89,14 @@ vcov(smooth1)
 sqrt(diag(vcov(smooth1)))
 # Confidence intervals
 ci(smooth1, of = "parameters")
+
+# Proper binormal curve (needs the mvtnorm package)
+if (requireNamespace("mvtnorm", quietly = TRUE)) {
+  smooth2 <- smooth(roc(aSAH$outcome, aSAH$wfns), method = "proper")
+  print(coef(smooth2))
+  print(vcov(smooth2))
+  print(ci(smooth2, of = "parameters"))
+}
 }
 
 \keyword{univar}

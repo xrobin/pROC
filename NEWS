@@ -26,8 +26,9 @@
     - Added 'plot', 'lines' and 'ggroc' methods (issue #56)
     - Added 'ci', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
   * Smoothing:
-    - 'smooth(method = "binormal")' fits by maximum likelihood, with 'coef' and 'vcov' methods and 'ci(of = "parameters")' (issue #190)
+    - 'smooth(method = "binormal")' fits by maximum likelihood
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
+    - Added 'coef' and 'vcov' methods and 'ci(of = "parameters")' for binormal and proper smoothed curves (issue #190)
     - More accurate AUC of 'logcondens' smoothed curves
   * Variance, CIs and tests:
     - Added the "ml" method to 'var', 'ci.auc', 'roc.test' and 'cov' for binormal and proper smoothed curves (paired curves: binormal only)

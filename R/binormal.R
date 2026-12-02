@@ -1191,48 +1191,58 @@ binormal_vcov <- function(fit) {
   vcov
 }
 
-# The binormal fit of a curve smoothed with method = "binormal", for
-# vcov and ci(of = "parameters"). Curves saved by pROC 1.19 and
-# earlier hold the least-squares model instead (smooth_roc_binormal_params).
-binormal_fit_of <- function(smooth.roc) {
-  if (is.null(smooth.roc$binormal)) {
-    stop("Parameters are only available for curves smoothed with method=\"binormal\" by pROC 1.20 or later.", call. = FALSE)
+# The parameters of a curve smoothed by maximum likelihood, for vcov and
+# ci(of = "parameters"): their estimates, the limits of their range, and
+# their variance-covariance matrix. Curves saved by pROC 1.19 and earlier
+# hold the least-squares model instead (smooth_roc_binormal_params).
+ml_parameters <- function(smooth.roc) {
+  if (!is.null(smooth.roc$binormal)) {
+    fit <- smooth.roc$binormal
+    # b > 0 (binormal_loglik)
+    list(estimate = c(a = fit$a, b = fit$b), low = c(-Inf, 0), high = c(Inf, Inf), vcov = binormal_vcov(fit))
+  } else if (!is.null(smooth.roc$proper)) {
+    fit <- smooth.roc$proper
+    # da >= 0 and |c| < 1 (proper_binormal_range)
+    list(estimate = c(da = fit$da, c = fit$c), low = c(0, -1), high = c(Inf, 1), vcov = proper_binormal_vcov(fit))
+  } else {
+    stop("Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later.", call. = FALSE)
   }
-  smooth.roc$binormal
 }
 
 # NULL for other smoothings, as coef.default
 coef.smooth.roc <- function(object, ...) {
-  if (identical(object$smoothing.args$method, "binormal")) {
+  method <- object$smoothing.args$method
+  if (identical(method, "binormal")) {
     return(smooth_roc_binormal_params(object))
+  } else if (identical(method, "proper")) {
+    return(c(da = object$proper$da, c = object$proper$c))
   }
   NextMethod()
 }
 
 vcov.smooth.roc <- function(object, ...) {
-  binormal_vcov(binormal_fit_of(object))
+  ml_parameters(object)$vcov
 }
 
-# Wald CI of the parameters a and b, theta +- z S_theta (D&A pp. 493-494),
-# with S_theta from vcov. The model requires b > 0 (binormal_loglik): the
-# interval of b is bounded at 0. A one-sided interval extends to the limit
-# of the range of the parameter. Named ci.parameters for are.paired, which
-# calls the function named after the class of a CI to compute it again.
+# Wald CI of the parameters, theta +- z S_theta (D&A pp. 493-494), with
+# S_theta from vcov, bounded to the range of the parameter. A one-sided
+# interval extends to the limit of the range. Named ci.parameters for
+# are.paired, which calls the function named after the class of a CI to
+# compute it again.
 ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", "lower", "upper"), method = "ml", ...) {
   match.arg(method, "ml")
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
     stop("'conf.level' must be a single number within the interval [0,1].")
   }
   sides <- match.arg(sides)
-  fit <- binormal_fit_of(smooth.roc)
-  estimate <- c(a = fit$a, b = fit$b)
-  range <- c(-Inf, 0)
+  parameters <- ml_parameters(smooth.roc)
+  estimate <- parameters$estimate
   tail <- roc_utils_ci_tail(conf.level, sides)
-  half <- qnorm(1 - tail) * sqrt(diag(vcov(smooth.roc)))
+  half <- qnorm(1 - tail) * sqrt(diag(parameters$vcov))
   ci <- cbind(
-    if (sides == "upper") range else pmax(estimate - half, range),
+    if (sides == "upper") parameters$low else pmax(estimate - half, parameters$low),
     estimate,
-    if (sides == "lower") Inf else estimate + half
+    if (sides == "lower") parameters$high else pmin(estimate + half, parameters$high)
   )
   # the probabilities of the bounds and the estimate, named as by quantile()
   # in the other CIs (roc_utils_ci_quantile)
@@ -1271,13 +1281,9 @@ proper_binormal_var_auc <- function(fit) {
     # the one along which the curves through the point change their AUC
     warning("The ML variance of a proper curve through a single point is unreliable and can be misleading.", call. = FALSE)
   }
-  info <- proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases)
-  e <- eigen(info, symmetric = TRUE) # decreasing eigenvalues
+  e <- proper_binormal_eigen(fit)
   n <- length(e$values)
-  keep <- seq_len(n)
-  if (e$values[n] < 1e-6 * e$values[n - 1]) {
-    keep <- keep[-n]
-  }
+  keep <- seq_len(n - e$singular)
   h <- 1e-6
   gradient <- c(
     proper_binormal_auc(fit$da + h, fit$c) - proper_binormal_auc(fit$da - h, fit$c),
@@ -1285,6 +1291,42 @@ proper_binormal_var_auc <- function(fit) {
     numeric(n - 2)
   ) / (2 * h)
   sum(crossprod(e$vectors[, keep], gradient)^2 / e$values[keep])
+}
+
+# Eigen-decomposition of the expected information of the proper fit (P&M
+# p. 819), decreasing eigenvalues, and whether it is singular: its smallest
+# eigenvalue is less than 1e-6 times the next one (P&M p. 821)
+proper_binormal_eigen <- function(fit) {
+  info <- proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases)
+  e <- eigen(info, symmetric = TRUE)
+  n <- length(e$values)
+  e$singular <- e$values[n] < 1e-6 * e$values[n - 1]
+  e
+}
+
+# Variance-covariance matrix of da and c: the (da, c) block of the inverse
+# of the expected information, "the inverse of the Hessian matrix after
+# iteration stops" (P&M p. 820). Where the information is singular, "the
+# variance in d_a estimated by inverting the Hessian is nearly infinite"
+# (P&M p. 821): NA, with a warning. The pseudo-inverse of
+# proper_binormal_var_auc leaves out that direction, which barely changes
+# the AUC but moves da. The limit of perfect performance has no maximum
+# (smooth_roc_proper): NA too.
+proper_binormal_vcov <- function(fit) {
+  if (is.na(fit$logLik)) {
+    singular <- TRUE
+  } else {
+    e <- proper_binormal_eigen(fit)
+    singular <- e$singular
+  }
+  if (singular) {
+    warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction.", call. = FALSE)
+    vcov <- matrix(NA_real_, 2, 2)
+  } else {
+    vcov <- (e$vectors %*% (t(e$vectors) / e$values))[1:2, 1:2]
+  }
+  dimnames(vcov) <- list(c("da", "c"), c("da", "c"))
+  vcov
 }
 
 # Expected information of the PBM over (da, c, v): for the controls and the

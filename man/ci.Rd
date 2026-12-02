@@ -41,7 +41,7 @@ ci(...)
 	\dQuote{parameters}. Note that
 	confidence interval on \dQuote{thresholds} are not available for
 	smoothed ROC curves, and \dQuote{parameters} is available only for
-	curves smoothed with \code{method="binormal"}.
+	curves smoothed with \code{method="binormal"} or \code{"proper"}.
   }
   \item{\dots}{further arguments passed to or from other methods,
     especially \code{\link{auc}}, \code{\link{roc}}, and the specific
@@ -71,8 +71,8 @@ ci(...)
   not properly assess the variance in this case. This result is misleading, as the variance is of course not null.
   A \code{\link{warning}} will be displayed to inform of this condition, and of the misleading output.
   
-  With \code{of = "parameters"}, the CI of the parameters \eqn{a} and
-  \eqn{b} of the binormal fit (see \code{\link{coef.smooth.roc}}) is the
+  With \code{of = "parameters"}, the CI of the parameters of the
+  binormal or proper fit (see \code{\link{coef.smooth.roc}}) is the
   Wald interval \eqn{\hat\theta \pm z S_\theta}{theta +- z S_theta}
   (Dorfman and Alf, 1969, pp. 493--494), with the standard errors
   \eqn{S_\theta}{S_theta} from \code{\link[=vcov.smooth.roc]{vcov}} and
@@ -80,9 +80,10 @@ ci(...)
   \code{qnorm(conf.level)} for a one-sided interval. It
   takes the \code{conf.level} and \code{sides} arguments as
   \code{\link{ci.auc}}, and \code{method} can only be
-  \dQuote{ml}. The model requires \eqn{b > 0}: the interval of \eqn{b}
-  is bounded at 0. A one-sided interval extends to the limit of the range
-  of the parameter: \code{-Inf} or 0 below, \code{Inf} above.
+  \dQuote{ml}. The interval is bounded to the range of the parameter:
+  \eqn{b > 0}, \eqn{d_a \ge 0}{d_a >= 0} and \eqn{-1 < c < 1}. A
+  one-sided interval extends to the limit of that range. Where
+  \code{vcov} is \code{NA}, so are the bounds.
 
   For multiclass ROC curves, only the CI of the AUC is available: see
   \code{\link{ci.auc.multiclass.roc}}.
@@ -97,7 +98,7 @@ The return value of the specific \code{ci} functions
 \code{of} argument.
 
 With \code{of = "parameters"}, a matrix of class \dQuote{ci.parameters}
-and \dQuote{ci} with rows \code{a} and \code{b} and columns the lower
+and \dQuote{ci} with one row per parameter (as \code{\link[=coef.smooth.roc]{coef}}) and columns the lower
 bound, the estimate and the upper bound, named after their probabilities
 as by \code{\link{quantile}} (\dQuote{2.5\%}, \dQuote{50\%} and
 \dQuote{97.5\%} for a 95\% two-sided CI), and the attributes \code{conf.level},
