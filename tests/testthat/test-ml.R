@@ -84,7 +84,7 @@ test_that("ci of the parameters of a binormal fit is the Wald interval of D&A pp
   expect_identical(attributes(ci * 2), list(dim = c(2L, 3L), dimnames = dimnames(ci)))
 })
 
-test_that("the parameters are refused for curves without a binormal fit", {
+test_that("the parameters are refused for curves without a binormal or proper fit", {
   msg <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later."
   s.density <- smooth(r.s100b, method = "density")
   # NULL as coef.default
@@ -487,11 +487,34 @@ test_that("the parameters of a proper fit have no variance where the information
   expect_identical(ci[, "50%"], coef(s))
   # the variance of the AUC leaves that direction out
   expect_no_warning(var(s))
+  # a single point: two categories, three parameters
+  expect_warning(s.point <- smooth(roc(controls = c(1, 1, 1, 2, 2), cases = c(1, 2, 2, 2, 2), quiet = TRUE), method = "proper"), "single point")
+  expect_warning(v <- vcov(s.point), msg, fixed = TRUE)
+  expect_identical(unname(v), matrix(NA_real_, 2, 2))
   # perfect performance: no maximum
   expect_warning(s.perfect <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "Perfect performance")
   expect_identical(coef(s.perfect), c(da = 0, c = 1))
-  expect_warning(v <- vcov(s.perfect), msg, fixed = TRUE)
+  expect_warning(v <- vcov(s.perfect), "The variance of the parameters of the proper binormal fit is undefined at the limit of perfect performance.", fixed = TRUE)
   expect_identical(unname(v), matrix(NA_real_, 2, 2))
+})
+
+test_that("the parameters of a proper fit at the chance line warn as var (P&M p. 828)", {
+  skip_if_not_installed("mvtnorm")
+  msg <- "The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading."
+  s <- smooth(roc(rep(0:1, each = 20), rep(rep(1:4, each = 5), 2), quiet = TRUE), method = "proper")
+  expect_identical(coef(s), c(da = 0, c = 0))
+  expect_warning(v <- vcov(s), msg, fixed = TRUE)
+  expect_true(all(is.finite(v)))
+  expect_warning(ci <- ci(s, of = "parameters"), msg, fixed = TRUE)
+  expect_identical(ci["da", "2.5%"], 0)
+})
+
+test_that("the columns of the CI of the parameters do not depend on the digits option", {
+  old <- options(digits = 3)
+  on.exit(options(old))
+  ci <- ci(s.s100b, of = "parameters", conf.level = 0.999)
+  expect_identical(colnames(ci), c("0.05%", "50%", "99.95%"))
+  expect_identical(colnames(ci), colnames(ci.se(r.s100b, conf.level = 0.999, boot.n = 2, progress = "none")))
 })
 
 test_that("the proper ML variance of a single point leaves out the singular direction, with a warning", {

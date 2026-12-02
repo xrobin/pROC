@@ -1247,7 +1247,7 @@ ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", 
   # the probabilities of the bounds and the estimate, named as by quantile()
   # in the other CIs (roc_utils_ci_quantile)
   probs <- c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail)
-  colnames(ci) <- paste0(formatC(100 * probs, format = "fg", width = 1, digits = max(2L, getOption("digits"))), "%")
+  colnames(ci) <- paste0(formatC(100 * probs, format = "fg", width = 1, digits = 7), "%")
   class(ci) <- c("ci.parameters", "ci", class(ci))
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
@@ -1274,9 +1274,7 @@ proper_binormal_var_auc <- function(fit) {
   if (is.na(fit$logLik)) {
     return(0)
   }
-  if (fit$da == 0 && fit$c == 0) {
-    warning("The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading.", call. = FALSE)
-  } else if (nrow(fit$categories) == 2) {
+  if (!proper_binormal_warn_chance(fit) && nrow(fit$categories) == 2) {
     # A single point (smooth_roc_proper): the direction left out below is
     # the one along which the curves through the point change their AUC
     warning("The ML variance of a proper curve through a single point is unreliable and can be misleading.", call. = FALSE)
@@ -1291,6 +1289,17 @@ proper_binormal_var_auc <- function(fit) {
     numeric(n - 2)
   ) / (2 * h)
   sum(crossprod(e$vectors[, keep], gradient)^2 / e$values[keep])
+}
+
+# At the chance line (AUC 0.5, da = 0 and c = 0, proper_binormal_fit) the
+# log-likelihood has a cusp and the inverse of the information is unstable
+# (P&M p. 828): warn, and return whether it is the case
+proper_binormal_warn_chance <- function(fit) {
+  chance <- fit$da == 0 && fit$c == 0
+  if (chance) {
+    warning("The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading.", call. = FALSE)
+  }
+  chance
 }
 
 # Eigen-decomposition of the expected information of the proper fit (P&M
@@ -1311,19 +1320,20 @@ proper_binormal_eigen <- function(fit) {
 # (P&M p. 821): NA, with a warning. The pseudo-inverse of
 # proper_binormal_var_auc leaves out that direction, which barely changes
 # the AUC but moves da. The limit of perfect performance has no maximum
-# (smooth_roc_proper): NA too.
+# (smooth_roc_proper): NA too. At the chance line, the warning of
+# proper_binormal_var_auc.
 proper_binormal_vcov <- function(fit) {
+  vcov <- matrix(NA_real_, 2, 2)
   if (is.na(fit$logLik)) {
-    singular <- TRUE
+    warning("The variance of the parameters of the proper binormal fit is undefined at the limit of perfect performance.", call. = FALSE)
   } else {
+    proper_binormal_warn_chance(fit)
     e <- proper_binormal_eigen(fit)
-    singular <- e$singular
-  }
-  if (singular) {
-    warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction.", call. = FALSE)
-    vcov <- matrix(NA_real_, 2, 2)
-  } else {
-    vcov <- (e$vectors %*% (t(e$vectors) / e$values))[1:2, 1:2]
+    if (e$singular) {
+      warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction.", call. = FALSE)
+    } else {
+      vcov <- (e$vectors %*% (t(e$vectors) / e$values))[1:2, 1:2]
+    }
   }
   dimnames(vcov) <- list(c("da", "c"), c("da", "c"))
   vcov
