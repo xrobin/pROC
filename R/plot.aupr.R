@@ -44,7 +44,7 @@ roc_utils_pr_points <- function(roc, n = 201) {
 # axes, their labels, and the baseline as the intercept and slope of a line:
 # the prevalence for a PR curve and the minor diagonal for a PRG curve
 roc_utils_pr_plot <- function(area) {
-  roc <- roc_utils_curve_of_area(area)
+  roc <- attr(area, "roc")
   one <- ifelse(attr(area, "percent"), 100, 1)
   unit <- ifelse(attr(area, "percent"), " (%)", "")
   if (inherits(area, "aupr")) {

@@ -408,16 +408,27 @@ test_that("the curves stored in other objects are bare", {
   }
 })
 
-test_that("the areas stored in CIs have no curve", {
-  expect_null(attr(attr(ci(r.s100b), "auc"), "roc"))
-  expect_null(attr(attr(ci(r.ndka.partial1, boot.n = 10), "auc"), "roc"))
-  expect_null(attr(attr(ci(mc.uv.ovo, boot.n = 10), "auc"), "roc"))
-  expect_null(attr(attr(ci.aupr(r.s100b, boot.n = 10), "aupr"), "roc"))
-  expect_null(attr(attr(ci.auprg(r.s100b, boot.n = 10), "auprg"), "roc"))
+test_that("the areas stored in CIs hold a bare copy of their curve", {
+  areas <- list(
+    attr(ci(r.s100b), "auc"), attr(ci(r.ndka.partial1, boot.n = 10), "auc"),
+    attr(ci(smooth(r.s100b)), "auc"), attr(ci(mc.uv.ovo, boot.n = 10), "auc"),
+    attr(ci.aupr(r.s100b, boot.n = 10), "aupr"), attr(ci.auprg(r.s100b, boot.n = 10), "auprg")
+  )
+  for (area in areas) {
+    curve <- attr(area, "roc")
+    expect_true(inherits(curve, c("roc", "smooth.roc", "multiclass.roc")))
+    expect_null(curve$auc)
+    expect_null(curve$ci)
+  }
+  # the curve as it is, not as the CI computed it: in percent
+  expect_true(attr(attr(ci(r.s100b.percent), "auc"), "roc")$percent)
+  expect_true(attr(attr(ci(smooth(r.s100b.percent)), "auc"), "roc")$percent)
 })
 
-test_that("the AUC stored in a CI errors clearly where a curve is needed", {
-  a <- attr(ci(r.s100b), "auc")
+test_that("an AUC without its curve errors clearly where a curve is needed", {
+  # as in pROC 1.19.1, the curves returned by roc.test hold their AUC without its curve
+  a <- roc.test(r.s100b$auc, r.wfns)$roc1$auc
+  expect_null(attr(a, "roc"))
   expect_error(ci(a), "no ROC curve")
   expect_error(var(a), "no ROC curve")
   expect_error(coords(a, "best"), "no ROC curve")
@@ -437,12 +448,11 @@ test_that("the AUC stored in a CI errors clearly where a curve is needed", {
   plot(r.s100b)
   expect_error(points(a), "no ROC curve")
   expect_error(polygon_auc(a), "no ROC curve")
-  expect_error(ci(attr(ci(mc.uv.ovo, boot.n = 10), "auc")), "no ROC curve")
 })
 
-test_that("geom layers stop clearly on the AUC stored in a CI", {
+test_that("geom layers stop clearly on an AUC without its curve", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  a <- attr(ci(r.s100b), "auc")
+  a <- roc.test(r.s100b$auc, r.wfns)$roc1$auc
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_roc_threshold(a)), "no ROC curve")
 })

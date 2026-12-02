@@ -1289,23 +1289,17 @@ roc_utils_bare_curve <- function(roc) {
   roc
 }
 
-# The area (auc, aupr or auprg) to store in a CI: without its curve, which no
-# CI method reads.
-roc_utils_area_without_curve <- function(area) {
-  attr(area, "roc") <- NULL
-  area
-}
-
-# The AUC of a curve with the curve in attr(, "roc"): roc.test, cov and var
-# strip it from the AUCs they are given, and the AUC computed by
-# roc_cc_nochecks() holds the curve as it was then.
+# The AUC of a curve with the curve in attr(, "roc"), as stored in a curve or
+# a CI: roc.test, cov and var strip it from the AUCs they are given, and the
+# AUC computed by roc_cc_nochecks() holds the curve as it was then.
 roc_utils_auc_with_curve <- function(roc) {
   auc <- roc$auc
   attr(auc, "roc") <- roc_utils_bare_curve(roc)
   auc
 }
 
-# The curve of an area (auc, aupr or auprg). The area stored in a CI has none.
+# The curve of an area (auc, aupr or auprg). The AUC of the curves returned
+# by roc.test has none, as in pROC 1.19.1.
 roc_utils_curve_of_area <- function(area) {
   roc <- attr(area, "roc")
   if (is.null(roc)) {
@@ -1631,7 +1625,7 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     if (!all(vapply(rocs, inherits, logical(1), type))) {
       stop("'aupr' or 'auprg' objects can only be compared with objects of the same class.")
     }
-    rocs <- lapply(rocs, roc_utils_curve_of_area)
+    rocs <- lapply(rocs, attr, "roc")
   }
   curves <- rocs
   smoothing.args <- vector("list", length(rocs))

@@ -114,10 +114,10 @@ ci.auc.smooth.roc <- function(smooth.roc,
   roc <- attr(smooth.roc, "roc")
 
   # do all the computations in fraction, re-transform in percent later if necessary
+  oldauc <- roc_utils_auc_with_curve(smooth.roc)
   percent <- smooth.roc$percent
   smooth.roc$percent <- FALSE
   roc$percent <- FALSE
-  oldauc <- smooth.roc$auc
   if (percent) {
     attr(smooth.roc$auc, "percent") <- FALSE
     if (!identical(attr(smooth.roc$auc, "partial.auc"), FALSE)) {
@@ -151,7 +151,7 @@ ci.auc.smooth.roc <- function(smooth.roc,
   if (method != "bootstrap") {
     attr(ci, "scale") <- scale
   }
-  attr(ci, "auc") <- roc_utils_area_without_curve(oldauc)
+  attr(ci, "auc") <- oldauc
   class(ci) <- c("ci.auc", "ci", class(ci))
   return(ci)
 }
@@ -188,7 +188,7 @@ ci.auc.roc <- function(roc,
 
   # do all the computations in fraction, re-transform in percent later if necessary
   percent <- roc$percent
-  oldauc <- roc$auc
+  oldauc <- roc_utils_auc_with_curve(roc)
   if (percent) {
     roc <- roc_utils_unpercent(roc)
   }
@@ -241,7 +241,7 @@ ci.auc.roc <- function(roc,
   if (method != "bootstrap") {
     attr(ci, "scale") <- scale
   }
-  attr(ci, "auc") <- roc_utils_area_without_curve(oldauc)
+  attr(ci, "auc") <- oldauc
   class(ci) <- c("ci.auc", "ci", class(ci))
   return(ci)
 }

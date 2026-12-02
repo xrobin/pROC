@@ -65,7 +65,7 @@ ci_pr_area <- function(area, conf.level, boot.n, boot.stratified, progress, cl, 
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
     stop("conf.level must be a single number within the interval [0,1].")
   }
-  if (roc_utils_is_perfect_curve(roc_utils_curve_of_area(area))) {
+  if (roc_utils_is_perfect_curve(attr(area, "roc"))) {
     warning("ci() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.")
   }
   boot.n <- roc_utils_check_boot_n(boot.n)
@@ -79,7 +79,7 @@ ci_pr_area <- function(area, conf.level, boot.n, boot.stratified, progress, cl, 
   attr(ci, "method") <- "bootstrap"
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
-  attr(ci, type) <- roc_utils_area_without_curve(area)
+  attr(ci, type) <- area
   class(ci) <- c(paste0("ci.", type), "ci")
   ci
 }

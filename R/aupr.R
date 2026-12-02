@@ -151,8 +151,8 @@ roc_utils_pr_pair <- function(area1, area2, paired, fun) {
   if (!inherits(area2, type)) {
     stop(sprintf("'%s' compares an '%s' object with another '%s' object.", fun, type, type), call. = FALSE)
   }
-  roc1 <- roc_utils_curve_of_area(area1)
-  roc2 <- roc_utils_curve_of_area(area2)
+  roc1 <- attr(area1, "roc")
+  roc2 <- attr(area2, "roc")
   roc_utils_pr_warn_percent(list(roc1, roc2))
   rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
   if (rocs.are.paired) {

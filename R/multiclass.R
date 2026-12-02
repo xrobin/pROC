@@ -671,7 +671,7 @@ ci.auc.multiclass.roc <- function(multiclass.roc,
   if (method != "bootstrap") {
     attr(ci, "scale") <- scale
   }
-  attr(ci, "auc") <- roc_utils_area_without_curve(multiclass.roc$auc)
+  attr(ci, "auc") <- multiclass.roc$auc
   class(ci) <- c("ci.auc", "ci", class(ci))
   ci
 }

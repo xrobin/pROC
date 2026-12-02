@@ -188,18 +188,13 @@ print.auprg <- function(x, digits = max(3, getOption("digits") - 3), ...) {
 
 # An area under the PR or PRG curve, with the level of the cases, whose
 # precision it is (unless the curve was built from 'cases' and 'controls'),
-# and the prevalence, if the area has its curve (not the area stored in a CI)
+# and the prevalence
 print_pr_area <- function(x, curve, digits) {
   roc <- attr(x, "roc")
   percent <- ifelse(attr(x, "percent"), "%", "")
-  cat("Area under the ", curve, " curve: ", signif(x, digits = digits), percent,
-    if (!is.null(roc)) {
-      paste0(
-        " (", if (!isFALSE(roc$response.given)) paste0("cases: '", roc$levels[2], "', "),
-        "prevalence ", signif(roc_utils_prevalence(roc), digits = digits), percent, ")"
-      )
-    },
-    "\n",
+  cat("Area under the ", curve, " curve: ", signif(x, digits = digits), percent, " (",
+    if (!isFALSE(roc$response.given)) paste0("cases: '", roc$levels[2], "', "),
+    "prevalence ", signif(roc_utils_prevalence(roc), digits = digits), percent, ")\n",
     sep = ""
   )
   invisible(x)
