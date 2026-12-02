@@ -46,8 +46,10 @@ remove.response.names.recursive <- function(x) {
   x$auc <- remove.response.names.recursive(x$auc)
   x$ci <- remove.response.names.recursive(x$ci)
   x$fun.sesp <- remove.response.names.recursive(x$fun.sesp)
-  names(x$response) <- NULL
-  names(x$original.response) <- NULL
+  # [[ ]], as $ would partially match response.name in the curves nested
+  # in an AUC, which have no response
+  names(x[["response"]]) <- NULL
+  names(x[["original.response"]]) <- NULL
   x$response.name <- NULL
   x$predictor.name <- NULL
   return(x)

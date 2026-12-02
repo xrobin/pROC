@@ -171,6 +171,30 @@ test_that("smoothed curves from the plot.roc and lines.roc formula methods print
   expect_output(print(r), "Data: s100b in 72 controls (outcome Good) < 41 cases (outcome Poor).", fixed = TRUE)
 })
 
+test_that("the curve stored in the AUC and CI keeps the call and data names", {
+  d <- data.frame(y = c(0, 0, 0, 0, 1, 1, 1, 1), x = c(1, 3, 5, 7, 2, 4, 6, 8), z = c(2, 1, 6, 3, 4, 5, 8, 7))
+  dataline <- "Data: x in 4 controls (y 0) < 4 cases (y 1)."
+  curves <- list(
+    roc(y ~ x, d, ci = TRUE, quiet = TRUE),
+    roc(y ~ x + z, d, ci = TRUE, quiet = TRUE)$x,
+    roc(d, y, x, ci = TRUE, quiet = TRUE),
+    roc_(d, "y", "x", ci = TRUE, quiet = TRUE),
+    roc(y ~ x, d, ci = TRUE, of = "se", boot.n = 2, progress = "none", quiet = TRUE),
+    roc(y ~ x, d, smooth = TRUE, smooth.method = "density", quiet = TRUE)
+  )
+  for (r in curves) {
+    stored <- c(list(attr(r$auc, "roc")), if (!is.null(r$ci)) list(attr(r$ci, "roc"), attr(attr(r$ci, "auc"), "roc")))
+    for (s in stored) {
+      if (!is.null(s)) {
+        expect_identical(s$call, r$call)
+        expect_output(print(s), dataline, fixed = TRUE)
+      }
+    }
+  }
+  r2 <- roc(y ~ z, d, quiet = TRUE)
+  expect_output(print(roc.test(curves[[1]]$auc, r2$auc)$roc1), dataline, fixed = TRUE)
+})
+
 test_that("print.mv.multiclass.roc separates formula predictor names", {
   d <- data.frame(
     resp = factor(rep(c("x", "y", "z"), 4)),
