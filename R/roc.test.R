@@ -155,7 +155,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     if (isTRUE(paired)) {
       stop("'roc2' is missing for paired test")
     }
-    roc <- roc_utils_curve_of_area(roc1)
+    roc <- attr(roc1, "roc")
     d <- as.numeric(roc1)
     sig <- sqrt(var(roc1, boot.n = boot.n, boot.stratified = boot.stratified, progress = progress, cl = cl))
     htest$estimate <- htest$null.value <- stats::setNames(d, labels$area)

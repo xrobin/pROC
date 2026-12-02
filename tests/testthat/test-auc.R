@@ -412,7 +412,9 @@ test_that("the areas stored in CIs hold a bare copy of their curve", {
   areas <- list(
     attr(ci(r.s100b), "auc"), attr(ci(r.ndka.partial1, boot.n = 10), "auc"),
     attr(ci(smooth(r.s100b)), "auc"), attr(ci(mc.uv.ovo, boot.n = 10), "auc"),
-    attr(ci.aupr(r.s100b, boot.n = 10), "aupr"), attr(ci.auprg(r.s100b, boot.n = 10), "auprg")
+    attr(ci.aupr(r.s100b, boot.n = 10), "aupr"), attr(ci.auprg(r.s100b, boot.n = 10), "auprg"),
+    # a curve that holds a CI
+    attr(ci(roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)), "auc")
   )
   for (area in areas) {
     curve <- attr(area, "roc")
