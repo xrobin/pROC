@@ -1,5 +1,6 @@
 \encoding{UTF-8}
 \name{confint.roc}
+\alias{confint}
 \alias{confint.roc}
 \alias{confint.smooth.roc}
 

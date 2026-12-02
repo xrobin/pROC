@@ -1,5 +1,7 @@
 \encoding{UTF-8}
 \name{coef.smooth.roc}
+\alias{coef}
+\alias{vcov}
 \alias{coef.smooth.roc}
 \alias{vcov.smooth.roc}
 
