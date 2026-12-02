@@ -1546,12 +1546,18 @@ roc_utils_ci_tail <- function(conf.level, sides) {
   if (sides == "two.sided") (1 - conf.level) / 2 else 1 - conf.level
 }
 
+# Probabilities of the lower bound, the median and the upper bound of a CI.
+# A one-sided interval extends to the limit of the range of the values.
+roc_utils_ci_probs <- function(conf.level, sides) {
+  tail <- roc_utils_ci_tail(conf.level, sides)
+  c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail)
+}
+
 # Percentile CI of the bootstrap replicates x, with their median. A one-sided
 # interval extends to the limit of the range of the values x can take.
 # Without any replicate there is no interval: all NA.
 roc_utils_ci_quantile <- function(x, conf.level, sides, range) {
-  tail <- roc_utils_ci_tail(conf.level, sides)
-  ci <- quantile(x, c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail), na.rm = TRUE)
+  ci <- quantile(x, roc_utils_ci_probs(conf.level, sides), na.rm = TRUE)
   if (sides == "upper" && !anyNA(ci)) {
     ci[1] <- range[1]
   } else if (sides == "lower" && !anyNA(ci)) {

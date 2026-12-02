@@ -81,6 +81,7 @@
     \code{\link{ci.se}} \tab Compute the CI of sensitivities at given specificities \cr
     \code{\link{ci.sp}} \tab Compute the CI of specificities at given sensitivities \cr
     \code{\link{ci.thresholds}} \tab Compute the CI of specificity and sensitivity of thresholds \cr
+    \code{\link[=confint.roc]{confint}} \tab Confidence intervals as a matrix \cr
     \code{\link{coords}} \tab Coordinates of the ROC curve \cr
     \code{\link[=cov.roc]{cov}} \tab Covariance between AUCs\cr
     \code{\link{ggroc}} \tab Plot a ROC curve with \pkg{ggplot2}\cr

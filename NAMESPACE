@@ -35,6 +35,8 @@ S3method("ci", "multiclass.roc")
 S3method("ci", "multiclass.auc")
 S3method("ci", "mv.multiclass.roc")
 S3method("ci", "mv.multiclass.auc")
+S3method("confint", "roc")
+S3method("confint", "smooth.roc")
 
 export(ci.aupr)
 S3method("ci.aupr", "aupr")

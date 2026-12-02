@@ -94,3 +94,58 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
 
   return(ci)
 }
+
+# confint: the CIs of ci() as the matrix of stats::confint, with one row per
+# parameter. 'parm' is either an 'of' of ci() with one row per point, or any
+# of "auc" and the parameters of the fit of a smoothed curve (coef), the rows
+# of of = "parameters". It is matched exactly, as by stats::confint: ci()
+# would take "a" for "auc" and "c" for "coords". Curves saved by pROC 1.19
+# have parameters without a CI (ml_parameters): they are not in the default.
+confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
+  parameters <- names(coef(object))
+  pnames <- c("auc", if (!is.null(object$binormal) || !is.null(object$proper)) parameters)
+  if (missing(parm)) {
+    parm <- pnames
+  } else if (is.numeric(parm)) {
+    parm <- pnames[parm]
+  }
+  points <- c("se", "sp", "coords", "thresholds")
+  if (length(parm) == 1 && parm %in% points) {
+    return(roc_utils_ci_bounds(ci(object, of = parm, conf.level = level, ...)))
+  }
+  if (!all(parm %in% c("auc", parameters))) {
+    stop(sprintf(
+      "'parm' must be any of %s, or one of %s.",
+      paste(dQuote(c("auc", parameters), FALSE), collapse = ", "), paste(dQuote(points, FALSE), collapse = ", ")
+    ))
+  }
+  of <- unique(ifelse(parm == "auc", "auc", "parameters"))
+  ci <- do.call(rbind, lapply(of, function(of) {
+    roc_utils_ci_bounds(ci(object, of = of, conf.level = level, ...))
+  }))
+  ci[parm, , drop = FALSE]
+}
+
+# The lower and upper bounds of a CI as a matrix, with one row per value
+# and the columns named after their probabilities as by stats::confint.
+# ci.coords and ci.thresholds hold one matrix per coordinate, with the same
+# rows: the rows are named coordinate.row. The single row of a ci.coords has
+# no name: it is that of its 'x', as print.ci.coords.
+roc_utils_ci_bounds <- function(ci) {
+  probs <- roc_utils_ci_probs(attr(ci, "conf.level"), attr(ci, "sides"))[-2]
+  if (is.list(ci)) {
+    rows <- rownames(ci[[1]])
+    if (is.null(rows)) {
+      rows <- attr(ci, "x")
+    }
+    bounds <- do.call(rbind, ci)
+    rownames(bounds) <- paste(rep(names(ci), each = length(rows)), rows, sep = ".")
+  } else if (is.matrix(ci)) {
+    bounds <- ci
+  } else {
+    bounds <- matrix(ci, nrow = 1, dimnames = list("auc", NULL))
+  }
+  bounds <- bounds[, -2, drop = FALSE]
+  colnames(bounds) <- paste(format(100 * probs, trim = TRUE, scientific = FALSE, digits = 3), "%")
+  bounds
+}

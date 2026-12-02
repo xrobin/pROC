@@ -1246,8 +1246,7 @@ ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", 
   )
   # the probabilities of the bounds and the estimate, named as by quantile()
   # in the other CIs (roc_utils_ci_quantile)
-  probs <- c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail)
-  colnames(ci) <- paste0(formatC(100 * probs, format = "fg", width = 1, digits = max(2L, getOption("digits"))), "%")
+  colnames(ci) <- paste0(formatC(100 * roc_utils_ci_probs(conf.level, sides), format = "fg", width = 1, digits = max(2L, getOption("digits"))), "%")
   class(ci) <- c("ci.parameters", "ci", class(ci))
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
