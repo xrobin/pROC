@@ -97,8 +97,10 @@ The return value of the specific \code{ci} functions
 \code{of} argument.
 
 With \code{of = "parameters"}, a matrix of class \dQuote{ci.parameters}
-and \dQuote{ci} with rows \code{a} and \code{b} and columns \code{low},
-\code{estimate} and \code{high}, and the attributes \code{conf.level},
+and \dQuote{ci} with rows \code{a} and \code{b} and columns the lower
+bound, the estimate and the upper bound, named after their probabilities
+as by \code{\link{quantile}} (\dQuote{2.5\%}, \dQuote{50\%} and
+\dQuote{97.5\%} for a 95\% two-sided CI), and the attributes \code{conf.level},
 \code{sides}, \code{method} (\dQuote{ml}) and \code{roc} (the smoothed curve).
 }
 
