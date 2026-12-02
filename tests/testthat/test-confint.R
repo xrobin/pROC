@@ -52,6 +52,9 @@ test_that("confint of a binormal fit has the AUC and the parameters", {
   # rows in the order of parm
   expect_identical(confint(s.s100b, c("b", "auc")), x[c("b", "auc"), ])
   expect_identical(confint(s.s100b, "b"), x["b", , drop = FALSE])
+  # "parameters" is all of them, as in ci
+  expect_identical(confint(s.s100b, "parameters"), x[c("a", "b"), ])
+  expect_identical(confint(s.s100b, c("param", "auc")), x[c("a", "b", "auc"), ])
   expect_identical(unname(confint(s.s100b, c("a", "b"), level = 0.9)), bounds(ci(s.s100b, of = "parameters", conf.level = 0.9)))
   # the AUC is on the scale of the curve, a and b have no scale
   percent <- confint(smooth(r.s100b.percent))
@@ -74,6 +77,7 @@ test_that("confint of a proper fit has the AUC and the parameters", {
   expect_identical(unname(x["auc", , drop = FALSE]), bounds(ci(s.proper, conf.level = 0.9)))
   expect_identical(unname(x[c("da", "c"), ]), bounds(ci(s.proper, of = "parameters", conf.level = 0.9)))
   expect_identical(confint(s.proper, c("c", "auc"), level = 0.9), x[c("c", "auc"), ])
+  expect_identical(confint(s.proper, "parameters", level = 0.9), x[c("da", "c"), ])
   # "c" is the parameter, not the coordinates
   expect_identical(confint(s.proper, "c", level = 0.9), x["c", , drop = FALSE])
   expect_identical(confint(s.proper, "d", level = 0.9), x["da", , drop = FALSE])
@@ -82,6 +86,11 @@ test_that("confint of a proper fit has the AUC and the parameters", {
 test_that("confint of curves without a maximum-likelihood fit has the AUC only", {
   s.density <- smooth(r.s100b, method = "density")
   expect_identical(rownames(confint(s.density, boot.n = 10, progress = "none")), "auc")
+  expect_error(
+    confint(s.density, "parameters"),
+    "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later.",
+    fixed = TRUE
+  )
 })
 
 test_that("confint matches parm partially, an exact match first", {
@@ -102,13 +111,15 @@ test_that("confint matches parm partially, an exact match first", {
   set.seed(42)
   expect_identical(obtained, confint(r.s100b, "thresholds", thresholds = 0.2, boot.n = 10, progress = "none"))
   # ambiguous and unknown names
-  msg <- "'parm' must be any of \"auc\", or one of \"se\", \"sp\", \"coords\", \"thresholds\"."
+  msg <- "'parm' must be any of \"auc\", or one of \"thresholds\", \"sp\", \"se\", \"coords\"."
   expect_error(confint(r.s100b, "s"), msg, fixed = TRUE)
   expect_error(confint(r.s100b, "b"), msg, fixed = TRUE)
   expect_error(confint(r.s100b, "aucs"), msg, fixed = TRUE)
+  # as ci, empirical curves have no parameters
+  expect_error(confint(r.s100b, "parameters"), msg, fixed = TRUE)
   # parameters are not numbered
   expect_error(confint(r.s100b, 1), msg, fixed = TRUE)
-  msg <- "'parm' must be any of \"auc\", \"a\", \"b\", or one of \"se\", \"sp\", \"coords\"."
+  msg <- "'parm' must be any of \"auc\", \"parameters\", \"a\", \"b\", or one of \"sp\", \"se\", \"coords\"."
   expect_error(confint(s.s100b, "da"), msg, fixed = TRUE)
   # the CIs with one row per point are not combined
   expect_error(confint(s.s100b, c("a", "coords")), msg, fixed = TRUE)

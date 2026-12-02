@@ -21,13 +21,15 @@
     \dQuote{smooth.roc} object from \code{\link[=smooth.roc]{smooth}}.
   }
   \item{parm}{what to compute the confidence interval of, partially
-    matched. Either any of \dQuote{auc} and the parameters of a curve
-    smoothed by maximum likelihood (\dQuote{a} and \dQuote{b} with
-    \code{method="binormal"}, \dQuote{da} and \dQuote{c} with
-    \code{method="proper"}, see \code{\link{coef.smooth.roc}}); or one
-    of \dQuote{se}, \dQuote{sp}, \dQuote{coords} or \dQuote{thresholds}
-    (not for smoothed curves), the other \code{of} of \code{\link{ci}}.
-    By default, \dQuote{auc} and the parameters of the curve.
+    matched: an \code{of} of \code{\link{ci}} for the curve
+    (\dQuote{auc}, \dQuote{se}, \dQuote{sp}, \dQuote{coords},
+    \dQuote{thresholds} or \dQuote{parameters}), or a single parameter of
+    a curve smoothed by maximum likelihood (\dQuote{a} or \dQuote{b} with
+    \code{method="binormal"}, \dQuote{da} or \dQuote{c} with
+    \code{method="proper"}, see \code{\link{coef.smooth.roc}}).
+    \dQuote{auc}, \dQuote{parameters} and the single parameters can be
+    combined; the others must be alone. By default, \dQuote{auc} and
+    the parameters of the curve.
   }
   \item{level}{the confidence level: the \code{conf.level} of
     \code{\link{ci}}.
