@@ -153,8 +153,7 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{\link{roc.test}} divides by the variance estimated from the data.
   The result does not depend on which curve is \code{roc1}.
   With \code{method="ml"}, the AUCs, variances and covariance are those
-  of the bivariate fit of \code{\link{roc.test}} to the re-paired
-  curves.
+  of the bivariate fit of \code{\link{roc.test}}.
   With \code{method="obuchowski"} and binormal parameter lists, the
   variance under the null hypothesis uses the binormal parameters of
   \code{roc1} for both curves (\code{roc1} is the reference), as in
@@ -162,7 +161,12 @@ alternative = c("two.sided", "one.sided"), ...)
 
   Paired curves with different missing values are re-paired as in
   \code{\link{are.paired}}; the AUCs, variances, covariance and numbers
-  of cases and controls are those of the re-paired curves.
+  of cases and controls are those of the re-paired curves. With
+  \code{method="ml"} they are not re-paired, as in
+  \code{\link{roc.test}}: the bivariate fit uses all the observations,
+  the numbers of cases and controls are those of the observations in
+  either curve, and the sample size is for the same proportions of
+  observations missing in one curve.
 
   For the sample size, \code{ncases} is computed directly from formula 2
   and ncontrols is deduced with \code{kappa} (defaults to the

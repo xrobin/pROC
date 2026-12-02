@@ -730,19 +730,35 @@ test_that("power.roc.test works with two binormal smoothed curves", {
   expect_equal(res.kappa$ncontrols, res.kappa$ncases)
 })
 
-test_that("power.roc.test takes the sample size of re-paired smoothed curves", {
+test_that("power.roc.test with smoothed curves with different missing values follows roc.test", {
   ndka <- aSAH$ndka
   ndka[1:5] <- NA
   s1 <- smooth(r.s100b)
   s2 <- smooth(roc(aSAH$outcome, ndka, quiet = TRUE))
+  # ML: the paired fit to all the observations, without re-pairing
   res <- power.roc.test(s1, s2, paired = TRUE)
+  rt <- roc.test(s1, s2, paired = TRUE)
+  expect_equal(res$power, pnorm(rt$statistic[[1]] - qnorm(0.975)))
+  expect_equal(as.numeric(res$auc1), rt$estimate[[1]])
+  expect_equal(as.numeric(res$auc2), rt$estimate[[2]])
+  # The observations in either curve
+  expect_equal(res$ncases, length(r.s100b$cases))
+  expect_equal(res$ncontrols, length(r.s100b$controls))
+  res21 <- power.roc.test(s2, s1, paired = TRUE)
+  expect_equal(res21[c("ncases", "ncontrols", "power")], res[c("ncases", "ncontrols", "power")])
+  # Each parameter is solved from the others
+  size <- power.roc.test(s1, s2, power = res$power, paired = TRUE)
+  expect_equal(size$ncases, res$ncases)
+  expect_equal(size$ncontrols, res$ncontrols)
+  expect_equal(power.roc.test(s1, s2, power = res$power, sig.level = NULL, paired = TRUE)$sig.level, 0.05)
+  # Bootstrap: the re-paired curves
+  set.seed(42)
+  z <- unname(roc.test(s1, s2, method = "bootstrap", boot.n = 10, paired = TRUE)$statistic)
+  set.seed(42)
+  res <- power.roc.test(s1, s2, method = "bootstrap", boot.n = 10, paired = TRUE)
+  expect_equal(res$power, pnorm(z - qnorm(0.975)))
   expect_equal(res$ncases, sum(aSAH$outcome[-(1:5)] == "Poor"))
   expect_equal(res$ncontrols, sum(aSAH$outcome[-(1:5)] == "Good"))
-  # As the curves of the observations they share
-  shared <- aSAH[-(1:5), ]
-  s1.shared <- smooth(roc(shared$outcome, shared$s100b, quiet = TRUE))
-  s2.shared <- smooth(roc(shared$outcome, shared$ndka, quiet = TRUE))
-  expect_equal(res$power, power.roc.test(s1.shared, s2.shared, paired = TRUE)$power)
 })
 
 test_that("power.roc.test bootstraps the other smoothed curves", {

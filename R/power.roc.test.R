@@ -111,6 +111,8 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       roc2 <- roc_utils_unpercent(roc2)
 
       # Make sure the ROC curves are paired
+      input1 <- roc1
+      input2 <- roc2
       rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
       if (!rocs.are.paired) {
         stop("The sample size for a difference in AUC cannot be applied to unpaired ROC curves yet.")
@@ -118,19 +120,18 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       roc1 <- attr(rocs.are.paired, "roc1")
       roc2 <- attr(rocs.are.paired, "roc2")
 
-      observed <- power_roc_test_observed(roc1)
-      ncontrols <- length(observed$controls)
-      ncases <- length(observed$cases)
-      if (is.null(kappa)) {
-        kappa <- ncontrols / ncases
-      }
       if (is.null(power) && is.null(sig.level)) {
         stop("'sig.level' or 'power' must be provided.")
       }
       # Formula 2 of Obuchowski and McClish (1997), with the AUCs and their
       # variances and covariance of 'method'. 'kappa' applies to the sample
       # size only.
-      covvar <- covvar(roc1, roc2, method, kappa = if (!is.null(power) && !is.null(sig.level)) kappa, ...)
+      covvar <- covvar(roc1, roc2, method, kappa = if (!is.null(power) && !is.null(sig.level)) kappa, input1 = input1, input2 = input2, ...)
+      ncontrols <- covvar$n[["controls"]]
+      ncases <- covvar$n[["cases"]]
+      if (is.null(kappa)) {
+        kappa <- ncontrols / ncases
+      }
       v0 <- var0.delta.covvar(covvar)
       va <- var_delta_covvar(covvar)
       delta <- covvar$auc[1] - covvar$auc[2]
@@ -614,12 +615,16 @@ solve_zalpha <- function(nd, zbeta, v0, va, delta) {
 # AUCs of two ROC curves with their variances and covariance (times the
 # number of cases): var and cov, in a single run with the bootstrap, or
 # the paired fit with ML
+# roc1, roc2: the curves paired by power.roc.test.roc
+# input1, input2: the curves with all their observations, which cov pairs
+# again, and which the paired fit uses
 # kappa: ratio of controls to cases at which the variances are computed
 # (defaults to the observed one)
-covvar <- function(roc1, roc2, method, kappa = NULL, ...) {
-  # the curves were paired by power.roc.test.roc
-  cov12 <- cov(roc1, roc2, boot.return = TRUE, method = method, paired = TRUE, ...)
+covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
+  cov12 <- cov(input1, input2, boot.return = TRUE, method = method, paired = TRUE, ...)
   auc <- c(as.numeric(roc1$auc), as.numeric(roc2$auc))
+  observed <- power_roc_test_observed(roc1)
+  n <- c(controls = length(observed$controls), cases = length(observed$cases))
   bootstrapped <- !is.null(attr(cov12, "resampled.values"))
   # ML is the other method of smoothed curves
   ml <- !bootstrapped && inherits(roc1, "smooth.roc")
@@ -628,20 +633,20 @@ covvar <- function(roc1, roc2, method, kappa = NULL, ...) {
     var2 <- var(attr(cov12, "resampled.values")[2, ])
     attr(cov12, "resampled.values") <- NULL
   } else if (ml) {
-    # roc.test compares the AUCs of the paired fit, with the covariance
-    # matrix that cov12 comes from
-    fit <- binormal_paired_fit(attr(roc1, "roc"), attr(roc2, "roc"), roc1$binormal, roc2$binormal)
+    # roc.test compares the AUCs of the paired fit to all the observations,
+    # with the covariance matrix that cov12 comes from
+    fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)
     auc <- fit$auc
+    n <- fit$n
     var1 <- fit$vcov[1, 1]
     var2 <- fit$vcov[2, 2]
   } else {
     var1 <- var(roc1, method = method, ...)
     var2 <- var(roc2, method = method, ...)
   }
-  observed <- power_roc_test_observed(roc1)
-  ncases <- length(observed$cases)
+  ncases <- n[["cases"]]
   covvar <- list(var1 = var1 * ncases, var2 = var2 * ncases, cov12 = cov12 * ncases)
-  observed.kappa <- length(observed$controls) / ncases
+  observed.kappa <- n[["controls"]] / ncases
   if (!is.null(kappa) && kappa != observed.kappa) {
     # Variances for a design with kappa controls per case: n_cases * var is
     # a function of kappa only
@@ -675,5 +680,6 @@ covvar <- function(roc1, roc2, method, kappa = NULL, ...) {
     covvar$cov0 <- cov0.roc.obuchowski(roc1, roc2, kappa)
   }
   covvar$auc <- auc
+  covvar$n <- n
   return(covvar)
 }

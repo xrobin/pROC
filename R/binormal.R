@@ -658,7 +658,7 @@ binormal_paired_observations <- function(roc1, roc2) {
 # Returns the estimates a, b and rho (of the controls and of the cases),
 # the AUCs (binormal_var_auc) and their covariance matrix by the delta
 # method, from the inverse of the expected information (MHR p. 120), as
-# fractions.
+# fractions, and the numbers n of controls and cases in either curve.
 binormal_paired_fit <- function(roc1, roc2, fit1, fit2) {
   observations <- binormal_paired_observations(roc1, roc2)
   category1 <- observations$roc1$category
@@ -705,7 +705,13 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2) {
     c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
     c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
   )
-  list(a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = crossprod(gradient, vcov %*% gradient), logLik = fit$logLik)
+  list(
+    a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = crossprod(gradient, vcov %*% gradient), logLik = fit$logLik,
+    n = c(
+      controls = sum(data$controls, data$unpaired[[1]]$controls, data$unpaired[[2]]$controls),
+      cases = sum(data$cases, data$unpaired[[1]]$cases, data$unpaired[[2]]$cases)
+    )
+  )
 }
 
 # Product-moment correlation of two paired predictors; 0 if it is
