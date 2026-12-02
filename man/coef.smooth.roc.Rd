@@ -18,7 +18,8 @@
 
 \arguments{
   \item{object}{a \dQuote{smooth.roc} object from
-    \code{\link[=smooth.roc]{smooth}} with \code{method="binormal"}.
+    \code{\link[=smooth.roc]{smooth}}. \code{vcov} needs
+    \code{method="binormal"}.
   }
   \item{\dots}{ignored.}
 }
@@ -36,7 +37,8 @@
 }
 
 \value{
-  \code{coef}: a named vector with \code{a} and \code{b}.
+  \code{coef}: a named vector with \code{a} and \code{b}, or
+  \code{NULL} for curves smoothed with other methods.
 
   \code{vcov}: a 2x2 matrix with rows and columns \code{a} and \code{b}.
 }

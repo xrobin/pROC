@@ -75,9 +75,11 @@ ci(...)
   \eqn{b} of the binormal fit (see \code{\link{coef.smooth.roc}}) is the
   Wald interval \eqn{\hat\theta \pm z S_\theta}{theta +- z S_theta}
   (Dorfman and Alf, 1969, pp. 493--494), with the standard errors
-  \eqn{S_\theta}{S_theta} from \code{\link[=vcov.smooth.roc]{vcov}}. It
+  \eqn{S_\theta}{S_theta} from \code{\link[=vcov.smooth.roc]{vcov}} and
+  \eqn{z} the standard normal quantile of the \code{conf.level}. It
   takes the \code{conf.level} and \code{sides} arguments as
-  \code{\link{ci.auc}}. A one-sided interval extends to \code{-Inf} or
+  \code{\link{ci.auc}}, and \code{method} can only be
+  \dQuote{ml}. A one-sided interval extends to \code{-Inf} or
   \code{Inf}.
 
   For multiclass ROC curves, only the CI of the AUC is available: see

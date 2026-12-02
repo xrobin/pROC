@@ -67,7 +67,6 @@ test_that("ci of the parameters of a binormal fit is the Wald interval of D&A pp
   expect_equal(upper[, "high"], coef(s.s100b) + qnorm(0.9) * se)
   expect_equal(ci(smooth(r.s100b.percent), of = "parameters")[, ], ci[, ])
   expect_error(ci(s.s100b, of = "parameters", conf.level = 2), "'conf.level' must be a single number within the interval [0,1].", fixed = TRUE)
-  expect_error(ci(s.s100b, of = "parameters", method = "bootstrap"))
   expect_output(print(ci), "95% CI (maximum likelihood):", fixed = TRUE)
   expect_output(print(ci), "a 0.3570   0.7391 1.1210", fixed = TRUE)
   expect_output(print(lower), "90% one-sided CI (maximum likelihood):", fixed = TRUE)
@@ -78,14 +77,48 @@ test_that("ci of the parameters of a binormal fit is the Wald interval of D&A pp
 test_that("the parameters are refused for curves without a binormal fit", {
   msg <- "Parameters are only available for curves smoothed with method=\"binormal\" by pROC 1.20 or later."
   s.density <- smooth(r.s100b, method = "density")
-  expect_error(coef(s.density), msg, fixed = TRUE)
+  # NULL as coef.default
+  expect_null(coef(s.density))
   expect_error(vcov(s.density), msg, fixed = TRUE)
   expect_error(ci(s.density, of = "parameters"), msg, fixed = TRUE)
+  # curves smoothed by pROC 1.19 hold the least-squares a and b, without their variance
   s.legacy <- s.s100b
   s.legacy$binormal <- NULL
+  s.legacy$model <- lm(sp ~ se, data.frame(sp = c(1, 0.5, -0.2), se = c(-1, 0.3, 1)))
+  expect_identical(coef(s.legacy), pROC:::binormal_ls_params(s.legacy$model))
   expect_error(vcov(s.legacy), msg, fixed = TRUE)
+  expect_error(ci(s.legacy, of = "parameters"), msg, fixed = TRUE)
+  expect_error(ci(s.s100b, of = "parameters", method = "bootstrap"), "'arg' should be", fixed = TRUE)
   # empirical curves have no parameters
-  expect_error(ci(r.s100b, of = "parameters"))
+  expect_null(coef(r.s100b))
+  expect_error(ci(r.s100b, of = "parameters"), "'arg' should be one of", fixed = TRUE)
+})
+
+test_that("curves hold a CI of the parameters", {
+  x <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  expect_identical(x$ci[, ], ci(s.s100b, of = "parameters")[, ])
+  expect_identical(ci(outcome ~ s100b, aSAH, smooth = TRUE, of = "parameters", quiet = TRUE)[, ], x$ci[, ])
+  expect_output(print(x), "a 0.3570   0.7391 1.1210", fixed = TRUE)
+  # the plot has no CI shape or bars
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  expect_no_warning(plot(x))
+  usr <- par("usr")
+  plot(s.s100b)
+  expect_identical(usr, par("usr"))
+  # percent curves
+  x.percent <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  expect_equal(var(x.percent), var(s.s100b) * 100^2)
+  # the paired curves of are.paired
+  d <- aSAH
+  d$s100b[1:3] <- NA
+  d$ndka[4:6] <- NA
+  x1 <- roc(d$outcome, d$s100b, smooth = TRUE, ci = TRUE, of = "parameters", quiet = TRUE)
+  x2 <- roc(d$outcome, d$ndka, smooth = TRUE, quiet = TRUE)
+  paired <- are.paired(x1, x2, return.paired.rocs = TRUE, reuse.ci = TRUE)
+  roc1 <- attr(paired, "roc1")
+  expect_s3_class(roc1$ci, "ci.parameters")
+  expect_identical(roc1$ci[, ], ci(roc1, of = "parameters")[, ])
 })
 
 test_that("var and ci.auc of binormal and proper fits default to the ML method", {

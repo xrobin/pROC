@@ -266,7 +266,7 @@ plot.roc.roc <- function(x,
     draw.max.auc.polygon(...)
   }
   # Plot the ci shape
-  if (ci && !methods::is(x$ci, "ci.auc")) {
+  if (ci && !inherits(x$ci, c("ci.auc", "ci.parameters"))) {
     ci.type <- match.arg(ci.type)
     if (ci.type == "shape") {
       if (methods::is(x$ci, "ci.coords")) {
@@ -285,7 +285,7 @@ plot.roc.roc <- function(x,
   # Actually plot the ROC curve
   suppressWarnings(lines(sp, se, type = type, lwd = lwd, col = col, lty = lty, ...))
   # Plot the ci bars
-  if (ci && !methods::is(x$ci, "ci.auc")) {
+  if (ci && !inherits(x$ci, c("ci.auc", "ci.parameters"))) {
     if (ci.type == "bars") {
       if (methods::is(x$ci, "ci.coords")) {
         roc_utils_plot_ci_coords_on_roc(x$ci, type = "bars", col = ci.col, ...)
