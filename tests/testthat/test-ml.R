@@ -444,6 +444,8 @@ test_that("the paired ML method warns about high correlations with few observati
   expect_warning(t <- roc.test(s1, s2, method = "ml"), message, fixed = TRUE)
   expect_equal(t$statistic, c(Z = 3.441475), tolerance = 1e-5)
   expect_warning(cov(s1, s2, method = "ml"), message, fixed = TRUE)
+  # once, as roc.test and cov
+  expect_identical(capture_warnings(power.roc.test(s1, s2, paired = TRUE)), message)
   # M_n and M_p count the controls and cases of each predictor, paired or
   # not (MHR pp. 113-114): 50 per curve warn, not 51
   unpaired <- function(m) {

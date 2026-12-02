@@ -634,8 +634,9 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
     attr(cov12, "resampled.values") <- NULL
   } else if (ml) {
     # roc.test compares the AUCs of the paired fit to all the observations,
-    # with the covariance matrix that cov12 comes from
-    fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)
+    # with the covariance matrix that cov12 comes from: cov fitted the same
+    # observations, and warned
+    fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, warn = FALSE)
     auc <- fit$auc
     n <- fit$n
     var1 <- fit$vcov[1, 1]

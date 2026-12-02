@@ -170,7 +170,7 @@ alternative = c("two.sided", "one.sided"), ...)
 
   For the sample size, \code{ncases} is computed directly from formula 2
   and ncontrols is deduced with \code{kappa} (defaults to the
-  ratio of controls to cases in \code{roc1}).
+  ratio of the numbers of controls and cases above).
   \code{sig.level} and \code{power} are solved as quadratic equations.
 
   The variance and covariance of the ROC curve are computed with the

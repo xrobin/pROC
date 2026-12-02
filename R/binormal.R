@@ -659,7 +659,8 @@ binormal_paired_observations <- function(roc1, roc2) {
 # the AUCs (binormal_var_auc) and their covariance matrix by the delta
 # method, from the inverse of the expected information (MHR p. 120), as
 # fractions, and the numbers n of controls and cases in either curve.
-binormal_paired_fit <- function(roc1, roc2, fit1, fit2) {
+# warn: FALSE to fit again what a caller already fitted, and warned about.
+binormal_paired_fit <- function(roc1, roc2, fit1, fit2, warn = TRUE) {
   observations <- binormal_paired_observations(roc1, roc2)
   category1 <- observations$roc1$category
   category2 <- observations$roc2$category
@@ -697,7 +698,7 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2) {
   n <- min(vapply(data$unpaired, function(unpaired) {
     c(sum(data$controls, unpaired$controls), sum(data$cases, unpaired$cases))
   }, numeric(2)))
-  if ((max(rho) > 0.9 && n <= 50) || (max(rho) > 0.85 && n <= 40)) {
+  if (warn && ((max(rho) > 0.9 && n <= 50) || (max(rho) > 0.85 && n <= 40))) {
     warning("The ML method can be misleading with highly correlated ROC curves and few controls or cases.", call. = FALSE)
   }
   vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
