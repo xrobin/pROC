@@ -153,7 +153,8 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{\link{roc.test}} divides by the variance estimated from the data.
   The result does not depend on which curve is \code{roc1}.
   With \code{method="ml"}, the AUCs, variances and covariance are those
-  of the paired fit of \code{\link{roc.test}}.
+  of the bivariate fit of \code{\link{roc.test}} to the re-paired
+  curves.
   With \code{method="obuchowski"} and binormal parameter lists, the
   variance under the null hypothesis uses the binormal parameters of
   \code{roc1} for both curves (\code{roc1} is the reference), as in
@@ -169,7 +170,8 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{sig.level} and \code{power} are solved as quadratic equations.
 
   The variance and covariance of the ROC curve are computed with the
-  \code{\link{var}} and \code{\link{cov}} functions. By default, DeLong
+  \code{\link{var}} and \code{\link{cov}} functions, except with
+  \code{method="ml"} (see above). By default, DeLong
   method using the algorithm by Sun and Xu (2014) is used for full
   AUCs and the bootstrap for partial AUCs; smoothed curves use the
   method that \code{\link{cov}} selects for them. It is

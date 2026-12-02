@@ -128,8 +128,8 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
         stop("'sig.level' or 'power' must be provided.")
       }
       # Formula 2 of Obuchowski and McClish (1997), with the AUCs and their
-      # variances and covariance of var and cov(method = method). 'kappa'
-      # applies to the sample size only.
+      # variances and covariance of 'method'. 'kappa' applies to the sample
+      # size only.
       covvar <- covvar(roc1, roc2, method, kappa = if (!is.null(power) && !is.null(sig.level)) kappa, ...)
       v0 <- var0.delta.covvar(covvar)
       va <- var_delta_covvar(covvar)
@@ -152,7 +152,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       roc2$auc[] <- covvar$auc[2]
       return(structure(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = "Two ROC curves power calculation"), class = "power.htest"))
     } else {
-      stop("'roc2' must be an object of class 'roc'.")
+      stop("'roc2' must be an object of class 'roc' or 'smooth.roc'.")
     }
   } else {
     if (isTRUE(paired)) {
@@ -612,7 +612,8 @@ solve_zalpha <- function(nd, zbeta, v0, va, delta) {
 }
 
 # AUCs of two ROC curves with their variances and covariance (times the
-# number of cases), by bootstrap in a single bootstrap run
+# number of cases): var and cov, in a single run with the bootstrap, or
+# the paired fit with ML
 # kappa: ratio of controls to cases at which the variances are computed
 # (defaults to the observed one)
 covvar <- function(roc1, roc2, method, kappa = NULL, ...) {
