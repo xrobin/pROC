@@ -1512,14 +1512,15 @@ roc_utils_stop_if_paired_proper <- function(curves) {
   }
 }
 
-# The ML method of paired curves (binormal_paired_fit) applies to two curves
-# smoothed with method = "binormal"
-roc_utils_has_paired_ml <- function(roc1, roc2) {
+# Whether both curves were smoothed with method = "binormal" (by pROC 1.20 or
+# later): the ML method of paired curves (binormal_paired_fit) and Metz and
+# Kronman's test apply to them
+roc_utils_has_binormal_fits <- function(roc1, roc2) {
   !is.null(roc1$binormal) && !is.null(roc2$binormal)
 }
 
 roc_utils_stop_if_no_paired_ml <- function(roc1, roc2) {
-  if (!roc_utils_has_paired_ml(roc1, roc2)) {
+  if (!roc_utils_has_binormal_fits(roc1, roc2)) {
     stop("The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Use method=\"bootstrap\" instead.", call. = FALSE)
   }
 }
@@ -1696,7 +1697,7 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
   }
   list(
     rocs = rocs, has.ml = has.ml, smoothing.args = smoothing.args, curves = curves, paired = paired,
-    paired.ml = paired && length(rocs) == 2 && roc_utils_has_paired_ml(curves[[1]], curves[[2]]),
+    paired.ml = paired && length(rocs) == 2 && roc_utils_has_binormal_fits(curves[[1]], curves[[2]]),
     type = type
   )
 }
