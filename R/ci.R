@@ -99,8 +99,13 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
 # parameter. 'parm' is either an 'of' of ci() with one row per point, or any
 # of "auc" and the parameters of the fit of a smoothed curve (coef), the rows
 # of of = "parameters". It is matched partially among these names, an exact
-# match first, as by match.arg. Curves saved by pROC 1.19 have parameters
-# without a CI (ml_parameters): they are not in the default.
+# match first, as by match.arg.
+# Curves saved by pROC 1.19 and earlier have parameters without a CI
+# (ml_parameters): they are not in the default 'parm'. The condition on the
+# fit in 'pnames' exists only for them: drop it (pnames is then
+# c("auc", parameters)), with the test "confint of binormal curves smoothed
+# by pROC 1.19 has the AUC only" in test-confint.R, once they no longer need
+# to be read (smooth_roc_binormal_params).
 confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
   parameters <- names(coef(object))
   pnames <- c("auc", if (!is.null(object$binormal) || !is.null(object$proper)) parameters)

@@ -85,7 +85,11 @@ test_that("confint of a proper fit has the AUC and the parameters", {
 test_that("confint of curves without a maximum-likelihood fit has the AUC only", {
   s.density <- smooth(r.s100b, method = "density")
   expect_identical(rownames(confint(s.density, boot.n = 10, progress = "none")), "auc")
-  # curves smoothed by pROC 1.19 hold a and b without their variance
+})
+
+# To drop with the condition on the fit in 'pnames' of confint.roc (R/ci.R)
+test_that("confint of binormal curves smoothed by pROC 1.19 has the AUC only", {
+  # they hold a and b without their variance
   s.legacy <- s.s100b
   s.legacy$binormal <- NULL
   s.legacy$model <- lm(sp ~ se, data.frame(sp = c(1, 0.5, -0.2), se = c(-1, 0.3, 1)))
@@ -95,6 +99,8 @@ test_that("confint of curves without a maximum-likelihood fit has the AUC only",
     "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later.",
     fixed = TRUE
   )
+  # a and b are not listed
+  expect_error(confint(s.legacy, "da"), "'parm' must be any of \"auc\", or one of \"se\", \"sp\", \"coords\".", fixed = TRUE)
 })
 
 test_that("confint matches parm partially, an exact match first", {
@@ -125,12 +131,8 @@ test_that("confint matches parm partially, an exact match first", {
   # the CIs with one row per point are not combined
   expect_error(confint(s.s100b, c("a", "coords")), msg, fixed = TRUE)
   expect_error(confint(s.s100b, c("se", "sp")), msg, fixed = TRUE)
-  # no thresholds of smoothed curves, and no parameters of the curves of pROC 1.19
+  # no thresholds of smoothed curves
   expect_error(confint(s.s100b, "thresholds"), msg, fixed = TRUE)
-  s.legacy <- s.s100b
-  s.legacy$binormal <- NULL
-  s.legacy$model <- lm(sp ~ se, data.frame(sp = c(1, 0.5, -0.2), se = c(-1, 0.3, 1)))
-  expect_error(confint(s.legacy, "da"), "'parm' must be any of \"auc\", or one of \"se\", \"sp\", \"coords\".", fixed = TRUE)
 })
 
 test_that("confint has one row per point of the other CIs", {
