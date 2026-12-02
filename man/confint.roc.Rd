@@ -3,6 +3,7 @@
 \alias{confint}
 \alias{confint.roc}
 \alias{confint.smooth.roc}
+\alias{confint.auc}
 
 \title{
   Confidence intervals of a ROC curve as a data frame
@@ -14,11 +15,13 @@
 \usage{
 \S3method{confint}{roc}(object, parm, level = 0.95, ...)
 \S3method{confint}{smooth.roc}(object, parm, level = 0.95, ...)
+\S3method{confint}{auc}(object, parm = "auc", level = 0.95, ...)
 }
 
 \arguments{
-  \item{object}{a \dQuote{roc} object from \code{\link{roc}}, or a
-    \dQuote{smooth.roc} object from \code{\link[=smooth.roc]{smooth}}.
+  \item{object}{a \dQuote{roc} object from \code{\link{roc}}, a
+    \dQuote{smooth.roc} object from \code{\link[=smooth.roc]{smooth}},
+    or an \dQuote{auc} object from \code{\link{auc}}.
   }
   \item{parm}{what to compute the confidence interval of, partially
     matched: an \code{of} of \code{\link{ci}} for the curve
@@ -29,7 +32,8 @@
     \code{method="proper"}, see \code{\link{coef.smooth.roc}}).
     \dQuote{auc}, \dQuote{parameters} and the single parameters can be
     combined; the others must be alone. By default, \dQuote{auc} and
-    the parameters of the curve.
+    the parameters of the curve. For an \dQuote{auc} object, only
+    \dQuote{auc}.
   }
   \item{level}{the confidence level: the \code{conf.level} of
     \code{\link{ci}}.

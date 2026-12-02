@@ -30,6 +30,26 @@ test_that("confint of a ROC curve is the CI of the AUC, as a data frame", {
   expect_identical(x, cbind(parm = "auc", bounds(ci(r.s100b.partial1, boot.n = 10, progress = "none"))))
 })
 
+test_that("confint of an auc object is the CI of that AUC", {
+  expect_identical(confint(auc(r.s100b)), cbind(parm = "auc", bounds(ci(auc(r.s100b)))))
+  expect_identical(confint(auc(r.s100b)), confint(r.s100b))
+  expect_identical(confint(auc(r.s100b.percent)), confint(r.s100b.percent))
+  # the AUC of a binormal fit has no parameters
+  expect_identical(confint(auc(s.s100b)), cbind(parm = "auc", bounds(ci(auc(s.s100b)))))
+  # level is the conf.level, and the other arguments are those of ci
+  x <- confint(auc(r.s100b), "a", level = 0.9, method = "delong", sides = "upper")
+  expect_identical(x, cbind(parm = "auc", bounds(ci(auc(r.s100b), conf.level = 0.9, method = "delong", sides = "upper"))))
+  # partial AUC
+  set.seed(42)
+  x <- confint(auc(r.s100b, partial.auc = c(1, 0.9)), boot.n = 10, progress = "none")
+  set.seed(42)
+  expect_identical(x, cbind(parm = "auc", bounds(ci(auc(r.s100b, partial.auc = c(1, 0.9)), boot.n = 10, progress = "none"))))
+  expect_identical(confint(auc(r.s100b), character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
+  # ci of an auc object has no 'of'
+  expect_error(confint(auc(r.s100b), "se"), "'parm' must be \"auc\".", fixed = TRUE)
+  expect_error(confint(auc(s.s100b), "b"), "'parm' must be \"auc\".", fixed = TRUE)
+})
+
 test_that("confint has the bounds of one-sided CIs", {
   lower <- confint(r.s100b, level = 0.9, sides = "lower")
   expect_identical(lower, cbind(parm = "auc", bounds(ci(r.s100b, conf.level = 0.9, sides = "lower"))))
