@@ -52,7 +52,7 @@ ci.thresholds.default <- function(response, predictor, ...) {
 
 ci.thresholds.auc <- function(auc, ...) {
   # The curve, with the (partial) AUC specification of the auc object
-  roc <- attr(auc, "roc")
+  roc <- roc_utils_curve_of_area(auc)
   roc$auc <- auc
   ci.thresholds(roc, ...)
 }
@@ -155,6 +155,6 @@ ci.thresholds.roc <- function(roc,
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
   attr(ci, "thresholds") <- thresholds.num
-  attr(ci, "roc") <- roc
+  attr(ci, "roc") <- roc_utils_bare_curve(roc)
   return(ci)
 }

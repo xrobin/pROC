@@ -104,7 +104,7 @@ ci.sp.smooth.roc <- function(smooth.roc,
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
   attr(ci, "sensitivities") <- sensitivities
-  attr(ci, "roc") <- smooth.roc
+  attr(ci, "roc") <- roc_utils_bare_curve(smooth.roc)
   return(ci)
 }
 
@@ -149,6 +149,6 @@ ci.sp.roc <- function(roc,
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
   attr(ci, "sensitivities") <- sensitivities
-  attr(ci, "roc") <- roc
+  attr(ci, "roc") <- roc_utils_bare_curve(roc)
   return(ci)
 }

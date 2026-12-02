@@ -24,8 +24,8 @@ test_that("roc.test compares two aupr objects", {
   expect_identical(ht$parameter, c(boot.n = 20, boot.stratified = 1))
   expect_identical(ht$alternative, "two.sided")
   expect_identical(ht$data.name, "pr.s100b and pr.wfns")
-  expect_identical(ht$roc1, r.s100b)
-  expect_identical(ht$roc2, r.wfns)
+  expect_identical(ht$roc1, roc_utils_bare_curve(r.s100b))
+  expect_identical(ht$roc2, roc_utils_bare_curve(r.wfns))
 })
 
 test_that("roc.test compares two auprg objects", {
@@ -59,7 +59,7 @@ test_that("roc.test tests one aupr or auprg object against the absence of discri
   expect_equal(ht$p.value, 3.68761738014745e-08)
   expect_equal(as.numeric(ht$conf.int), c(0.571501234358581, 0.802225022408956))
   expect_identical(ht$data.name, "pr.s100b")
-  expect_identical(ht$roc1, r.s100b)
+  expect_identical(ht$roc1, roc_utils_bare_curve(r.s100b))
   expect_null(ht$roc2)
   set.seed(42)
   ht <- roc.test(prg.ndka, boot.n = 20, alternative = "greater")
@@ -231,4 +231,11 @@ test_that("roc.test and cov of aupr work with weights", {
   expect_warning(ht <- roc.test(weighted.s100b, pr.wfns, boot.n = 10), "different observation weights")
   expect_identical(ht$method, "Bootstrap test for two PR curves")
   expect_error(cov(weighted.s100b, pr.wfns, paired = TRUE), "different observation weights")
+})
+
+test_that("roc.test of a list of aupr returns the bare curves, as for a pair", {
+  t <- roc.test(list(aupr(r.s100b), aupr(r.wfns), aupr(r.ndka)), boot.n = 10)
+  for (curve in t$rocs) {
+    expect_null(curve$auc)
+  }
 })

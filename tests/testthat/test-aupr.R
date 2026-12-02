@@ -95,11 +95,11 @@ test_that("aupr and auprg objects mirror auc objects", {
   expect_true(is.numeric(pr))
   expect_false(inherits(pr, "auc"))
   expect_true(attr(pr, "percent"))
-  expect_identical(attr(pr, "roc"), r.wfns.percent)
+  expect_identical(attr(pr, "roc"), roc_utils_bare_curve(r.wfns.percent))
   prg <- auprg(r.wfns)
   expect_s3_class(prg, "auprg", exact = TRUE)
   expect_false(attr(prg, "percent"))
-  expect_identical(attr(prg, "roc"), r.wfns)
+  expect_identical(attr(prg, "roc"), roc_utils_bare_curve(r.wfns))
 })
 
 test_that("aupr and auprg are not taken as an AUC", {

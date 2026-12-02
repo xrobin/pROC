@@ -56,7 +56,7 @@ ci.auc.default <- function(response, predictor, ...) {
 }
 
 ci.auc.auc <- function(auc, ...) {
-  roc <- attr(auc, "roc")
+  roc <- roc_utils_curve_of_area(auc)
   roc$auc <- auc
   ci.auc(roc, reuse.auc = TRUE, ...)
 }
@@ -114,10 +114,10 @@ ci.auc.smooth.roc <- function(smooth.roc,
   roc <- attr(smooth.roc, "roc")
 
   # do all the computations in fraction, re-transform in percent later if necessary
+  oldauc <- roc_utils_auc_with_curve(smooth.roc)
   percent <- smooth.roc$percent
   smooth.roc$percent <- FALSE
   roc$percent <- FALSE
-  oldauc <- smooth.roc$auc
   if (percent) {
     attr(smooth.roc$auc, "percent") <- FALSE
     if (!identical(attr(smooth.roc$auc, "partial.auc"), FALSE)) {
@@ -188,7 +188,7 @@ ci.auc.roc <- function(roc,
 
   # do all the computations in fraction, re-transform in percent later if necessary
   percent <- roc$percent
-  oldauc <- roc$auc
+  oldauc <- roc_utils_auc_with_curve(roc)
   if (percent) {
     roc <- roc_utils_unpercent(roc)
   }

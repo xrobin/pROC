@@ -135,7 +135,7 @@ sides = c("two.sided", "lower", "upper"), ...)
   \item{boot.stratified}{whether or not the bootstrapping was stratified.}
   \item{sensitivities}{the sensitivities as given in argument.}
   \item{roc}{the object of class \dQuote{\link{roc}} that was used to
-	compute the CI.
+	compute the CI, without its \code{auc} and \code{ci}.
   }
 }
 

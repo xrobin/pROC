@@ -447,7 +447,6 @@ test_that("ci.coords takes the partial AUC of auc objects", {
   set.seed(42)
   ci.roc.obj <- ci.coords(r.s100b.partial, "best", boot.n = 20, progress = "none")
   expect_equal(unclass(ci.auc.obj)[c("threshold", "specificity", "sensitivity")], unclass(ci.roc.obj)[c("threshold", "specificity", "sensitivity")])
-  expect_identical(attr(ci.auc.obj, "roc")$auc, pauc)
   # "best" within the partial AUC in every resample
   expect_true(all(ci.auc.obj$specificity >= 0.9))
 })
