@@ -123,13 +123,11 @@ cov.roc <- function(roc1, roc2,
   if (smooth1) {
     roc_utils_stop_if_numeric_density(roc1, "the covariance of")
     smoothing.args$roc1 <- roc1$smoothing.args
-    roc1 <- roc_utils_unsmooth(roc1)
   }
   smooth2 <- methods::is(roc2, "smooth.roc")
   if (smooth2) {
     roc_utils_stop_if_numeric_density(roc2, "the covariance of")
     smoothing.args$roc2 <- roc2$smoothing.args
-    roc2 <- roc_utils_unsmooth(roc2)
   }
 
   # then determine whether the rocs are paired or not
@@ -140,6 +138,14 @@ cov.roc <- function(roc1, roc2,
   # use the curves without the observations missing in either of them
   roc1 <- attr(rocs.are.paired, "roc1")
   roc2 <- attr(rocs.are.paired, "roc2")
+  # Unsmooth after the pairing, which re-pairs smoothed curves with their
+  # smoothed AUC
+  if (smooth1) {
+    roc1 <- roc_utils_unsmooth(roc1)
+  }
+  if (smooth2) {
+    roc2 <- roc_utils_unsmooth(roc2)
+  }
 
   # check that the AUC was computed, or do it now
   if (is.null(roc1$auc) | !reuse.auc) {
