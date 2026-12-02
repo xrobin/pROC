@@ -96,7 +96,7 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
 }
 
 # confint: the bounds of the CIs of ci() as a data frame. 'parm' is an 'of'
-# of the ci method of the curve, or a parameter of the fit of a smoothed
+# of the ci method of the object, or a parameter of the fit of a smoothed
 # curve (coef), a row of of = "parameters". It is matched partially among
 # these names, an exact match first, as by match.arg. "auc" and the
 # parameters have one row each and can be combined; the other 'of' have one
@@ -107,42 +107,61 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
     parm <- c("auc", parameters)
   }
   ofs <- eval(formals(if (inherits(object, "smooth.roc")) ci.smooth.roc else ci.roc)$of)
-  rows <- c(intersect(ofs, c("auc", "parameters")), parameters)
+  roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = parameters)
+}
+
+confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...) {
+  roc_utils_confint(object, parm, level, ..., ofs = eval(formals(ci.multiclass.roc)$of))
+}
+
+confint.mv.multiclass.roc <- confint.multiclass.auc <- confint.mv.multiclass.auc <- confint.multiclass.roc
+
+# ci() of an area has no 'of': it is the CI of that area only
+confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
+  roc_utils_confint(object, parm, level, ...)
+}
+
+confint.aupr <- function(object, parm = "aupr", level = 0.95, ...) {
+  roc_utils_confint(object, parm, level, ..., name = "aupr")
+}
+
+confint.auprg <- function(object, parm = "auprg", level = 0.95, ...) {
+  roc_utils_confint(object, parm, level, ..., name = "auprg")
+}
+
+# The CIs 'parm' of ci(object) as a data frame. 'ofs' are the 'of' of the ci
+# method of the object: 'name' (the area) and "parameters" have one row per
+# value, with 'parameters' the names of the rows of the latter, and the
+# others one row per point. Without 'ofs', ci() has no 'of' and computes the
+# CI of 'name' only.
+roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc", parameters = NULL) {
+  compute <- if (is.null(ofs)) {
+    function(of) ci(object, conf.level = level, ...)
+  } else {
+    function(of) ci(object, of = of, conf.level = level, ...)
+  }
+  rows <- c(intersect(c(ofs, name), c(name, "parameters")), parameters)
   points <- setdiff(ofs, rows)
   parm <- c(rows, points)[pmatch(parm, c(rows, points), duplicates.ok = TRUE)]
   if (length(parm) == 1 && parm %in% points) {
-    return(roc_utils_ci_points(ci(object, of = parm, conf.level = level, ...)))
+    return(roc_utils_ci_points(compute(parm)))
   }
   if (!all(parm %in% rows)) {
-    stop(sprintf(
-      "'parm' must be any of %s, or one of %s.",
-      paste(dQuote(rows, FALSE), collapse = ", "), paste(dQuote(points, FALSE), collapse = ", ")
-    ))
+    rows <- paste(dQuote(rows, FALSE), collapse = ", ")
+    if (length(points)) {
+      stop(sprintf("'parm' must be any of %s, or one of %s.", rows, paste(dQuote(points, FALSE), collapse = ", ")))
+    }
+    stop(sprintf("'parm' must be %s.", rows))
   }
   # The parameters first: they are immediate, and refuse the methods that
-  # the AUC would bootstrap
-  of <- intersect(c("parameters", "auc"), ifelse(parm == "auc", "auc", "parameters"))
-  cis <- lapply(of, function(of) ci(object, of = of, conf.level = level, ...))
+  # the area would bootstrap
+  of <- intersect(c("parameters", name), ifelse(parm == name, name, "parameters"))
+  bounds <- do.call(rbind, c(list(matrix(numeric(0), 0, 2)), lapply(of, function(of) {
+    ci <- compute(of)
+    if (is.matrix(ci)) ci[, -2, drop = FALSE] else matrix(as.numeric(ci)[-2], nrow = 1, dimnames = list(of, NULL))
+  })))
   # "parameters" is all of them
   parm <- as.character(unlist(lapply(parm, function(p) if (p == "parameters") parameters else p)))
-  roc_utils_ci_rows(cis, parm)
-}
-
-# ci() of an 'auc' object is the CI of that AUC only
-confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
-  parm <- "auc"[pmatch(parm, "auc", duplicates.ok = TRUE)]
-  if (anyNA(parm)) {
-    stop("'parm' must be \"auc\".")
-  }
-  roc_utils_ci_rows(lapply(unique(parm), function(of) ci(object, conf.level = level, ...)), parm)
-}
-
-# The bounds of the CIs 'cis' with one row each (a ci.auc, or the rows of a
-# ci.parameters) as a data frame with the rows 'parm'
-roc_utils_ci_rows <- function(cis, parm) {
-  bounds <- do.call(rbind, c(list(matrix(numeric(0), 0, 2)), lapply(cis, function(ci) {
-    if (is.matrix(ci)) ci[, -2, drop = FALSE] else rbind(auc = as.numeric(ci)[-2])
-  })))
   bounds <- bounds[match(parm, rownames(bounds)), , drop = FALSE]
   data.frame(parm = parm, lower = bounds[, 1], upper = bounds[, 2], row.names = NULL)
 }

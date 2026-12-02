@@ -4,6 +4,12 @@
 \alias{confint.roc}
 \alias{confint.smooth.roc}
 \alias{confint.auc}
+\alias{confint.aupr}
+\alias{confint.auprg}
+\alias{confint.multiclass.roc}
+\alias{confint.multiclass.auc}
+\alias{confint.mv.multiclass.roc}
+\alias{confint.mv.multiclass.auc}
 
 \title{
   Confidence intervals of a ROC curve as a data frame
@@ -16,12 +22,21 @@
 \S3method{confint}{roc}(object, parm, level = 0.95, ...)
 \S3method{confint}{smooth.roc}(object, parm, level = 0.95, ...)
 \S3method{confint}{auc}(object, parm = "auc", level = 0.95, ...)
+\S3method{confint}{aupr}(object, parm = "aupr", level = 0.95, ...)
+\S3method{confint}{auprg}(object, parm = "auprg", level = 0.95, ...)
+\S3method{confint}{multiclass.roc}(object, parm = "auc", level = 0.95, ...)
+\S3method{confint}{multiclass.auc}(object, parm = "auc", level = 0.95, ...)
+\S3method{confint}{mv.multiclass.roc}(object, parm = "auc", level = 0.95, ...)
+\S3method{confint}{mv.multiclass.auc}(object, parm = "auc", level = 0.95, ...)
 }
 
 \arguments{
   \item{object}{a \dQuote{roc} object from \code{\link{roc}}, a
     \dQuote{smooth.roc} object from \code{\link[=smooth.roc]{smooth}},
-    or an \dQuote{auc} object from \code{\link{auc}}.
+    an \dQuote{auc} object from \code{\link{auc}}, an \dQuote{aupr}
+    or \dQuote{auprg} object from \code{\link{aupr}} or
+    \code{\link{auprg}}, or a multiclass curve or AUC from
+    \code{\link{multiclass.roc}}.
   }
   \item{parm}{what to compute the confidence interval of, partially
     matched: an \code{of} of \code{\link{ci}} for the curve
@@ -32,8 +47,10 @@
     \code{method="proper"}, see \code{\link{coef.smooth.roc}}).
     \dQuote{auc}, \dQuote{parameters} and the single parameters can be
     combined; the others must be alone. By default, \dQuote{auc} and
-    the parameters of the curve. For an \dQuote{auc} object, only
-    \dQuote{auc}.
+    the parameters of the curve. An \dQuote{auc}, \dQuote{aupr} or
+    \dQuote{auprg} object only has the interval of that area. For
+    multiclass curves and AUCs, the \code{of} of
+    \code{\link{ci.auc.multiclass.roc}}.
   }
   \item{level}{the confidence level: the \code{conf.level} of
     \code{\link{ci}}.
@@ -57,8 +74,9 @@
   the columns \code{lower} and \code{upper}, with the values of
   \code{\link{ci}}.
 
-  For \dQuote{auc} and the parameters, the column \code{parm} names the
-  interval, in the order of the \code{parm} argument.
+  For the areas (\dQuote{auc}, \dQuote{aupr}, \dQuote{auprg}) and the
+  parameters, the column \code{parm} names the interval, in the order of
+  the \code{parm} argument.
 
   For \dQuote{se}, \dQuote{sp}, \dQuote{coords} and
   \dQuote{thresholds}, there is one row per point and coordinate, with

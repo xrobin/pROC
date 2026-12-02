@@ -50,6 +50,49 @@ test_that("confint of an auc object is the CI of that AUC", {
   expect_error(confint(auc(s.s100b), "b"), "'parm' must be \"auc\".", fixed = TRUE)
 })
 
+test_that("confint of an aupr or auprg object is the CI of that area", {
+  for (area in list(aupr(r.s100b), auprg(r.s100b), aupr(r.s100b.percent))) {
+    set.seed(42)
+    x <- confint(area, level = 0.9, sides = "upper", boot.n = 10, progress = "none")
+    set.seed(42)
+    expected <- ci(area, conf.level = 0.9, sides = "upper", boot.n = 10, progress = "none")
+    expect_identical(x, cbind(parm = class(area), bounds(expected)))
+  }
+  expect_identical(confint(aupr(r.s100b), character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
+  # ci of these objects has no 'of', and only the bootstrap
+  expect_error(confint(aupr(r.s100b), "auc"), "'parm' must be \"aupr\".", fixed = TRUE)
+  expect_error(confint(auprg(r.s100b), "auc"), "'parm' must be \"auprg\".", fixed = TRUE)
+  expect_error(
+    confint(aupr(r.s100b), method = "delong"),
+    "Only method = \"bootstrap\" is available for the areas under the precision-recall and precision-recall-gain curves.",
+    fixed = TRUE
+  )
+})
+
+test_that("confint of multiclass curves and AUCs is the CI of the AUC", {
+  for (object in list(mc.ovo, auc(mc.ovo))) {
+    expect_identical(confint(object), cbind(parm = "auc", bounds(ci(mc.ovo))))
+  }
+  # level is the conf.level, and the other arguments are those of ci
+  x <- confint(mc.ovo, "a", level = 0.9, scale = "logit")
+  expect_identical(x, cbind(parm = "auc", bounds(ci(mc.ovo, conf.level = 0.9, scale = "logit"))))
+  # univariate curves
+  for (object in list(mc.uv.ovo, auc(mc.uv.ovr))) {
+    set.seed(42)
+    x <- confint(object, boot.n = 10, progress = "none")
+    set.seed(42)
+    expect_identical(x, cbind(parm = "auc", bounds(ci(object, boot.n = 10, progress = "none"))))
+  }
+  # as in ci, only the AUC has a CI
+  expect_error(confint(mc.ovo, "se"), "'ci.se' not available for multiclass ROC curves.", fixed = TRUE)
+  expect_error(confint(auc(mc.uv.ovo), "coords"), "'ci.coords' not available for multiclass ROC curves.", fixed = TRUE)
+  expect_error(
+    confint(mc.ovo, "parameters"),
+    "'parm' must be any of \"auc\", or one of \"thresholds\", \"sp\", \"se\", \"coords\".",
+    fixed = TRUE
+  )
+})
+
 test_that("confint has the bounds of one-sided CIs", {
   lower <- confint(r.s100b, level = 0.9, sides = "lower")
   expect_identical(lower, cbind(parm = "auc", bounds(ci(r.s100b, conf.level = 0.9, sides = "lower"))))
