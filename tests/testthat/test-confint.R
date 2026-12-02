@@ -3,6 +3,26 @@ data(aSAH)
 
 s.s100b <- smooth(r.s100b)
 
+# The columns of a confint result, without its class and attributes
+frame <- function(x) {
+  as.data.frame(lapply(x, identity))
+}
+
+expect_frame <- function(object, expected) {
+  expect_identical(frame(object), frame(expected))
+}
+
+# The record of a ci object or confint result: its attributes, without the
+# structure and what confint has in columns
+record <- function(x) {
+  a <- attributes(x)
+  a <- a[setdiff(names(a), c(
+    "class", "names", "row.names", "dim", "dimnames",
+    "specificities", "sensitivities", "thresholds", "x", "input", "ret"
+  ))]
+  a[order(names(a))]
+}
+
 # The lower and upper bounds of a CI of ci(), as columns
 bounds <- function(ci) {
   if (is.matrix(ci)) {
@@ -14,37 +34,37 @@ bounds <- function(ci) {
 
 test_that("confint of a ROC curve is the CI of the AUC, as a data frame", {
   x <- confint(r.s100b)
-  expect_identical(x, cbind(parm = "auc", bounds(ci(r.s100b))))
+  expect_frame(x, cbind(parm = "auc", bounds(ci(r.s100b))))
   expect_identical(vapply(x, class, ""), c(parm = "character", lower = "numeric", upper = "numeric"))
-  expect_identical(confint(r.s100b, "auc"), x)
+  expect_frame(confint(r.s100b, "auc"), x)
   # level is the conf.level, and the other arguments are those of ci
   x <- confint(r.s100b, "auc", level = 0.9, method = "delong", scale = "logit")
-  expect_identical(x, cbind(parm = "auc", bounds(ci(r.s100b, conf.level = 0.9, method = "delong", scale = "logit"))))
+  expect_frame(x, cbind(parm = "auc", bounds(ci(r.s100b, conf.level = 0.9, method = "delong", scale = "logit"))))
   # on the scale of the curve
-  expect_identical(confint(r.s100b.percent), cbind(parm = "auc", bounds(ci(r.s100b.percent))))
-  expect_equal(confint(r.s100b.percent)[-1], confint(r.s100b)[-1] * 100)
+  expect_frame(confint(r.s100b.percent), cbind(parm = "auc", bounds(ci(r.s100b.percent))))
+  expect_equal(frame(confint(r.s100b.percent))[-1], frame(confint(r.s100b))[-1] * 100)
   # partial AUC
   set.seed(42)
   x <- confint(r.s100b.partial1, boot.n = 10, progress = "none")
   set.seed(42)
-  expect_identical(x, cbind(parm = "auc", bounds(ci(r.s100b.partial1, boot.n = 10, progress = "none"))))
+  expect_frame(x, cbind(parm = "auc", bounds(ci(r.s100b.partial1, boot.n = 10, progress = "none"))))
 })
 
 test_that("confint of an auc object is the CI of that AUC", {
-  expect_identical(confint(auc(r.s100b)), cbind(parm = "auc", bounds(ci(auc(r.s100b)))))
-  expect_identical(confint(auc(r.s100b)), confint(r.s100b))
-  expect_identical(confint(auc(r.s100b.percent)), confint(r.s100b.percent))
+  expect_frame(confint(auc(r.s100b)), cbind(parm = "auc", bounds(ci(auc(r.s100b)))))
+  expect_frame(confint(auc(r.s100b)), confint(r.s100b))
+  expect_frame(confint(auc(r.s100b.percent)), confint(r.s100b.percent))
   # the AUC of a binormal fit has no parameters
-  expect_identical(confint(auc(s.s100b)), cbind(parm = "auc", bounds(ci(auc(s.s100b)))))
+  expect_frame(confint(auc(s.s100b)), cbind(parm = "auc", bounds(ci(auc(s.s100b)))))
   # level is the conf.level, and the other arguments are those of ci
   x <- confint(auc(r.s100b), "a", level = 0.9, method = "delong", sides = "upper")
-  expect_identical(x, cbind(parm = "auc", bounds(ci(auc(r.s100b), conf.level = 0.9, method = "delong", sides = "upper"))))
+  expect_frame(x, cbind(parm = "auc", bounds(ci(auc(r.s100b), conf.level = 0.9, method = "delong", sides = "upper"))))
   # partial AUC
   set.seed(42)
   x <- confint(auc(r.s100b, partial.auc = c(1, 0.9)), boot.n = 10, progress = "none")
   set.seed(42)
-  expect_identical(x, cbind(parm = "auc", bounds(ci(auc(r.s100b, partial.auc = c(1, 0.9)), boot.n = 10, progress = "none"))))
-  expect_identical(confint(auc(r.s100b), character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
+  expect_frame(x, cbind(parm = "auc", bounds(ci(auc(r.s100b, partial.auc = c(1, 0.9)), boot.n = 10, progress = "none"))))
+  expect_frame(confint(auc(r.s100b), character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
   # ci of an auc object has no 'of'
   expect_error(confint(auc(r.s100b), "se"), "'parm' must be \"auc\".", fixed = TRUE)
   expect_error(confint(auc(s.s100b), "b"), "'parm' must be \"auc\".", fixed = TRUE)
@@ -56,9 +76,9 @@ test_that("confint of an aupr or auprg object is the CI of that area", {
     x <- confint(area, level = 0.9, sides = "upper", boot.n = 10, progress = "none")
     set.seed(42)
     expected <- ci(area, conf.level = 0.9, sides = "upper", boot.n = 10, progress = "none")
-    expect_identical(x, cbind(parm = class(area), bounds(expected)))
+    expect_frame(x, cbind(parm = class(area), bounds(expected)))
   }
-  expect_identical(confint(aupr(r.s100b), character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
+  expect_frame(confint(aupr(r.s100b), character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
   # ci of these objects has no 'of', and only the bootstrap
   expect_error(confint(aupr(r.s100b), "auc"), "'parm' must be \"aupr\".", fixed = TRUE)
   expect_error(confint(auprg(r.s100b), "auc"), "'parm' must be \"auprg\".", fixed = TRUE)
@@ -71,17 +91,17 @@ test_that("confint of an aupr or auprg object is the CI of that area", {
 
 test_that("confint of multiclass curves and AUCs is the CI of the AUC", {
   for (object in list(mc.ovo, auc(mc.ovo))) {
-    expect_identical(confint(object), cbind(parm = "auc", bounds(ci(mc.ovo))))
+    expect_frame(confint(object), cbind(parm = "auc", bounds(ci(mc.ovo))))
   }
   # level is the conf.level, and the other arguments are those of ci
   x <- confint(mc.ovo, "a", level = 0.9, scale = "logit")
-  expect_identical(x, cbind(parm = "auc", bounds(ci(mc.ovo, conf.level = 0.9, scale = "logit"))))
+  expect_frame(x, cbind(parm = "auc", bounds(ci(mc.ovo, conf.level = 0.9, scale = "logit"))))
   # univariate curves
   for (object in list(mc.uv.ovo, auc(mc.uv.ovr))) {
     set.seed(42)
     x <- confint(object, boot.n = 10, progress = "none")
     set.seed(42)
-    expect_identical(x, cbind(parm = "auc", bounds(ci(object, boot.n = 10, progress = "none"))))
+    expect_frame(x, cbind(parm = "auc", bounds(ci(object, boot.n = 10, progress = "none"))))
   }
   # as in ci, only the AUC has a CI
   expect_error(confint(mc.ovo, "se"), "'ci.se' not available for multiclass ROC curves.", fixed = TRUE)
@@ -95,48 +115,48 @@ test_that("confint of multiclass curves and AUCs is the CI of the AUC", {
 
 test_that("confint has the bounds of one-sided CIs", {
   lower <- confint(r.s100b, level = 0.9, sides = "lower")
-  expect_identical(lower, cbind(parm = "auc", bounds(ci(r.s100b, conf.level = 0.9, sides = "lower"))))
+  expect_frame(lower, cbind(parm = "auc", bounds(ci(r.s100b, conf.level = 0.9, sides = "lower"))))
   expect_identical(lower$upper, 1)
   upper <- confint(s.s100b, "parameters", level = 0.9, sides = "upper")
-  expect_identical(upper[-1], bounds(ci(s.s100b, of = "parameters", conf.level = 0.9, sides = "upper")))
+  expect_frame(upper[-1], bounds(ci(s.s100b, of = "parameters", conf.level = 0.9, sides = "upper")))
   expect_identical(upper$lower, c(-Inf, 0))
 })
 
 test_that("confint of a binormal fit has the AUC and the parameters", {
   x <- confint(s.s100b)
-  expect_identical(x, cbind(parm = c("auc", "a", "b"), rbind(bounds(ci(s.s100b)), bounds(ci(s.s100b, of = "parameters")))))
+  expect_frame(x, cbind(parm = c("auc", "a", "b"), rbind(bounds(ci(s.s100b)), bounds(ci(s.s100b, of = "parameters")))))
   # rows in the order of parm
-  expect_identical(confint(s.s100b, c("b", "auc")), data.frame(x[c(3, 1), ], row.names = NULL))
-  expect_identical(confint(s.s100b, "b"), data.frame(x[3, ], row.names = NULL))
+  expect_frame(confint(s.s100b, c("b", "auc")), data.frame(x[c(3, 1), ], row.names = NULL))
+  expect_frame(confint(s.s100b, "b"), data.frame(x[3, ], row.names = NULL))
   # "parameters" is all of them, as in ci
-  expect_identical(confint(s.s100b, "parameters"), data.frame(x[2:3, ], row.names = NULL))
-  expect_identical(confint(s.s100b, c("param", "auc")), data.frame(x[c(2, 3, 1), ], row.names = NULL))
-  expect_identical(confint(s.s100b, c("a", "b"), level = 0.9)[-1], bounds(ci(s.s100b, of = "parameters", conf.level = 0.9)))
+  expect_frame(confint(s.s100b, "parameters"), data.frame(x[2:3, ], row.names = NULL))
+  expect_frame(confint(s.s100b, c("param", "auc")), data.frame(x[c(2, 3, 1), ], row.names = NULL))
+  expect_frame(confint(s.s100b, c("a", "b"), level = 0.9)[-1], bounds(ci(s.s100b, of = "parameters", conf.level = 0.9)))
   # the AUC is on the scale of the curve, a and b have no scale
   percent <- confint(smooth(r.s100b.percent))
-  expect_equal(percent[1, -1], x[1, -1] * 100)
-  expect_equal(percent[-1, ], x[-1, ])
+  expect_equal(frame(percent)[1, -1], frame(x)[1, -1] * 100)
+  expect_equal(frame(percent)[-1, ], frame(x)[-1, ])
   # the parameters only have the ML method: they are refused before the AUC is bootstrapped
   expect_no_warning(expect_error(confint(s.s100b, method = "delong"), "The CI of the parameters is only available with method=\"ml\".", fixed = TRUE))
   set.seed(42)
   x <- confint(s.s100b, "auc", method = "bootstrap", boot.n = 10, progress = "none")
   set.seed(42)
-  expect_identical(x, cbind(parm = "auc", bounds(ci(s.s100b, method = "bootstrap", boot.n = 10, progress = "none"))))
+  expect_frame(x, cbind(parm = "auc", bounds(ci(s.s100b, method = "bootstrap", boot.n = 10, progress = "none"))))
 })
 
 test_that("confint of a proper fit has the AUC and the parameters", {
   skip_if_not_installed("mvtnorm")
   s.proper <- smooth(r.wfns, method = "proper")
   x <- confint(s.proper, level = 0.9)
-  expect_identical(x, cbind(
+  expect_frame(x, cbind(
     parm = c("auc", "da", "c"),
     rbind(bounds(ci(s.proper, conf.level = 0.9)), bounds(ci(s.proper, of = "parameters", conf.level = 0.9)))
   ))
-  expect_identical(confint(s.proper, c("c", "auc"), level = 0.9), data.frame(x[c(3, 1), ], row.names = NULL))
-  expect_identical(confint(s.proper, "parameters", level = 0.9), data.frame(x[2:3, ], row.names = NULL))
+  expect_frame(confint(s.proper, c("c", "auc"), level = 0.9), data.frame(x[c(3, 1), ], row.names = NULL))
+  expect_frame(confint(s.proper, "parameters", level = 0.9), data.frame(x[2:3, ], row.names = NULL))
   # "c" is the parameter, not the coordinates
-  expect_identical(confint(s.proper, "c", level = 0.9), data.frame(x[3, ], row.names = NULL))
-  expect_identical(confint(s.proper, "d", level = 0.9), data.frame(x[2, ], row.names = NULL))
+  expect_frame(confint(s.proper, "c", level = 0.9), data.frame(x[3, ], row.names = NULL))
+  expect_frame(confint(s.proper, "d", level = 0.9), data.frame(x[2, ], row.names = NULL))
 })
 
 test_that("confint of curves without a maximum-likelihood fit has the AUC only", {
@@ -150,7 +170,7 @@ test_that("confint of curves without a maximum-likelihood fit has the AUC only",
 })
 
 test_that("confint without any parm has no row", {
-  expect_identical(confint(s.s100b, character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
+  expect_frame(confint(s.s100b, character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
 })
 
 test_that("confint has one row per point and coordinate of the other CIs", {
@@ -159,20 +179,20 @@ test_that("confint has one row per point and coordinate of the other CIs", {
     x <- confint(curve, "se", specificities = c(0.9, 0.95), boot.n = 10, progress = "none")
     set.seed(42)
     expected <- ci.se(curve, specificities = c(0.9, 0.95), boot.n = 10, progress = "none")
-    expect_identical(x, cbind(input = "specificity", x = c(0.9, 0.95), parm = "sensitivity", bounds(expected)))
+    expect_frame(x, cbind(input = "specificity", x = c(0.9, 0.95), parm = "sensitivity", bounds(expected)))
 
     set.seed(42)
     x <- confint(curve, "sp", level = 0.9, sensitivities = 0.8, sides = "lower", boot.n = 10, progress = "none")
     set.seed(42)
     expected <- ci.sp(curve, conf.level = 0.9, sensitivities = 0.8, sides = "lower", boot.n = 10, progress = "none")
-    expect_identical(x, cbind(input = "sensitivity", x = 0.8, parm = "specificity", bounds(expected)))
+    expect_frame(x, cbind(input = "sensitivity", x = 0.8, parm = "specificity", bounds(expected)))
 
     # the points of each coordinate
     set.seed(42)
     x <- confint(curve, "coords", x = c(0.5, 0.9), input = "specificity", ret = c("sensitivity", "ppv"), boot.n = 10, progress = "none")
     set.seed(42)
     expected <- ci.coords(curve, x = c(0.5, 0.9), input = "specificity", ret = c("sensitivity", "ppv"), boot.n = 10, progress = "none")
-    expect_identical(x, cbind(
+    expect_frame(x, cbind(
       input = "specificity", x = c(0.5, 0.9, 0.5, 0.9), parm = rep(c("sensitivity", "ppv"), each = 2),
       rbind(bounds(expected$sensitivity), bounds(expected$ppv))
     ))
@@ -182,7 +202,7 @@ test_that("confint has one row per point and coordinate of the other CIs", {
     x <- confint(curve, "coords", x = 0.9, input = "sensitivity", ret = c("specificity", "ppv"), boot.n = 10, progress = "none")
     set.seed(42)
     expected <- ci.coords(curve, x = 0.9, input = "sensitivity", ret = c("specificity", "ppv"), boot.n = 10, progress = "none")
-    expect_identical(x, cbind(
+    expect_frame(x, cbind(
       input = "sensitivity", x = 0.9, parm = c("specificity", "ppv"),
       rbind(bounds(expected$specificity), bounds(expected$ppv))
     ))
@@ -193,13 +213,13 @@ test_that("confint has one row per point and coordinate of the other CIs", {
   x <- confint(r.s100b, "coords", x = "best", ret = "specificity", boot.n = 10, progress = "none")
   set.seed(42)
   expected <- ci.coords(r.s100b, x = "best", ret = "specificity", boot.n = 10, progress = "none")
-  expect_identical(x, cbind(input = "threshold", x = "best", parm = "specificity", bounds(expected$specificity)))
+  expect_frame(x, cbind(input = "threshold", x = "best", parm = "specificity", bounds(expected$specificity)))
 
   set.seed(42)
   x <- confint(r.s100b, "thresholds", thresholds = c(0.1, 0.2), boot.n = 10, progress = "none")
   set.seed(42)
   expected <- ci.thresholds(r.s100b, thresholds = c(0.1, 0.2), boot.n = 10, progress = "none")
-  expect_identical(x, cbind(
+  expect_frame(x, cbind(
     input = "threshold", x = c(0.1, 0.2, 0.1, 0.2), parm = rep(c("specificity", "sensitivity"), each = 2),
     rbind(bounds(expected$specificity), bounds(expected$sensitivity))
   ))
@@ -209,26 +229,26 @@ test_that("confint has one row per point and coordinate of the other CIs", {
   x <- confint(r.s100b.percent, "se", specificities = 90, boot.n = 10, progress = "none")
   set.seed(42)
   expected <- ci.se(r.s100b.percent, specificities = 90, boot.n = 10, progress = "none")
-  expect_identical(x, cbind(input = "specificity", x = 90, parm = "sensitivity", bounds(expected)))
+  expect_frame(x, cbind(input = "specificity", x = 90, parm = "sensitivity", bounds(expected)))
 })
 
 test_that("confint matches parm partially, an exact match first", {
   x <- confint(s.s100b)
-  expect_identical(confint(s.s100b, "au"), data.frame(x[1, ], row.names = NULL))
-  expect_identical(confint(s.s100b, c("b", "au", "a")), data.frame(x[c(3, 1, 2), ], row.names = NULL))
+  expect_frame(confint(s.s100b, "au"), data.frame(x[1, ], row.names = NULL))
+  expect_frame(confint(s.s100b, c("b", "au", "a")), data.frame(x[c(3, 1, 2), ], row.names = NULL))
   # "a" is the parameter of a binormal curve, and the AUC of the others
-  expect_identical(confint(r.s100b, "a"), confint(r.s100b, "auc"))
+  expect_frame(confint(r.s100b, "a"), confint(r.s100b, "auc"))
   # "c" is the coordinates, except on proper curves
   for (parm in c("c", "coord")) {
     set.seed(42)
     obtained <- confint(s.s100b, parm, x = 0.9, input = "specificity", boot.n = 10, progress = "none")
     set.seed(42)
-    expect_identical(obtained, confint(s.s100b, "coords", x = 0.9, input = "specificity", boot.n = 10, progress = "none"))
+    expect_frame(obtained, confint(s.s100b, "coords", x = 0.9, input = "specificity", boot.n = 10, progress = "none"))
   }
   set.seed(42)
   obtained <- confint(r.s100b, "thres", thresholds = 0.2, boot.n = 10, progress = "none")
   set.seed(42)
-  expect_identical(obtained, confint(r.s100b, "thresholds", thresholds = 0.2, boot.n = 10, progress = "none"))
+  expect_frame(obtained, confint(r.s100b, "thresholds", thresholds = 0.2, boot.n = 10, progress = "none"))
   # ambiguous and unknown names
   msg <- "'parm' must be any of \"auc\", or one of \"thresholds\", \"sp\", \"se\", \"coords\"."
   expect_error(confint(r.s100b, "s"), msg, fixed = TRUE)
@@ -245,4 +265,76 @@ test_that("confint matches parm partially, an exact match first", {
   expect_error(confint(s.s100b, c("se", "sp")), msg, fixed = TRUE)
   # no thresholds of smoothed curves
   expect_error(confint(s.s100b, "thresholds"), msg, fixed = TRUE)
+})
+
+test_that("confint results keep the record of the CI", {
+  x <- confint(r.s100b, level = 0.9, sides = "upper")
+  expect_s3_class(x, c("confint.roc", "data.frame"), exact = TRUE)
+  expected <- ci(r.s100b, conf.level = 0.9, sides = "upper")
+  expect_identical(record(x), record(expected))
+  expect_identical(attr(x, "method"), "delong")
+  expect_identical(attr(x, "conf.level"), 0.9)
+  expect_identical(attr(x, "auc"), attr(expected, "auc"))
+  # areas
+  for (area in list(auc(r.s100b, partial.auc = c(1, 0.9)), aupr(r.s100b), auprg(r.s100b))) {
+    set.seed(42)
+    x <- confint(area, boot.n = 10, progress = "none")
+    set.seed(42)
+    expect_identical(record(x), record(ci(area, boot.n = 10, progress = "none")))
+  }
+  # the points of a curve: the curve is kept
+  args <- list(se = list(), sp = list(), coords = list(x = 0.9, input = "specificity"), thresholds = list())
+  for (parm in names(args)) {
+    set.seed(42)
+    x <- do.call(confint, c(list(r.s100b, parm, boot.n = 10, boot.stratified = FALSE, progress = "none"), args[[parm]]))
+    set.seed(42)
+    expected <- do.call(ci, c(list(r.s100b, of = parm, boot.n = 10, boot.stratified = FALSE, progress = "none"), args[[parm]]))
+    expect_identical(record(x), record(expected))
+    expect_identical(attr(x, "roc"), attr(expected, "roc"))
+  }
+  # the AUC and the parameters of a fit: the records of both, by maximum likelihood
+  x <- confint(s.s100b)
+  expect_identical(record(x)[names(record(ci(s.s100b)))], record(ci(s.s100b)))
+  expect_identical(attr(x, "method"), "ml")
+  expect_identical(attr(x, "roc"), attr(ci(s.s100b, of = "parameters"), "roc"))
+  expect_identical(record(confint(s.s100b, "parameters")), record(ci(s.s100b, of = "parameters")))
+  # no CI was computed without any parm
+  expect_identical(record(confint(r.s100b, character(0), level = 0.9)), list(conf.level = 0.9))
+})
+
+test_that("confint results print the level and the method, then the data frame", {
+  header <- function(x) capture.output(print(x))[1]
+  x <- confint(r.s100b)
+  expect_output(expect_identical(print(x), x))
+  expect_identical(capture.output(print(x))[-1], capture.output(print(frame(x), digits = 4)))
+  expect_identical(capture.output(print(x, digits = 7))[-1], capture.output(print(frame(x), digits = 7)))
+  expect_identical(header(x), "95% CI (DeLong):")
+  expect_identical(header(confint(r.s100b, level = 0.9, sides = "lower", scale = "logit")), "90% one-sided CI (DeLong, logit scale):")
+  expect_identical(header(confint(s.s100b)), "95% CI (maximum likelihood):")
+  expect_identical(header(confint(r.s100b, method = "bootstrap", boot.n = 10, progress = "none")), "95% CI (10 stratified bootstrap replicates):")
+  expect_identical(header(confint(r.s100b, "se", boot.n = 10, boot.stratified = FALSE, progress = "none")), "95% CI (10 non-stratified bootstrap replicates):")
+  expect_identical(header(confint(aupr(r.s100b), boot.n = 10, progress = "none")), "95% CI (10 stratified bootstrap replicates):")
+  expect_identical(capture.output(print(confint(r.s100b, character(0)))), c("95% CI:", capture.output(print(frame(confint(r.s100b, character(0)))))))
+})
+
+test_that("rows and columns of confint results keep the record", {
+  set.seed(42)
+  x <- confint(r.s100b, "coords", x = c(0.5, 0.9), input = "specificity", ret = c("sensitivity", "ppv"), boot.n = 10, progress = "none")
+  for (part in list(x[2:3, ], x[x$parm == "ppv", ], subset(x, parm == "ppv"), x[, c("x", "lower", "upper")], x[0, ], head(x, 1), x[order(x$lower), ])) {
+    expect_s3_class(part, c("confint.roc", "data.frame"), exact = TRUE)
+    expect_identical(record(part), record(x))
+  }
+  expect_frame(x[2:3, ], frame(x)[2:3, ])
+  expect_frame(subset(x, parm == "ppv"), frame(x)[3:4, ])
+  expect_identical(names(x[, c("x", "lower")]), c("x", "lower"))
+  expect_output(print(x[0, ]), "95% CI (10 stratified bootstrap replicates):", fixed = TRUE)
+  # a column is a vector
+  expect_identical(x$lower, frame(x)$lower)
+  expect_identical(x[, "upper"], frame(x)$upper)
+  expect_identical(x[["parm"]], rep(c("sensitivity", "ppv"), each = 2))
+  # stacked results are a confint result
+  both <- rbind(x, x)
+  expect_s3_class(both, c("confint.roc", "data.frame"), exact = TRUE)
+  expect_frame(both, rbind(frame(x), frame(x)))
+  expect_output(print(both), "95% CI (10 stratified bootstrap replicates):", fixed = TRUE)
 })

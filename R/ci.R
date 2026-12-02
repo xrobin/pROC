@@ -95,7 +95,8 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
   return(ci)
 }
 
-# confint: the bounds of the CIs of ci() as a data frame. 'parm' is an 'of'
+# confint: the bounds of the CIs of ci() as a data frame of class
+# "confint.roc" (roc_utils_confint_frame). 'parm' is an 'of'
 # of the ci method of the object, or a parameter of the fit of a smoothed
 # curve (coef), a row of of = "parameters". It is matched partially among
 # these names, an exact match first, as by match.arg. "auc" and the
@@ -144,7 +145,8 @@ roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc"
   points <- setdiff(ofs, rows)
   parm <- c(rows, points)[pmatch(parm, c(rows, points), duplicates.ok = TRUE)]
   if (length(parm) == 1 && parm %in% points) {
-    return(roc_utils_ci_points(compute(parm)))
+    ci <- compute(parm)
+    return(roc_utils_confint_frame(roc_utils_ci_points(ci), level, list(ci)))
   }
   if (!all(parm %in% rows)) {
     rows <- paste(dQuote(rows, FALSE), collapse = ", ")
@@ -156,14 +158,46 @@ roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc"
   # The parameters first: they are immediate, and refuse the methods that
   # the area would bootstrap
   of <- intersect(c("parameters", name), ifelse(parm == name, name, "parameters"))
-  bounds <- do.call(rbind, c(list(matrix(numeric(0), 0, 2)), lapply(of, function(of) {
-    ci <- compute(of)
+  cis <- lapply(of, compute)
+  bounds <- do.call(rbind, c(list(matrix(numeric(0), 0, 2)), Map(function(ci, of) {
     if (is.matrix(ci)) ci[, -2, drop = FALSE] else matrix(as.numeric(ci)[-2], nrow = 1, dimnames = list(of, NULL))
-  })))
+  }, cis, of)))
   # "parameters" is all of them
   parm <- as.character(unlist(lapply(parm, function(p) if (p == "parameters") parameters else p)))
   bounds <- bounds[match(parm, rownames(bounds)), , drop = FALSE]
-  data.frame(parm = parm, lower = bounds[, 1], upper = bounds[, 2], row.names = NULL)
+  frame <- data.frame(parm = parm, lower = bounds[, 1], upper = bounds[, 2], row.names = NULL)
+  roc_utils_confint_frame(frame, level, cis)
+}
+
+# A "confint.roc": the data frame of the bounds of the CIs 'cis' of ci(),
+# with the record these hold as attributes (the level, sides and method, the
+# curve or area, ...), under the names of the ci objects. What the frame has
+# in columns is left out. The CI of the area is last in 'cis': in the
+# superseded syntax where the AUC of a fitted curve is partial, its method
+# (the bootstrap) is the one recorded, not that of the parameters (ML).
+roc_utils_confint_frame <- function(frame, level, cis) {
+  attr(frame, "conf.level") <- level
+  columns <- c("class", "names", "dim", "dimnames", "specificities", "sensitivities", "thresholds", "x", "input", "ret")
+  for (ci in cis) {
+    record <- attributes(ci)
+    for (name in setdiff(names(record), columns)) {
+      attr(frame, name) <- record[[name]]
+    }
+  }
+  class(frame) <- c("confint.roc", "data.frame")
+  frame
+}
+
+# Rows and columns of a confint.roc, with its record
+`[.confint.roc` <- function(x, ...) {
+  out <- NextMethod()
+  if (is.data.frame(out)) {
+    record <- attributes(x)
+    for (name in setdiff(names(record), c("names", "row.names", "class"))) {
+      attr(out, name) <- record[[name]]
+    }
+  }
+  out
 }
 
 # The bounds of a CI with one row per point as a data frame: what the
@@ -185,8 +219,10 @@ roc_utils_ci_points <- function(ci) {
     input <- attr(ci, "input")
     x <- attr(ci, "x")
   }
+  # No input with x = "best" on a smoothed curve
   data.frame(
-    input = input, x = rep(x, length(ci)), parm = rep(names(ci), each = length(x)),
+    input = if (is.null(input)) NA_character_ else input,
+    x = rep(x, length(ci)), parm = rep(names(ci), each = length(x)),
     lower = unlist(lapply(ci, function(m) m[, 1]), use.names = FALSE),
     upper = unlist(lapply(ci, function(m) m[, 3]), use.names = FALSE)
   )

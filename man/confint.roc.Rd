@@ -70,9 +70,9 @@
 }
 
 \value{
-  A data frame with one row per confidence interval, and its bounds in
-  the columns \code{lower} and \code{upper}, with the values of
-  \code{\link{ci}}.
+  A data frame of class \dQuote{confint.roc} with one row per confidence
+  interval, and its bounds in the columns \code{lower} and \code{upper},
+  with the values of \code{\link{ci}}.
 
   For the areas (\dQuote{auc}, \dQuote{aupr}, \dQuote{auprg}) and the
   parameters, the column \code{parm} names the interval, in the order of
@@ -92,6 +92,15 @@
     \item{\code{parm}}{the coordinate the interval is of;}
     \item{\code{lower}, \code{upper}}{the bounds.}
   }
+
+  How the intervals were computed is kept in the attributes of the data
+  frame, under the names and with the values of the attributes of the
+  object returned by \code{\link{ci}}: \code{conf.level}, \code{sides},
+  \code{method}, \code{boot.n}, \code{boot.stratified} and
+  \code{scale} where they apply, and the curve (\code{roc}) or the area
+  (\code{auc}, \code{aupr} or \code{auprg}) the intervals are of. They
+  are printed above the data frame, and kept when rows or columns are
+  selected with \code{[} or \code{\link{subset}}.
 }
 
 \seealso{
