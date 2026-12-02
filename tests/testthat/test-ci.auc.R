@@ -134,7 +134,10 @@ test_that("ci.auc is one-sided with sides", {
   r$ci <- ci.auc(r, sides = "lower", method = "bootstrap", boot.n = 10)
   expect_identical(attr(smooth(r, reuse.ci = TRUE)$ci, "sides"), "lower")
   r$ci <- lower
-  paired <- are.paired(r, r.s100b, return.paired.rocs = TRUE, reuse.ci = TRUE)
+  # a missing value in the other curve: the CI is computed again on the paired curve
+  s100b.na <- roc(aSAH$outcome, replace(aSAH$s100b, 1, NA), quiet = TRUE)
+  paired <- are.paired(r, s100b.na, return.paired.rocs = TRUE, reuse.ci = TRUE)
+  expect_false(identical(attr(paired, "roc1"), r))
   expect_identical(attr(attr(paired, "roc1")$ci, "sides"), "lower")
   expect_error(ci.auc(r.ndka, sides = "one.sided"))
 })
