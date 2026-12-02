@@ -1326,17 +1326,15 @@ ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", 
   sides <- match.arg(sides)
   parameters <- ml_parameters(smooth.roc)
   estimate <- parameters$estimate
+  # the probabilities of the bounds and the estimate, as in the other CIs
+  # (roc_utils_ci_quantile)
   tail <- roc_utils_ci_tail(conf.level, sides)
-  half <- qnorm(1 - tail) * sqrt(diag(parameters$vcov))
-  ci <- cbind(
-    if (sides == "upper") parameters$low else pmax(estimate - half, parameters$low),
-    estimate,
-    if (sides == "lower") parameters$high else pmin(estimate + half, parameters$high)
-  )
-  # the probabilities of the bounds and the estimate, named as by quantile()
-  # in the other CIs (roc_utils_ci_quantile)
   probs <- c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail)
-  colnames(ci) <- paste0(formatC(100 * probs, format = "fg", width = 1, digits = 7), "%")
+  ci <- estimate + outer(sqrt(diag(parameters$vcov)), qnorm(probs))
+  ci[, 2] <- estimate
+  ci <- pmin(pmax(ci, parameters$low), parameters$high)
+  # named by quantile() as in the other CIs
+  colnames(ci) <- names(quantile(0, probs))
   class(ci) <- c("ci.parameters", "ci", class(ci))
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides

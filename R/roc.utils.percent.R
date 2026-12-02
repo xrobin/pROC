@@ -103,7 +103,7 @@ roc_utils_unpercent.ci.se <- function(x) {
   return(x)
 }
 
-# a and b do not depend on the scale of the curve
+# the parameters do not depend on the scale of the curve
 roc_utils_unpercent.ci.parameters <- function(x) {
   attr(x, "roc") <- roc_utils_unpercent(attr(x, "roc"))
   return(x)
