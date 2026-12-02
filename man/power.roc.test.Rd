@@ -3,6 +3,7 @@
 \alias{power.roc.test}
 \alias{power.roc.test.numeric}
 \alias{power.roc.test.roc}
+\alias{power.roc.test.smooth.roc}
 \alias{power.roc.test.auc}
 \alias{power.roc.test.list}
 
@@ -17,8 +18,9 @@ power.roc.test(...)
 # One or Two ROC curves test with roc objects:
 \S3method{power.roc.test}{roc}(roc1, roc2, sig.level = 0.05, 
 power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided"),
-reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski"),
+reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
 paired = NULL, ...)
+\S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{power.roc.test}{auc}(roc1, roc2, ...)
 # One ROC curve with a given AUC:
 \S3method{power.roc.test}{numeric}(auc = NULL, ncontrols = NULL, 
@@ -32,9 +34,10 @@ alternative = c("two.sided", "one.sided"), ...)
 
 \arguments{
   \item{roc1, roc2}{one or two \dQuote{roc} object from the
-	\code{\link{roc}} function, or \dQuote{auc} objects of such curves
-	from the \code{\link{auc}} function, whose curves are used with their
-	(partial) AUC specifications.
+	\code{\link{roc}} function, \dQuote{smooth.roc} objects from the
+	\code{\link[=smooth.roc]{smooth}} function, or \dQuote{auc} objects
+	of such curves from the \code{\link{auc}} function, whose curves are
+	used with their (partial) AUC specifications.
   }
   \item{auc}{
     expected AUC, a number. An \dQuote{auc} object given as the first
@@ -74,9 +77,9 @@ alternative = c("two.sided", "one.sided"), ...)
   \item{kappa}{
     expected balance between control and case observations. Must be
     positive. Only for sample size determination, that is to determine
-    \code{ncontrols} and \code{ncases}. The bootstrap variance cannot be
-    computed for another balance than that of the curves: that one is
-    used, with a warning.
+    \code{ncontrols} and \code{ncases}. The bootstrap and ML variances
+    cannot be computed for another balance than that of the curves: that
+    one is used, with a warning.
   }
   \item{alternative}{whether a one or two-sided test is performed.}
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
@@ -87,8 +90,8 @@ alternative = c("two.sided", "one.sided"), ...)
   }
   \item{method}{the method to compute \link[=var.roc]{variance} and
     \link[=cov.roc]{covariance}, either \dQuote{delong},
-    \dQuote{bootstrap} or \dQuote{obuchowski}. The first letter is
-    sufficient. See
+    \dQuote{bootstrap}, \dQuote{obuchowski} or \dQuote{ml}. The first
+    letter is sufficient. See
     \code{\link{var}} and \code{\link{cov}} documentations for more
     details, and the \dQuote{One ROC curve power calculation} section
     for \dQuote{obuchowski} with one curve.
@@ -119,8 +122,10 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{\link[=var.roc]{variance}} of the (partial) AUC estimated from
   the curve is used for both the significance and the power terms, as in
   Jung (2024) for two curves. DeLong's method is used by default for the
-  full AUC and the bootstrap for partial AUCs. The AUC and the numbers
-  of cases and controls are those of the curve.
+  full AUC and the bootstrap for partial AUCs; smoothed curves use the
+  method that \code{\link{var}} selects for them. The AUC and the
+  numbers of cases and controls are those of the curve (for a smoothed
+  curve, the numbers of the curve it was smoothed from).
 
   Without a ROC curve, or with \code{method="obuchowski"}, the formula
   by Obuchowski \emph{et al.}, 2004 (formulas 2 and 3, p. 1123) is used.
@@ -164,7 +169,8 @@ alternative = c("two.sided", "one.sided"), ...)
   The variance and covariance of the ROC curve are computed with the
   \code{\link{var}} and \code{\link{cov}} functions. By default, DeLong
   method using the algorithm by Sun and Xu (2014) is used for full
-  AUCs and the bootstrap for partial AUCs. It is
+  AUCs and the bootstrap for partial AUCs; smoothed curves use the
+  method that \code{\link{cov}} selects for them. It is
   possible to force the use of Obuchowski's variance by specifying
   \code{method="obuchowski"}.
 

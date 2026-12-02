@@ -210,7 +210,7 @@ cov.roc <- function(roc1, roc2,
       roc_utils_stop_if_weighted(roc1, "Obuchowski method")
       roc_utils_stop_if_weighted(roc2, "Obuchowski method")
       if (smooth1 || smooth2) {
-        stop("Obuchowski method is not supported for smoothed ROCs. Use method=\"bootstrap\" instead.")
+        stop(roc_utils_no_obuchowski_smooth)
       }
       if ((has.partial.auc(roc1) && attr(roc1$auc, "partial.auc.focus") == "sensitivity") ||
         (has.partial.auc(roc2) && attr(roc2$auc, "partial.auc.focus") == "sensitivity")) {
