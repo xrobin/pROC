@@ -883,6 +883,16 @@ test_that("power.roc.test of unpaired curves is the power of the unpaired roc.te
   expect_identical(res$ncases, length(r.s100b$cases))
   expect_identical(res$ncontrols, length(r.s100b$controls))
   expect_equal(power.roc.test(r.s100b, r.ndka, power = res$power, paired = FALSE)$ncases, res$ncases)
+  # The numbers of each curve when only those of the controls differ
+  good <- which(aSAH$outcome == "Good")
+  poor <- which(aSAH$outcome == "Poor")
+  r1 <- roc(aSAH$outcome[c(good[1:40], poor[1:20])], aSAH$s100b[c(good[1:40], poor[1:20])], quiet = TRUE)
+  r2 <- roc(aSAH$outcome[c(good[41:72], poor[21:40])], aSAH$ndka[c(good[41:72], poor[21:40])], quiet = TRUE)
+  res <- power.roc.test(r1, r2, paired = FALSE)
+  expect_identical(res$ncases, c(20L, 20L))
+  expect_identical(res$ncontrols, c(40L, 32L))
+  # Deprecated arguments still warn
+  expect_warning(power.roc.test(u.s100b, u.ndka, method = "obuchowski", parallel = TRUE, paired = FALSE), "'parallel' is deprecated")
 })
 
 test_that("power.roc.test of unpaired curves uses the method of roc.test", {

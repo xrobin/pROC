@@ -721,6 +721,7 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
   observed.kappa <- ncontrols / ncases
   cases <- if (size) ncases else ncases[c(1, 1)]
   kappa <- if (!size) observed.kappa else rep(if (is.null(kappa)) observed.kappa[1] else kappa, 2)
+  roc_utils_warn_deprecated_parallel(parallel)
   if (identical(method, "obuchowski")) {
     stop_if_different_fpr_obuchowski(roc1, roc2)
     auc <- vapply(rocs, function(roc) as.numeric(roc$auc), numeric(1))
@@ -728,7 +729,6 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
     v <- vapply(rocs, function(roc) var(roc, method = method, ...), numeric(1))
     cov12 <- 0
   } else {
-    roc_utils_warn_deprecated_parallel(parallel)
     # The method, AUCs and variances of roc.test for a list of curves
     x <- roc_utils_list_rocs(rocs, FALSE, "the power of")
     method <- roc_utils_list_method(x, method, c("delong", "bootstrap", "ml"))
@@ -750,9 +750,11 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
       power_roc_test_warn_kappa(method)
     }
   }
+  # One number of cases and controls for curves of the same size
+  each <- if (ncases[1] == ncases[2] && ncontrols[1] == ncontrols[2]) 1 else 1:2
   covvar <- list(
     var1 = v[1], var2 = v[2], cov12 = cov12, auc = auc,
-    n = list(controls = unique(ncontrols), cases = unique(ncases))
+    n = list(controls = ncontrols[each], cases = ncases[each])
   )
   if (method == "obuchowski") {
     # roc2 with the parameters of roc1

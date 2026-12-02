@@ -193,7 +193,7 @@ alternative = c("two.sided", "one.sided"), ...)
   For two unpaired ROC curves (see \code{paired}), the same formula is
   used without the covariance (Obuchowski \emph{et al.}, 2004, p. 1124).
   The variances are those of the unpaired test of
-  \code{\link{roc.test}}, with the method it selects by default. With
+  \code{\link{roc.test}}, and by default the method it selects. With
   \code{method="obuchowski"}, the variance under the null hypothesis
   uses the binormal parameters of \code{roc1} for both curves, as for
   paired curves.
