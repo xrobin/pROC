@@ -314,6 +314,13 @@ test_that("confint results print the level and the method, then the data frame",
   expect_identical(header(confint(r.s100b, method = "bootstrap", boot.n = 10, progress = "none")), "95% CI (10 stratified bootstrap replicates):")
   expect_identical(header(confint(r.s100b, "se", boot.n = 10, boot.stratified = FALSE, progress = "none")), "95% CI (10 non-stratified bootstrap replicates):")
   expect_identical(header(confint(aupr(r.s100b), boot.n = 10, progress = "none")), "95% CI (10 stratified bootstrap replicates):")
+  # multiclass curves, and percent curves
+  expect_identical(header(confint(mc.ovo, level = 0.9)), "90% CI (DeLong):")
+  expect_identical(header(confint(mc.uv.ovr, boot.n = 10, progress = "none")), "95% CI (10 stratified bootstrap replicates):")
+  expect_identical(header(confint(r.s100b.percent)), "95% CI (DeLong):")
+  set.seed(42)
+  x <- confint(r.s100b.percent, "se", specificities = 90, boot.n = 10, progress = "none")
+  expect_identical(capture.output(print(x)), c("95% CI (10 stratified bootstrap replicates):", capture.output(print(frame(x), digits = 4))))
   expect_identical(capture.output(print(confint(r.s100b, character(0)))), c("95% CI:", capture.output(print(frame(confint(r.s100b, character(0)))))))
 })
 

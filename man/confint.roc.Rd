@@ -66,7 +66,10 @@
   and those of the parameters with \code{ci(of = "parameters")}, both
   with the same arguments in \code{\dots}. The intervals of the
   parameters only have \code{method="ml"}: to use another \code{method},
-  \code{parm} must not include them.
+  \code{parm} must not include them. An argument in \code{\dots} only
+  applies to the confidence intervals that have it (\code{scale} does
+  not apply to the parameters), and the attributes and the header of
+  the result are those of the confidence interval of the area.
 }
 
 \value{

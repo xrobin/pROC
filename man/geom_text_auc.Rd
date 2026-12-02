@@ -34,7 +34,8 @@ geom_text_auc(data, ...)
     curve (see \sQuote{Lists and facets} in \code{\link{ggroc}}).
   }
   \item{ci}{optional \code{\link{ci.auc}} object, or confidence
-    interval of the AUC from \code{\link[=confint.roc]{confint}}. Not
+    interval of the AUC from \code{\link[=confint.roc]{confint}}, as in
+    \code{\link{text.auc}}. Not
     with a list:
     put the \code{\link{ci.auc}} objects in the list instead.
   }

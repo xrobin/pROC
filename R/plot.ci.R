@@ -210,8 +210,9 @@ geom_text_auc.confint.roc <- function(data, ...) {
 # draws the 'kinds' of CI: what the columns hold decides the kind.
 # - "se", the sensitivity at given specificities, and "sp", the specificity
 #   at given sensitivities, are drawn on the axes of a ROC curve;
-# - "thresholds", the specificity and sensitivity of thresholds, are crosses
-#   centred on the points of the curve;
+# - "thresholds", the specificity and sensitivity of thresholds of the curve
+#   (not numbers on the curve of an ordered predictor), are crosses centred
+#   on the points of the curve, whatever the order of the rows;
 # - "coords", any other coordinate at a numeric 'x', is drawn against 'x'
 #   (the first coordinate only, as for a ci.coords).
 roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", "coords")) {
@@ -220,11 +221,14 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
   }
   input <- unique(x$input)
   parm <- unique(x$parm)
-  if (length(input) != 1 || is.na(input)) {
-    stop(sprintf("%s() draws the confidence intervals of one 'input' at a time.", by), call. = FALSE)
+  if (nrow(x) == 0) {
+    stop(sprintf("%s() has no confidence interval to draw: the confint result has no rows.", by), call. = FALSE)
   }
-  if (!is.numeric(x$x)) {
-    stop(sprintf("Only confidence intervals at a numeric 'x' can be plotted, not '%s'.", paste(unique(x$x), collapse = "', '")), call. = FALSE)
+  if (anyNA(input)) {
+    stop(sprintf("%s() needs the 'input' of the points, which the confint result does not have (NA).", by), call. = FALSE)
+  }
+  if (length(input) != 1) {
+    stop(sprintf("%s() draws the confidence intervals of one 'input' at a time.", by), call. = FALSE)
   }
   kind <- if (input == "specificity" && identical(parm, "sensitivity")) {
     "se"
@@ -241,6 +245,19 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
       paste(parm, collapse = " and "), sub("y$", "ies", sub("d$", "ds", input))
     ), call. = FALSE)
   }
+  roc <- attr(x, "roc")
+  # x is on an axis, or a threshold of the curve
+  drawable <- if (kind == "thresholds" && roc_utils_is_ordered_roc(roc)) {
+    all(as.character(x$x) %in% levels(roc$thresholds))
+  } else {
+    is.numeric(x$x)
+  }
+  if (!drawable) {
+    stop(sprintf(
+      "%s() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not '%s'.",
+      by, paste(unique(x$x), collapse = "', '")
+    ), call. = FALSE)
+  }
   bounds <- function(rows, centre = NA_real_) {
     cbind(x$lower[rows], centre, x$upper[rows], deparse.level = 0)
   }
@@ -249,14 +266,17 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
   } else if (kind == "sp") {
     ci <- structure(bounds(TRUE), sensitivities = x$x, class = c("ci.sp", "ci", "matrix", "array"))
   } else if (kind == "thresholds") {
-    sp <- x$parm == "specificity"
+    sp <- which(x$parm == "specificity")
+    se <- which(x$parm == "sensitivity")
     thresholds <- x$x[sp]
-    if (!identical(thresholds, x$x[!sp])) {
+    # the sensitivity of each threshold, in any order of the rows
+    se <- se[match(thresholds, x$x[se])]
+    if (length(sp) != sum(x$parm == "sensitivity") || anyNA(se) || anyDuplicated(thresholds)) {
       stop(sprintf("%s() needs the specificity and the sensitivity of each threshold.", by), call. = FALSE)
     }
-    centre <- coords(attr(x, "roc"), thresholds, input = "threshold", ret = c("specificity", "sensitivity"))
+    centre <- coords(roc, thresholds, input = "threshold", ret = c("specificity", "sensitivity"))
     ci <- structure(
-      list(specificity = bounds(sp, centre$specificity), sensitivity = bounds(!sp, centre$sensitivity)),
+      list(specificity = bounds(sp, centre$specificity), sensitivity = bounds(se, centre$sensitivity)),
       thresholds = thresholds, class = c("ci.thresholds", "ci", "list")
     )
   } else {
@@ -269,7 +289,7 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
       input = input, x = x$x[first], ret = parm[1], class = c("ci.coords", "ci", "list")
     )
   }
-  attr(ci, "roc") <- attr(x, "roc")
+  attr(ci, "roc") <- roc
   ci
 }
 

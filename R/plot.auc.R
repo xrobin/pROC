@@ -70,13 +70,18 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
 
 # The AUC label of text.auc, plot.roc(print.auc = TRUE) and geom_text_auc
 roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
+  # (only the CI of the same kind of area: another ci object is ignored, and
+  # another result of confint is refused)
+  kind <- if (inherits(auc, c("aupr", "auprg"))) class(auc) else "auc"
   if (inherits(ci, "confint.roc")) {
     ci <- roc_utils_confint_area(ci)
+    if (!inherits(ci, paste0("ci.", kind))) {
+      stop(sprintf("The label needs the confidence interval of the %s: the confint result has that of another area.", toupper(kind[1])), call. = FALSE)
+    }
   }
   percent <- attr(auc, "percent")
   partial.auc <- attr(auc, "partial.auc")
-  # (only the CI of the same kind of area)
-  has.ci <- !is.null(ci) && inherits(ci, if (inherits(auc, c("aupr", "auprg"))) paste0("ci.", class(auc)) else "ci.auc")
+  has.ci <- !is.null(ci) && inherits(ci, paste0("ci.", kind))
   if (is.null(pattern)) {
     number <- ifelse(percent, "%.1f%%", "%.3f")
     name <- if (inherits(auc, c("aupr", "auprg"))) {

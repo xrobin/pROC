@@ -214,7 +214,9 @@ roc_utils_ci_points <- function(ci) {
     ci <- list(specificity = ci)
   } else if (inherits(ci, "ci.thresholds")) {
     input <- "threshold"
-    x <- as.vector(attr(ci, "thresholds"))
+    # (ordered, on the curve of an ordered predictor)
+    x <- attr(ci, "thresholds")
+    attr(x, "coords") <- NULL
   } else {
     input <- attr(ci, "input")
     x <- attr(ci, "x")

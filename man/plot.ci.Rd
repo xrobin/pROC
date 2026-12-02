@@ -62,9 +62,9 @@ col=ifelse(type=="bars", par("fg"), "gainsboro"), ...)
   \itemize{
     \item the sensitivity at given specificities, as a \code{ci.se};
     \item the specificity at given sensitivities, as a \code{ci.sp};
-    \item the specificity and the sensitivity of thresholds, as a
-      \code{ci.thresholds}, with the crosses centred on the points of
-      the curve;
+    \item the specificity and the sensitivity of thresholds (both, for
+      each threshold), as a \code{ci.thresholds}, with the crosses
+      centred on the points of the curve;
     \item another coordinate at a numeric \code{x}, as a
       \code{ci.coords}.
   }

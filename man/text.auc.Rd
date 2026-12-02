@@ -30,16 +30,20 @@
   \item{x}{an \code{\link{auc}}, \code{\link{ci.auc}}, \code{\link{roc}}
     or \code{\link{smooth.roc}} object, or the confidence interval of
     an area from \code{\link[=confint.roc]{confint}}. The \code{ci.auc}
-    and \code{confint.roc} methods draw the area (\code{attr(x, "auc")})
-    with \code{x} as its confidence interval. The
+    and \code{confint.roc} methods draw the area that \code{x} is the
+    confidence interval of, kept in its attributes
+    (\code{attr(x, "auc")}, or \code{"aupr"} or \code{"auprg"} for
+    these areas). The
     \code{roc}/\code{smooth.roc} methods use \code{x$auc} (compute an AUC
     first, with \code{\link{auc}} or \code{roc(..., auc = TRUE)}, if
     missing).
   }
   \item{ci}{optional \code{\link{ci.auc}} object, or confidence
     interval of the AUC from \code{\link[=confint.roc]{confint}}, to
-    include in the label. Ignored (no interval shown) if it is not of class \dQuote{ci.auc},
-    for example a \code{\link{ci.se}}.
+    include in the label. It must be the confidence interval of the same
+    kind of area: another object of \code{\link{ci}}, for example a
+    \code{\link{ci.se}}, is ignored (no interval shown), and another
+    result of \code{confint} is an error.
   }
   \item{pattern}{\link{sprintf} pattern for the label. \code{NULL}
     selects the same default as \code{plot.roc(print.auc.pattern =

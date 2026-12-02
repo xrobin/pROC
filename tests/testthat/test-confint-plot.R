@@ -51,10 +51,6 @@ test_that("plot draws a confint result as the ci object", {
       plot(percent$ci, length = 2)
     }
   )
-  pdf(NULL)
-  on.exit(dev.off())
-  plot(r.s100b)
-  expect_identical(plot(se$confint), se$confint)
 })
 
 test_that("plot draws the rows of a confint result", {
@@ -91,13 +87,72 @@ test_that("plot draws the crosses of thresholds on the points of the curve", {
     plot(r.s100b)
     plot(th$confint)
   })
+})
+
+test_that("the crosses of thresholds are the bounds of the rows, centred on the points of the curve", {
+  crosses <- pROC:::roc_utils_confint_points(th$confint, "plot")
+  expect_identical(class(crosses), class(th$ci))
+  expect_identical(crosses$specificity, unname(th.curve$specificity))
+  expect_identical(crosses$sensitivity, unname(th.curve$sensitivity))
   # the specificity and sensitivity of thresholds from coords too
   set.seed(42)
   x <- confint(r.s100b, "coords", x = c(0.1, 0.2), input = "threshold", ret = c("specificity", "sensitivity"), boot.n = 20, progress = "none")
+  from.coords <- pROC:::roc_utils_confint_points(x, "plot")
+  expect_identical(class(from.coords), class(th$ci))
+  expect_identical(from.coords$specificity[, 2], th.point$specificity)
+  expect_identical(from.coords$sensitivity[, 2], th.point$sensitivity)
+  # in any order of the rows
+  for (rows in list(c(4, 1, 3, 2), 4:1, c(2, 1, 3, 4))) {
+    reordered <- pROC:::roc_utils_confint_points(th$confint[rows, ], "plot")
+    by.threshold <- order(attr(reordered, "thresholds"))
+    expect_identical(reordered$specificity[by.threshold, ], crosses$specificity)
+    expect_identical(reordered$sensitivity[by.threshold, ], crosses$sensitivity)
+  }
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expect_identical(plot(th$confint[c(4, 1, 3, 2), ]), th$confint[c(4, 1, 3, 2), ])
+  # both are needed for each threshold
+  msg <- "plot() needs the specificity and the sensitivity of each threshold."
+  expect_error(plot(th$confint[1:3, ]), msg, fixed = TRUE)
+  expect_error(plot(th$confint[c(1, 4), ]), msg, fixed = TRUE)
+  expect_error(plot(rbind(th$confint, th$confint)), msg, fixed = TRUE)
+})
+
+test_that("the thresholds of an ordered predictor are plotted from a confint result", {
+  set.seed(42)
+  x <- confint(r.wfns, "thresholds", boot.n = 10, progress = "none")
+  set.seed(42)
+  expected <- ci(r.wfns, of = "thresholds", boot.n = 10, progress = "none")
+  # as ci records them
+  thresholds <- attr(expected, "thresholds")
+  attr(thresholds, "coords") <- NULL
+  expect_s3_class(x$x, "ordered")
+  expect_identical(x$x, rep(thresholds, 2))
+  expect_identical(as.character(x$x[order(x$x)]), rep(as.character(thresholds), each = 2))
+  point <- coords(r.wfns, thresholds, input = "threshold", ret = c("specificity", "sensitivity"))
   crosses <- pROC:::roc_utils_confint_points(x, "plot")
-  expect_identical(class(crosses), class(th$ci))
-  expect_identical(crosses$specificity[, 2], th.point$specificity)
-  expect_identical(crosses$sensitivity[, 2], th.point$sensitivity)
+  expect_identical(crosses$specificity, unname(cbind(expected$specificity[, 1], point$specificity, expected$specificity[, 3])))
+  expect_identical(crosses$sensitivity, unname(cbind(expected$sensitivity[, 1], point$sensitivity, expected$sensitivity[, 3])))
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.wfns)
+  expect_identical(plot(x), x)
+  # levels given to coords
+  set.seed(42)
+  x <- confint(r.wfns, "coords", x = c("2", "4"), input = "threshold", ret = c("specificity", "sensitivity"), boot.n = 10, progress = "none")
+  expect_identical(plot(x), x)
+  # only at the thresholds of the curve
+  x$x <- rep(c("2", "best"), 2)
+  expect_error(plot(x), "plot() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not '2', 'best'.", fixed = TRUE)
+})
+
+test_that("plot and polygon_ci return the confint result", {
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expect_identical(plot(se$confint), se$confint)
+  expect_identical(polygon_ci(se$confint), se$confint)
 })
 
 test_that("polygon_ci draws a confint result as the ci object", {
@@ -108,11 +163,6 @@ test_that("polygon_ci draws a confint result as the ci object", {
       function() plot(r.s100b, panel.first = polygon_ci(x$ci, col = "lightblue"))
     )
   }
-  pdf(NULL)
-  on.exit(dev.off())
-  plot(r.s100b)
-  expect_identical(polygon_ci(se$confint), se$confint)
-  expect_error(polygon_ci(th$confint), "polygon_ci() does not draw the confidence intervals of the specificity and sensitivity at given thresholds.", fixed = TRUE)
 })
 
 test_that("text writes the label of a confint result as that of the ci object", {
@@ -120,7 +170,7 @@ test_that("text writes the label of a confint result as that of the ci object", 
   on.exit(dev.off())
   plot(r.s100b)
   expect_identical(text(confint(r.s100b)), text(ci(r.s100b)))
-  expect_identical(text(confint(r.s100b)), "AUC: 0.731 (0.630–0.833)")
+  expect_identical(text(confint(r.s100b)), "AUC: 0.731 (0.630\u20130.833)")
   expect_identical(text(confint(r.s100b, level = 0.9, sides = "lower")), text(ci(r.s100b, conf.level = 0.9, sides = "lower")))
   expect_identical(text(confint(r.s100b.percent), pattern = "%.1f [%.1f, %.1f]"), text(ci(r.s100b.percent), pattern = "%.1f [%.1f, %.1f]"))
   partial <- auc(r.s100b, partial.auc = c(1, 0.9))
@@ -141,9 +191,22 @@ test_that("text writes the label of a confint result as that of the ci object", 
   # as the ci of text(auc) and text(roc)
   expect_identical(text(r.s100b, ci = confint(r.s100b, level = 0.9)), text(r.s100b, ci = ci(r.s100b, conf.level = 0.9)))
   expect_identical(text(auc(r.s100b), ci = confint(r.s100b)), text(auc(r.s100b), ci = ci(r.s100b)))
+  # of the same kind of area: another ci object is ignored, another confint result is refused
+  set.seed(42)
+  pr <- confint(aupr(r.s100b), boot.n = 10, progress = "none")
+  set.seed(42)
+  ci.pr <- ci(aupr(r.s100b), boot.n = 10, progress = "none")
+  expect_identical(text(aupr(r.s100b), ci = pr), text(aupr(r.s100b), ci = ci.pr))
+  expect_identical(text(auc(r.s100b), ci = ci.pr), "AUC: 0.731")
+  expect_error(text(auc(r.s100b), ci = pr), "The label needs the confidence interval of the AUC: the confint result has that of another area.", fixed = TRUE)
+  expect_error(text(r.s100b, ci = pr), "The label needs the confidence interval of the AUC: the confint result has that of another area.", fixed = TRUE)
+  expect_error(text(aupr(r.s100b), ci = confint(r.s100b)), "The label needs the confidence interval of the AUPR: the confint result has that of another area.", fixed = TRUE)
+  expect_error(roc_utils_auc_label(auc(r.s100b), pr), "The label needs the confidence interval of the AUC: the confint result has that of another area.", fixed = TRUE)
   # the area is needed
   msg <- "The label needs a confint result with the confidence interval of one area (\"auc\", \"aupr\" or \"auprg\")."
   expect_error(text(se$confint), msg, fixed = TRUE)
+  expect_error(text(r.s100b, ci = se$confint), msg, fixed = TRUE)
+  expect_error(geom_text_auc(se$confint), msg, fixed = TRUE)
   expect_error(text(confint(s.s100b, "parameters")), msg, fixed = TRUE)
   expect_error(text(rbind(confint(r.s100b), confint(aupr(r.s100b), boot.n = 10, progress = "none"))), msg, fixed = TRUE)
   expect_error(text(confint(r.s100b)[, c("lower", "upper")]), msg, fixed = TRUE)
@@ -158,9 +221,19 @@ test_that("the points of a curve are needed to plot a confint result", {
   expect_error(plot(confint(aupr(r.s100b), boot.n = 10, progress = "none")), msg, fixed = TRUE)
   expect_error(plot(se$confint[, c("x", "lower", "upper")]), msg, fixed = TRUE)
   expect_error(plot(rbind(se$confint, sp$confint)), "plot() draws the confidence intervals of one 'input' at a time.", fixed = TRUE)
+  expect_error(plot(se$confint[0, ]), "plot() has no confidence interval to draw: the confint result has no rows.", fixed = TRUE)
   best <- confint(r.s100b, "coords", x = "best", best.policy = "random", boot.n = 10, progress = "none")
-  expect_error(plot(best), "Only confidence intervals at a numeric 'x' can be plotted, not 'best'.", fixed = TRUE)
-  expect_error(plot(th$confint[1:3, ]), "plot() needs the specificity and the sensitivity of each threshold.", fixed = TRUE)
+  msg <- "plot() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'."
+  expect_error(plot(best), msg, fixed = TRUE)
+  expect_error(plot(best[best$parm != "threshold", ]), msg, fixed = TRUE)
+  # no input with the best point of a smoothed curve
+  best <- confint(smooth(r.s100b), "coords", x = "best", boot.n = 10, progress = "none")
+  expect_error(plot(best), "plot() needs the 'input' of the points, which the confint result does not have (NA).", fixed = TRUE)
+  # what each helper draws
+  expect_error(polygon_ci(th$confint), "polygon_ci() does not draw the confidence intervals of the specificity and sensitivity at given thresholds.", fixed = TRUE)
+  expect_error(geom_polygon_ci(confint(r.s100b)), "geom_polygon_ci() draws the confidence intervals at points of a curve", fixed = TRUE)
+  expect_error(geom_polygon_ci(th$confint), "geom_polygon_ci() does not draw the confidence intervals of the specificity and sensitivity at given thresholds.", fixed = TRUE)
+  expect_error(geom_errorbar_ci(ppv$confint), "geom_errorbar_ci() does not draw the confidence intervals of the ppv at given specificities.", fixed = TRUE)
   # only the first coordinate, as for a ci.coords
   set.seed(42)
   several <- confint(r.s100b, "coords", x = seq(0, 1, 0.05), input = "specificity", ret = c("ppv", "npv"), boot.n = 20, progress = "none")
@@ -169,6 +242,8 @@ test_that("the points of a curve are needed to plot a confint result", {
 
 test_that("geom_polygon_ci and geom_errorbar_ci draw a confint result as the ci object", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  expect_equal(layer_geom_classes(ggroc(r.s100b) + geom_polygon_ci(se$confint)), c("GeomPolygon", "GeomLine"))
+  expect_equal(layer_geom_classes(ggroc(r.s100b) + geom_errorbar_ci(se$confint)), c("GeomLine", "GeomErrorbar"))
   for (x in list(se, sp)) {
     expect_same_figure(
       function() print(ggroc(r.s100b) + geom_polygon_ci(x$confint, fill = "#1c61b6", alpha = 0.5)),
@@ -179,8 +254,6 @@ test_that("geom_polygon_ci and geom_errorbar_ci draw a confint result as the ci 
       function() print(ggroc(r.s100b, legacy.axes = TRUE) + geom_errorbar_ci(x$ci, colour = "red"))
     )
   }
-  expect_equal(layer_geom_classes(ggroc(r.s100b) + geom_polygon_ci(se$confint)), c("GeomPolygon", "GeomLine"))
-  expect_equal(layer_geom_classes(ggroc(r.s100b) + geom_errorbar_ci(se$confint)), c("GeomLine", "GeomErrorbar"))
   # the band of other coordinates, on a precision-recall plot
   pr <- both("coords", r.wfns, x = seq(0, 1, .05), input = "recall", ret = "precision")
   expect_same_figure(
@@ -192,21 +265,26 @@ test_that("geom_polygon_ci and geom_errorbar_ci draw a confint result as the ci 
     function() print(ggroc(list(a = r.s100b, b = r.s100b)) + geom_polygon_ci(list(a = se$confint, b = se$confint))),
     function() print(ggroc(list(a = r.s100b, b = r.s100b)) + geom_polygon_ci(list(a = se$ci, b = se$ci)))
   )
-  expect_error(geom_polygon_ci(confint(r.s100b)), "geom_polygon_ci() draws the confidence intervals at points of a curve", fixed = TRUE)
-  expect_error(geom_polygon_ci(th$confint), "geom_polygon_ci() does not draw the confidence intervals of the specificity and sensitivity at given thresholds.", fixed = TRUE)
-  expect_error(geom_errorbar_ci(ppv$confint), "geom_errorbar_ci() does not draw the confidence intervals of the ppv at given specificities.", fixed = TRUE)
 })
 
 test_that("geom_errorbar_ci draws the crosses of thresholds on the points of the curve", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  expect_same_figure(
-    function() print(ggroc(r.s100b) + geom_errorbar_ci(th$confint)),
-    function() print(ggroc(r.s100b) + geom_errorbar_ci(th.curve))
-  )
   crosses <- ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_ci(th$confint), 2)
   expect_equal(-crosses$x, th.point$specificity) # the reversed axis of ggroc
   expect_equal(crosses$ymin, unname(th$ci$sensitivity[, 1]))
   expect_equal(crosses$ymax, unname(th$ci$sensitivity[, 3]))
+  # in any order of the rows, and for the thresholds of an ordered predictor
+  expect_identical(ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_ci(th$confint[c(4, 1, 3, 2), ]), 2)[c("x", "ymin", "ymax")], crosses[c("x", "ymin", "ymax")])
+  set.seed(42)
+  ordered <- confint(r.wfns, "thresholds", boot.n = 10, progress = "none")
+  expect_equal(
+    -ggplot2::layer_data(ggroc(r.wfns) + geom_errorbar_ci(ordered), 2)$x,
+    coords(r.wfns, ordered$x[ordered$parm == "specificity"], input = "threshold", ret = "specificity")$specificity
+  )
+  expect_same_figure(
+    function() print(ggroc(r.s100b) + geom_errorbar_ci(th$confint)),
+    function() print(ggroc(r.s100b) + geom_errorbar_ci(th.curve))
+  )
   expect_ggroc_doppelganger("geom-errorbar-ci-confint-thresholds", function() {
     print(ggroc(r.s100b) + geom_errorbar_ci(th$confint) + geom_roc_threshold(r.s100b, thresholds = c(0.1, 0.2)))
   })
@@ -216,6 +294,15 @@ test_that("geom_text_auc writes the label of a confint result as that of the ci 
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   label <- function(layer) ggplot2::layer_data(ggroc(r.s100b) + layer, 2)$label
   expect_identical(label(geom_text_auc(confint(r.s100b))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b)))
+  # of the same kind of area: another ci object is ignored, another confint result is refused
+  set.seed(42)
+  ci.pr <- ci(aupr(r.s100b), boot.n = 10, progress = "none")
+  expect_identical(label(geom_text_auc(r.s100b, ci = ci.pr)), "AUC: 0.731")
+  expect_error(
+    label(geom_text_auc(r.s100b, ci = confint(aupr(r.s100b), boot.n = 10, progress = "none"))),
+    "The label needs the confidence interval of the AUC: the confint result has that of another area.",
+    fixed = TRUE
+  )
   expect_identical(label(geom_text_auc(confint(r.s100b, sides = "upper"))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, sides = "upper")))
   expect_identical(label(geom_text_auc(r.s100b, ci = confint(r.s100b, level = 0.9))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, conf.level = 0.9)))
   expect_same_figure(
@@ -230,5 +317,4 @@ test_that("geom_text_auc writes the label of a confint result as that of the ci 
     function() print(ggroc(auprg(r.s100b)) + geom_text_auc(x)),
     function() print(ggroc(auprg(r.s100b)) + geom_text_auc(expected))
   )
-  expect_error(geom_text_auc(se$confint), "The label needs a confint result with the confidence interval of one area", fixed = TRUE)
 })
