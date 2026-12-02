@@ -1409,18 +1409,23 @@ proper_binormal_eigen <- function(fit) {
 # (P&M p. 821): NA, with a warning. The pseudo-inverse of
 # proper_binormal_var_auc leaves out that direction, which barely changes
 # the AUC but moves da. The limit of perfect performance has no maximum
-# (smooth_roc_proper): NA too. At the chance line, the warning of
-# proper_binormal_var_auc.
+# (smooth_roc_proper): NA too. At the chance line, when it is not NA, the
+# warning of proper_binormal_var_auc.
 proper_binormal_vcov <- function(fit) {
   vcov <- matrix(NA_real_, 2, 2)
   if (is.na(fit$logLik)) {
     warning("The variance of the parameters of the proper binormal fit is undefined at the limit of perfect performance.", call. = FALSE)
   } else {
-    proper_binormal_warn_chance(fit)
     e <- proper_binormal_eigen(fit)
-    if (e$singular) {
-      warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction.", call. = FALSE)
+    if (e$singular && nrow(fit$categories) == 2) {
+      # two categories, three parameters (smooth_roc_proper)
+      warning("The variance of the parameters of the proper binormal fit is undefined for a curve through a single point.", call. = FALSE)
+    } else if (e$singular) {
+      # "When the d_a parameter is sufficiently small, it becomes
+      # essentially redundant" (P&M p. 820)
+      warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction, as when d_a is close to 0.", call. = FALSE)
     } else {
+      proper_binormal_warn_chance(fit)
       vcov <- (e$vectors %*% (t(e$vectors) / e$values))[1:2, 1:2]
     }
   }

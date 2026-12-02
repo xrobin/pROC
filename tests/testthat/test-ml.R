@@ -627,7 +627,7 @@ test_that("vcov and ci of the parameters of a proper fit (P&M pp. 820-821)", {
 
 test_that("the parameters of a proper fit have no variance where the information is singular (P&M p. 821)", {
   skip_if_not_installed("mvtnorm")
-  msg <- "The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction."
+  msg <- "The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction, as when d_a is close to 0."
   # da close to 0: the log-likelihood is flat in a direction that moves da
   s <- smooth(r.s100b, method = "proper")
   fit <- s$proper
@@ -643,7 +643,7 @@ test_that("the parameters of a proper fit have no variance where the information
   expect_no_warning(var(s))
   # a single point: two categories, three parameters
   expect_warning(s.point <- smooth(roc(controls = c(1, 1, 1, 2, 2), cases = c(1, 2, 2, 2, 2), quiet = TRUE), method = "proper"), "single point")
-  expect_warning(v <- vcov(s.point), msg, fixed = TRUE)
+  expect_warning(v <- vcov(s.point), "The variance of the parameters of the proper binormal fit is undefined for a curve through a single point.", fixed = TRUE)
   expect_identical(unname(v), matrix(NA_real_, 2, 2))
   # perfect performance: no maximum
   expect_warning(s.perfect <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "Perfect performance")
@@ -661,6 +661,11 @@ test_that("the parameters of a proper fit at the chance line warn as var (P&M p.
   expect_true(all(is.finite(v)))
   expect_warning(ci <- ci(s, of = "parameters"), msg, fixed = TRUE)
   expect_identical(ci["da", "2.5%"], 0)
+  # a single point on the chance line: NA, without the warning about unstable values
+  s.point <- smooth(roc(c(0, 0, 0, 0, 1, 1, 1, 1), c(1, 1, 2, 2, 1, 1, 2, 2), quiet = TRUE), method = "proper")
+  expect_identical(coef(s.point), c(da = 0, c = 0))
+  expect_warning(v <- vcov(s.point), "The variance of the parameters of the proper binormal fit is undefined for a curve through a single point.", fixed = TRUE)
+  expect_identical(unname(v), matrix(NA_real_, 2, 2))
 })
 
 test_that("the columns of the CI of the parameters do not depend on the digits option", {
