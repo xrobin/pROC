@@ -391,3 +391,93 @@ test_that("the partial auc of a proper binormal curve is the integral of the fit
   expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "specificity"), .1)
   expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "sensitivity"), .1)
 })
+
+test_that("the curves stored in other objects are bare", {
+  s <- smooth(r.s100b)
+  rci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, of = "se", boot.n = 10, quiet = TRUE)
+  stored <- list(
+    attr(r.s100b$auc, "roc"), attr(r.ndka.partial1$auc, "roc"), attr(auc(s), "roc"),
+    attr(auc(mc.uv.ovo), "roc"), attr(aupr(r.s100b), "roc"), attr(auprg(r.s100b), "roc"),
+    attr(s, "roc"), attr(smooth(rci), "roc"), attr(rci$ci, "roc"), attr(rci$auc, "roc"),
+    attr(ci.sp(r.s100b, boot.n = 10), "roc"), attr(ci.thresholds(r.s100b, boot.n = 10), "roc"),
+    attr(ci.coords(r.s100b, "best", boot.n = 10), "roc"), attr(ci.se(s, boot.n = 10), "roc"),
+    attr(ci.sp(s, boot.n = 10), "roc"), attr(ci.coords(s, 0.9, input = "specificity", boot.n = 10), "roc")
+  )
+  for (curve in stored) {
+    expect_null(curve$auc)
+    expect_null(curve$ci)
+  }
+})
+
+test_that("the areas stored in CIs hold a bare copy of their curve", {
+  s.no.curve <- smooth(r.s100b)
+  attr(s.no.curve$auc, "roc") <- NULL
+  areas <- list(
+    attr(ci(r.s100b), "auc"), attr(ci(r.ndka.partial1, boot.n = 10), "auc"),
+    attr(ci(smooth(r.s100b)), "auc"), attr(ci(mc.uv.ovo, boot.n = 10), "auc"),
+    attr(ci.aupr(r.s100b, boot.n = 10), "aupr"), attr(ci.auprg(r.s100b, boot.n = 10), "auprg"),
+    # a curve that holds a CI
+    attr(ci(roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)), "auc"),
+    # curves whose AUC has no curve: as returned by roc.test, and stripped by hand
+    attr(ci(roc.test(r.s100b$auc, r.wfns)$roc1), "auc"),
+    attr(ci(s.no.curve), "auc")
+  )
+  for (area in areas) {
+    curve <- attr(area, "roc")
+    expect_true(inherits(curve, c("roc", "smooth.roc", "multiclass.roc")))
+    expect_null(curve$auc)
+    expect_null(curve$ci)
+  }
+  # the curve as it is, not as the CI computed it: in percent
+  expect_true(attr(attr(ci(r.s100b.percent), "auc"), "roc")$percent)
+  expect_true(attr(attr(ci(smooth(r.s100b.percent)), "auc"), "roc")$percent)
+})
+
+test_that("an AUC without its curve errors clearly where a curve is needed", {
+  # as in pROC 1.19.1, the curves returned by roc.test hold their AUC without its curve
+  a <- roc.test(r.s100b$auc, r.wfns)$roc1$auc
+  expect_null(attr(a, "roc"))
+  expect_error(ci(a), "no ROC curve")
+  expect_error(var(a), "no ROC curve")
+  expect_error(coords(a, "best"), "no ROC curve")
+  expect_error(cov(a, r.wfns), "no ROC curve")
+  expect_error(cov(r.wfns, a), "no ROC curve")
+  expect_error(roc.test(a, r.wfns), "no ROC curve")
+  expect_error(roc.test(r.wfns, a), "no ROC curve")
+  expect_error(are.paired(a, r.wfns), "no ROC curve")
+  expect_error(are.paired(r.wfns, a), "no ROC curve")
+  expect_error(roc.test(list(a, r.wfns)), "no ROC curve")
+  expect_error(power.roc.test(a), "no ROC curve")
+  expect_error(power.roc.test(r.wfns, a), "no ROC curve")
+  expect_error(ci.thresholds(a), "no ROC curve")
+  expect_error(ci.coords(a, "best"), "no ROC curve")
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expect_error(points(a), "no ROC curve")
+  expect_error(polygon_auc(a), "no ROC curve")
+  # a multiclass AUC stripped of its curve by hand
+  mc.auc <- auc(mc.uv.ovo)
+  attr(mc.auc, "roc") <- NULL
+  expect_error(ci(mc.auc), "no ROC curve")
+})
+
+test_that("geom layers stop clearly on an AUC without its curve", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  a <- roc.test(r.s100b$auc, r.wfns)$roc1$auc
+  expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")
+  expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_roc_threshold(a)), "no ROC curve")
+})
+
+test_that("a smoothed curve of pROC < 1.20 without an AUC is compared on its full AUC", {
+  rp <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, 0.8), quiet = TRUE)
+  s <- smooth(rp, reuse.auc = FALSE)
+  expect_null(s$auc)
+  s.old <- s
+  attr(s.old, "roc") <- rp # as stored by pROC < 1.20, with its partial AUC
+  s2 <- smooth(r.ndka)
+  set.seed(42)
+  expected <- cov(s, s2, method = "bootstrap", boot.n = 10)
+  set.seed(42)
+  expect_identical(cov(s.old, s2, method = "bootstrap", boot.n = 10), expected)
+})

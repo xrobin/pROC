@@ -26,7 +26,7 @@ power.roc.test.auc <- function(roc1, roc2, ...) {
     stop("An 'auc' object is taken as its ROC curve ('roc1'). Pass as.numeric() of it as 'auc' to use its value as the expected AUC.")
   }
   # Change roc1 from an auc to a roc object but keep the auc specifications
-  roc <- attr(roc1, "roc")
+  roc <- roc_utils_curve_of_area(roc1)
   roc$auc <- roc1
   # Dispatch again: the curve of an auc can be a smoothed curve
   power.roc.test(roc, roc2, ...)
@@ -73,7 +73,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     # If roc2 is an auc, take the roc but keep the auc specifications
     if (methods::is(roc2, "auc")) {
       auc2 <- roc2
-      roc2 <- attr(roc2, "roc")
+      roc2 <- roc_utils_curve_of_area(roc2)
       roc2$auc <- auc2
     }
     if ("roc" %in% class(roc2)) {

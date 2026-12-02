@@ -37,9 +37,9 @@ polygon_max_auc(x, ...)
   \item{x}{a \code{\link{roc}}, \code{\link{smooth.roc}} or \code{\link{auc}}
     object. The \code{roc}/\code{smooth.roc} methods use \code{x$auc}
     (compute one first, with \code{\link{auc}} or \code{roc(..., auc =
-    TRUE)}, if missing). The curve used to draw \code{polygon_auc} is
-    taken from \code{attr(x, "roc")} on the \code{auc} object, which may
-    itself be a \code{smooth.roc}. Partial AUC bounds, for both
+    TRUE)}, if missing). The \code{auc} method draws \code{polygon_auc}
+    on the curve in \code{attr(x, "roc")}, which may itself be a
+    \code{smooth.roc}. Partial AUC bounds, for both
     functions, are taken from the \code{auc} object's own attributes.
   }
   \item{col, lty, density, angle, border}{color (col), line type (lty),

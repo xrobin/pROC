@@ -75,8 +75,9 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
   # Prepare auc object
   auc <- as.vector(auc) # remove potential pre-existing attributes
   attr(auc, "percent") <- multiclass.roc$percent
-  attr(auc, "roc") <- multiclass.roc
+  attr(auc, "roc") <- roc_utils_bare_curve(multiclass.roc)
   attr(auc, "average") <- average
+  attr(auc, "versus") <- multiclass_versus(multiclass.roc)
   if (average != "micro") {
     attr(auc, "aucs") <- unit.aucs
   }
@@ -212,7 +213,7 @@ auc.roc <- function(roc,
   auc <- as.vector(auc) # remove potential pre-existing attributes
   attr(auc, "partial.auc") <- partial.auc
   attr(auc, "percent") <- percent
-  attr(auc, "roc") <- roc
+  attr(auc, "roc") <- roc_utils_bare_curve(roc)
   if (!identical(partial.auc, FALSE)) {
     attr(auc, "partial.auc.focus") <- partial.auc.focus
     attr(auc, "partial.auc.correct") <- partial.auc.correct

@@ -70,7 +70,10 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   \item{reuse.auc, reuse.ci}{if \code{TRUE} (default for reuse.auc) and the \dQuote{roc} objects
     contain \dQuote{auc} or \dQuote{ci} fields, re-use these
     specifications to regenerate \code{\link{auc}} or \code{\link{ci}}
-    on the smoothed ROC curve with the original parameters. If
+    on the smoothed ROC curve with the original parameters. A CI that
+    these parameters cannot give on the smoothed curve (thresholds,
+    \code{method="delong"}, or \code{"ml"} without a binormal or proper
+    fit) is an error. If
     \code{FALSE}, the object returned will not contain
     \dQuote{auc} or \dQuote{ci} fields. It is currently not possible to
     redefine \code{\link{auc}} and \code{\link{ci}} options directly: you need to call \code{\link{auc}} or
@@ -190,7 +193,8 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
 
   Smoothed ROC curves can be passed to smooth again. In this case, the
   smoothing is not re-applied on the smoothed ROC curve but the
-  original \dQuote{\link{roc}} object will be re-used.
+  original \dQuote{\link{roc}} object will be re-used, with the AUC and
+  CI of the smoothed curve for \code{reuse.auc} and \code{reuse.ci}.
   
   Note that a \code{smooth.roc} curve has no threshold.
 }
@@ -255,7 +259,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   }
   \subsection{Attributes}{
     Additionally, the original \code{\link{roc}} object is stored as a
-    \dQuote{roc} attribute.
+    \dQuote{roc} attribute, without its \code{auc} and \code{ci}.
   }
 } 
 
