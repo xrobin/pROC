@@ -5,6 +5,7 @@
 \alias{geom_text_auc.roc}
 \alias{geom_text_auc.smooth.roc}
 \alias{geom_text_auc.ci.auc}
+\alias{geom_text_auc.confint.roc}
 \alias{geom_text_auc.list}
 
 \title{
@@ -20,16 +21,21 @@ geom_text_auc(data, ...)
 \S3method{geom_text_auc}{roc}(data, ci = NULL, ...)
 \S3method{geom_text_auc}{smooth.roc}(data, ci = NULL, ...)
 \S3method{geom_text_auc}{ci.auc}(data, ...)
+\S3method{geom_text_auc}{confint.roc}(data, ...)
 \S3method{geom_text_auc}{list}(data, ci = NULL, pattern = NULL, name = FALSE, ...)
 }
 
 \arguments{
   \item{data}{a \code{\link{roc}}, \code{\link{auc}} or
-    \code{\link{ci.auc}} object (the AUC and its CI).
+    \code{\link{ci.auc}} object (the AUC and its CI), or the
+    confidence interval of an area from
+    \code{\link[=confint.roc]{confint}}.
     Or a list of these, named as in \code{\link{ggroc}}, to label each
     curve (see \sQuote{Lists and facets} in \code{\link{ggroc}}).
   }
-  \item{ci}{optional \code{\link{ci.auc}} object. Not with a list:
+  \item{ci}{optional \code{\link{ci.auc}} object, or confidence
+    interval of the AUC from \code{\link[=confint.roc]{confint}}. Not
+    with a list:
     put the \code{\link{ci.auc}} objects in the list instead.
   }
   \item{x, y}{position in plot coordinates. Defaults to the centre of
@@ -72,6 +78,8 @@ ci1 <- ci(roc1)
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   ggroc(roc1) + geom_text_auc(roc1, ci = ci1)
   ggroc(roc1) + geom_text_auc(ci1)
+  # The same from confint
+  ggroc(roc1) + geom_text_auc(confint(roc1))
 
   # Multiple curves, with or without facets
   rocs <- roc(outcome ~ s100b + ndka + wfns, data = aSAH)

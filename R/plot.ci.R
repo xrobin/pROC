@@ -174,3 +174,115 @@ roc_utils_plot_ci_coords_on_roc <- function(x, type, col, ...) {
   }
   invisible(x)
 }
+
+# The plotting helpers of the results of confint ("confint.roc"). They draw
+# what the data frame has in its columns: its rows are shaped as the object
+# of ci() that the drawing methods of that kind of CI take, and drawn by
+# these methods.
+
+plot.confint.roc <- function(x, ...) {
+  plot(roc_utils_confint_points(x, "plot"), ...)
+  invisible(x)
+}
+
+polygon_ci.confint.roc <- function(x, ...) {
+  polygon_ci(roc_utils_confint_points(x, "polygon_ci", c("se", "sp", "coords")), ...)
+  invisible(x)
+}
+
+geom_polygon_ci.confint.roc <- function(data, ...) {
+  geom_polygon_ci(roc_utils_confint_points(data, "geom_polygon_ci", c("se", "sp", "coords")), ...)
+}
+
+geom_errorbar_ci.confint.roc <- function(data, ...) {
+  geom_errorbar_ci(roc_utils_confint_points(data, "geom_errorbar_ci", c("se", "sp", "thresholds")), ...)
+}
+
+text.confint.roc <- function(x, ...) {
+  text(roc_utils_confint_area(x), ...)
+}
+
+geom_text_auc.confint.roc <- function(data, ...) {
+  geom_text_auc(roc_utils_confint_area(data), ...)
+}
+
+# The CIs at the points of a curve of a confint.roc, for the helper 'by' that
+# draws the 'kinds' of CI: what the columns hold decides the kind.
+# - "se", the sensitivity at given specificities, and "sp", the specificity
+#   at given sensitivities, are drawn on the axes of a ROC curve;
+# - "thresholds", the specificity and sensitivity of thresholds, are crosses
+#   centred on the points of the curve;
+# - "coords", any other coordinate at a numeric 'x', is drawn against 'x'
+#   (the first coordinate only, as for a ci.coords).
+roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", "coords")) {
+  if (!all(c("input", "x", "parm", "lower", "upper") %in% names(x))) {
+    stop(sprintf("%s() draws the confidence intervals at points of a curve: a confint result with the columns 'input', 'x', 'parm', 'lower' and 'upper'.", by), call. = FALSE)
+  }
+  input <- unique(x$input)
+  parm <- unique(x$parm)
+  if (length(input) != 1 || is.na(input)) {
+    stop(sprintf("%s() draws the confidence intervals of one 'input' at a time.", by), call. = FALSE)
+  }
+  if (!is.numeric(x$x)) {
+    stop(sprintf("Only confidence intervals at a numeric 'x' can be plotted, not '%s'.", paste(unique(x$x), collapse = "', '")), call. = FALSE)
+  }
+  kind <- if (input == "specificity" && identical(parm, "sensitivity")) {
+    "se"
+  } else if (input == "sensitivity" && identical(parm, "specificity")) {
+    "sp"
+  } else if (input == "threshold" && setequal(parm, c("specificity", "sensitivity"))) {
+    "thresholds"
+  } else {
+    "coords"
+  }
+  if (!kind %in% kinds) {
+    stop(sprintf(
+      "%s() does not draw the confidence intervals of the %s at given %s.", by,
+      paste(parm, collapse = " and "), sub("y$", "ies", sub("d$", "ds", input))
+    ), call. = FALSE)
+  }
+  bounds <- function(rows, centre = NA_real_) {
+    cbind(x$lower[rows], centre, x$upper[rows], deparse.level = 0)
+  }
+  if (kind == "se") {
+    ci <- structure(bounds(TRUE), specificities = x$x, class = c("ci.se", "ci", "matrix", "array"))
+  } else if (kind == "sp") {
+    ci <- structure(bounds(TRUE), sensitivities = x$x, class = c("ci.sp", "ci", "matrix", "array"))
+  } else if (kind == "thresholds") {
+    sp <- x$parm == "specificity"
+    thresholds <- x$x[sp]
+    if (!identical(thresholds, x$x[!sp])) {
+      stop(sprintf("%s() needs the specificity and the sensitivity of each threshold.", by), call. = FALSE)
+    }
+    centre <- coords(attr(x, "roc"), thresholds, input = "threshold", ret = c("specificity", "sensitivity"))
+    ci <- structure(
+      list(specificity = bounds(sp, centre$specificity), sensitivity = bounds(!sp, centre$sensitivity)),
+      thresholds = thresholds, class = c("ci.thresholds", "ci", "list")
+    )
+  } else {
+    if (length(parm) > 1) {
+      warning(sprintf("The confint result has the confidence intervals of several coordinates: only those of the %s are plotted.", parm[1]), call. = FALSE)
+    }
+    first <- x$parm == parm[1]
+    ci <- structure(
+      stats::setNames(list(bounds(first)), parm[1]),
+      input = input, x = x$x[first], ret = parm[1], class = c("ci.coords", "ci", "list")
+    )
+  }
+  attr(ci, "roc") <- attr(x, "roc")
+  ci
+}
+
+# The CI of the area of a confint.roc, as the ci object the labels take: the
+# row of the area whose object the data frame keeps
+roc_utils_confint_area <- function(x) {
+  area <- intersect(c("auc", "aupr", "auprg"), x$parm)
+  if (!all(c("parm", "lower", "upper") %in% names(x)) || "input" %in% names(x) ||
+    length(area) != 1 || sum(x$parm == area) != 1 || is.null(attr(x, area))) {
+    stop("The label needs a confint result with the confidence interval of one area (\"auc\", \"aupr\" or \"auprg\").", call. = FALSE)
+  }
+  row <- which(x$parm == area)
+  ci <- structure(c(x$lower[row], NA, x$upper[row]), sides = attr(x, "sides"), class = c(paste0("ci.", area), "ci", "numeric"))
+  attr(ci, area) <- attr(x, area)
+  ci
+}

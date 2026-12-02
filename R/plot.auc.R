@@ -70,6 +70,9 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
 
 # The AUC label of text.auc, plot.roc(print.auc = TRUE) and geom_text_auc
 roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
+  if (inherits(ci, "confint.roc")) {
+    ci <- roc_utils_confint_area(ci)
+  }
   percent <- attr(auc, "percent")
   partial.auc <- attr(auc, "partial.auc")
   # (only the CI of the same kind of area)

@@ -4,6 +4,7 @@
 \alias{polygon_ci.ci.se}
 \alias{polygon_ci.ci.sp}
 \alias{polygon_ci.ci.coords}
+\alias{polygon_ci.confint.roc}
 
 \title{
   Add a CI band to a ROC plot
@@ -21,11 +22,13 @@ polygon_ci(x, ...)
 \S3method{polygon_ci}{ci.se}(x, col = "gainsboro", ...)
 \S3method{polygon_ci}{ci.sp}(x, col = "gainsboro", ...)
 \S3method{polygon_ci}{ci.coords}(x, col = "gainsboro", ...)
+\S3method{polygon_ci}{confint.roc}(x, ...)
 }
 
 \arguments{
   \item{x}{a \code{\link{ci.se}}, \code{\link{ci.sp}} or
-    \code{\link{ci.coords}} object.
+    \code{\link{ci.coords}} object, or the same confidence intervals
+    from \code{\link[=confint.roc]{confint}} (see \code{\link{plot.ci}}).
   }
   \item{col}{fill for the band. See \code{\link{polygon}} and
     \code{\link{par}} for more details.
@@ -84,6 +87,12 @@ ci_se <- ci.se(roc1, specificities = seq(0, 1, .05), boot.n = 10)}
 # Custom curve styling is preserved: polygon_ci() never redraws the curve
 plot(roc1, col = "red", lwd = 3,
      panel.first = polygon_ci(ci_se, col = "lightblue"))
+
+# The same from confint
+\dontrun{
+ci_se <- confint(roc1, "se", specificities = seq(0, 1, .05))}\dontshow{
+ci_se <- confint(roc1, "se", specificities = seq(0, 1, .05), boot.n = 10)}
+plot(roc1, panel.first = polygon_ci(ci_se, col = "lightblue"))
 }
 \keyword{aplot}
 \keyword{hplot}

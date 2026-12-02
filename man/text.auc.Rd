@@ -2,6 +2,7 @@
 \name{text.auc}
 \alias{text.auc}
 \alias{text.ci.auc}
+\alias{text.confint.roc}
 \alias{text.roc}
 \alias{text.smooth.roc}
 
@@ -20,20 +21,24 @@
 \S3method{text}{auc}(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(0, 1),
      col = par("col"), cex = par("cex"), ...)
 \S3method{text}{ci.auc}(x, ...)
+\S3method{text}{confint.roc}(x, ...)
 \S3method{text}{roc}(x, ci = NULL, ...)
 \S3method{text}{smooth.roc}(x, ci = NULL, ...)
 }
 
 \arguments{
   \item{x}{an \code{\link{auc}}, \code{\link{ci.auc}}, \code{\link{roc}}
-    or \code{\link{smooth.roc}} object. The \code{ci.auc} method draws
-    \code{attr(x, "auc")} with \code{x} as its confidence interval. The
+    or \code{\link{smooth.roc}} object, or the confidence interval of
+    an area from \code{\link[=confint.roc]{confint}}. The \code{ci.auc}
+    and \code{confint.roc} methods draw the area (\code{attr(x, "auc")})
+    with \code{x} as its confidence interval. The
     \code{roc}/\code{smooth.roc} methods use \code{x$auc} (compute an AUC
     first, with \code{\link{auc}} or \code{roc(..., auc = TRUE)}, if
     missing).
   }
-  \item{ci}{optional \code{\link{ci.auc}} object to include in the
-    label. Ignored (no interval shown) if it is not of class \dQuote{ci.auc},
+  \item{ci}{optional \code{\link{ci.auc}} object, or confidence
+    interval of the AUC from \code{\link[=confint.roc]{confint}}, to
+    include in the label. Ignored (no interval shown) if it is not of class \dQuote{ci.auc},
     for example a \code{\link{ci.se}}.
   }
   \item{pattern}{\link{sprintf} pattern for the label. \code{NULL}
@@ -82,6 +87,10 @@ roc1 <- roc(aSAH$outcome, aSAH$s100b)
 ci1 <- ci(roc1)
 plot(roc1)
 text(roc1, ci = ci1)     # "AUC: 0.XXX (0.XXX-0.XXX)"
+
+# The same from confint
+plot(roc1)
+text(confint(roc1))
 
 auc1 <- auc(roc1)
 plot(roc1)
