@@ -60,7 +60,7 @@ ci.coords.default <- function(response, predictor, ...) {
 
 ci.coords.auc <- function(auc, ...) {
   # The curve, with the (partial) AUC specification of the auc object
-  roc <- attr(auc, "roc")
+  roc <- roc_utils_curve_of_area(auc)
   roc$auc <- auc
   ci.coords(roc, ...)
 }
@@ -154,7 +154,7 @@ ci.coords.smooth.roc <- function(smooth.roc,
   attr(ci, "sides") <- sides
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
-  attr(ci, "roc") <- smooth.roc
+  attr(ci, "roc") <- roc_utils_bare_curve(smooth.roc)
   return(ci)
 }
 
@@ -265,7 +265,7 @@ ci.coords.roc <- function(roc,
   attr(ci, "sides") <- sides
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
-  attr(ci, "roc") <- roc
+  attr(ci, "roc") <- roc_utils_bare_curve(roc)
   return(ci)
 }
 

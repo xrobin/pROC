@@ -22,7 +22,7 @@ geom_polygon_auc.auc <- function(data, fill = NULL, colour = NA, mapping = NULL,
   if (is.null(extras$colour) && is.null(mapping$colour)) {
     extras$colour <- colour
   }
-  roc <- attr(data, "roc")
+  roc <- roc_utils_curve_of_area(data)
   roc$auc <- data
   new_ggroc_layer(
     behind = TRUE,
@@ -52,7 +52,7 @@ geom_polygon_auc.auc <- function(data, fill = NULL, colour = NA, mapping = NULL,
 
 geom_polygon_auc.roc <- function(data, ...) {
   roc_utils_stop_if_no_auc(data, "data")
-  geom_polygon_auc(data$auc, ...)
+  geom_polygon_auc(roc_utils_auc_with_curve(data), ...)
 }
 
 geom_polygon_auc.smooth.roc <- geom_polygon_auc.roc

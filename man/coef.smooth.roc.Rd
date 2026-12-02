@@ -41,7 +41,9 @@
   less than \eqn{10^{-6}}{1e-6} times the next one, as when \eqn{d_a}{d_a}
   is close to 0), the variance of the parameters is undefined (Pesce and
   Metz, 2007, p. 821): \code{vcov} returns \code{NA} with a warning. The
-  limit of perfect performance has no variance either. Pesce and Metz
+  limit of perfect performance has no variance either. At the chance
+  line (\eqn{d_a = c = 0}{d_a = c = 0}), the variance is unstable (Pesce
+  and Metz, 2007, p. 828) and \code{vcov} warns. Pesce and Metz
   (2007, p. 821) found the estimated variances of the parameters less
   reliable than that of the AUC.
 

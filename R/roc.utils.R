@@ -1273,11 +1273,46 @@ roc_utils_warn_deprecated_coords <- function(drop, as.matrix, transpose, as.list
   }
 }
 
+# The curve to store in attr(, "roc") of an object built from it: without its
+# AUC and CI, which would hold further copies of the curve (all written out by
+# serialize()), nor those of the curve a smoothed curve keeps (as smoothed
+# curves saved by pROC < 1.20 do). NULL (no curve) as is.
+roc_utils_bare_curve <- function(roc) {
+  if (is.null(roc)) {
+    return(NULL)
+  }
+  roc$auc <- NULL
+  roc$ci <- NULL
+  if (!is.null(attr(roc, "roc"))) {
+    attr(roc, "roc") <- roc_utils_bare_curve(attr(roc, "roc"))
+  }
+  roc
+}
+
+# The AUC of a curve with the curve in attr(, "roc"), as stored in a curve or
+# a CI: roc.test, cov and var strip it from the AUCs they are given, and the
+# AUC computed by roc_cc_nochecks() holds the curve as it was then.
+roc_utils_auc_with_curve <- function(roc) {
+  auc <- roc$auc
+  attr(auc, "roc") <- roc_utils_bare_curve(roc)
+  auc
+}
+
+# The curve of an area (auc, aupr or auprg). The AUC of the curves returned
+# by roc.test has none, as in pROC 1.19.1.
+roc_utils_curve_of_area <- function(area) {
+  roc <- attr(area, "roc")
+  if (is.null(roc)) {
+    stop("This area has no ROC curve: pass the curve instead.")
+  }
+  roc
+}
+
 # Returns the empirical ROC curve a smooth.roc was built from, with the AUC
 # specification of the smoothed curve (partial.auc etc.) rather than the one
 # of the empirical curve, so that the smoothed curve can be rebuilt as it was.
 roc_utils_unsmooth <- function(smooth.roc) {
-  roc <- attr(smooth.roc, "roc")
+  roc <- roc_utils_bare_curve(attr(smooth.roc, "roc"))
   if (!is.null(smooth.roc$auc)) {
     # Only the specification matters: the (corrected) partial AUC of the
     # empirical curve may not be defined, and is never reported
@@ -1477,14 +1512,15 @@ roc_utils_stop_if_paired_proper <- function(curves) {
   }
 }
 
-# The ML method of paired curves (binormal_paired_fit) applies to two curves
-# smoothed with method = "binormal"
-roc_utils_has_paired_ml <- function(roc1, roc2) {
+# Whether both curves were smoothed with method = "binormal" (by pROC 1.20 or
+# later): the ML method of paired curves (binormal_paired_fit) and Metz and
+# Kronman's test apply to them
+roc_utils_has_binormal_fits <- function(roc1, roc2) {
   !is.null(roc1$binormal) && !is.null(roc2$binormal)
 }
 
 roc_utils_stop_if_no_paired_ml <- function(roc1, roc2) {
-  if (!roc_utils_has_paired_ml(roc1, roc2)) {
+  if (!roc_utils_has_binormal_fits(roc1, roc2)) {
     stop("The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Use method=\"bootstrap\" instead.", call. = FALSE)
   }
 }
@@ -1629,10 +1665,10 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
   for (i in seq_along(rocs)) {
     roc <- rocs[[i]]
     if (methods::is(roc, "auc")) {
-      # take the roc but keep the auc specifications, without the CI stored
-      # in the curve: an auc has no CI
+      # take the roc but keep the auc specifications. An auc has no CI; the
+      # curve of an auc saved by pROC < 1.20 may hold one
       auc <- roc
-      roc <- attr(auc, "roc")
+      roc <- roc_utils_curve_of_area(auc)
       attr(auc, "roc") <- NULL
       roc$auc <- auc
       roc$ci <- NULL
@@ -1648,7 +1684,8 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     if (!methods::is(roc, "roc")) {
       stop("All the elements of the list must be 'roc', 'smooth.roc' or 'auc' objects.")
     }
-    if (is.null(roc$auc)) {
+    # (the curves of PR areas need no AUC)
+    if (is.null(roc$auc) && is.null(type)) {
       roc$auc <- if (smoothed) auc(smooth.roc = roc_utils_resmooth(roc, smoothing.args[[i]])) else auc(roc)
     }
     rocs[[i]] <- curves[[i]] <- roc
@@ -1666,7 +1703,7 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
   }
   list(
     rocs = rocs, has.ml = has.ml, smoothing.args = smoothing.args, curves = curves, paired = paired,
-    paired.ml = paired && length(rocs) == 2 && roc_utils_has_paired_ml(curves[[1]], curves[[2]]),
+    paired.ml = paired && length(rocs) == 2 && roc_utils_has_binormal_fits(curves[[1]], curves[[2]]),
     type = type
   )
 }

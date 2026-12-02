@@ -29,7 +29,7 @@ cov.auc <- function(roc1, roc2, ...) {
   # Change roc1 from an auc to a roc object but keep the auc specifications
   auc1 <- roc1
   attr(auc1, "roc") <- NULL
-  roc1 <- attr(roc1, "roc")
+  roc1 <- roc_utils_curve_of_area(roc1)
   roc1$auc <- auc1
   # Pass to cov.roc
   return(cov.roc(roc1, roc2, ...))
@@ -105,7 +105,7 @@ cov.roc <- function(roc1, roc2,
   if (methods::is(roc2, "auc")) {
     auc2 <- roc2
     attr(auc2, "roc") <- NULL
-    roc2 <- attr(roc2, "roc")
+    roc2 <- roc_utils_curve_of_area(roc2)
     roc2$auc <- auc2
   }
 
@@ -123,13 +123,11 @@ cov.roc <- function(roc1, roc2,
   if (smooth1) {
     roc_utils_stop_if_numeric_density(roc1, "the covariance of")
     smoothing.args$roc1 <- roc1$smoothing.args
-    roc1 <- roc_utils_unsmooth(roc1)
   }
   smooth2 <- methods::is(roc2, "smooth.roc")
   if (smooth2) {
     roc_utils_stop_if_numeric_density(roc2, "the covariance of")
     smoothing.args$roc2 <- roc2$smoothing.args
-    roc2 <- roc_utils_unsmooth(roc2)
   }
 
   # then determine whether the rocs are paired or not
@@ -140,6 +138,14 @@ cov.roc <- function(roc1, roc2,
   # use the curves without the observations missing in either of them
   roc1 <- attr(rocs.are.paired, "roc1")
   roc2 <- attr(rocs.are.paired, "roc2")
+  # Unsmooth after the pairing, which re-pairs smoothed curves with their
+  # smoothed AUC
+  if (smooth1) {
+    roc1 <- roc_utils_unsmooth(roc1)
+  }
+  if (smooth2) {
+    roc2 <- roc_utils_unsmooth(roc2)
+  }
 
   # check that the AUC was computed, or do it now
   if (is.null(roc1$auc) | !reuse.auc) {
@@ -173,7 +179,7 @@ cov.roc <- function(roc1, roc2,
     if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
-    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && roc_utils_has_paired_ml(input1, input2)) {
+    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && roc_utils_has_binormal_fits(input1, input2)) {
       method <- "ml"
     } else if (smooth1 || smooth2) {
       # other smoothings in one or both: bootstrap
@@ -234,10 +240,8 @@ cov.roc <- function(roc1, roc2,
       cov <- cov * (100^2)
     }
   } else if (method == "ml") {
-    # the curves fitted again, to the paired observations
-    fit1 <- roc_utils_resmooth(roc1, smoothing.args$roc1)$binormal
-    fit2 <- roc_utils_resmooth(roc2, smoothing.args$roc2)$binormal
-    cov <- binormal_paired_fit(roc1, roc2, fit1, fit2)$vcov[1, 2] * ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
+    # the fit to all the observations of the curves, paired or not
+    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)$vcov[1, 2] * ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
   } else { # method == "bootstrap"
     cov <- bootstrap.cov(roc1, roc2, boot.n, boot.stratified, boot.return, smoothing.args,
       progress = progress, cl = cl

@@ -115,11 +115,11 @@ roc.test.default <- function(response, predictor1, predictor2 = NULL, na.rm = TR
 roc.test.auc <- function(roc1, roc2, ...) {
   # First save the names
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
-  # Change roc1 from an auc to a roc object but keep the auc specifications,
-  # without the CI stored in the curve: an auc has no CI
+  # Change roc1 from an auc to a roc object but keep the auc specifications.
+  # An auc has no CI; the curve of an auc saved by pROC < 1.20 may hold one
   auc1 <- roc1
   attr(auc1, "roc") <- NULL
-  roc1 <- attr(roc1, "roc")
+  roc1 <- roc_utils_curve_of_area(roc1)
   roc1$auc <- auc1
   roc1$ci <- NULL
   # Pass to roc.test.roc
@@ -372,7 +372,7 @@ roc_test_auc_name <- function(auc, name, smooth = FALSE) {
 }
 
 roc.test.roc <- function(roc1, roc2,
-                         method = c("delong", "bootstrap", "venkatraman", "sensitivity", "specificity", "ml"),
+                         method = c("delong", "bootstrap", "venkatraman", "sensitivity", "specificity", "ml", "metz.kronman"),
                          sensitivity = NULL, specificity = NULL,
                          alternative = c("two.sided", "less", "greater"),
                          paired = NULL,
@@ -443,7 +443,7 @@ roc.test.roc <- function(roc1, roc2,
   if (methods::is(roc2, "auc")) {
     auc2 <- roc2
     attr(auc2, "roc") <- NULL
-    roc2 <- attr(roc2, "roc")
+    roc2 <- roc_utils_curve_of_area(roc2)
     roc2$auc <- auc2
     roc2$ci <- NULL
   }
@@ -462,13 +462,11 @@ roc.test.roc <- function(roc1, roc2,
   if (smooth1) {
     roc_utils_stop_if_numeric_density(roc1, "the statistic on")
     smoothing.args$roc1 <- roc1$smoothing.args
-    roc1 <- roc_utils_unsmooth(roc1)
   }
   smooth2 <- methods::is(roc2, "smooth.roc")
   if (smooth2) {
     roc_utils_stop_if_numeric_density(roc2, "the statistic on")
     smoothing.args$roc2 <- roc2$smoothing.args
-    roc2 <- roc_utils_unsmooth(roc2)
   }
 
   # Check if we do a paired or unpaired roc.test
@@ -477,6 +475,14 @@ roc.test.roc <- function(roc1, roc2,
   if (paired) {
     roc1 <- attr(rocs.are.paired, "roc1")
     roc2 <- attr(rocs.are.paired, "roc2")
+  }
+  # Unsmooth after the pairing, which re-pairs smoothed curves with their
+  # smoothed AUC
+  if (smooth1) {
+    roc1 <- roc_utils_unsmooth(roc1)
+  }
+  if (smooth2) {
+    roc2 <- roc_utils_unsmooth(roc2)
   }
 
   # check that the AUC was computed, or do it now
@@ -513,7 +519,7 @@ roc.test.roc <- function(roc1, roc2,
     if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
-    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && (!paired || roc_utils_has_paired_ml(input1, input2))) {
+    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && (!paired || roc_utils_has_binormal_fits(input1, input2))) {
       method <- "ml"
     } else if (smooth1 || smooth2) {
       # other smoothings in one or both, or paired proper curves: bootstrap
@@ -561,6 +567,19 @@ roc.test.roc <- function(roc1, roc2,
       roc_utils_stop_if_no_ml(input2, roc2$auc)
       if (paired) {
         roc_utils_stop_if_no_paired_ml(input1, input2)
+      }
+    } else if (method == "metz.kronman") {
+      if (!roc_utils_has_binormal_fits(input1, input2)) {
+        stop("Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\".")
+      }
+      if (paired) {
+        stop("Metz and Kronman's test is only supported for unpaired ROC curves.")
+      }
+      if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
+        stop("Metz and Kronman's test is not supported for partial AUC.")
+      }
+      if (alternative != "two.sided") {
+        stop("Only two-sided tests are available for Metz and Kronman's test.")
       }
     }
   }
@@ -612,9 +631,9 @@ roc.test.roc <- function(roc1, roc2,
     roc_test_check_conf_level(conf.level)
     scale <- ifelse(c(curve1$percent, curve2$percent), 100, 1)
     if (paired) {
-      # The AUCs of the bivariate binormal fit:
+      # The AUCs of the bivariate binormal fit to all the observations:
       # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120)
-      fit <- binormal_paired_fit(roc1, roc2, curve1$binormal, curve2$binormal)
+      fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)
       htest$estimate[] <- estimate[] <- fit$auc * scale
       variance <- sum(fit$vcov * tcrossprod(scale * c(1, -1)))
       htest$method <- "Wald test for two correlated binormal ROC curves"
@@ -632,6 +651,25 @@ roc.test.roc <- function(roc1, roc2,
     htest$statistic <- stat
     htest$conf.int <- roc_test_ci_normal(d, sqrt(variance), conf.level, alternative)
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
+  } else if (method == "metz.kronman") {
+    # Metz CE, Kronman HB (1979), preprint of the International Conference
+    # on Information Processing in Medical Imaging: with A_d and B_d the
+    # differences of a and b (p. 2), and W the sum of the
+    # variance-covariance matrices of (a, b) of the two curves (p. 3),
+    # [A_d B_d] W^-1 [A_d B_d]' is chi-square with 2 degrees of freedom:
+    # p = exp(-X^2 / 2) (p. 5)
+    fits <- list(curve1$binormal, curve2$binormal)
+    d <- c(fits[[1]]$a - fits[[2]]$a, fits[[1]]$b - fits[[2]]$b)
+    W <- binormal_vcov(fits[[1]]) + binormal_vcov(fits[[2]])
+    htest$statistic <- c("X-squared" = sum(d * solve(W, d)))
+    htest$parameter <- c("df" = 2)
+    htest$p.value <- pchisq(htest$statistic, 2, lower.tail = FALSE)
+    htest$method <- "Metz and Kronman's test for two binormal ROC curves"
+    htest$null.value <- c("difference in binormal a and b" = 0)
+    htest$estimate <- stats::setNames(
+      c(fits[[1]]$a, fits[[1]]$b, fits[[2]]$a, fits[[2]]$b),
+      paste(c("a", "b"), "of", rep(c("roc1", "roc2"), each = 2))
+    )
   } else if (method == "venkatraman") {
     boot.n <- roc_utils_check_boot_n(boot.n)
     if (paired) {

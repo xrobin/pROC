@@ -74,7 +74,7 @@ ci(...)
   With \code{of = "parameters"}, the CI of the parameters of the
   binormal or proper fit (see \code{\link{coef.smooth.roc}}) is the
   Wald interval \eqn{\hat\theta \pm z S_\theta}{theta +- z S_theta}
-  (Dorfman and Alf, 1969, pp. 493--494), with the standard errors
+  (Dorfman and Alf, 1969, pp. 493--494, for the binormal model), with the standard errors
   \eqn{S_\theta}{S_theta} from \code{\link[=vcov.smooth.roc]{vcov}} and
   \eqn{z} = \code{qnorm(1 - (1 - conf.level) / 2)}, or
   \code{qnorm(conf.level)} for a one-sided interval. It

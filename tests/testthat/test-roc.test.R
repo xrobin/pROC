@@ -1421,3 +1421,22 @@ test_that("the curves returned by roc.test for auc inputs have no CI", {
   expect_null(ht$rocs[[1]]$ci)
   expect_identical(ht$rocs[[2]]$ci, r2$ci)
 })
+
+test_that("roc.test and cov re-pair smoothed curves with a corrected partial AUC without warning", {
+  pa <- function(s) auc(s, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
+  x1 <- replace(aSAH$ndka, 1, NA)
+  x2 <- replace(aSAH$s100b, 2, NA)
+  s1 <- smooth(roc(aSAH$outcome, x1, quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome, x2, quiet = TRUE))
+  # the empirical corrected pAUC of ndka is not defined, the smoothed one is
+  s1$auc <- pa(s1)
+  s2$auc <- pa(s2)
+  ok <- !is.na(x1) & !is.na(x2)
+  expected <- c(
+    pa(smooth(roc(aSAH$outcome[ok], x1[ok], quiet = TRUE))),
+    pa(smooth(roc(aSAH$outcome[ok], x2[ok], quiet = TRUE)))
+  )
+  expect_no_warning(res <- roc.test(s1, s2, boot.n = 2, progress = "none", paired = TRUE))
+  expect_equal(unname(res$estimate), as.numeric(expected))
+  expect_no_warning(cov(s1, s2, boot.n = 2, progress = "none", paired = TRUE))
+})

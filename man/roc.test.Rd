@@ -20,7 +20,8 @@
   and ML methods test the (partial) AUC: that of one curve against its
   value without discrimination, the difference between two curves, or
   contrasts of the AUCs of a list of curves. The Venkatraman method tests
-  if two curves are perfectly superposed. The sensitivity and specificity
+  if two curves are perfectly superposed, and Metz and Kronman's method
+  if two unpaired binormal curves have the same parameters. The sensitivity and specificity
   methods test if the sensitivity (respectively specificity) of two ROC
   curves are different at the given level of specificity (respectively
   sensitivity).
@@ -28,7 +29,8 @@
 \usage{
 # roc.test(...)
 \S3method{roc.test}{roc}(roc1, roc2, method=c("delong", "bootstrap",
-"venkatraman", "sensitivity", "specificity", "ml"), sensitivity = NULL,
+"venkatraman", "sensitivity", "specificity", "ml", "metz.kronman"),
+sensitivity = NULL,
 specificity = NULL, alternative = c("two.sided", "less", "greater"),
 paired=NULL, reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE,
 ties.method="random", progress = getOption("pROCProgress", interactive()),
@@ -101,12 +103,12 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     two curves are built (only when \code{predictor1} and
     \code{predictor2} are vectors). Setting it to \code{FALSE} does not
     keep the \code{NA}s: \code{\link{roc}} still removes them from each
-    curve, and a paired test then uses the observations complete in both.
+    curve, and a paired test then re-pairs the curves (see Details).
   }
   \item{method}{the method to use, either \dQuote{delong},
     \dQuote{bootstrap}, \dQuote{venkatraman}, \dQuote{sensitivity},
-    \dQuote{specificity} or \dQuote{ml}. It can be abbreviated, as long as it is not
-    ambiguous (\dQuote{s} is not sufficient). If omitted, the
+    \dQuote{specificity}, \dQuote{ml} or \dQuote{metz.kronman}. It can be abbreviated, as long as it is not
+    ambiguous (\dQuote{s} and \dQuote{m} are not sufficient). If omitted, the
 	appropriate method is selected as explained in details.
   }
   \item{sensitivity, specificity}{if \code{method="sensitivity"} or
@@ -115,7 +117,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \item{alternative}{specifies the alternative hypothesis. Either of
     \dQuote{two.sided}, \dQuote{less} or \dQuote{greater}. The first letter is
     sufficient. Default: \dQuote{two.sided}. Only \dQuote{two.sided} is available
-    with \code{method="venkatraman"} and with several contrasts.
+    with \code{method="venkatraman"} and \code{"metz.kronman"}, and with several contrasts.
   }
   \item{paired}{a logical indicating whether you want a paired roc.test.
     If \code{NULL}, the paired status will be auto-detected by \code{\link{are.paired}}.
@@ -187,7 +189,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   section).
 
   The \dQuote{delong}, \dQuote{bootstrap} and \dQuote{ml} methods test
-  the AUC, \dQuote{venkatraman} the ROC curves themselves, and
+  the AUC, \dQuote{venkatraman} and \dQuote{metz.kronman} the ROC curves themselves, and
   \dQuote{sensitivity} and \dQuote{specificity} one point of the curves
   (see the \dQuote{Computation details} section below). Only the first
   three are available for one curve and for a list of curves.
@@ -209,7 +211,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \dQuote{delong} and \dQuote{venkatraman} do not support partial AUCs,
   smoothed curves nor observation weights, and \dQuote{ml} only supports the full AUC of
   binormal or proper smoothed curves if they are unpaired, and of two
-  binormal smoothed curves if they are paired. \dQuote{delong} and
+  binormal smoothed curves if they are paired. \dQuote{metz.kronman} only
+  supports two unpaired curves smoothed with \code{method="binormal"}.
+  \dQuote{delong} and
   \dQuote{venkatraman} ignore the \code{direction} of the curves: with
   different directions the comparison is spurious (a warning is issued
   but the comparison is enforced).
@@ -235,7 +239,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 
   Two paired curves with different missing values are re-paired as in
   \code{\link{are.paired}}; the test and the \code{estimate} refer to
-  the re-paired curves, returned as \code{roc1} and \code{roc2}. The
+  the re-paired curves, returned as \code{roc1} and \code{roc2},
+  except with \code{method="ml"}, which also uses the observations of
+  only one curve (see the \dQuote{Computation details} section). The
   curves of a list are not re-paired.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
@@ -308,8 +314,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   used, or the partial AUC arguments in \code{\dots}, depending on
   \code{reuse.auc}: this is superseded (see \link{all_in_one_calls}).
 
-  The Venkatraman test compares the whole curves: it fails with an error if
-  either curve has a partial AUC specification.
+  The tests of Venkatraman and of Metz and Kronman compare the whole
+  curves: they fail with an error if either curve has a partial AUC specification.
 }
 
 
@@ -370,7 +376,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   (Zhai and Chakraborty, 2017, Eqs. 14--15 and p. 2220). The model is
   fitted by maximum likelihood to the categories of binormal smoothing
   (see \code{\link[=smooth.roc]{smooth}}) of the two predictors, with
-  the method of scoring, and the Wald statistic
+  the method of scoring. With different missing values in the two
+  curves, the observations of only one predictor follow its own binormal
+  model, and their log-likelihood is added to that of the paired
+  observations (Metz \emph{et al.}, 1998, Eq. 3); the categories of
+  each predictor are those of all its observations. The Wald statistic
   \deqn{
     Z=\frac{\theta^r - \theta^s}{\sqrt{V^r + V^s - 2 C^{rs}}}
   }{
@@ -385,6 +395,24 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   correlated predictors and few controls or cases (Metz \emph{et al.},
   1998, p. 118): a warning is issued when a correlation is above 0.9
   with 50 controls or cases or less, or above 0.85 with 40 or less.
+
+  With \code{method="metz.kronman"}, the binormal parameters \var{a} and
+  \var{b} of the two curves (see \code{\link[=smooth.roc]{smooth}}) are
+  compared together (Metz and Kronman, 1979, pp. 2--6). With
+  \var{d} the vector of their differences \eqn{(a^r - a^s, b^r - b^s)}{(a^r -
+  a^s, b^r - b^s)}, and \var{W} the sum of the variance-covariance
+  matrices (the inverse of the expected information, as for the variance
+  of the AUC in \code{\link{var}}) of \var{a} and \var{b} of the two
+  curves, the statistic
+  \deqn{
+    X^2=d'W^{-1}d
+  }{
+    X^2=d' W^-1 d
+  }
+  is compared to the chi-square distribution with 2 degrees of
+  freedom (pp. 5--6). It requires independent data (p. 11), and is
+  somewhat conservative for high curves with 50 controls and cases
+  (p. 10).
 
   For a list of \var{k} ROC curves, with \eqn{\theta} the vector
   of their AUCs, \var{S} its covariance matrix (see
@@ -461,13 +489,14 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \item{statistic}{the value of the Z (\code{method="delong"}, paired
     curves or one curve, and \code{method="ml"}), D (\code{method="delong"} with unpaired curves,
     \code{method="bootstrap"}, \code{"sensitivity"} and
-    \code{"specificity"}) or E (\code{method="venkatraman"}) statistics.
+    \code{"specificity"}), E (\code{method="venkatraman"}) or X-squared
+    (\code{method="metz.kronman"}) statistics.
     For a list of curves, Z or D as above with one contrast, and
     X-squared with several.
   }
   \item{conf.int}{the confidence interval of the difference or contrast tested,
     or of the AUC of one curve
-    (not returned with \code{method="venkatraman"} or with several contrasts). Has an attribute \code{conf.level} specifying the level of the test.}
+    (not returned with \code{method="venkatraman"} or \code{"metz.kronman"}, or with several contrasts). Has an attribute \code{conf.level} specifying the level of the test.}
   \item{alternative}{the alternative hypothesis.}
   \item{method}{a character string describing the test, such as
     \dQuote{DeLong's test for one ROC curve},
@@ -484,7 +513,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     the curves rebuilt on the observations complete in both, see
     Details), or the specificities (\code{method="sensitivity"}) or
     sensitivities (\code{method="specificity"}) of the two curves at
-    the given value. Not returned with \code{method="venkatraman"}.}
+    the given value, or their binormal parameters \var{a} and \var{b}
+    (\code{method="metz.kronman"}). Not returned with \code{method="venkatraman"}.}
   \item{data.name}{the names of the data that was used.}
   \item{roc1, roc2}{the ROC curve that was tested (\code{roc1} only),
     or the two ROC curves that were compared (with paired
@@ -492,8 +522,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \item{parameter}{for \code{method="bootstrap"}, \code{"sensitivity"}
     and \code{"specificity"}: the values of the \code{boot.n} and
     \code{boot.stratified} arguments. For \code{method="venkatraman"}: the
-    value of \code{boot.n}. For a list of curves with several
-    contrasts: also the degrees of freedom.
+    value of \code{boot.n}. For \code{method="metz.kronman"}: the degrees of
+    freedom. For a list of curves with several contrasts: also the
+    degrees of freedom.
   }
   \item{rocs, contrast}{for a list of curves: the ROC curves that were
     compared, and the matrix of contrasts that was tested.}
@@ -528,6 +559,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   Precision-Recall Curves for Weighted and Unweighted Data''.
   \emph{PLoS ONE} \bold{9}(3), e92209.
   DOI: \doi{10.1371/journal.pone.0092209}.
+
+  Charles E. Metz and Helen B. Kronman (1979) ``A test for the
+  statistical significance of differences between ROC curves''. Presented
+  at the International Conference on Information Processing in Medical
+  Imaging, Paris, July 2--6, 1979. Preprint.
 
   Charles E. Metz, Benjamin A. Herman and Cheryl A. Roe (1998)
   ``Statistical comparison of two ROC-curve estimates obtained from
@@ -619,6 +655,11 @@ roc.test(roc1, roc2, method = "bootstrap", boot.n = 10)}
 male <- aSAH$gender == "Male"
 roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
          smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male])))
+
+# Do they have the same binormal parameters a and b?
+roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
+         smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male])),
+         method = "metz.kronman")
 
 # Two paired binormal smoothed curves: ML method
 roc.test(smooth(roc1), smooth(roc2))

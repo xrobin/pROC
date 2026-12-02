@@ -351,6 +351,10 @@ smooth_roc_binormal_degenerate <- function(df) {
 # The parameters are theta = c(a1, b1, a2, b2, rho, t, u), with t and u the
 # cut-points of the categories of the two curves (binormal_categories: the
 # truth-state runs of MHR p. 113).
+# Partially paired data (MHR p. 112): the observations of only one curve
+# follow its univariate binormal model, the margin of the bivariate one
+# (p_i. = sum_j p_ij, Eq. 2), and the log-likelihood adds their terms to
+# those of the paired observations (Eq. 3).
 
 # Nodes and weights of the Gauss-Legendre quadrature with n points on
 # [-1, 1] (Golub and Welsch: the eigenvalues of the Jacobi matrix)
@@ -430,10 +434,19 @@ binormal_paired_groups <- function(theta, I, J) {
   )
 }
 
-# Log-likelihood (MHR Eq. 1: sum of k_ij log p_ij + sum of l_ij log q_ij) of
-# the I x J tables of controls k and cases l at theta; -Inf outside the
-# parameter space
-binormal_paired_loglik <- function(theta, k, l) {
+# The positions in theta of the univariate parameters of each curve,
+# c(a, b, cut-points) as binormal_loglik takes them
+binormal_paired_univariate <- function(I, J) {
+  list(c(1, 2, 6 + seq_len(I - 1)), c(3, 4, 5 + I + seq_len(J - 1)))
+}
+
+# Log-likelihood (MHR Eq. 3) at theta of the data (binormal_paired_fit):
+# the I x J tables of the paired controls k and cases l (MHR Eq. 1: sum of
+# k_ij log p_ij + sum of l_ij log q_ij), and the unpaired observations of
+# each curve (MHR Eq. 2); -Inf outside the parameter space
+binormal_paired_loglik <- function(theta, data) {
+  k <- data$controls
+  l <- data$cases
   g <- binormal_paired_groups(theta, nrow(k), ncol(k))
   if (theta[2] <= 0 || theta[4] <= 0 || any(abs(theta[5:6]) >= 1) || any(diff(g$t) <= 0) || any(diff(g$u) <= 0)) {
     return(-Inf)
@@ -443,14 +456,25 @@ binormal_paired_loglik <- function(theta, k, l) {
   if (any(p[k > 0] <= 0) || any(q[l > 0] <= 0)) {
     return(-Inf)
   }
-  sum(k[k > 0] * log(p[k > 0])) + sum(l[l > 0] * log(q[l > 0]))
+  ll <- sum(k[k > 0] * log(p[k > 0])) + sum(l[l > 0] * log(q[l > 0]))
+  univariate <- binormal_paired_univariate(nrow(k), ncol(k))
+  for (curve in 1:2) {
+    unpaired <- data$unpaired[[curve]]
+    if (sum(unpaired$controls, unpaired$cases) > 0) {
+      ll <- ll + binormal_loglik(theta[univariate[[curve]]], unpaired$controls, unpaired$cases)
+    }
+  }
+  ll
 }
 
-# Score and expected information at theta (MHR p. 120): for the controls and
-# the cases, the sum over the cells of n p' p'^T / p, as for one curve
-# (binormal_derivatives). A cell depends on the cut-points at its four
-# sides only.
-binormal_paired_derivatives <- function(theta, k, l) {
+# Score and expected information at theta (MHR p. 120): for the paired
+# controls and cases, the sum over the cells of n p' p'^T / p, as for one
+# curve (binormal_derivatives), plus the score and information of the
+# unpaired observations of each curve (binormal_derivatives). A cell
+# depends on the cut-points at its four sides only.
+binormal_paired_derivatives <- function(theta, data) {
+  k <- data$controls
+  l <- data$cases
   I <- nrow(k)
   J <- ncol(k)
   g <- binormal_paired_groups(theta, I, J)
@@ -525,7 +549,31 @@ binormal_paired_derivatives <- function(theta, k, l) {
     info[it, iu] <- info[it, iu] + tu
     info[iu, it] <- info[iu, it] + t(tu)
   }
+  univariate <- binormal_paired_univariate(I, J)
+  for (curve in 1:2) {
+    unpaired <- data$unpaired[[curve]]
+    if (sum(unpaired$controls, unpaired$cases) > 0) {
+      index <- univariate[[curve]]
+      d <- binormal_derivatives(theta[index], unpaired$controls, unpaired$cases)
+      score[index] <- score[index] + d$score
+      info[index, index] <- info[index, index] + binormal_information(d)
+    }
+  }
   list(score = score, info = info)
+}
+
+# The information of binormal_derivatives as a matrix in c(a, b, cut-points)
+binormal_information <- function(d) {
+  n <- length(d$t.diag)
+  info <- matrix(0, n + 2, n + 2)
+  info[1:2, 1:2] <- d$ab
+  info[-(1:2), 1:2] <- d$border
+  info[1:2, -(1:2)] <- t(d$border)
+  i <- seq_len(n) + 2
+  info[cbind(i, i)] <- d$t.diag
+  i <- i[-n]
+  info[cbind(i + 1, i)] <- info[cbind(i, i + 1)] <- d$t.off
+  info
 }
 
 # Maximize from theta by the method of scoring (MHR p. 119), with the step
@@ -535,12 +583,12 @@ binormal_paired_derivatives <- function(theta, k, l) {
 # predictors the expected information differs from the curvature of the
 # log-likelihood and the method of scoring stalls close to the maximum:
 # BFGS steps finish.
-binormal_paired_scoring <- function(theta, k, l) {
-  ll <- binormal_paired_loglik(theta, k, l)
+binormal_paired_scoring <- function(theta, data) {
+  ll <- binormal_paired_loglik(theta, data)
   tolerance <- 1e-10 * max(1, abs(ll))
   # the step information^-1 score and its gain; NULL if it fails
   scoring_step <- function(theta) {
-    d <- binormal_paired_derivatives(theta, k, l)
+    d <- binormal_paired_derivatives(theta, data)
     step <- tryCatch(solve(d$info, d$score), error = function(e) NULL)
     if (is.null(step) || !all(is.finite(step))) {
       return(NULL)
@@ -554,7 +602,7 @@ binormal_paired_scoring <- function(theta, k, l) {
     }
     for (halving in 0:30) {
       candidate <- theta + st$step / 2^halving
-      ll.candidate <- binormal_paired_loglik(candidate, k, l)
+      ll.candidate <- binormal_paired_loglik(candidate, data)
       if (ll.candidate >= ll - tolerance) {
         break
       }
@@ -569,8 +617,8 @@ binormal_paired_scoring <- function(theta, k, l) {
     }
   }
   if (is.finite(ll)) {
-    bfgs <- optim(theta, function(theta) -binormal_paired_loglik(theta, k, l),
-      function(theta) -binormal_paired_derivatives(theta, k, l)$score,
+    bfgs <- optim(theta, function(theta) -binormal_paired_loglik(theta, data),
+      function(theta) -binormal_paired_derivatives(theta, data)$score,
       method = "BFGS", control = list(reltol = 1e-14, maxit = 1000)
     )
     theta <- bfgs$par
@@ -580,38 +628,79 @@ binormal_paired_scoring <- function(theta, k, l) {
   list(theta = theta, logLik = ll, converged = is.finite(ll) && !is.null(st) && st$gain <= tolerance)
 }
 
-# Fit of the paired curves roc1 and roc2 (empirical, with the same
-# observations), started as MHR (p. 119) from the fits of each curve (fit1
-# and fit2, the 'binormal' element of the smoothed curves) and from the
-# product-moment correlations of the controls and of the cases. Returns the
-# estimates a, b and rho (of the controls and of the cases), the AUCs
-# (binormal_var_auc) and their covariance matrix by the delta method, from
-# the inverse of the expected information (MHR p. 120), as fractions.
+# The observations of two paired curves roc1 and roc2 in the same order
+# (are.paired), and for each curve its predictor and its categories
+# (binormal_categories), NA for the observations it lacks. Curves with
+# different missing values are paired on the positions of their original
+# predictors.
+binormal_paired_observations <- function(roc1, roc2) {
+  if (roc_utils_same_observations(roc1, roc2)) {
+    observations <- function(roc) {
+      category <- binormal_categories(roc)$category
+      list(x = c(as.numeric(roc$controls), as.numeric(roc$cases)), category = c(category$controls, category$cases))
+    }
+    case <- rep(c(FALSE, TRUE), c(length(roc1$controls), length(roc1$cases)))
+  } else {
+    observations <- function(roc) {
+      x <- roc$original.predictor
+      x[!roc$original.response %in% roc$levels] <- NA
+      list(x = as.numeric(x), category = binormal_categories(roc)$of(x))
+    }
+    case <- roc1$original.response %in% roc1$levels[2]
+  }
+  list(roc1 = observations(roc1), roc2 = observations(roc2), case = case)
+}
+
+# Fit of the paired curves roc1 and roc2 (empirical), started as MHR
+# (p. 119) from the fits of each curve to all its observations, paired or
+# not (fit1 and fit2, the 'binormal' element of the smoothed curves), and
+# from the product-moment correlations of the paired controls and cases.
+# Returns the estimates a, b and rho (of the controls and of the cases),
+# the AUCs (binormal_var_auc) and their covariance matrix by the delta
+# method, from the inverse of the expected information (MHR p. 120), as
+# fractions.
 binormal_paired_fit <- function(roc1, roc2, fit1, fit2) {
-  categories1 <- binormal_categories(roc1)$category
-  categories2 <- binormal_categories(roc2)$category
+  observations <- binormal_paired_observations(roc1, roc2)
+  category1 <- observations$roc1$category
+  category2 <- observations$roc2$category
   I <- length(fit1$cutpoints) + 1
   J <- length(fit2$cutpoints) + 1
-  tables <- lapply(c(controls = "controls", cases = "cases"), function(group) {
-    matrix(tabulate(categories1[[group]] + I * (categories2[[group]] - 1), I * J), I, J)
+  paired <- !is.na(category1) & !is.na(category2)
+  groups <- list(controls = paired & !observations$case, cases = paired & observations$case)
+  data <- lapply(groups, function(group) {
+    matrix(tabulate(category1[group] + I * (category2[group] - 1), I * J), I, J)
   })
-  rho <- vapply(c("controls", "cases"), function(group) {
-    binormal_cor(roc1[[group]], roc2[[group]]) * ifelse(roc1$direction == roc2$direction, 1, -1)
+  # the categories of the observations of one curve only
+  unpaired <- function(category, n, alone) {
+    list(
+      controls = tabulate(category[alone & !observations$case], n),
+      cases = tabulate(category[alone & observations$case], n)
+    )
+  }
+  data$unpaired <- list(
+    unpaired(category1, I, !is.na(category1) & is.na(category2)),
+    unpaired(category2, J, is.na(category1) & !is.na(category2))
+  )
+  rho <- vapply(groups, function(group) {
+    binormal_cor(observations$roc1$x[group], observations$roc2$x[group]) * ifelse(roc1$direction == roc2$direction, 1, -1)
   }, numeric(1))
   start <- unname(c(fit1$a, fit1$b, fit2$a, fit2$b, rho, fit1$cutpoints, fit2$cutpoints))
-  fit <- binormal_paired_scoring(start, tables$controls, tables$cases)
+  fit <- binormal_paired_scoring(start, data)
   if (!fit$converged) {
     stop("The paired binormal fit did not converge. Use method=\"bootstrap\" instead.", call. = FALSE)
   }
   a <- fit$theta[c(1, 3)]
   b <- fit$theta[c(2, 4)]
   rho <- c(controls = fit$theta[5], cases = fit$theta[6])
-  # MHR p. 118
-  n <- min(length(roc1$controls), length(roc1$cases))
+  # MHR p. 118, with M_n and M_p the controls and cases of each curve,
+  # paired or not (pp. 113-114)
+  n <- min(vapply(data$unpaired, function(unpaired) {
+    c(sum(data$controls, unpaired$controls), sum(data$cases, unpaired$cases))
+  }, numeric(2)))
   if ((max(rho) > 0.9 && n <= 50) || (max(rho) > 0.85 && n <= 40)) {
     warning("The ML method can be misleading with highly correlated ROC curves and few controls or cases.", call. = FALSE)
   }
-  vcov <- solve(binormal_paired_derivatives(fit$theta, tables$controls, tables$cases)$info)[1:4, 1:4]
+  vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
   gradient <- cbind(
     c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
     c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
@@ -696,16 +785,15 @@ smooth_roc_proper <- function(roc, n) {
 # control and case values form a category of their own. From the least to
 # the most "positive" category. 'category' is that of each control and case.
 binormal_categories <- function(roc) {
-  controls <- roc$controls
-  cases <- roc$cases
-  if (is.ordered(controls) || is.ordered(cases)) {
-    controls <- as.integer(controls)
-    cases <- as.integer(cases)
+  # the predictor, increasing with the cases
+  scores <- function(x) {
+    if (is.ordered(x)) {
+      x <- as.integer(x)
+    }
+    if (roc$direction == ">") -x else x
   }
-  if (roc$direction == ">") {
-    controls <- -controls
-    cases <- -cases
-  }
+  controls <- scores(roc$controls)
+  cases <- scores(roc$cases)
   values <- sort(unique(c(controls, cases)))
   k <- tabulate(match(controls, values), length(values))
   l <- tabulate(match(cases, values), length(values))
@@ -714,7 +802,9 @@ binormal_categories <- function(roc) {
   run <- cumsum(c(TRUE, state[-1] != state[-length(state)] | state[-1] == 0L))
   list(
     controls = as.vector(rowsum(k, run)), cases = as.vector(rowsum(l, run)),
-    category = list(controls = run[match(controls, values)], cases = run[match(cases, values)])
+    category = list(controls = run[match(controls, values)], cases = run[match(cases, values)]),
+    # the categories of other values of the predictor (NA for values not in the curve)
+    of = function(x) run[match(scores(x), values)]
   )
 }
 
@@ -1172,18 +1262,17 @@ var_roc_ml <- function(smooth.roc) {
 # (Obuchowski NA, McClish DK (1997) Stat Med 16:1529-1542, p. 1531):
 # var = f^2 var(a) + g^2 var(b) + 2 f g cov(a, b), with f and g the
 # derivatives of the AUC with respect to a and b (O&M Table I, f.full and
-# g.full; their A and B are a and b). The variance-covariance matrix of a and
-# b is the (a, b) block of A^-1, the inverse of the expected information at
-# the maximum (D&A p. 490): the inverse of the Schur complement of its block
-# of cut-points.
+# g.full; their A and B are a and b), and the variance-covariance matrix of
+# a and b (binormal_vcov).
 binormal_var_auc <- function(fit) {
   fg <- c(f.full(fit$a, fit$b), g.full(fit$a, fit$b))
   sum(fg * (binormal_vcov(fit) %*% fg))
 }
 
-# Variance-covariance matrix of a and b: the (a, b) block of A^-1, the
-# inverse of the expected information at the maximum (D&A p. 490), as the
-# inverse of the Schur complement of its block of cut-points
+# Variance-covariance matrix of a and b of the binormal fit: the (a, b)
+# block of A^-1, the inverse of the expected information at the maximum
+# (D&A p. 490), which is the inverse of the Schur complement of its block of
+# cut-points.
 binormal_vcov <- function(fit) {
   d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
   vcov <- solve(binormal_schur(d)$complement)
@@ -1246,7 +1335,7 @@ ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", 
   )
   # the probabilities of the bounds and the estimate, named as by quantile()
   # in the other CIs (roc_utils_ci_quantile)
-  colnames(ci) <- paste0(formatC(100 * roc_utils_ci_probs(conf.level, sides), format = "fg", width = 1, digits = max(2L, getOption("digits"))), "%")
+  colnames(ci) <- paste0(formatC(100 * roc_utils_ci_probs(conf.level, sides), format = "fg", width = 1, digits = 7), "%")
   class(ci) <- c("ci.parameters", "ci", class(ci))
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
@@ -1273,9 +1362,7 @@ proper_binormal_var_auc <- function(fit) {
   if (is.na(fit$logLik)) {
     return(0)
   }
-  if (fit$da == 0 && fit$c == 0) {
-    warning("The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading.", call. = FALSE)
-  } else if (nrow(fit$categories) == 2) {
+  if (!proper_binormal_warn_chance(fit) && nrow(fit$categories) == 2) {
     # A single point (smooth_roc_proper): the direction left out below is
     # the one along which the curves through the point change their AUC
     warning("The ML variance of a proper curve through a single point is unreliable and can be misleading.", call. = FALSE)
@@ -1290,6 +1377,17 @@ proper_binormal_var_auc <- function(fit) {
     numeric(n - 2)
   ) / (2 * h)
   sum(crossprod(e$vectors[, keep], gradient)^2 / e$values[keep])
+}
+
+# At the chance line (AUC 0.5, da = 0 and c = 0, proper_binormal_fit) the
+# log-likelihood has a cusp and the inverse of the information is unstable
+# (P&M p. 828): warn, and return whether it is the case
+proper_binormal_warn_chance <- function(fit) {
+  chance <- fit$da == 0 && fit$c == 0
+  if (chance) {
+    warning("The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading.", call. = FALSE)
+  }
+  chance
 }
 
 # Eigen-decomposition of the expected information of the proper fit (P&M
@@ -1310,19 +1408,25 @@ proper_binormal_eigen <- function(fit) {
 # (P&M p. 821): NA, with a warning. The pseudo-inverse of
 # proper_binormal_var_auc leaves out that direction, which barely changes
 # the AUC but moves da. The limit of perfect performance has no maximum
-# (smooth_roc_proper): NA too.
+# (smooth_roc_proper): NA too. At the chance line, when it is not NA, the
+# warning of proper_binormal_var_auc.
 proper_binormal_vcov <- function(fit) {
+  vcov <- matrix(NA_real_, 2, 2)
   if (is.na(fit$logLik)) {
-    singular <- TRUE
+    warning("The variance of the parameters of the proper binormal fit is undefined at the limit of perfect performance.", call. = FALSE)
   } else {
     e <- proper_binormal_eigen(fit)
-    singular <- e$singular
-  }
-  if (singular) {
-    warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction.", call. = FALSE)
-    vcov <- matrix(NA_real_, 2, 2)
-  } else {
-    vcov <- (e$vectors %*% (t(e$vectors) / e$values))[1:2, 1:2]
+    if (e$singular && nrow(fit$categories) == 2) {
+      # two categories, three parameters (smooth_roc_proper)
+      warning("The variance of the parameters of the proper binormal fit is undefined for a curve through a single point.", call. = FALSE)
+    } else if (e$singular) {
+      # "When the d_a parameter is sufficiently small, it becomes
+      # essentially redundant" (P&M p. 820)
+      warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction, as when d_a is close to 0.", call. = FALSE)
+    } else {
+      proper_binormal_warn_chance(fit)
+      vcov <- (e$vectors %*% (t(e$vectors) / e$values))[1:2, 1:2]
+    }
   }
   dimnames(vcov) <- list(c("da", "c"), c("da", "c"))
   vcov

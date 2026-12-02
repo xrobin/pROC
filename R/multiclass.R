@@ -420,7 +420,7 @@ multiclass_from_auc <- function(x) {
   if (!inherits(x, c("multiclass.auc", "mv.multiclass.auc"))) {
     return(x)
   }
-  mc <- attr(x, "roc")
+  mc <- roc_utils_curve_of_area(x)
   mc$auc <- x
   mc
 }
