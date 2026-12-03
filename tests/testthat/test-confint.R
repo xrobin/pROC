@@ -483,7 +483,6 @@ test_that("rows and columns of confint results are bare data frames", {
     expect_identical(head(x, 2), head(bare(x), 2))
     expect_identical(tail(x, 1), tail(bare(x), 1))
     expect_identical(unique(x), unique(bare(x)))
-    expect_identical(na.omit(x), na.omit(bare(x)))
     expect_identical(split(x, x$parm), split(bare(x), x$parm))
     # a column is a vector
     expect_identical(x[, "upper"], bare(x)$upper)
@@ -492,6 +491,12 @@ test_that("rows and columns of confint results are bare data frames", {
   }
   expect_identical(class(points[points$parm == "ppv", ]), "data.frame")
   expect_identical(names(attributes(points[1, ])), c("names", "row.names", "class"))
+  # na.omit() only subsets a table that has an NA (R >= 4.6)
+  holed <- points
+  holed$lower[1] <- NA
+  expect_s3_class(holed, c("confint.roc", "data.frame"), exact = TRUE)
+  expect_identical(na.omit(holed), na.omit(bare(holed)))
+  expect_identical(nrow(na.omit(holed)), nrow(points) - 1L)
 })
 
 test_that("stacked confint results are a bare data frame", {
