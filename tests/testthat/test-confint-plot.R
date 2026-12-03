@@ -439,24 +439,16 @@ test_that("text writes the label of a confint result as that of the ci object", 
     set.seed(42)
     expect_identical(text(x), text(ci(area, boot.n = 10, progress = "none")))
   }
-  # as the ci of text(auc) and text(roc)
-  expect_identical(text(r.s100b, ci = confint(r.s100b, level = 0.9)), text(r.s100b, ci = ci(r.s100b, conf.level = 0.9)))
-  expect_identical(text(auc(r.s100b), ci = confint(r.s100b)), text(auc(r.s100b), ci = ci(r.s100b)))
-  # of the same kind of area: another ci object is ignored, another confint result is refused
-  set.seed(42)
-  pr <- confint(aupr(r.s100b), boot.n = 10, progress = "none")
-  set.seed(42)
-  ci.pr <- ci(aupr(r.s100b), boot.n = 10, progress = "none")
-  expect_identical(text(aupr(r.s100b), ci = pr), text(aupr(r.s100b), ci = ci.pr))
-  expect_identical(text(auc(r.s100b), ci = ci.pr), "AUC: 0.731")
-  expect_error(text(auc(r.s100b), ci = pr), "The label needs the confidence interval of the AUC: the confint result has that of another area.", fixed = TRUE)
-  expect_error(text(r.s100b, ci = pr), "The label needs the confidence interval of the AUC: the confint result has that of another area.", fixed = TRUE)
-  expect_error(text(aupr(r.s100b), ci = confint(r.s100b)), "The label needs the confidence interval of the AUPR: the confint result has that of another area.", fixed = TRUE)
-  expect_error(roc_utils_auc_label(auc(r.s100b), pr), "The label needs the confidence interval of the AUC: the confint result has that of another area.", fixed = TRUE)
+  expect_identical(text(confint(r.s100b, level = 0.9)), text(ci(r.s100b, conf.level = 0.9)))
+  # the interval is not given beside the area, where it could be that of another curve
+  msg <- "text() has no 'ci' argument: give it the result of confint() itself, as in text(confint(x))."
+  expect_error(text(auc(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
+  expect_error(text(r.s100b, ci = confint(r.s100b)), msg, fixed = TRUE)
+  expect_error(text(s.s100b, ci = ci(s.s100b)), msg, fixed = TRUE)
+  expect_error(text(aupr(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
   # the area is needed
   msg <- "The label needs a confint result with the confidence interval of one area (\"auc\", \"aupr\" or \"auprg\")."
   expect_error(text(se$confint), msg, fixed = TRUE)
-  expect_error(text(r.s100b, ci = se$confint), msg, fixed = TRUE)
   expect_error(geom_text_auc(se$confint), msg, fixed = TRUE)
   expect_error(text(confint(s.s100b, "parameters")), msg, fixed = TRUE)
   expect_error(text(confint_rows(confint(r.s100b), c(1, 1))), msg, fixed = TRUE)
@@ -620,17 +612,8 @@ test_that("geom_text_auc writes the label of a confint result as that of the ci 
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   label <- function(layer) ggplot2::layer_data(ggroc(r.s100b) + layer, 2)$label
   expect_identical(label(geom_text_auc(confint(r.s100b))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b)))
-  # of the same kind of area: another ci object is ignored, another confint result is refused
-  set.seed(42)
-  ci.pr <- ci(aupr(r.s100b), boot.n = 10, progress = "none")
-  expect_identical(label(geom_text_auc(r.s100b, ci = ci.pr)), "AUC: 0.731")
-  expect_error(
-    label(geom_text_auc(r.s100b, ci = confint(aupr(r.s100b), boot.n = 10, progress = "none"))),
-    "The label needs the confidence interval of the AUC: the confint result has that of another area.",
-    fixed = TRUE
-  )
   expect_identical(label(geom_text_auc(confint(r.s100b, sides = "upper"))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, sides = "upper")))
-  expect_identical(label(geom_text_auc(r.s100b, ci = confint(r.s100b, level = 0.9))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, conf.level = 0.9)))
+  expect_identical(label(geom_text_auc(confint(r.s100b, level = 0.9))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, conf.level = 0.9)))
   expect_same_figure(
     function() print(ggroc(r.s100b) + geom_text_auc(confint(r.s100b), x = 0.4, colour = "red")),
     function() print(ggroc(r.s100b) + geom_text_auc(ci(r.s100b), x = 0.4, colour = "red"))

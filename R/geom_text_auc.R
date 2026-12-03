@@ -2,7 +2,16 @@ geom_text_auc <- function(data, ...) {
   UseMethod("geom_text_auc")
 }
 
-geom_text_auc.auc <- function(data, ci = NULL, x = NULL, y = NULL, pattern = NULL, hjust = 0, vjust = 1, mapping = NULL, ...) {
+geom_text_auc.auc <- function(data, x = NULL, y = NULL, pattern = NULL, hjust = 0, vjust = 1, mapping = NULL, ...) {
+  roc_utils_stop_if_ci_argument("geom_text_auc", x, ...)
+  ggroc_text_area(data, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
+}
+
+# The label layer of the area 'data' with its CI 'ci'. The label of a PR
+# area ends at x (geom_text_auc.aupr).
+ggroc_text_area <- function(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
+                            hjust = if (inherits(data, c("aupr", "auprg"))) 1 else 0,
+                            vjust = 1, mapping = NULL, ...) {
   load.ggplot2()
   extras <- list(...)
   names(extras) <- sub("color", "colour", names(extras))
@@ -18,29 +27,27 @@ geom_text_auc.auc <- function(data, ci = NULL, x = NULL, y = NULL, pattern = NUL
   ggroc_text_layer(data.frame(x = x, y = y, label = label, vjust = vjust), hjust, extras, mapping)
 }
 
-geom_text_auc.roc <- function(data, ci = NULL, ...) {
+geom_text_auc.roc <- function(data, ...) {
   roc_utils_stop_if_no_auc(data, "data")
-  geom_text_auc(data$auc, ci = ci, ...)
+  geom_text_auc(data$auc, ...)
 }
 
 geom_text_auc.smooth.roc <- geom_text_auc.roc
 
 # (the label ends at x, as in text.aupr)
-geom_text_auc.aupr <- geom_text_auc.auprg <- function(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
+geom_text_auc.aupr <- geom_text_auc.auprg <- function(data, x = NULL, y = NULL, pattern = NULL,
                                                       hjust = 1, vjust = 1, mapping = NULL, ...) {
-  geom_text_auc.auc(data, ci = ci, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
+  geom_text_auc.auc(data, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
 }
 
 geom_text_auc.ci.auc <- geom_text_auc.ci.aupr <- geom_text_auc.ci.auprg <- function(data, ...) {
-  geom_text_auc(roc_utils_ci_area(data), ci = data, ...)
+  ggroc_text_area(roc_utils_ci_area(data), ci = data, ...)
 }
 
 # One text layer for all the curves, so that the labels sharing a panel
 # can be stacked
-geom_text_auc.list <- function(data, ci = NULL, pattern = NULL, name = FALSE, ...) {
-  if (!is.null(ci)) {
-    stop("'ci' cannot be shared by the curves of a list: pass a list of 'ci.auc' objects as 'data' instead.")
-  }
+geom_text_auc.list <- function(data, pattern = NULL, name = FALSE, ...) {
+  roc_utils_stop_if_ci_argument("geom_text_auc", pattern, ...)
   if (length(data) == 0) {
     return(new_ggroc_layer(make_layers = function(plot) list()))
   }

@@ -16,13 +16,13 @@
 }
 \usage{
 geom_text_auc(data, ...)
-\S3method{geom_text_auc}{auc}(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
+\S3method{geom_text_auc}{auc}(data, x = NULL, y = NULL, pattern = NULL,
       hjust = 0, vjust = 1, mapping = NULL, ...)
-\S3method{geom_text_auc}{roc}(data, ci = NULL, ...)
-\S3method{geom_text_auc}{smooth.roc}(data, ci = NULL, ...)
+\S3method{geom_text_auc}{roc}(data, ...)
+\S3method{geom_text_auc}{smooth.roc}(data, ...)
 \S3method{geom_text_auc}{ci.auc}(data, ...)
 \S3method{geom_text_auc}{confint.roc}(data, ...)
-\S3method{geom_text_auc}{list}(data, ci = NULL, pattern = NULL, name = FALSE, ...)
+\S3method{geom_text_auc}{list}(data, pattern = NULL, name = FALSE, ...)
 }
 
 \arguments{
@@ -32,12 +32,6 @@ geom_text_auc(data, ...)
     \code{\link[=confint.roc]{confint}}.
     Or a list of these, named as in \code{\link{ggroc}}, to label each
     curve (see \sQuote{Lists and facets} in \code{\link{ggroc}}).
-  }
-  \item{ci}{optional \code{\link{ci.auc}} object, or confidence
-    interval of the AUC from \code{\link[=confint.roc]{confint}}, as in
-    \code{\link{text.auc}}. Not
-    with a list:
-    put the \code{\link{ci.auc}} objects in the list instead.
   }
   \item{x, y}{position in plot coordinates. Defaults to the centre of
     the ROC space (0.5 or 50).
@@ -75,11 +69,9 @@ geom_text_auc(data, ...)
 \examples{
 data(aSAH)
 roc1 <- roc(aSAH$outcome, aSAH$s100b)
-ci1 <- ci(roc1)
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  ggroc(roc1) + geom_text_auc(roc1, ci = ci1)
-  ggroc(roc1) + geom_text_auc(ci1)
-  # The same from confint
+  ggroc(roc1) + geom_text_auc(roc1)
+  # With its confidence interval
   ggroc(roc1) + geom_text_auc(confint(roc1))
 
   # Multiple curves, with or without facets

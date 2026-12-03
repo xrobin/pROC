@@ -355,18 +355,35 @@ test_that("polygon() of a confint result via panel.first draws the curve once, u
   expect_equal(count_polylines(f1), count_polylines(f2) + 1)
 })
 
-test_that("text(roc, ci = ) uses the given ci.auc", {
+test_that("text(ci.auc) writes the AUC with its interval", {
   pdf(NULL)
   on.exit(dev.off())
 
   ci1 <- ci.auc(r.s100b)
   plot(r.s100b)
-  expect_identical(text(r.s100b, ci = ci1), roc_utils_auc_label(r.s100b$auc, ci1))
-  # it takes precedence over the stored CI
+  expect_identical(text(ci1), roc_utils_auc_label(r.s100b$auc, ci1))
+  # of a curve with a stored CI
   roc_ci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)
   ci90 <- ci.auc(roc_ci, conf.level = 0.9)
-  expect_identical(text(roc_ci, ci = ci90), roc_utils_auc_label(roc_ci$auc, ci90))
-  expect_identical(text(smooth(r.s100b), ci = ci1), roc_utils_auc_label(smooth(r.s100b)$auc, ci1))
+  expect_identical(text(ci90), roc_utils_auc_label(roc_ci$auc, ci90))
+  s <- smooth(r.s100b)
+  expect_identical(text(ci.auc(s)), roc_utils_auc_label(s$auc, ci.auc(s)))
+})
+
+test_that("text has no 'ci' argument", {
+  pdf(NULL)
+  on.exit(dev.off())
+
+  plot(r.s100b)
+  # the area and the interval could be those of two curves
+  msg <- "text() has no 'ci' argument: give it the result of confint() itself, as in text(confint(x))."
+  expect_error(text(r.s100b, ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(text(auc(r.s100b), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(text(smooth(r.s100b), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(text(aupr(r.s100b), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  # nor by position
+  expect_error(text(auc(r.s100b), confint(r.s100b)), msg, fixed = TRUE)
+  expect_error(text(r.s100b, ci.auc(r.s100b)), msg, fixed = TRUE)
 })
 
 # Two drawings give the same SVG

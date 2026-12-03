@@ -92,7 +92,7 @@ ggroc(roc1) +
   geom_polygon_max_auc(pauc1) +
   geom_polygon_auc(pauc1) +
   geom_roc_threshold(pauc1, thresholds = "best") +
-  geom_text_auc(roc1, ci = ci1)
+  geom_text_auc(ci1)
 ```
 ### Power and sample size
 ```R

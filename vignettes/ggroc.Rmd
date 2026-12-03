@@ -127,7 +127,7 @@ plot(rocobj_ci,
 ggroc(rocobj_ci) +
   geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
   geom_errorbar_confint(ci_th) +
-  geom_text_auc(rocobj_ci, ci = ci_auc) +
+  geom_text_auc(ci_auc) +
   ggtitle("Confidence intervals") +
   theme_ggroc_screenshot(rocobj)
 ```

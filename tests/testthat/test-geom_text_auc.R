@@ -20,14 +20,29 @@ test_that("geom_text_auc gives a clear error on a curve without AUC", {
   expect_error(geom_text_auc(r), "'data' has no 'auc'")
 })
 
-test_that("geom_text_auc(roc, ci = ) uses the given ci.auc", {
+test_that("geom_text_auc(ci.auc) writes the AUC with its interval", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   ci1 <- ci.auc(r.s100b)
-  expect_identical(ggplot2::layer_data(ggroc(r.s100b) + geom_text_auc(r.s100b, ci = ci1), 2)$label, roc_utils_auc_label(r.s100b$auc, ci1))
-  # it takes precedence over the stored CI
+  expect_identical(ggplot2::layer_data(ggroc(r.s100b) + geom_text_auc(ci1), 2)$label, roc_utils_auc_label(r.s100b$auc, ci1))
+  # of a curve with a stored CI
   roc_ci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)
   ci90 <- ci.auc(roc_ci, conf.level = 0.9)
-  expect_identical(ggplot2::layer_data(ggroc(roc_ci) + geom_text_auc(roc_ci, ci = ci90), 2)$label, roc_utils_auc_label(roc_ci$auc, ci90))
+  expect_identical(ggplot2::layer_data(ggroc(roc_ci) + geom_text_auc(ci90), 2)$label, roc_utils_auc_label(roc_ci$auc, ci90))
+})
+
+test_that("geom_text_auc has no 'ci' argument", {
+  # the area and the interval could be those of two curves
+  msg <- "geom_text_auc() has no 'ci' argument: give it the result of confint() itself, as in geom_text_auc(confint(x))."
+  expect_error(geom_text_auc(r.s100b, ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(auc(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(smooth(r.s100b), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(aupr(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(list(s100b = r.s100b, wfns = r.wfns), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(list(), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  # nor by position
+  expect_error(geom_text_auc(auc(r.s100b), confint(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(r.s100b, ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(list(s100b = r.s100b), ci.auc(r.s100b)), msg, fixed = TRUE)
 })
 
 test_that("geom_text_auc takes a ci.auc as text.ci.auc does", {
@@ -112,11 +127,6 @@ test_that("geom_text_auc accepts a named vjust when labels are not stacked", {
   expect_equal(d$vjust, c("top", "top"))
   # Stacking needs numbers
   expect_warning(ggplot2::layer_data(ggroc(rocs) + geom_text_auc(rocs, vjust = "top"), 2), "numeric 'vjust'")
-})
-
-test_that("geom_text_auc refuses a 'ci' shared by the curves of a list", {
-  rocs <- list(s100b = r.s100b, wfns = r.wfns)
-  expect_error(geom_text_auc(rocs, ci = ci.auc(r.s100b)), "list of 'ci.auc'")
 })
 
 test_that("geom_text_auc adds nothing with an empty list, as the other layers", {

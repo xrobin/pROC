@@ -18,12 +18,12 @@
   object.
 }
 \usage{
-\S3method{text}{auc}(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(0, 1),
+\S3method{text}{auc}(x, pattern = NULL, xy = NULL, adj = c(0, 1),
      col = par("col"), cex = par("cex"), ...)
 \S3method{text}{ci.auc}(x, ...)
 \S3method{text}{confint.roc}(x, ...)
-\S3method{text}{roc}(x, ci = NULL, ...)
-\S3method{text}{smooth.roc}(x, ci = NULL, ...)
+\S3method{text}{roc}(x, ...)
+\S3method{text}{smooth.roc}(x, ...)
 }
 
 \arguments{
@@ -38,17 +38,10 @@
     first, with \code{\link{auc}} or \code{roc(..., auc = TRUE)}, if
     missing).
   }
-  \item{ci}{optional \code{\link{ci.auc}} object, or confidence
-    interval of the AUC from \code{\link[=confint.roc]{confint}}, to
-    include in the label. It must be the confidence interval of the same
-    kind of area: another object of \code{\link{ci}}, for example a
-    \code{\link{ci.se}}, is ignored (no interval shown), and another
-    result of \code{confint} is an error.
-  }
   \item{pattern}{\link{sprintf} pattern for the label. \code{NULL}
     selects the same default as \code{plot.roc(print.auc.pattern =
     NULL)}: \code{"AUC: "} or \code{"Partial AUC: "}, the value, and the
-    confidence interval if \code{ci} is given (the bound only if it is
+    confidence interval if \code{x} is one (the bound only if it is
     one-sided).
   }
   \item{xy}{label position, as \code{c(x, y)}. Defaults to the centre of
@@ -88,13 +81,12 @@
 \examples{
 data(aSAH)
 roc1 <- roc(aSAH$outcome, aSAH$s100b)
-ci1 <- ci(roc1)
 plot(roc1)
-text(roc1, ci = ci1)     # "AUC: 0.XXX (0.XXX-0.XXX)"
+text(roc1)               # "AUC: 0.XXX"
 
-# The same from confint
+# With its confidence interval
 plot(roc1)
-text(confint(roc1))
+text(confint(roc1))      # "AUC: 0.XXX (0.XXX-0.XXX)"
 
 auc1 <- auc(roc1)
 plot(roc1)

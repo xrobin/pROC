@@ -70,15 +70,8 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
 
 # The AUC label of text.auc, plot.roc(print.auc = TRUE) and geom_text_auc
 roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
-  # (only the CI of the same kind of area: another ci object is ignored, and
-  # another result of confint is refused)
+  # (only the CI of the same kind of area: another ci object is ignored)
   kind <- if (inherits(auc, c("aupr", "auprg"))) class(auc) else "auc"
-  if (inherits(ci, "confint.roc")) {
-    ci <- roc_utils_confint_area(ci)
-    if (!inherits(ci, paste0("ci.", kind))) {
-      stop(sprintf("The label needs the confidence interval of the %s: the confint result has that of another area.", toupper(kind[1])), call. = FALSE)
-    }
-  }
   percent <- attr(auc, "percent")
   partial.auc <- attr(auc, "partial.auc")
   has.ci <- !is.null(ci) && inherits(ci, paste0("ci.", kind))
@@ -219,20 +212,41 @@ points.auc <- function(x, ...) {
 }
 
 # text() methods: the AUC (+ CI) label, matching plot.roc(print.auc = TRUE).
+# An area gives its label, and the CI of an area (a ci object or a result
+# of confint) the label with the interval: one object, so that the area and
+# the interval cannot be those of two curves.
 
-text.auc <- function(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(0, 1),
+text.auc <- function(x, pattern = NULL, xy = NULL, adj = c(0, 1),
                      col = par("col"), cex = par("cex"), ...) {
+  roc_utils_stop_if_ci_argument("text", pattern, ...)
+  roc_utils_text_area(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
+}
+
+text.ci.auc <- function(x, ...) {
+  roc_utils_text_area(attr(x, "auc"), ci = x, ...)
+}
+
+text.roc <- function(x, ...) {
+  roc_utils_stop_if_no_auc(x)
+  text.auc(x$auc, ...)
+}
+
+# The label of the area 'x' with its CI 'ci'. The label of a PR area ends at
+# 'xy' (text.aupr).
+roc_utils_text_area <- function(x, ci = NULL, pattern = NULL, xy = NULL,
+                                adj = if (inherits(x, c("aupr", "auprg"))) c(1, 1) else c(0, 1),
+                                col = par("col"), cex = par("cex"), ...) {
   roc_utils_stop_if_no_device("text.auc")
   invisible(roc_utils_draw_auc_text(x, ci = ci, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...))
 }
 
-text.ci.auc <- function(x, ...) {
-  text.auc(attr(x, "auc"), ci = x, ...)
-}
-
-text.roc <- function(x, ci = NULL, ...) {
-  roc_utils_stop_if_no_auc(x)
-  text.auc(x$auc, ci = ci, ...)
+# 'ci' is not an argument of the labels of an area: in '...' it would reach
+# the graphical parameters, where it is ignored. Neither is the interval
+# given by position, after the area: 'second' is the argument it would be.
+roc_utils_stop_if_ci_argument <- function(fun, second, ...) {
+  if ("ci" %in% names(list(...)) || inherits(second, c("ci", "confint.roc"))) {
+    stop(sprintf("%s() has no 'ci' argument: give it the result of confint() itself, as in %s(confint(x)).", fun, fun), call. = FALSE)
+  }
 }
 
 text.smooth.roc <- text.roc
