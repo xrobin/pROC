@@ -261,8 +261,8 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
   calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
-  if (method == "ml") {
-    htest$estimate[] <- calcs$theta * scale # those of the paired fit if paired
+  if (method == "ml" && x$paired) {
+    htest$estimate[] <- calcs$theta * scale # those of the paired fit
   }
   tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW)
 

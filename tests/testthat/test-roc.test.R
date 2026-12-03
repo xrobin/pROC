@@ -95,6 +95,10 @@ test_that("roc.test of a percent and a fraction curve tests the difference of th
         mixed <- roc.test(mixed.smoothed, method = "ml", paired = paired)
       )
       expect_same_test(mixed, roc.test(smoothed, method = "ml", paired = paired), scale)
+      if (!paired) {
+        # Independent curves: their own AUCs
+        expect_identical(unname(mixed$estimate), vapply(mixed.smoothed, function(curve) as.numeric(curve$auc), numeric(1)))
+      }
       for (method in c("delong", "bootstrap")) {
         set.seed(42)
         fraction <- roc.test(rocs, contrast = c(1, -0.5, -0.5), method = method, boot.n = 20, paired = paired)
