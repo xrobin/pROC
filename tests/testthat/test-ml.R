@@ -245,7 +245,8 @@ test_that("unpaired roc.test of binormal fits defaults to the ML method", {
   r2 <- roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE)
   expect_warning(
     expect_error(roc.test(s1, r2, method = "ml"), "The ML method is only supported", fixed = TRUE),
-    "Different smoothing parameters in the ROC curves.", fixed = TRUE
+    "Different smoothing parameters in the ROC curves.",
+    fixed = TRUE
   )
 })
 
@@ -711,7 +712,8 @@ test_that("the proper ML variance of a single point leaves out the singular dire
   # two categories, three parameters: the information is singular
   expect_warning(
     s <- smooth(roc(controls = c(1, 1, 1, 2, 2), cases = c(1, 2, 2, 2, 2), quiet = TRUE), method = "proper"),
-    "A proper curve through a single point is arbitrary: the symmetric one (c = 0) is returned.", fixed = TRUE
+    "A proper curve through a single point is arbitrary: the symmetric one (c = 0) is returned.",
+    fixed = TRUE
   )
   fit <- s$proper
   e <- eigen(pROC:::proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases), symmetric = TRUE)
@@ -839,13 +841,15 @@ test_that("Metz and Kronman's test is refused where it does not apply", {
   r2 <- roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE)
   expect_warning(
     expect_error(roc.test(s1, r2, method = "metz.kronman"), binormal, fixed = TRUE),
-    "Different smoothing parameters in the ROC curves.", fixed = TRUE
+    "Different smoothing parameters in the ROC curves.",
+    fixed = TRUE
   )
   expect_error(roc.test(r.s100b, r.ndka, method = "metz.kronman", paired = FALSE), binormal, fixed = TRUE)
   # another smoothing
   expect_warning(
     expect_error(roc.test(s1, smooth(r2, method = "density"), method = "metz.kronman"), binormal, fixed = TRUE),
-    "Different smoothing parameters in the ROC curves.", fixed = TRUE
+    "Different smoothing parameters in the ROC curves.",
+    fixed = TRUE
   )
   # paired curves, as detected or from the default method
   paired <- "Metz and Kronman's test is only supported for unpaired ROC curves."
@@ -857,7 +861,8 @@ test_that("Metz and Kronman's test is refused where it does not apply", {
   # partial AUC, one-sided alternatives and one curve
   expect_error(
     roc.test(auc(s1, partial.auc = c(1, 0.9)), auc(s2, partial.auc = c(1, 0.9)), method = "metz.kronman"),
-    "Metz and Kronman's test is not supported for partial AUC.", fixed = TRUE
+    "Metz and Kronman's test is not supported for partial AUC.",
+    fixed = TRUE
   )
   expect_error(roc.test(s1, s2, method = "metz.kronman", alternative = "less"), "Only two-sided tests are available for Metz and Kronman's test.", fixed = TRUE)
   expect_error(roc.test(s1, method = "metz.kronman"), "method=\"metz.kronman\" requires two ROC curves.", fixed = TRUE)

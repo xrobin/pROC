@@ -260,10 +260,13 @@ test_that("polygon() of a confint result never redraws the curve, unlike plot.ci
     tracer = quote(assign(".test_call_count", get(".test_call_count", envir = globalenv()) + 1L, envir = globalenv())),
     print = FALSE
   )
-  on.exit({
-    suppressMessages(try(untrace(pROC:::plot.roc.roc), silent = TRUE))
-    rm(".test_call_count", envir = globalenv())
-  }, add = TRUE)
+  on.exit(
+    {
+      suppressMessages(try(untrace(pROC:::plot.roc.roc), silent = TRUE))
+      rm(".test_call_count", envir = globalenv())
+    },
+    add = TRUE
+  )
 
   plot(r.s100b) # counts too, since the trace is already active; reset after
   assign(".test_call_count", 0L, envir = globalenv())

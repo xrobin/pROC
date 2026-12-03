@@ -109,9 +109,11 @@ test_that("geom_text_auc labels are in the theme's ink unless a colour is given 
   expect_equal(colour_of(ggroc(r.s100b, colour = "red") + geom_text_auc(r.s100b), 2), "black")
   expect_equal(colour_of(ggroc(rocs) + geom_text_auc(rocs), 2), "black")
   # The colour of the curves, mapped through the scale of the plot
-  for (p in list(ggroc(rocs) + geom_text_auc(rocs, mapping = ggplot2::aes(colour = name)),
-                 ggroc(rocs) + geom_text_auc(rocs, mapping = ggplot2::aes(colour = name)) +
-                   ggplot2::scale_colour_brewer(palette = "Dark2"))) {
+  for (p in list(
+    ggroc(rocs) + geom_text_auc(rocs, mapping = ggplot2::aes(colour = name)),
+    ggroc(rocs) + geom_text_auc(rocs, mapping = ggplot2::aes(colour = name)) +
+      ggplot2::scale_colour_brewer(palette = "Dark2")
+  )) {
     line_colours <- tapply(ggplot2::layer_data(p, 1)$colour, ggplot2::layer_data(p, 1)$group, unique)
     expect_equal(ggplot2::layer_data(p, 2)$colour, unname(as.vector(line_colours)))
   }
