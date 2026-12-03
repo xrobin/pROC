@@ -41,6 +41,7 @@ auc.formula <- function(formula, data, ..., subset, na.action) {
 }
 
 auc.default <- function(response, predictor, ...) {
+  roc_utils_stop_if_pr_area(response, "auc")
   roc <- roc.default(response, predictor, auc = TRUE, ...)
   if (!roc_utils_is_curve(roc)) {
     return(roc) # NA or NaN from roc(): propagate it

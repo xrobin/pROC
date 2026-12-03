@@ -178,6 +178,9 @@ test_that("aupr, auprg and ROC curves are not compared with each other", {
   expect_error(cov(r.s100b, pr.wfns), "'cov' cannot take an 'aupr' object for a ROC curve")
   expect_error(cov(smooth(r.s100b), prg.wfns), "'cov' cannot take an 'auprg' object for a ROC curve")
   expect_error(cov(mc.uv.ovo, pr.wfns), "'cov' cannot take an 'aupr' object for a ROC curve")
+  for (fun in c("auc", "ci.auc", "ci.se", "ci.sp", "ci.coords", "ci.thresholds")) {
+    expect_error(get(fun)(pr.wfns), sprintf("'%s' cannot take an 'aupr' object for a ROC curve", fun), fixed = TRUE)
+  }
   expect_error(
     power.roc.test(ncontrols = 10, ncases = 10, auc = pr.wfns),
     "'power.roc.test' cannot take an 'aupr' object for a ROC curve"
