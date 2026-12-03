@@ -581,6 +581,16 @@ roc.utils.valid.coords <- c(
   "precision.gain", "recall.gain"
 )
 
+# The specificity and the sensitivity under their other names among the
+# coordinates (roc_utils_calc_coords)
+roc_utils_is_specificity <- function(x) {
+  x %in% c("specificity", "tnr")
+}
+
+roc_utils_is_sensitivity <- function(x) {
+  x %in% c("sensitivity", "tpr", "recall")
+}
+
 # Arguments which can be returned by coords
 # @param threshold: FALSE for smooth.roc where threshold isn't valid
 roc_utils_match_coords_ret_args <- function(x, threshold = TRUE) {

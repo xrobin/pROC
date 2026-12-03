@@ -88,8 +88,8 @@ roc_utils_ci_coords_plot_check <- function(x) {
 # specificities. Other coordinates are skipped with a warning.
 roc_utils_plot_ci_coords_on_roc <- function(x, type, col, ...) {
   ret.se <- NA
-  if (attr(x, "input") %in% c("specificity", "tnr")) {
-    ret.se <- intersect(names(x), c("sensitivity", "tpr", "recall"))[1]
+  if (roc_utils_is_specificity(attr(x, "input"))) {
+    ret.se <- names(x)[roc_utils_is_sensitivity(names(x))][1]
   }
   skipped <- setdiff(names(x), ret.se)
   if (length(skipped) > 0) {
@@ -311,7 +311,9 @@ geom_text_auc.confint.roc <- function(data, x = NULL, ...) {
 }
 
 # The CIs at the points of a curve of a confint.roc, for the helper 'by' that
-# draws the 'kinds' of CI: what the columns hold decides the kind.
+# draws the 'kinds' of CI: what the columns hold decides the kind. The
+# specificity and the sensitivity are those under any of their names
+# (roc_utils_is_specificity, roc_utils_is_sensitivity).
 # - "se", the sensitivity at given specificities, and "sp", the specificity
 #   at given sensitivities, are drawn on the axes of a ROC curve;
 # - "thresholds", the specificity and sensitivity of points of the curve, are
@@ -332,12 +334,14 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
   }
   input <- unique(x$input)
   parm <- unique(x$parm)
-  pair <- c("specificity", "sensitivity")
   if (nrow(x) == 0) {
     stop(sprintf("%s() has no confidence interval to draw: the confint result has no rows.", by), call. = FALSE)
   }
+  # The specificity and the sensitivity, under any of their names
+  sp.name <- parm[roc_utils_is_specificity(parm)][1]
+  se.name <- parm[roc_utils_is_sensitivity(parm)][1]
   named <- length(input) == 1 && is.na(input) && !is.numeric(x$x)
-  crosses <- all(pair %in% parm) && (identical(input, "threshold") || named)
+  crosses <- !is.na(sp.name) && !is.na(se.name) && (identical(input, "threshold") || named)
   if (anyNA(input) && !crosses) {
     stop(sprintf("%s() needs the 'input' of the points, which the confint result does not have (NA).", by), call. = FALSE)
   }
@@ -346,9 +350,9 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
   }
   kind <- if (crosses) {
     "thresholds"
-  } else if (input == "specificity" && identical(parm, "sensitivity")) {
+  } else if (roc_utils_is_specificity(input) && length(parm) == 1 && !is.na(se.name)) {
     "se"
-  } else if (input == "sensitivity" && identical(parm, "specificity")) {
+  } else if (roc_utils_is_sensitivity(input) && length(parm) == 1 && !is.na(sp.name)) {
     "sp"
   } else {
     "coords"
@@ -366,12 +370,12 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
   roc <- attr(x, "roc")
   ci <- list(kind = kind, percent = isTRUE(roc$percent))
   if (kind == "thresholds") {
-    left.out <- setdiff(parm, c(pair, "threshold"))
+    left.out <- setdiff(parm, c(sp.name, se.name, "threshold"))
     if (length(left.out)) {
       warning("The confint result has the confidence intervals of several coordinates: only those of the specificity and sensitivity are plotted.", call. = FALSE)
     }
-    sp <- which(x$parm == "specificity")
-    se <- which(x$parm == "sensitivity")
+    sp <- which(x$parm == sp.name)
+    se <- which(x$parm == se.name)
     thresholds <- x$x[sp]
     # the sensitivity of each threshold, in any order of the rows: the n-th
     # one of a threshold given several times

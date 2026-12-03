@@ -326,6 +326,46 @@ test_that("a threshold given several times has a cross each time, as with plot.c
   expect_identical(nrow(ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(x), 2)), 3L)
 })
 
+test_that("the specificity and the sensitivity are drawn under their other names", {
+  renamed <- function(x, input = unique(x$input), parm = c(tnr = "specificity", tpr = "sensitivity", recall = "sensitivity")) {
+    x$input <- input
+    x$parm <- unname(parm[x$parm])
+    x
+  }
+  args <- list(boot.n = 20, progress = "none")
+  set.seed(42)
+  se.syn <- do.call(confint, c(list(r.s100b, "coords", x = seq(0, 1, 0.05), input = "tnr", ret = "tpr"), args))
+  set.seed(42)
+  sp.syn <- do.call(confint, c(list(r.s100b, "coords", x = seq(0, 1, 0.05), input = "recall", ret = "tnr"), args))
+  set.seed(42)
+  th.syn <- do.call(confint, c(list(r.s100b, "coords", x = c(0.1, 0.2), input = "threshold", ret = c("tnr", "tpr")), args))
+  expect_identical(unique(se.syn$input), "tnr")
+  expect_identical(unique(th.syn$parm), c("tnr", "tpr"))
+  named <- list(
+    se = renamed(se.syn, "specificity"),
+    sp = renamed(sp.syn, "sensitivity"),
+    thresholds = renamed(th.syn)
+  )
+  synonyms <- list(se = se.syn, sp = sp.syn, thresholds = th.syn)
+  for (kind in names(named)) {
+    expect_identical(pROC:::roc_utils_confint_points(named[[kind]], "arrows")$kind, kind)
+    expect_identical(pROC:::roc_utils_confint_points(synonyms[[kind]], "arrows"), pROC:::roc_utils_confint_points(named[[kind]], "arrows"))
+  }
+  # the band of the ROC plot, not that of another coordinate
+  expect_identical(pROC:::roc_utils_confint_points(se.syn, "polygon", c("se", "sp", "coords"))$kind, "se")
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expect_error(polygon(th.syn), "polygon() does not draw the confidence intervals of both the specificity and the sensitivity of points of the curve.", fixed = TRUE)
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  for (kind in names(named)) {
+    expect_identical(
+      ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(synonyms[[kind]]), 2),
+      ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(named[[kind]]), 2)
+    )
+  }
+})
+
 test_that("the best threshold within a partial AUC is drawn from the confint of the auc object", {
   pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
   set.seed(42)
