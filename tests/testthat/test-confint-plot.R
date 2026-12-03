@@ -20,8 +20,8 @@ flat.arrows <- function(x0, y0, x1, y1, length = 0.05, angle = 90, code = 3, ...
   graphics::arrows(x0, y0, x1, y1, length = length, angle = angle, code = code, ...)
 }
 
-# The points whose intervals have a length: graphics::arrows skips the
-# others with a warning
+# The points whose intervals have a length, which graphics::arrows draws:
+# it skips the others with a warning
 with.length <- function(x) {
   confint_rows(x, !x$x %in% x$x[which(x$lower == x$upper)])
 }
@@ -102,18 +102,107 @@ test_that("arrows on a confint result takes the arguments of graphics::arrows", 
   )
 })
 
-test_that("arrows skips an interval without length as graphics::arrows does", {
-  zero <- confint_rows(se$confint, se$confint$lower == se$confint$upper)
+# The flat tick of arrows() for an interval without length: the cap of the
+# default bar, 'length' inches on each side
+tick <- function(x, y, horizontal = FALSE, length = 0.05, ...) {
+  if (horizontal) {
+    half <- diff(graphics::grconvertY(c(0, length), "inches", "user"))
+    graphics::segments(x, y - half, x, y + half, ...)
+  } else {
+    half <- diff(graphics::grconvertX(c(0, length), "inches", "user"))
+    graphics::segments(x - half, y, x + half, y, ...)
+  }
+}
+
+test_that("arrows draws an interval without length as a flat tick, without a warning", {
+  flat <- se$confint$lower == se$confint$upper
   # the sensitivity is always 1 at a specificity of 0
-  expect_true(0 %in% zero$x)
+  expect_true(flat[se$confint$x == 0])
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
-  expected <- capture_warnings(flat.arrows(zero$x, zero$lower, zero$x, zero$upper))
+  # graphics::arrows skips it with a warning
+  expect_gt(length(capture_warnings(flat.arrows(0, 1, 0, 1))), 0)
+  expect_no_warning(arrows(se$confint))
+  expect_no_warning(arrows(confint_rows(se$confint, flat)))
+  # with the default specificities, whatever the resample
+  expect_no_warning(arrows(confint(r.s100b, "se", boot.n = 10, progress = "none")))
+  expect_no_warning(arrows(confint(r.s100b, "sp", boot.n = 10, progress = "none")))
+  # the other warnings of graphics::arrows still come through
+  bars <- with.length(se$confint)
+  expected <- capture_warnings(flat.arrows(bars$x, bars$lower, bars$x, bars$upper, foo = 1))
   expect_gt(length(expected), 0)
-  expect_identical(capture_warnings(arrows(zero)), expected)
-  expect_identical(capture_warnings(arrows(se$confint)), expected)
-  expect_no_warning(arrows(with.length(se$confint)))
+  expect_identical(capture_warnings(arrows(bars, foo = 1)), expected)
+
+  skip_if(getRversion() < "4.1")
+  ticks <- se$confint[flat, ]
+  expect_same_figure(
+    function() {
+      plot(r.s100b)
+      arrows(se$confint)
+    },
+    function() {
+      plot(r.s100b)
+      flat.arrows(bars$x, bars$lower, bars$x, bars$upper)
+      tick(ticks$x, ticks$lower)
+    }
+  )
+  # horizontal bars have a vertical tick
+  bars <- with.length(sp$confint)
+  ticks <- sp$confint[sp$confint$lower == sp$confint$upper, ]
+  expect_gt(nrow(ticks), 0)
+  expect_same_figure(
+    function() {
+      plot(r.s100b)
+      arrows(sp$confint)
+    },
+    function() {
+      plot(r.s100b)
+      flat.arrows(bars$lower, bars$x, bars$upper, bars$x)
+      tick(ticks$lower, ticks$x, horizontal = TRUE)
+    }
+  )
+  # the tick is the cap of the default bar, with the length and the graphical
+  # parameters of each interval
+  bars.se <- with.length(se$confint)
+  col <- rep(c("red", "blue", "darkgreen"), 7)
+  expect_same_figure(
+    function() {
+      plot(r.s100b)
+      arrows(se$confint, length = 0.1, angle = 30, code = 2, col = col, lwd = 2)
+    },
+    function() {
+      plot(r.s100b)
+      graphics::arrows(bars.se$x, bars.se$lower, bars.se$x, bars.se$upper, length = 0.1, angle = 30, code = 2, col = col[!flat], lwd = 2)
+      tick(se$confint$x[flat], se$confint$lower[flat], length = 0.1, col = col[flat], lwd = 2)
+    }
+  )
+})
+
+test_that("arrows draws an arm of a cross without length as a tick at the centre", {
+  skip_if(getRversion() < "4.1")
+  # No control is above 3.5 and no case below 1.5 in any resample
+  tied <- roc(c(0, 0, 1, 1), c(1, 3, 2, 4), quiet = TRUE)
+  set.seed(42)
+  cross <- confint(tied, "thresholds", thresholds = "best", boot.n = 50, progress = "none")
+  expect_identical(cross$x, c(1.5, 3.5, 1.5, 3.5))
+  expect_identical(cross$parm, rep(c("specificity", "sensitivity"), each = 2))
+  expect_identical(cross$lower == cross$upper, c(FALSE, TRUE, TRUE, FALSE))
+  centre <- coords(tied, c(1.5, 3.5), ret = c("specificity", "sensitivity"))
+  expect_same_figure(
+    function() {
+      plot(tied)
+      arrows(cross, col = "red")
+    },
+    function() {
+      plot(tied)
+      # the sensitivity at each specificity, then the specificity at each sensitivity
+      flat.arrows(centre$specificity[2], cross$lower[4], centre$specificity[2], cross$upper[4], col = "red")
+      tick(centre$specificity[1], cross$lower[3], col = "red")
+      flat.arrows(cross$lower[1], centre$sensitivity[1], cross$upper[1], centre$sensitivity[1], col = "red")
+      tick(cross$lower[2], centre$sensitivity[2], horizontal = TRUE, col = "red")
+    }
+  )
 })
 
 test_that("polygon draws the band of a confint result as plot draws that of the ci object, without the curve", {

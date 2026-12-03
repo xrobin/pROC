@@ -100,9 +100,7 @@ test_that("plot, lines and polygons of aupr and auprg return their argument, and
   expect_identical(text(ci.prg), roc_utils_auc_label(prg.wfns, ci.prg))
   ci.pr <- confint(r.wfns, "coords", x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
   expect_identical(polygon(ci.pr), ci.pr)
-  # graphics::arrows skips the intervals without length with a warning
-  ci.pr <- confint_rows(ci.pr, which(ci.pr$lower != ci.pr$upper))
-  expect_identical(arrows(ci.pr), ci.pr)
+  expect_no_warning(expect_identical(arrows(ci.pr), ci.pr))
 })
 
 test_that("the polygons of aupr and auprg need an open plot", {

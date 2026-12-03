@@ -63,8 +63,10 @@ arrows(...)
       axes of the plot.
   }
 
-  As \code{\link[graphics]{arrows}} does, an interval of zero length
-  (equal bounds) is skipped with a warning.
+  An interval of zero length (equal bounds), which
+  \code{\link[graphics]{arrows}} would skip with a warning, is drawn as
+  a flat tick: the cap of the default bar, whatever \code{angle} and
+  \code{code}.
 
   It must be called on an existing plot (\code{\link{dev.cur}() == 1} is
   an error), and only adds to it. The objects of \code{\link{ci}} are
@@ -85,9 +87,9 @@ arrows(...)
 data(aSAH)
 roc1 <- roc(aSAH$outcome, aSAH$s100b)
 \dontrun{
-ci_se <- confint(roc1, "se", specificities = seq(0.1, 0.9, 0.1))
+ci_se <- confint(roc1, "se")
 ci_th <- confint(roc1, "thresholds", thresholds = "best")}\dontshow{
-ci_se <- confint(roc1, "se", specificities = seq(0.1, 0.9, 0.1), boot.n = 10)
+ci_se <- confint(roc1, "se", boot.n = 10)
 ci_th <- confint(roc1, "thresholds", thresholds = "best", boot.n = 10)}
 
 # A bar at each specificity

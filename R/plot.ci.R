@@ -205,8 +205,7 @@ roc_utils_warn_low_definition <- function(n) {
 # The bars and crosses are drawn by graphics::arrows(), with its arguments:
 # 'length' is in inches, and 'angle' and 'code' default to the flat heads at
 # both ends of an error bar. 0.05 inch is the cap that plot() draws for the
-# objects of ci() on a 7 x 7 inch device. As graphics::arrows() does, an
-# interval of zero length is skipped with its warning.
+# objects of ci() on a 7 x 7 inch device.
 
 polygon.confint.roc <- function(x, col = "gainsboro", ...) {
   roc_utils_stop_if_no_device("polygon")
@@ -227,14 +226,41 @@ arrows.confint.roc <- function(x0, length = 0.05, angle = 90, code = 3, ...) {
   if (ci$kind == "thresholds") {
     sp <- ci$specificity
     se <- ci$sensitivity
-    graphics::arrows(sp[, 2], se[, 1], sp[, 2], se[, 3], length = length, angle = angle, code = code, ...)
-    graphics::arrows(sp[, 1], se[, 2], sp[, 3], se[, 2], length = length, angle = angle, code = code, ...)
-  } else if (ci$kind == "sp") {
-    graphics::arrows(ci$lower, ci$at, ci$upper, ci$at, length = length, angle = angle, code = code, ...)
+    roc_utils_arrows(sp[, 2], se[, 1], se[, 3], horizontal = FALSE, length = length, angle = angle, code = code, ...)
+    roc_utils_arrows(se[, 2], sp[, 1], sp[, 3], horizontal = TRUE, length = length, angle = angle, code = code, ...)
   } else {
-    graphics::arrows(ci$at, ci$lower, ci$at, ci$upper, length = length, angle = angle, code = code, ...)
+    roc_utils_arrows(ci$at, ci$lower, ci$upper, horizontal = ci$kind == "sp", length = length, angle = angle, code = code, ...)
   }
   invisible(x0)
+}
+
+# The bars from 'lower' to 'upper' at the positions 'at' of the other axis,
+# drawn by graphics::arrows() with its arguments. It skips an arrow without
+# length with a warning: an interval with equal bounds is drawn as the flat
+# cap of the default bar instead, 'length' inches on each side, as plot()
+# draws it for the objects of ci(). The graphical parameters in ... are
+# recycled over the bars, as graphics::arrows() does.
+roc_utils_arrows <- function(at, lower, upper, horizontal, length, angle, code, ...) {
+  flat <- lower == upper
+  flat <- !is.na(flat) & flat
+  # A line between two points given along the bars and across them
+  draw <- function(fun, i, along0, across0, along1, across1, ...) {
+    xy <- if (horizontal) list(along0, across0, along1, across1) else list(across0, along0, across1, along1)
+    par <- lapply(list(...), function(p) if (length(p) > 1) rep_len(p, length(flat))[i] else p)
+    do.call(fun, c(xy, par))
+  }
+  if (!all(flat)) {
+    i <- !flat
+    draw(graphics::arrows, i, lower[i], at[i], upper[i], at[i], length = length, angle = angle, code = code, ...)
+  }
+  if (any(flat)) {
+    # Inches as the device draws them. xinch() and yinch() use par("pin"),
+    # which is no longer that of the plot once plot.roc() has put back the
+    # margins it draws with.
+    convert <- if (horizontal) graphics::grconvertY else graphics::grconvertX
+    half <- diff(convert(c(0, length), "inches", "user"))
+    draw(graphics::segments, flat, lower[flat], at[flat] - half, lower[flat], at[flat] + half, ...)
+  }
 }
 
 # The objects of ci() have their own plot methods
