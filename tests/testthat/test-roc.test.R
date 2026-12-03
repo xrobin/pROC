@@ -988,9 +988,10 @@ test_that("roc.test, cov and power.roc.test take the same 'paired' argument", {
   expect_false(are.paired(r1, r2))
   # Explicit choices are silent
   expect_silent(expect_identical(cov(r1, r2, paired = FALSE), 0))
-  expect_error(power.roc.test(r1, r2, paired = FALSE), "cannot be applied to unpaired ROC curves yet")
   expect_silent(t <- roc.test(r1, r2, paired = FALSE))
   expect_equal(t$p.value, 0.3185433, tolerance = 1e-6)
+  expect_silent(p <- power.roc.test(r1, r2, paired = FALSE))
+  expect_equal(p$power, pnorm(abs(t$statistic[[1]]) - qnorm(0.975)))
   expect_silent(t <- roc.test(r1, r2, paired = TRUE))
   expect_equal(t$p.value, 0.3395865, tolerance = 1e-6)
   expect_silent(expect_equal(cov(r1, r2, paired = TRUE), -0.0005869489, tolerance = 1e-6))
@@ -1000,7 +1001,7 @@ test_that("roc.test, cov and power.roc.test take the same 'paired' argument", {
   expect_warning(t <- roc.test(r1, r2), msg, fixed = TRUE)
   expect_equal(t$p.value, 0.3185433, tolerance = 1e-6)
   expect_warning(expect_identical(cov(r1, r2), 0), msg, fixed = TRUE)
-  expect_warning(expect_error(power.roc.test(r1, r2), "cannot be applied to unpaired ROC curves yet"), msg, fixed = TRUE)
+  expect_warning(expect_equal(power.roc.test(r1, r2), p), msg, fixed = TRUE)
   expect_warning(expect_identical(cov(smooth(r1), auc(r2)), 0), msg, fixed = TRUE)
   # The same patients split by class, as with the formula interface
   good <- aSAH$outcome == "Good"
@@ -1032,7 +1033,8 @@ test_that("roc.test, cov and power.roc.test take the same 'paired' argument", {
   }
   p1 <- roc(controls = aSAH$s100b[good], cases = aSAH$s100b[!good], percent = TRUE, quiet = TRUE)
   p2 <- roc(controls = aSAH$ndka[good], cases = aSAH$ndka[!good], percent = TRUE, quiet = TRUE)
-  expect_warning(expect_error(power.roc.test(p1, p2), "cannot be applied to unpaired ROC curves yet"), msg, fixed = TRUE)
+  expect_warning(res <- power.roc.test(p1, p2), msg, fixed = TRUE)
+  expect_equal(res$power, pnorm(abs(roc.test(p1, p2, paired = FALSE)$statistic[[1]]) - qnorm(0.975)))
   expect_silent(power.roc.test(p1, p2, paired = TRUE))
   # Curves saved by earlier versions have no mark
   old1 <- s1
