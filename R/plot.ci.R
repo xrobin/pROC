@@ -378,8 +378,13 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
     se <- which(x$parm == se.name)
     thresholds <- x$x[sp]
     # the sensitivity of each threshold, in any order of the rows: the n-th
-    # one of a threshold given several times
-    nth <- function(i) paste(x$x[i], ave(i, as.character(x$x[i]), FUN = seq_along))
+    # one of a threshold given several times. The thresholds are matched as
+    # they are (exactly), each to its number among the distinct ones.
+    distinct <- unique(x$x[c(sp, se)])
+    nth <- function(i) {
+      threshold <- match(x$x[i], distinct)
+      (ave(threshold, threshold, FUN = seq_along) - 1) * length(distinct) + threshold
+    }
     paired <- match(nth(sp), nth(se))
     if (length(sp) != length(se) || anyNA(paired)) {
       stop(sprintf("%s() needs the specificity and the sensitivity of each threshold.", by), call. = FALSE)

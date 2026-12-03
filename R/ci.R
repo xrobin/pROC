@@ -146,12 +146,14 @@ confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
 # the range of a partial AUC instead when it is given in the coordinate of
 # these points, i.e. the specificities of ci.se within a range of
 # specificities and the sensitivities of ci.sp within one of sensitivities.
-# The points that the user gives are used as they are.
+# The points that the user gives are used as they are: by name, or by
+# position, where any unnamed argument can be them.
 roc_utils_partial_points <- function(auc, of, ...) {
   args <- list(...)
   at <- c(se = "specificities", sp = "sensitivities")[[of]]
   focus <- c(se = "specificity", sp = "sensitivity")[[of]]
-  given <- any(!is.na(pmatch(names(args)[nzchar(names(args))], at)))
+  named <- if (is.null(names(args))) logical(length(args)) else nzchar(names(args))
+  given <- !all(named) || any(!is.na(pmatch(names(args)[named], at)))
   if (isTRUE(has.partial.auc.auc(auc)) && identical(attr(auc, "partial.auc.focus"), focus) && !given) {
     range <- range(attr(auc, "partial.auc"))
     args[[at]] <- seq(range[1], range[2], length.out = 11)

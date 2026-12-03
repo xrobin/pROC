@@ -310,6 +310,17 @@ test_that("a threshold given several times has a cross each time, as with plot.c
   expect_identical(twice$sensitivity[3, 1], 0.25)
   # in any order of the rows
   expect_identical(pROC:::roc_utils_confint_points(confint_rows(rows, c(6, 1:5)), "arrows")$sensitivity[, 1], twice$sensitivity[c(1, 3, 2), 1])
+  # two thresholds that print alike are not one threshold given twice
+  nearly <- 0.1 * (1 + .Machine$double.eps)
+  expect_false(nearly == 0.1)
+  expect_identical(as.character(nearly), as.character(0.1))
+  rows <- confint_rows(th$confint, 1:4)
+  rows$x <- c(0.1, nearly, 0.1, nearly)
+  rows$lower <- c(0.1, 0.2, 0.3, 0.4)
+  swapped <- pROC:::roc_utils_confint_points(confint_rows(rows, c(1, 2, 4, 3)), "arrows")
+  expect_identical(swapped$at, c(0.1, nearly))
+  expect_identical(swapped$specificity[, 1], c(0.1, 0.2))
+  expect_identical(swapped$sensitivity[, 1], c(0.3, 0.4))
   # from confint, as the ci object
   set.seed(42)
   x <- confint(r.s100b, "thresholds", thresholds = c(0.1, 0.2, 0.2), boot.n = 20, progress = "none")

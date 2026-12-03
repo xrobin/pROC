@@ -172,6 +172,24 @@ test_that("confint of a partial AUC computes se and sp across its range by defau
     x <- do.call(confint, c(list(pauc, "se", boot.n = 10, progress = "none"), given))
     expect_identical(x$x, c(0.5, 0.95))
   }
+  # also by position, as for the curve
+  by.position <- list(
+    list(area = pauc, curve = r.s100b, parm = "se", level = 0.95, points = c(0.5, 0.95)),
+    list(area = auc(r.s100b, partial.auc = c(1, 0.9), partial.auc.focus = "sensitivity"), curve = r.s100b, parm = "sp", level = 0.9, points = c(0.5, 0.95)),
+    list(area = auc(r.s100b.percent, partial.auc = c(100, 90)), curve = r.s100b.percent, parm = "se", level = 0.95, points = c(50, 95))
+  )
+  for (p in by.position) {
+    set.seed(42)
+    x <- confint(p$area, p$parm, p$level, p$points, boot.n = 10, progress = "none")
+    set.seed(42)
+    expect_frame(x, confint(p$curve, p$parm, p$level, p$points, boot.n = 10, progress = "none"))
+    expect_identical(x$x, p$points)
+  }
+  # a level by position is not the points
+  set.seed(42)
+  x <- confint(pauc, "se", 0.9, boot.n = 10, progress = "none")
+  expect_identical(x$x, across(c(1, 0.9)))
+  expect_identical(attr(x, "conf.level"), 0.9)
   # the full AUC, and the AUC of a smoothed curve
   set.seed(42)
   x <- confint(auc(r.s100b), "se", boot.n = 10, progress = "none")
