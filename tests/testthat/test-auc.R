@@ -411,7 +411,8 @@ test_that("the curves stored in other objects are bare", {
     attr(s, "roc"), attr(smooth(rci), "roc"), attr(rci$ci, "roc"), attr(rci$auc, "roc"),
     attr(ci.sp(r.s100b, boot.n = 10), "roc"), attr(ci.thresholds(r.s100b, boot.n = 10), "roc"),
     attr(ci.coords(r.s100b, "best", boot.n = 10), "roc"), attr(ci.se(s, boot.n = 10), "roc"),
-    attr(ci.sp(s, boot.n = 10), "roc"), attr(ci.coords(s, 0.9, input = "specificity", boot.n = 10), "roc")
+    attr(ci.sp(s, boot.n = 10), "roc"), attr(ci.coords(s, 0.9, input = "specificity", boot.n = 10), "roc"),
+    attr(ci(s, of = "parameters"), "roc")
   )
   for (curve in stored) {
     expect_null(curve$auc)

@@ -1341,7 +1341,7 @@ ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", 
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
   attr(ci, "method") <- "ml"
-  attr(ci, "roc") <- smooth.roc
+  attr(ci, "roc") <- roc_utils_bare_curve(smooth.roc)
   ci
 }
 
