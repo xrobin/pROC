@@ -24,7 +24,7 @@ geom_ribbon_confint.confint.roc <- function(data, fill = NULL, colour = NA, mapp
     extras$colour <- colour
   }
   roc_utils_warn_low_definition(length(ci$at))
-  df <- as.data.frame(roc_utils_roc_band(as.numeric(ci$at), ci$lower, ci$upper, ci$percent, horizontal = ci$kind == "sp"))
+  df <- as.data.frame(roc_utils_roc_band(as.numeric(ci$at), ci$lower, ci$upper, ci$percent, horizontal = ci$kind == "sp", corners = ci$corners))
   df <- ggroc_add_one_or_hundred(df, ci$percent)
   new_ggroc_layer(
     behind = TRUE,

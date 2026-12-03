@@ -244,6 +244,67 @@ test_that("arrows and polygon draw the rows that a confint result has", {
   )
 })
 
+# The bands of partial AUCs at 21 points, with the vertices they must have on
+# a ROC plot: joined to an end of the ROC space only where the range of the
+# partial AUC reaches it, when the range is in the coordinate of the points
+band <- function(curve, x, specificity, sensitivity) {
+  list(curve = curve, x = x, specificity = specificity, sensitivity = sensitivity)
+}
+at <- function(object, ...) {
+  set.seed(42)
+  confint(object, ..., boot.n = 20, progress = "none")
+}
+high <- seq(0.9, 1, 0.005)
+bands <- list()
+# c(1, 0.9) reaches the specificity 1 only, in any order
+x <- at(auc(r.s100b, partial.auc = c(1, 0.9)), "se", specificities = high)
+bands$high <- band(r.s100b, x, c(x$x, 1, rev(x$x)), c(x$lower, 0, rev(x$upper)))
+x <- at(auc(r.s100b, partial.auc = c(0.9, 1)), "se", specificities = high)
+bands$reversed <- band(r.s100b, x, c(x$x, 1, rev(x$x)), c(x$lower, 0, rev(x$upper)))
+# a range in the middle reaches no end, and c(0.2, 0) the specificity 0
+x <- at(auc(r.s100b, partial.auc = c(0.8, 0.6)), "se", specificities = seq(0.6, 0.8, 0.01))
+bands$middle <- band(r.s100b, x, c(x$x, rev(x$x)), c(x$lower, rev(x$upper)))
+x <- at(auc(r.s100b, partial.auc = c(0.2, 0)), "se", specificities = seq(0, 0.2, 0.01))
+bands$low <- band(r.s100b, x, c(0, x$x, rev(x$x)), c(1, x$lower, rev(x$upper)))
+# on the scale of the curve
+x <- at(auc(r.s100b.percent, partial.auc = c(100, 90)), "se", specificities = 100 * high)
+bands$percent <- band(r.s100b.percent, x, c(x$x, 100, rev(x$x)), c(x$lower, 0, rev(x$upper)))
+# the specificity at sensitivities across a range of sensitivities
+x <- at(auc(r.s100b, partial.auc = c(1, 0.9), partial.auc.focus = "sensitivity"), "sp", sensitivities = high)
+bands$sensitivity <- band(r.s100b, x, c(x$lower, 0, rev(x$upper)), c(x$x, 1, rev(x$x)))
+# a smoothed curve, and a curve built with its partial AUC
+x <- at(auc(smooth(r.s100b), partial.auc = c(1, 0.9)), "se", specificities = high)
+bands$smooth <- band(smooth(r.s100b), x, c(x$x, 1, rev(x$x)), c(x$lower, 0, rev(x$upper)))
+x <- at(r.s100b.partial, "se", specificities = high)
+bands$curve <- band(r.s100b.partial, x, c(x$x, 1, rev(x$x)), c(x$lower, 0, rev(x$upper)))
+# The ends depend on the range, not on the points: points given beyond the
+# range are drawn, without the end that the range does not reach
+x <- at(auc(r.s100b, partial.auc = c(1, 0.9)), "se", specificities = seq(0.5, 1, 0.025))
+bands$beyond <- band(r.s100b, x, c(x$x, 1, rev(x$x)), c(x$lower, 0, rev(x$upper)))
+# Both ends, as ever: a full AUC, and a range in the other coordinate
+x <- at(auc(r.s100b), "se", specificities = high)
+bands$full <- band(r.s100b, x, c(0, x$x, 1, rev(x$x)), c(1, x$lower, 0, rev(x$upper)))
+x <- at(auc(r.s100b, partial.auc = c(1, 0.9), partial.auc.focus = "sensitivity"), "se", specificities = high)
+bands$other.se <- band(r.s100b, x, c(0, x$x, 1, rev(x$x)), c(1, x$lower, 0, rev(x$upper)))
+x <- at(auc(r.s100b, partial.auc = c(1, 0.9)), "sp", sensitivities = high)
+bands$other.sp <- band(r.s100b, x, c(1, x$lower, 0, rev(x$upper)), c(0, x$x, 1, rev(x$x)))
+
+test_that("the band of a partial AUC ends at the edge of its range", {
+  skip_if(getRversion() < "4.1")
+  for (b in bands) {
+    expect_same_figure(
+      function() plot(b$curve, panel.first = polygon(b$x)),
+      # (closed, as the band of plot.ci is)
+      function() {
+        plot(b$curve, panel.first = graphics::polygon(
+          c(b$specificity, b$specificity[1]), c(b$sensitivity, b$sensitivity[1]),
+          col = "gainsboro"
+        ))
+      }
+    )
+  }
+})
+
 test_that("arrows draws the crosses of thresholds on the points of the curve", {
   skip_if(getRversion() < "4.1")
   specificity <- th$confint[th$confint$parm == "specificity", ]
@@ -773,6 +834,21 @@ test_that("geom_ribbon_confint and geom_errorbar_confint draw what the confint r
   expect_identical(as.character(unique(p@layers[[1]]$data$name)), "a")
   expect_identical(as.character(unique(p@layers[[2]]$data$name)), "b")
   expect_equal(p@layers[[2]]$data[c("specificity", "sensitivity")], p@layers[[1]]$data[c("specificity", "sensitivity")])
+})
+
+test_that("the ribbon of a partial AUC ends at the edge of its range", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  for (b in bands) {
+    ribbon <- (ggroc(b$curve) + geom_ribbon_confint(b$x))@layers[[1]]$data
+    expect_identical(ribbon$specificity, b$specificity)
+    expect_identical(ribbon$sensitivity, b$sensitivity)
+    expect_identical(ribbon[["1-specificity"]], ifelse(b$curve$percent, 100, 1) - b$specificity)
+  }
+  # at the 11 points across the range that confint takes by default
+  x <- confint(auc(r.s100b, partial.auc = c(1, 0.9)), "se", boot.n = 10, progress = "none")
+  expect_warning(p <- ggroc(r.s100b) + geom_ribbon_confint(x), "Low definition shape")
+  expect_identical(p@layers[[1]]$data$specificity, c(x$x, 1, rev(x$x)))
+  expect_identical(p@layers[[1]]$data$sensitivity, c(x$lower, 0, rev(x$upper)))
 })
 
 test_that("geom_errorbar_confint draws the crosses of thresholds on the points of the curve", {

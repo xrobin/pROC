@@ -161,19 +161,23 @@ roc_utils_draw_crosses <- function(sp, se, length, col, ...) {
 # The band of the CI of the sensitivity at the specificities 'at', or of the
 # specificity at the sensitivities 'at' ('horizontal'), on the axes of a ROC
 # plot: closed through the two ends of the curve, and drawn by increasing
-# 'at' whatever order the CI was computed in.
-roc_utils_roc_band <- function(at, lower, upper, percent, horizontal = FALSE) {
+# 'at' whatever order the CI was computed in. 'corners' tells whether it is
+# joined to the end of the ROC space where 'at' is 0, and to the one where it
+# is 1 (or 100): where it is not, it stops at its last point.
+roc_utils_roc_band <- function(at, lower, upper, percent, horizontal = FALSE, corners = c(TRUE, TRUE)) {
   one <- ifelse(percent, 100, 1)
   o <- order(at)
+  along <- c(if (corners[1]) 0, at[o], if (corners[2]) one, rev(at[o]))
+  across <- c(if (corners[1]) one, lower[o], if (corners[2]) 0, rev(upper[o]))
   if (horizontal) {
-    list(specificity = c(one, lower[o], 0, rev(upper[o])), sensitivity = c(0, at[o], one, rev(at[o])))
+    list(specificity = across, sensitivity = along)
   } else {
-    list(specificity = c(0, at[o], one, rev(at[o])), sensitivity = c(one, lower[o], 0, rev(upper[o])))
+    list(specificity = along, sensitivity = across)
   }
 }
 
-roc_utils_draw_roc_band <- function(at, lower, upper, percent, col, horizontal = FALSE, ...) {
-  band <- roc_utils_roc_band(at, lower, upper, percent, horizontal)
+roc_utils_draw_roc_band <- function(at, lower, upper, percent, col, horizontal = FALSE, ..., corners = c(TRUE, TRUE)) {
+  band <- roc_utils_roc_band(at, lower, upper, percent, horizontal, corners)
   # (closed, as it has always been drawn)
   graphics::polygon(c(band$specificity, band$specificity[1]), c(band$sensitivity, band$sensitivity[1]), col = col, ...)
 }
@@ -215,7 +219,7 @@ polygon.confint.roc <- function(x, col = "gainsboro", ...) {
     graphics::polygon(band$x, band$y, col = col, ...)
   } else {
     roc_utils_warn_low_definition(length(ci$at))
-    roc_utils_draw_roc_band(ci$at, ci$lower, ci$upper, ci$percent, col = col, horizontal = ci$kind == "sp", ...)
+    roc_utils_draw_roc_band(ci$at, ci$lower, ci$upper, ci$percent, col = col, horizontal = ci$kind == "sp", ..., corners = ci$corners)
   }
   invisible(x)
 }
@@ -327,7 +331,8 @@ geom_text_auc.confint.roc <- function(data, x = NULL, ...) {
 # Returns the kind, whether the curve is in percent, and the points 'at' with
 # their 'lower' and 'upper' bounds; for thresholds, the 'specificity' and
 # 'sensitivity' of each with the lower bound, the point of the curve and the
-# upper bound in columns.
+# upper bound in columns; for "se" and "sp", the 'corners' of their band
+# (roc_utils_confint_corners).
 roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", "coords")) {
   if (!all(c("input", "x", "parm", "lower", "upper") %in% names(x))) {
     stop(sprintf("%s() draws the confidence intervals at points of a curve: a confint result with the columns 'input', 'x', 'parm', 'lower' and 'upper'.", by), call. = FALSE)
@@ -405,8 +410,26 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
     ci$at <- x$x[first]
     ci$lower <- x$lower[first]
     ci$upper <- x$upper[first]
+    if (kind != "coords") {
+      ci$corners <- roc_utils_confint_corners(x, kind, ci$percent)
+    }
   }
   ci
+}
+
+# The ends of the ROC space that the band of the "se" or "sp" CIs of the
+# confint.roc 'x' is joined to (the 'corners' of roc_utils_roc_band): both,
+# unless the result is that of a partial AUC (roc_utils_confint_partial)
+# whose range is in the coordinate the points are given in. The band of such
+# a result ends with the range: it is only joined to the ends that the range
+# reaches, whatever the points.
+roc_utils_confint_corners <- function(x, kind, percent) {
+  auc <- attr(x, "auc")
+  focus <- c(se = "specificity", sp = "sensitivity")[[kind]]
+  if (!isTRUE(has.partial.auc.auc(auc)) || !identical(attr(auc, "partial.auc.focus"), focus)) {
+    return(c(TRUE, TRUE))
+  }
+  range(attr(auc, "partial.auc")) == c(0, if (percent) 100 else 1)
 }
 
 roc_utils_confint_not_drawable <- function(by, at) {

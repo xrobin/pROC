@@ -98,7 +98,10 @@ max_polygon(x, ...)
       "se")}) and the specificity at given sensitivities
       (\code{confint(x, "sp")}), on the axes of a ROC plot. The band is
       closed through the two ends of the ROC curve, as by
-      \code{\link{plot.ci}(type = "shape")};
+      \code{\link{plot.ci}(type = "shape")}. With a partial AUC whose
+      range is given in the coordinate of the points, it is closed
+      through an end of the curve only if the range reaches it, and
+      otherwise ends at its last point;
     \item another coordinate at a numeric \code{x} (\code{confint(x,
       "coords")}): its \code{x} on the horizontal axis and the interval
       of the first coordinate on the vertical axis (with a warning if
