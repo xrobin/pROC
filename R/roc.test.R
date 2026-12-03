@@ -210,8 +210,15 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     stop("At least 2 ROC curves are required. Use roc.test(roc) to test a single curve.")
   }
   x <- roc_utils_list_rocs(rocs, paired, "the statistic on")
-  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml"))
   rocs <- x$curves
+  estimate <- roc_utils_list_theta(x)
+  # Test on fractions: the curves can have different scales (percent). The
+  # estimates are on the scale of their curve, the CI on the scale of the
+  # first curve.
+  scale <- ifelse(vapply(x$rocs, `[[`, logical(1), "percent"), 100, 1)
+  x$rocs <- lapply(x$rocs, function(roc) roc_utils_unpercent(roc))
+  x$curves <- lapply(x$curves, function(curve) roc_utils_unpercent(curve))
+  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml"))
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
     warning("roc.test() of ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
   }
@@ -227,7 +234,6 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     stop("'contrast' must be a numeric vector with one coefficient per ROC curve, or a matrix with one such row per contrast.")
   }
 
-  estimate <- roc_utils_list_theta(x)
   roc.names <- if (is.null(names(rocs))) rep("", k) else names(rocs)
   roc.names <- ifelse(roc.names == "", paste0("roc", seq_len(k)), roc.names)
   labels <- if (is.null(x$type)) list(area = "AUC", curve = "ROC") else roc_utils_pr_labels(x$type)
@@ -254,12 +260,6 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   if (method == "bootstrap") {
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
-  # Test on fractions: the curves can have different scales (percent). The
-  # estimates are on the scale of their curve, the CI on the scale of the
-  # first curve.
-  scale <- ifelse(vapply(x$rocs, `[[`, logical(1), "percent"), 100, 1)
-  x$rocs <- lapply(x$rocs, function(roc) roc_utils_unpercent(roc))
-  x$curves <- lapply(x$curves, function(curve) roc_utils_unpercent(curve))
   calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
   if (method == "ml") {
     htest$estimate[] <- calcs$theta * scale # those of the paired fit if paired
@@ -507,8 +507,11 @@ roc.test.roc <- function(roc1, roc2,
     }
   }
 
-  # check that the same region was requested in auc. Otherwise, issue a warning
-  if (!identical(attributes(roc1$auc)[names(attributes(roc1$auc)) != "roc"], attributes(roc2$auc)[names(attributes(roc2$auc)) != "roc"])) {
+  # check that the same region was requested in auc. Otherwise, issue a
+  # warning. On fractions: the tests compare curves on different scales.
+  spec1 <- attributes(roc_utils_unpercent(roc1$auc))
+  spec2 <- attributes(roc_utils_unpercent(roc2$auc))
+  if (!identical(spec1[names(spec1) != "roc"], spec2[names(spec2) != "roc"])) {
     warning("Different AUC specifications in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
   }
   # check that the same smoothing params were requested in auc. Otherwise, issue a warning

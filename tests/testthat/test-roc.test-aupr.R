@@ -85,7 +85,7 @@ test_that("roc.test of aupr and auprg works with percent", {
   expect_equal(as.numeric(percent$conf.int), as.numeric(fraction$conf.int) * 100)
   # A percent and a fraction curve: the CI on the scale of roc1
   set.seed(42)
-  expect_warning(mixed <- roc.test(pr.s100b, aupr(r.wfns.percent), boot.n = 10, paired = TRUE), "percent inconsistently")
+  expect_no_warning(mixed <- roc.test(pr.s100b, aupr(r.wfns.percent), boot.n = 10, paired = TRUE))
   expect_equal(mixed$statistic, fraction$statistic)
   expect_equal(mixed$estimate, fraction$estimate * c(1, 100))
   expect_equal(as.numeric(mixed$conf.int), as.numeric(fraction$conf.int))
@@ -219,11 +219,11 @@ test_that("are.paired works with aupr and auprg objects", {
   expect_s3_class(attr(paired, "roc2"), "roc")
 })
 
-test_that("roc.test and cov of aupr warn about areas on different scales", {
+test_that("cov of aupr warns about areas on different scales, roc.test compares them on one scale", {
   inconsistent <- "use percent inconsistently"
-  expect_warning(roc.test(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE), inconsistent)
+  expect_no_warning(roc.test(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE))
   expect_warning(cov(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE), inconsistent)
-  expect_warning(roc.test(list(aupr(r.s100b.percent), pr.wfns), boot.n = 10, paired = TRUE), inconsistent)
+  expect_no_warning(roc.test(list(aupr(r.s100b.percent), pr.wfns), boot.n = 10, paired = TRUE))
   expect_warning(cov(list(aupr(r.s100b.percent), pr.wfns), boot.n = 10, paired = TRUE), inconsistent)
 })
 
