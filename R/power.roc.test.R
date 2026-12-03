@@ -154,7 +154,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       # The AUCs that were compared
       roc1$auc[] <- covvar$auc[1]
       roc2$auc[] <- covvar$auc[2]
-      return(structure(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = "Two ROC curves power calculation"), class = "power.htest"))
+      return(structure(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = power_roc_test_title(covvar$method, two = TRUE, paired = rocs.are.paired)), class = "power.htest"))
     } else {
       stop("'roc2' must be an object of class 'roc' or 'smooth.roc'.")
     }
@@ -194,39 +194,61 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       if (is.null(sig.level)) {
         stop("'sig.level' or 'power' must be provided.")
       }
-      v <- var_per_case(roc1, method, ...)
-      power <- pnorm(solve_zbeta(nd = ncases, zalpha = qnorm(1 - sig.level), v0 = v, va = v, delta = delta))
+      variance <- var_per_case(roc1, method, ...)
+      power <- pnorm(solve_zbeta(nd = ncases, zalpha = qnorm(1 - sig.level), v0 = variance$v, va = variance$v, delta = delta))
     } else if (is.null(sig.level)) {
-      v <- var_per_case(roc1, method, ...)
-      sig.level <- 1 - pnorm(solve_zalpha(nd = ncases, zbeta = qnorm(power), v0 = v, va = v, delta = delta))
+      variance <- var_per_case(roc1, method, ...)
+      sig.level <- 1 - pnorm(solve_zalpha(nd = ncases, zbeta = qnorm(power), v0 = variance$v, va = variance$v, delta = delta))
     } else {
-      v <- var_per_case(roc1, method, kappa = kappa, ...)
-      ncases <- solve_nd(zalpha = qnorm(1 - sig.level), zbeta = qnorm(power), v0 = v, va = v, delta = delta)
+      variance <- var_per_case(roc1, method, kappa = kappa, ...)
+      ncases <- solve_nd(zalpha = qnorm(1 - sig.level), zbeta = qnorm(power), v0 = variance$v, va = variance$v, delta = delta)
       ncontrols <- kappa * ncases
     }
     if (alternative == "two.sided") {
       sig.level <- sig.level * 2
     }
-    return(structure(list(ncases = ncases, ncontrols = ncontrols, auc = roc1$auc, sig.level = sig.level, power = power, method = "One ROC curve power calculation"), class = "power.htest"))
+    return(structure(list(ncases = ncases, ncontrols = ncontrols, auc = roc1$auc, sig.level = sig.level, power = power, method = power_roc_test_title(variance$method, two = FALSE)), class = "power.htest"))
   }
 }
 
-# n_cases * var(roc), a function of the ratio of controls to cases only
+# The title of the result: the test of roc.test whose power is computed
+# (Obuchowski's method is no test of roc.test), named as power.t.test does
+power_roc_test_title <- function(method, two, paired = FALSE) {
+  sprintf(
+    "%s for %s %s%sROC curve%s power calculation",
+    c(delong = "DeLong's test", bootstrap = "Bootstrap test", ml = "Wald test", obuchowski = "Obuchowski's method")[[method]],
+    if (two) "two" else "one",
+    if (paired) "correlated " else "",
+    if (method == "ml") "binormal " else "",
+    if (two) "s" else ""
+  )
+}
+
+# v: n_cases * var(roc), a function of the ratio of controls to cases only
 # kappa: the ratio at which it is computed (defaults to the observed one)
+# method: the method of the variance
 var_per_case <- function(roc, method, kappa = NULL, ...) {
   observed <- power_roc_test_observed(roc)
   ncases <- length(observed$cases)
   v <- var(roc, method = method, ...) * ncases
-  if (!is.null(kappa) && kappa != length(observed$controls) / ncases) {
-    # Smoothed curves have the bootstrap and ML variances only
-    if (inherits(roc, "smooth.roc") || has.partial.auc(roc) || identical(method, "bootstrap")) {
-      # the method var() chose
-      power_roc_test_warn_kappa(if (roc_utils_has_ml(roc) && !identical(method, "bootstrap")) "ml" else "bootstrap")
+  if (is.null(method)) {
+    # the method var() chose
+    method <- if (roc_utils_has_ml(roc)) {
+      "ml"
+    } else if (inherits(roc, "smooth.roc") || has.partial.auc(roc)) {
+      "bootstrap"
     } else {
-      v <- var_per_case_delong(roc, kappa)
+      "delong"
     }
   }
-  v
+  if (!is.null(kappa) && kappa != length(observed$controls) / ncases) {
+    if (method == "delong") {
+      v <- var_per_case_delong(roc, kappa)
+    } else {
+      power_roc_test_warn_kappa(method)
+    }
+  }
+  list(v = v, method = method)
 }
 
 # n_cases * var(roc) of DeLong with kappa controls per case:
@@ -375,7 +397,7 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
   if (alternative == "two.sided") {
     sig.level <- sig.level * 2
   }
-  return(structure(list(ncases = ncases, ncontrols = ncontrols, auc = auc, sig.level = sig.level, power = power, method = "One ROC curve power calculation"), class = "power.htest"))
+  return(structure(list(ncases = ncases, ncontrols = ncontrols, auc = auc, sig.level = sig.level, power = power, method = power_roc_test_title("obuchowski", two = FALSE)), class = "power.htest"))
 }
 
 power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), ...) {
@@ -488,7 +510,7 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
   if (alternative == "two.sided") {
     sig.level <- sig.level * 2
   }
-  return(structure(list(ncases = ncases, ncontrols = ncontrols, sig.level = sig.level, power = power, method = "Two ROC curves power calculation"), class = "power.htest"))
+  return(structure(list(ncases = ncases, ncontrols = ncontrols, sig.level = sig.level, power = power, method = power_roc_test_title("obuchowski", two = TRUE, paired = parslist$rn != 0 || parslist$ra != 0)), class = "power.htest"))
 }
 
 
@@ -659,16 +681,16 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
     var1 <- var(roc1, method = method, ...)
     var2 <- var(roc2, method = method, ...)
   }
+  if (is.null(method)) {
+    # The method cov() chose
+    method <- if (bootstrapped) "bootstrap" else if (ml) "ml" else "delong"
+  }
   ncases <- n[["cases"]]
   covvar <- list(var1 = var1 * ncases, var2 = var2 * ncases, cov12 = cov12 * ncases)
   observed.kappa <- n[["controls"]] / ncases
   if (!is.null(kappa) && kappa != observed.kappa) {
     # Variances for a design with kappa controls per case: n_cases * var is
     # a function of kappa only
-    if (is.null(method)) {
-      # The method cov() chose
-      method <- if (bootstrapped) "bootstrap" else if (ml) "ml" else "delong"
-    }
     if (method == "delong") {
       # the covariance as the variances (structural components)
       V1 <- delongPlacements(roc1)
@@ -691,11 +713,12 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
   } else {
     kappa <- observed.kappa
   }
-  if (identical(method, "obuchowski")) {
+  if (method == "obuchowski") {
     covvar$var0 <- 2 * covvar$var1 - 2 * cov0.roc.obuchowski(roc1, roc2, kappa)
   }
   covvar$auc <- auc
   covvar$n <- n
+  covvar$method <- method
   return(covvar)
 }
 
@@ -749,7 +772,7 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
   each <- if (ncases[1] == ncases[2] && ncontrols[1] == ncontrols[2]) 1 else 1:2
   covvar <- list(
     var1 = v[1], var2 = v[2], cov12 = 0, auc = auc,
-    n = list(controls = ncontrols[each], cases = ncases[each])
+    n = list(controls = ncontrols[each], cases = ncases[each]), method = method
   )
   if (method == "obuchowski") {
     # roc2 with the parameters of roc1

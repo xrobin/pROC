@@ -237,6 +237,8 @@ alternative = c("two.sided", "one.sided"), ...)
 \value{
   An object of class \code{power.htest} (such as that given by
   \code{\link{power.t.test}}) with the supplied and computed values.
+  Its \code{method} names the test of \code{\link{roc.test}} whose
+  power is computed, or Obuchowski's method.
 }
 
 \section{Acknowledgements}{

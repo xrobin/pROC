@@ -1104,3 +1104,53 @@ test_that("power.roc.test of unpaired curves works with Obuchowski variance", {
   pauc2 <- auc(u.ndka, partial.auc = c(1, 0.8))
   expect_equal(power.roc.test(pauc1, pauc2, method = "obuchowski", paired = FALSE)$power, 0.2861708, tolerance = 1e-6)
 })
+
+test_that("power.roc.test names the test of roc.test in its title", {
+  title_of <- function(...) paste(roc.test(...)$method, "power calculation")
+  s1 <- smooth(r.s100b)
+  s2 <- smooth(r.ndka)
+  # One curve
+  expect_identical(power.roc.test(r.s100b)$method, title_of(r.s100b))
+  expect_identical(power.roc.test(s1)$method, title_of(s1))
+  expect_identical(
+    power.roc.test(r.s100b, method = "bootstrap", boot.n = 10)$method,
+    title_of(r.s100b, method = "bootstrap", boot.n = 10)
+  )
+  expect_identical(power.roc.test(r.s100b.partial1, boot.n = 10)$method, title_of(r.s100b.partial1, boot.n = 10))
+  # Two curves, paired and unpaired
+  for (paired in c(TRUE, FALSE)) {
+    expect_identical(power.roc.test(r.s100b, r.ndka, paired = paired)$method, title_of(r.s100b, r.ndka, paired = paired))
+    expect_identical(power.roc.test(s1, s2, paired = paired)$method, title_of(s1, s2, paired = paired))
+    expect_identical(
+      power.roc.test(r.s100b, r.ndka, method = "bootstrap", boot.n = 10, paired = paired)$method,
+      title_of(r.s100b, r.ndka, method = "bootstrap", boot.n = 10, paired = paired)
+    )
+  }
+  # Obuchowski's method is no test of roc.test
+  expect_identical(
+    power.roc.test(r.s100b, method = "obuchowski")$method,
+    "Obuchowski's method for one ROC curve power calculation"
+  )
+  expect_identical(
+    power.roc.test(auc = 0.8, ncases = 20, ncontrols = 20)$method,
+    "Obuchowski's method for one ROC curve power calculation"
+  )
+  expect_identical(
+    power.roc.test(r.s100b, r.ndka, method = "obuchowski", paired = TRUE)$method,
+    "Obuchowski's method for two correlated ROC curves power calculation"
+  )
+  expect_identical(
+    power.roc.test(r.s100b, r.ndka, method = "obuchowski", paired = FALSE)$method,
+    "Obuchowski's method for two ROC curves power calculation"
+  )
+  parslist <- list(A1 = 2.6, B1 = 1, A2 = 1.9, B2 = 1, rn = 0.6, ra = 0.6, delta = 0.037)
+  expect_identical(
+    power.roc.test(parslist, power = 0.8)$method,
+    "Obuchowski's method for two correlated ROC curves power calculation"
+  )
+  parslist$rn <- parslist$ra <- 0
+  expect_identical(
+    power.roc.test(parslist, power = 0.8)$method,
+    "Obuchowski's method for two ROC curves power calculation"
+  )
+})
