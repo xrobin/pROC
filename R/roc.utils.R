@@ -1497,6 +1497,9 @@ roc_utils_no_delong <- function(what) {
   sprintf("DeLong's method is not supported for %s. Use method=\"bootstrap\" instead.", what)
 }
 
+# The error of Obuchowski's method for smoothed curves
+roc_utils_no_obuchowski_smooth <- "Obuchowski method is not supported for smoothed ROCs. Use method=\"bootstrap\" instead."
+
 roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc) {
   if (!roc_utils_has_ml(roc, auc)) {
     stop("The ML method is only supported for the full AUC of curves smoothed with method=\"binormal\" or \"proper\". Use method=\"bootstrap\" instead.")

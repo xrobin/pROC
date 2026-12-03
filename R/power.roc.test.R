@@ -32,24 +32,34 @@ power.roc.test.auc <- function(roc1, roc2, ...) {
   power.roc.test(roc, roc2, ...)
 }
 
-# Dispatched on the first argument, whatever its name
-power.roc.test.smooth.roc <- function(...) {
-  power_roc_test_stop_if_smooth(..1)
+power.roc.test.smooth.roc <- function(roc1, roc2, ...) {
+  power.roc.test.roc(roc1, roc2, ...)
 }
 
-power_roc_test_stop_if_smooth <- function(roc) {
+# The curve that holds the observations: a smoothed curve has none
+power_roc_test_observed <- function(roc) {
+  if (inherits(roc, "smooth.roc")) attr(roc, "roc") else roc
+}
+
+# Curves smoothed from numeric densities have no variance
+power_roc_test_stop_if_numeric_density <- function(roc) {
   if (inherits(roc, "smooth.roc")) {
-    stop("Power calculation is not supported for smoothed ROCs.", call. = FALSE)
+    roc_utils_stop_if_numeric_density(roc, "the power of")
   }
+}
+
+# The variance of 'method' is that of the curves, whatever 'kappa'
+power_roc_test_warn_kappa <- function(method) {
+  warning(sprintf("'kappa' cannot be taken into account in the variance with method=\"%s\": the ratio of controls to cases of the ROC curves is used.", method))
 }
 
 power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa = NULL,
                                alternative = c("two.sided", "one.sided"),
-                               reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski"),
+                               reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
                                paired = NULL,
                                ...) {
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
-  power_roc_test_stop_if_smooth(roc1)
+  power_roc_test_stop_if_numeric_density(roc1)
   # Basic sanity checks
   if (!is.null(power) && (!roc_utils_is_single_number(power) || power < 0 || power > 1)) {
     stop("'power' must be a single number ranging from 0 to 1")
@@ -88,9 +98,9 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       roc2 <- roc_utils_curve_of_area(roc2)
       roc2$auc <- auc2
     }
-    power_roc_test_stop_if_smooth(roc2)
-    if ("roc" %in% class(roc2)) {
+    if (inherits(roc2, c("roc", "smooth.roc"))) {
       roc_utils_stop_if_weighted(roc2, "power.roc.test")
+      power_roc_test_stop_if_numeric_density(roc2)
       # check that the AUC of roc2 was computed, or do it now
       if (is.null(roc2$auc) | !reuse.auc) {
         roc2$auc <- auc(roc2, ...)
@@ -101,6 +111,8 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       roc2 <- roc_utils_unpercent(roc2)
 
       # Make sure the ROC curves are paired
+      input1 <- roc1
+      input2 <- roc2
       rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
       if (!rocs.are.paired) {
         stop("The sample size for a difference in AUC cannot be applied to unpaired ROC curves yet.")
@@ -108,32 +120,27 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       roc1 <- attr(rocs.are.paired, "roc1")
       roc2 <- attr(rocs.are.paired, "roc2")
 
-      ncontrols <- length(roc1$controls)
-      ncases <- length(roc1$cases)
+      if (is.null(power) && is.null(sig.level)) {
+        stop("'sig.level' or 'power' must be provided.")
+      }
+      # Formula 2 of Obuchowski and McClish (1997), with the AUCs and their
+      # variances and covariance of 'method'. 'kappa' applies to the sample
+      # size only.
+      covvar <- covvar(roc1, roc2, method, kappa = if (!is.null(power) && !is.null(sig.level)) kappa, input1 = input1, input2 = input2, ...)
+      ncontrols <- covvar$n[["controls"]]
+      ncases <- covvar$n[["cases"]]
       if (is.null(kappa)) {
         kappa <- ncontrols / ncases
       }
-
-      # Power test
+      v0 <- var0.delta.covvar(covvar)
+      va <- var_delta_covvar(covvar)
+      delta <- covvar$auc[1] - covvar$auc[2]
       if (is.null(power)) {
-        if (is.null(sig.level)) {
-          stop("'sig.level' or 'power' must be provided.")
-        }
-        zalpha <- qnorm(1 - sig.level)
-        zbeta <- zbeta.obuchowski(roc1, roc2, zalpha, method = method, ...)
-        power <- pnorm(zbeta)
-      }
-      # sig.level
-      else if (is.null(sig.level)) {
-        zbeta <- qnorm(power)
-        zalpha <- zalpha.obuchowski(roc1, roc2, zbeta, method = method, ...)
-        sig.level <- 1 - pnorm(zalpha)
-      }
-      # Sample size
-      else {
-        zalpha <- qnorm(1 - sig.level)
-        zbeta <- qnorm(power)
-        ncases <- ncases.obuchowski(roc1, roc2, zalpha, zbeta, method = method, kappa = kappa, ...)
+        power <- pnorm(solve_zbeta(nd = ncases, zalpha = qnorm(1 - sig.level), v0 = v0, va = va, delta = delta))
+      } else if (is.null(sig.level)) {
+        sig.level <- 1 - pnorm(solve_zalpha(nd = ncases, zbeta = qnorm(power), v0 = v0, va = va, delta = delta))
+      } else {
+        ncases <- solve_nd(zalpha = qnorm(1 - sig.level), zbeta = qnorm(power), v0 = v0, va = va, delta = delta)
         ncontrols <- kappa * ncases
       }
 
@@ -141,17 +148,24 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       if (alternative == "two.sided") {
         sig.level <- sig.level * 2
       }
+      # The AUCs that were compared
+      roc1$auc[] <- covvar$auc[1]
+      roc2$auc[] <- covvar$auc[2]
       return(structure(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = "Two ROC curves power calculation"), class = "power.htest"))
     } else {
-      stop("'roc2' must be an object of class 'roc'.")
+      stop("'roc2' must be an object of class 'roc' or 'smooth.roc'.")
     }
   } else {
     if (isTRUE(paired)) {
       stop("'roc2' is missing for paired test")
     }
-    ncontrols <- length(roc1$controls)
-    ncases <- length(roc1$cases)
+    observed <- power_roc_test_observed(roc1)
+    ncontrols <- length(observed$controls)
+    ncases <- length(observed$cases)
     if (identical(method, "obuchowski")) {
+      if (inherits(roc1, "smooth.roc")) {
+        stop(roc_utils_no_obuchowski_smooth)
+      }
       if (!is.null(sig.level) && !is.null(power)) {
         if (is.null(kappa)) {
           kappa <- ncontrols / ncases
@@ -197,11 +211,14 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
 # n_cases * var(roc), a function of the ratio of controls to cases only
 # kappa: the ratio at which it is computed (defaults to the observed one)
 var_per_case <- function(roc, method, kappa = NULL, ...) {
-  ncases <- length(roc$cases)
+  observed <- power_roc_test_observed(roc)
+  ncases <- length(observed$cases)
   v <- var(roc, method = method, ...) * ncases
-  if (!is.null(kappa) && kappa != length(roc$controls) / ncases) {
-    if (has.partial.auc(roc) || identical(method, "bootstrap")) {
-      warning("'kappa' cannot be taken into account in the variance with method=\"bootstrap\": the ratio of controls to cases of the ROC curves is used.")
+  if (!is.null(kappa) && kappa != length(observed$controls) / ncases) {
+    # Smoothed curves have the bootstrap and ML variances only
+    if (inherits(roc, "smooth.roc") || has.partial.auc(roc) || identical(method, "bootstrap")) {
+      # the method var() chose
+      power_roc_test_warn_kappa(if (roc_utils_has_ml(roc) && !identical(method, "bootstrap")) "ml" else "bootstrap")
     } else {
       # var(X) + var(Y) / kappa (structural components)
       V <- delongPlacements(roc)
@@ -496,21 +513,6 @@ var0.delta.covvar <- function(covvar) {
   }
 }
 
-# Compute the number of cases with Obuchowski formula and var(... method=method)
-ncases.obuchowski <- function(roc1, roc2, zalpha, zbeta, method, kappa, ...) {
-  delta <- roc1$auc - roc2$auc
-  covvar <- covvar(roc1, roc2, method, kappa = kappa, ...)
-  v0 <- var0.delta.covvar(covvar)
-  va <- var_delta_covvar(covvar)
-  nd <- solve_nd(
-    zalpha = zalpha,
-    zbeta = zbeta,
-    v0 = v0, va = va,
-    delta = delta
-  )
-  return(nd)
-}
-
 # Variances and covariances of the binormal parameters in parslist, with
 # the covariance under the null hypothesis (both curves with the parameters
 # of roc1) as cov0
@@ -537,22 +539,6 @@ ncases.obuchowski.params <- function(parslist, zalpha, zbeta, kappa) {
   return(nd)
 }
 
-# Compute the z alpha with Obuchowski formula and var(... method=method)
-zalpha.obuchowski <- function(roc1, roc2, zbeta, method, ...) {
-  delta <- roc1$auc - roc2$auc
-  ncases <- length(roc1$cases)
-  covvar <- covvar(roc1, roc2, method, ...)
-  v0 <- var0.delta.covvar(covvar)
-  va <- var_delta_covvar(covvar)
-  zalpha <- solve_zalpha(
-    nd = ncases,
-    zbeta = zbeta,
-    v0 = v0, va = va,
-    delta = delta
-  )
-  return(zalpha)
-}
-
 # Compute the z alpha with Obuchowski formula from params
 zalpha.obuchowski.params <- function(parslist, zbeta, ncases, kappa) {
   covvar <- covvar_params_obuchowski(parslist, kappa)
@@ -565,22 +551,6 @@ zalpha.obuchowski.params <- function(parslist, zbeta, ncases, kappa) {
     delta = parslist$delta
   )
   return(zalpha)
-}
-
-# Compute the z beta with Obuchowski formula and var(... method=method)
-zbeta.obuchowski <- function(roc1, roc2, zalpha, method, ...) {
-  delta <- roc1$auc - roc2$auc
-  ncases <- length(roc1$cases)
-  covvar <- covvar(roc1, roc2, method, ...)
-  v0 <- var0.delta.covvar(covvar)
-  va <- var_delta_covvar(covvar)
-  zbeta <- solve_zbeta(
-    nd = ncases,
-    zalpha = zalpha,
-    v0 = v0, va = va,
-    delta = delta
-  )
-  return(zbeta)
 }
 
 # Compute the z beta with Obuchowski formula from params
@@ -642,30 +612,52 @@ solve_zalpha <- function(nd, zbeta, v0, va, delta) {
   return((sqrt(nd * delta^2) - zbeta * sqrt(va)) / sqrt(v0))
 }
 
-# Compute var and cov of two ROC curves by bootstrap in a single bootstrap run
+# AUCs of two ROC curves with their variances and covariance (times the
+# number of cases): var and cov, in a single run with the bootstrap, or
+# the paired fit with ML
+# roc1, roc2: the curves paired by power.roc.test.roc
+# input1, input2: the curves with all their observations, which cov pairs
+# again, and which the paired fit uses
 # kappa: ratio of controls to cases at which the variances are computed
 # (defaults to the observed one)
-covvar <- function(roc1, roc2, method, kappa = NULL, ...) {
-  # the curves were paired by power.roc.test.roc
-  cov12 <- cov(roc1, roc2, boot.return = TRUE, method = method, paired = TRUE, ...)
+covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
+  cov12 <- cov(input1, input2, boot.return = TRUE, method = method, paired = TRUE, ...)
+  auc <- c(as.numeric(roc1$auc), as.numeric(roc2$auc))
+  observed <- power_roc_test_observed(roc1)
+  n <- c(controls = length(observed$controls), cases = length(observed$cases))
   bootstrapped <- !is.null(attr(cov12, "resampled.values"))
+  # ML is the other method of smoothed curves
+  ml <- !bootstrapped && inherits(roc1, "smooth.roc")
   if (bootstrapped) {
     var1 <- var(attr(cov12, "resampled.values")[1, ])
     var2 <- var(attr(cov12, "resampled.values")[2, ])
     attr(cov12, "resampled.values") <- NULL
+  } else if (ml) {
+    # roc.test compares the AUCs of the paired fit to all the observations,
+    # with the covariance matrix that cov12 comes from: cov fitted the same
+    # observations, and warned
+    fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, warn = FALSE)
+    auc <- fit$auc
+    # n * var is that of a study with the same proportions of paired and
+    # unpaired controls and cases: the expected information is a sum of
+    # terms for each of them, each multiplied by their number (Metz, Herman
+    # and Roe, 1998, p. 120)
+    n <- fit$n
+    var1 <- fit$vcov[1, 1]
+    var2 <- fit$vcov[2, 2]
   } else {
     var1 <- var(roc1, method = method, ...)
     var2 <- var(roc2, method = method, ...)
   }
-  ncases <- length(roc1$cases)
+  ncases <- n[["cases"]]
   covvar <- list(var1 = var1 * ncases, var2 = var2 * ncases, cov12 = cov12 * ncases)
-  observed.kappa <- length(roc1$controls) / ncases
+  observed.kappa <- n[["controls"]] / ncases
   if (!is.null(kappa) && kappa != observed.kappa) {
     # Variances for a design with kappa controls per case: n_cases * var is
     # a function of kappa only
     if (is.null(method)) {
       # The method cov() chose
-      method <- if (bootstrapped) "bootstrap" else "delong"
+      method <- if (bootstrapped) "bootstrap" else if (ml) "ml" else "delong"
     }
     if (method == "delong") {
       # n_cases * var = var(X) + var(Y) / kappa (structural components)
@@ -683,7 +675,7 @@ covvar <- function(roc1, roc2, method, kappa = NULL, ...) {
         cov12 = cov_roc_obuchowski(roc1, roc2, kappa)
       )
     } else {
-      warning("'kappa' cannot be taken into account in the variance with method=\"bootstrap\": the ratio of controls to cases of the ROC curves is used.")
+      power_roc_test_warn_kappa(method)
       kappa <- observed.kappa
     }
   } else {
@@ -692,5 +684,7 @@ covvar <- function(roc1, roc2, method, kappa = NULL, ...) {
   if (identical(method, "obuchowski")) {
     covvar$cov0 <- cov0.roc.obuchowski(roc1, roc2, kappa)
   }
+  covvar$auc <- auc
+  covvar$n <- n
   return(covvar)
 }

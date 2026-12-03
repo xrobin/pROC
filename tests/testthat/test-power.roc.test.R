@@ -669,19 +669,168 @@ test_that("power.roc.test takes auc objects as their curves", {
   expect_equal(power.roc.test(r.s100b$auc, r.ndka$auc)$power, 0.2846123, tolerance = 1e-6)
 })
 
-test_that("power.roc.test refuses smoothed curves and their auc objects", {
+test_that("power.roc.test works with one binormal smoothed curve", {
   s <- smooth(r.s100b)
-  msg <- "Power calculation is not supported for smoothed ROCs."
-  expect_error(power.roc.test(s), msg, fixed = TRUE)
-  expect_error(power.roc.test(s, r.ndka), msg, fixed = TRUE)
-  expect_error(power.roc.test(r.ndka, s), msg, fixed = TRUE)
-  expect_error(power.roc.test(auc(s)), msg, fixed = TRUE)
-  expect_error(power.roc.test(auc(s), r.ndka), msg, fixed = TRUE)
-  expect_error(power.roc.test(r.ndka, auc(s)), msg, fixed = TRUE)
-  # Given by name, in any order
-  expect_error(power.roc.test(roc2 = s, roc1 = r.ndka), msg, fixed = TRUE)
-  expect_error(power.roc.test(roc2 = r.ndka, roc1 = s), msg, fixed = TRUE)
-  expect_error(power.roc.test(auc = s), msg, fixed = TRUE)
+  res <- power.roc.test(s)
+  expect_equal(as.numeric(res$auc), as.numeric(s$auc))
+  # The sample size of the curve that was smoothed
+  expect_equal(res$ncases, length(r.s100b$cases))
+  expect_equal(res$ncontrols, length(r.s100b$controls))
+  # The power of roc.test(s), with the ML variance
+  z <- unname(roc.test(s)$statistic)
+  expect_equal(res$power, pnorm(z - qnorm(0.975)))
+  expect_equal(res$power, 0.9946889, tolerance = 1e-6)
+  expect_equal(power.roc.test(s, method = "ml"), res)
+  expect_equal(power.roc.test(auc(s)), res)
+  expect_equal(power.roc.test(smooth(r.s100b.percent))$power, res$power)
+  # Each parameter is solved from the others
+  expect_equal(power.roc.test(s, power = res$power)$ncases, res$ncases)
+  expect_equal(power.roc.test(s, power = res$power, sig.level = NULL)$sig.level, 0.05)
+  # The ML variance cannot be computed for another kappa
+  expect_warning(
+    res.kappa <- power.roc.test(s, power = 0.9, kappa = 1),
+    "'kappa' cannot be taken into account in the variance"
+  )
+  expect_equal(res.kappa$ncases, power.roc.test(s, power = 0.9)$ncases)
+  expect_equal(res.kappa$ncontrols, res.kappa$ncases)
+})
+
+test_that("power.roc.test works with two binormal smoothed curves", {
+  s1 <- smooth(r.s100b)
+  s2 <- smooth(r.ndka)
+  expect_message(res <- power.roc.test(s1, s2), "Setting paired: TRUE")
+  expect_equal(res$ncases, length(r.s100b$cases))
+  expect_equal(res$ncontrols, length(r.s100b$controls))
+  # The power of roc.test(s1, s2), which compares the AUCs of the paired fit
+  rt <- roc.test(s1, s2, paired = TRUE)
+  expect_equal(as.numeric(res$auc1), rt$estimate[[1]])
+  expect_equal(as.numeric(res$auc2), rt$estimate[[2]])
+  expect_equal(res$power, pnorm(rt$statistic[[1]] - qnorm(0.975)))
+  expect_equal(res$power, 0.3550417, tolerance = 1e-6)
+  expect_equal(
+    power.roc.test(s1, s2, alternative = "one.sided", paired = TRUE)$power,
+    pnorm(rt$statistic[[1]] - qnorm(0.95))
+  )
+  # The same test with the curves in the other order
+  expect_equal(power.roc.test(s2, s1, paired = TRUE)$power, res$power)
+  expect_equal(power.roc.test(s1, s2, method = "ml", paired = TRUE), res)
+  # auc objects, percent, arguments given by name
+  expect_equal(power.roc.test(auc(s1), auc(s2), paired = TRUE), res)
+  expect_equal(power.roc.test(roc2 = s2, roc1 = s1, paired = TRUE), res)
+  expect_equal(power.roc.test(smooth(r.s100b.percent), smooth(r.ndka.percent), paired = TRUE)$power, res$power)
+  # Each parameter is solved from the others
+  expect_equal(power.roc.test(s1, s2, power = res$power, paired = TRUE)$ncases, res$ncases)
+  expect_equal(power.roc.test(s1, s2, power = res$power, sig.level = NULL, paired = TRUE)$sig.level, 0.05)
+  # The ML variance cannot be computed for another kappa
+  expect_warning(
+    res.kappa <- power.roc.test(s1, s2, power = 0.9, kappa = 1, paired = TRUE),
+    "'kappa' cannot be taken into account in the variance"
+  )
+  expect_equal(res.kappa$ncases, power.roc.test(s1, s2, power = 0.9, paired = TRUE)$ncases)
+  expect_equal(res.kappa$ncontrols, res.kappa$ncases)
+})
+
+test_that("power.roc.test with smoothed curves with different missing values follows roc.test", {
+  ndka <- aSAH$ndka
+  ndka[1:5] <- NA
+  s1 <- smooth(r.s100b)
+  s2 <- smooth(roc(aSAH$outcome, ndka, quiet = TRUE))
+  # ML: the paired fit to all the observations, without re-pairing
+  res <- power.roc.test(s1, s2, paired = TRUE)
+  rt <- roc.test(s1, s2, paired = TRUE)
+  expect_equal(res$power, pnorm(rt$statistic[[1]] - qnorm(0.975)))
+  expect_equal(as.numeric(res$auc1), rt$estimate[[1]])
+  expect_equal(as.numeric(res$auc2), rt$estimate[[2]])
+  # The observations in either curve
+  expect_equal(res$ncases, length(r.s100b$cases))
+  expect_equal(res$ncontrols, length(r.s100b$controls))
+  res21 <- power.roc.test(s2, s1, paired = TRUE)
+  expect_equal(res21[c("ncases", "ncontrols", "power")], res[c("ncases", "ncontrols", "power")])
+  # Each parameter is solved from the others
+  size <- power.roc.test(s1, s2, power = res$power, paired = TRUE)
+  expect_equal(size$ncases, res$ncases)
+  expect_equal(size$ncontrols, res$ncontrols)
+  expect_equal(power.roc.test(s1, s2, power = res$power, sig.level = NULL, paired = TRUE)$sig.level, 0.05)
+  # Bootstrap: the re-paired curves
+  set.seed(42)
+  z <- unname(roc.test(s1, s2, method = "bootstrap", boot.n = 10, paired = TRUE)$statistic)
+  set.seed(42)
+  res <- power.roc.test(s1, s2, method = "bootstrap", boot.n = 10, paired = TRUE)
+  expect_equal(res$power, pnorm(z - qnorm(0.975)))
+  expect_equal(res$ncases, sum(aSAH$outcome[-(1:5)] == "Poor"))
+  expect_equal(res$ncontrols, sum(aSAH$outcome[-(1:5)] == "Good"))
+})
+
+test_that("power.roc.test bootstraps the other smoothed curves", {
+  s1 <- smooth(r.s100b, method = "density")
+  s2 <- smooth(r.ndka, method = "density")
+  # One curve: the power of roc.test
+  set.seed(42)
+  z <- unname(roc.test(s1, boot.n = 10)$statistic)
+  set.seed(42)
+  res <- power.roc.test(s1, boot.n = 10)
+  expect_equal(res$power, pnorm(z - qnorm(0.975)))
+  expect_equal(res$ncases, length(r.s100b$cases))
+  # Two curves
+  set.seed(42)
+  z <- unname(roc.test(s1, s2, boot.n = 10, paired = TRUE)$statistic)
+  set.seed(42)
+  res <- power.roc.test(s1, s2, boot.n = 10, paired = TRUE)
+  expect_equal(res$power, pnorm(z - qnorm(0.975)))
+  expect_equal(res$ncases, length(r.s100b$cases))
+  # A smoothed curve with an empirical curve, in any order, and as auc objects
+  for (curves in list(list(s1, r.ndka), list(r.s100b, s2), list(auc(s1), r.ndka), list(r.s100b, auc(s2)))) {
+    expect_warning(
+      res <- power.roc.test(curves[[1]], curves[[2]], boot.n = 10, paired = TRUE),
+      "Different smoothing parameters"
+    )
+    expect_equal(res$ncases, length(r.s100b$cases))
+    expect_equal(res$ncontrols, length(r.s100b$controls))
+  }
+  # Partial AUC of a binormal smoothed curve
+  res <- power.roc.test(auc(smooth(r.s100b), partial.auc = c(1, 0.8)), boot.n = 10)
+  expect_equal(res$ncases, length(r.s100b$cases))
+  # The bootstrap variance cannot be computed for another kappa
+  expect_warning(
+    power.roc.test(s1, power = 0.9, kappa = 1, boot.n = 10),
+    "'kappa' cannot be taken into account in the variance"
+  )
+  expect_warning(
+    power.roc.test(s1, s2, power = 0.9, kappa = 1, boot.n = 10, paired = TRUE),
+    "'kappa' cannot be taken into account in the variance"
+  )
+})
+
+test_that("power.roc.test refuses the methods that var and cov refuse for smoothed curves", {
+  s1 <- smooth(r.s100b)
+  s2 <- smooth(r.ndka)
+  for (method in c("delong", "obuchowski")) {
+    msg <- "not supported for smoothed ROCs"
+    expect_error(power.roc.test(s1, method = method), msg, fixed = TRUE)
+    expect_error(power.roc.test(auc(s1), method = method), msg, fixed = TRUE)
+    expect_error(power.roc.test(s1, s2, method = method, paired = TRUE), msg, fixed = TRUE)
+    # With an empirical curve: after the warning of cov
+    expect_warning(
+      expect_error(power.roc.test(s1, r.ndka, method = method, paired = TRUE), msg, fixed = TRUE),
+      "Different smoothing parameters"
+    )
+  }
+  # ML is for the full AUC of binormal and proper smoothed curves
+  msg <- "The ML method is only supported"
+  expect_error(power.roc.test(r.s100b, method = "ml"), msg, fixed = TRUE)
+  expect_error(power.roc.test(r.s100b, r.ndka, method = "ml", paired = TRUE), msg, fixed = TRUE)
+  expect_error(power.roc.test(smooth(r.s100b, method = "density"), method = "ml"), msg, fixed = TRUE)
+  expect_error(power.roc.test(auc(s1, partial.auc = c(1, 0.8)), method = "ml"), msg, fixed = TRUE)
+  # Corrected partial AUCs, as with empirical curves
+  corrected <- auc(s1, partial.auc = c(1, 0.8), partial.auc.correct = TRUE)
+  expect_error(power.roc.test(corrected), "Cannot compute power with corrected partial AUCs", fixed = TRUE)
+  # Curves smoothed from numeric densities cannot be resampled
+  x <- seq(-5, 6, length.out = 512)
+  numeric.density <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
+  msg <- "Cannot compute the power of ROC curves smoothed with numeric density.controls and density.cases."
+  expect_error(power.roc.test(numeric.density), msg, fixed = TRUE)
+  expect_error(power.roc.test(numeric.density, r.ndka), msg, fixed = TRUE)
+  expect_error(power.roc.test(r.ndka, numeric.density, paired = TRUE), msg, fixed = TRUE)
 })
 
 test_that("power.roc.test explains that an auc object given as 'auc' is a curve", {

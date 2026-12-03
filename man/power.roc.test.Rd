@@ -3,6 +3,7 @@
 \alias{power.roc.test}
 \alias{power.roc.test.numeric}
 \alias{power.roc.test.roc}
+\alias{power.roc.test.smooth.roc}
 \alias{power.roc.test.auc}
 \alias{power.roc.test.list}
 
@@ -17,8 +18,9 @@ power.roc.test(...)
 # One or Two ROC curves test with roc objects:
 \S3method{power.roc.test}{roc}(roc1, roc2, sig.level = 0.05, 
 power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided"),
-reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski"),
+reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
 paired = NULL, ...)
+\S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{power.roc.test}{auc}(roc1, roc2, ...)
 # One ROC curve with a given AUC:
 \S3method{power.roc.test}{numeric}(auc = NULL, ncontrols = NULL, 
@@ -32,9 +34,10 @@ alternative = c("two.sided", "one.sided"), ...)
 
 \arguments{
   \item{roc1, roc2}{one or two \dQuote{roc} object from the
-	\code{\link{roc}} function, or \dQuote{auc} objects of such curves
-	from the \code{\link{auc}} function, whose curves are used with their
-	(partial) AUC specifications.
+	\code{\link{roc}} function, \dQuote{smooth.roc} objects from the
+	\code{\link[=smooth.roc]{smooth}} function, or \dQuote{auc} objects
+	of such curves from the \code{\link{auc}} function, whose curves are
+	used with their (partial) AUC specifications.
   }
   \item{auc}{
     expected AUC, a number. An \dQuote{auc} object given as the first
@@ -74,9 +77,9 @@ alternative = c("two.sided", "one.sided"), ...)
   \item{kappa}{
     expected balance between control and case observations. Must be
     positive. Only for sample size determination, that is to determine
-    \code{ncontrols} and \code{ncases}. The bootstrap variance cannot be
-    computed for another balance than that of the curves: that one is
-    used, with a warning.
+    \code{ncontrols} and \code{ncases}. The bootstrap and ML variances
+    are those of the balance of the curves, with a warning if
+    \code{kappa} differs.
   }
   \item{alternative}{whether a one or two-sided test is performed.}
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
@@ -87,8 +90,8 @@ alternative = c("two.sided", "one.sided"), ...)
   }
   \item{method}{the method to compute \link[=var.roc]{variance} and
     \link[=cov.roc]{covariance}, either \dQuote{delong},
-    \dQuote{bootstrap} or \dQuote{obuchowski}. The first letter is
-    sufficient. See
+    \dQuote{bootstrap}, \dQuote{obuchowski} or \dQuote{ml}. The first
+    letter is sufficient. See
     \code{\link{var}} and \code{\link{cov}} documentations for more
     details, and the \dQuote{One ROC curve power calculation} section
     for \dQuote{obuchowski} with one curve.
@@ -119,8 +122,10 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{\link[=var.roc]{variance}} of the (partial) AUC estimated from
   the curve is used for both the significance and the power terms, as in
   Jung (2024) for two curves. DeLong's method is used by default for the
-  full AUC and the bootstrap for partial AUCs. The AUC and the numbers
-  of cases and controls are those of the curve.
+  full AUC and the bootstrap for partial AUCs; smoothed curves use the
+  method that \code{\link{var}} selects for them. The AUC and the
+  numbers of cases and controls are those of the curve (for a smoothed
+  curve, the numbers of the curve it was smoothed from).
 
   Without a ROC curve, or with \code{method="obuchowski"}, the formula
   by Obuchowski \emph{et al.}, 2004 (formulas 2 and 3, p. 1123) is used.
@@ -142,11 +147,13 @@ alternative = c("two.sided", "one.sided"), ...)
   (formulas 2 and 3, p. 1530--1531). The null hypothesis is that the AUC
   of \code{roc1} is the same than the AUC of \code{roc2}.
 
-  With \code{method="delong"} or \code{"bootstrap"}, the variance of the
-  AUC difference estimated from the curves is used for both the
-  significance and the power terms, as in Jung (2024), because
+  With \code{method="delong"}, \code{"bootstrap"} or \code{"ml"}, the
+  variance of the AUC difference estimated from the curves is used for
+  both the significance and the power terms, as in Jung (2024), because
   \code{\link{roc.test}} divides by the variance estimated from the data.
   The result does not depend on which curve is \code{roc1}.
+  With \code{method="ml"}, the AUCs, variances and covariance are those
+  of the bivariate fit of \code{\link{roc.test}}.
   With \code{method="obuchowski"} and binormal parameter lists, the
   variance under the null hypothesis uses the binormal parameters of
   \code{roc1} for both curves (\code{roc1} is the reference), as in
@@ -154,17 +161,24 @@ alternative = c("two.sided", "one.sided"), ...)
 
   Paired curves with different missing values are re-paired as in
   \code{\link{are.paired}}; the AUCs, variances, covariance and numbers
-  of cases and controls are those of the re-paired curves.
+  of cases and controls are those of the re-paired curves. With
+  \code{method="ml"} they are not re-paired, as in
+  \code{\link{roc.test}}: the bivariate fit uses all the observations,
+  the numbers of cases and controls are those of the observations in
+  either curve, and the sample size is for the same proportions of
+  observations missing in one curve.
 
   For the sample size, \code{ncases} is computed directly from formula 2
   and ncontrols is deduced with \code{kappa} (defaults to the
-  ratio of controls to cases in \code{roc1}).
+  ratio of the numbers of controls and cases above).
   \code{sig.level} and \code{power} are solved as quadratic equations.
 
   The variance and covariance of the ROC curve are computed with the
-  \code{\link{var}} and \code{\link{cov}} functions. By default, DeLong
+  \code{\link{var}} and \code{\link{cov}} functions, except with
+  \code{method="ml"} (see above). By default, DeLong
   method using the algorithm by Sun and Xu (2014) is used for full
-  AUCs and the bootstrap for partial AUCs. It is
+  AUCs and the bootstrap for partial AUCs; smoothed curves use the
+  method that \code{\link{cov}} selects for them. It is
   possible to force the use of Obuchowski's variance by specifying
   \code{method="obuchowski"}.
 

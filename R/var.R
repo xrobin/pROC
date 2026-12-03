@@ -114,7 +114,7 @@ var.roc <- function(roc,
       }
     } else if (method == "obuchowski") {
       if ("smooth.roc" %in% class(roc)) {
-        stop("Obuchowski method is not supported for smoothed ROCs. Use method=\"bootstrap\" instead.")
+        stop(roc_utils_no_obuchowski_smooth)
       }
       if (has.partial.auc(roc) && attr(roc$auc, "partial.auc.focus") == "sensitivity") {
         stop("Obuchowski method is not supported for partial AUC on sensitivity region. Use method=\"bootstrap\" instead.")
