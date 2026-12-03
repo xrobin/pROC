@@ -1,5 +1,5 @@
 <p>I let AI agents loose on pROC for several days in October. 
-They found 150 bugs in 1.19.1, plus 78 problems in its documentation and tests.
+They found 151 bugs in 1.19.1, plus 78 problems in its documentation and tests.
 I reviewed and revised everything. 
 Below: how the hunt worked, how I checked it, what might break your code with the next update (1.20), and every fix with its commit.
 
@@ -36,10 +36,10 @@ invalid element of <code>ret</code>, such as a misspelt or ambiguous
 coordinate, instead of silently dropping it.</li>
 </ul>
 <h2 id="results-that-change">Results that change</h2>
-<p>Most fixes change results. Of the 150 bugs fixed, 61 change a
+<p>Most fixes change results. Of the 151 bugs fixed, 61 change a
 returned value (a wrong number, curve, confidence interval, p-value or
 flag becomes right), 43 return a result where 1.19.1 failed with an
-error, 17 fail with an error where 1.19.1 returned a wrong or
+error, 18 fail with an error where 1.19.1 returned a wrong or
 meaningless value, and 27 change only printed or plotted output. The
 other two change where pROC writes its bug-report file, and add a
 <code>paired</code> argument to <code>cov()</code> and
@@ -234,7 +234,7 @@ But how do you know what policies are needed beforehand?</li>
 <h2 id="all-the-changes">All the changes</h2>
 <p>Each entry links to its commit, with a reproducible example and the
 output before and after the fix.</p>
-<h3 id="bugs-fixed-129">Bugs fixed (150)</h3>
+<h3 id="bugs-fixed-129">Bugs fixed (151)</h3>
 <table class="smarttable">
 <thead>
 <tr>
@@ -1410,6 +1410,29 @@ href="https://github.com/xrobin/pROC/commit/17cda4acc9cad2e5ad90b86011eb1236780d
 <td>roc.test: a percent and a fraction curve gave a wrong statistic and
 p-value (bootstrap, ML and lists of curves)</td>
 <td><a href="https://github.com/xrobin/pROC/pull/208">#208</a></td>
+</tr>
+<tr>
+<td>ponytail-2</td>
+<td>multiclass</td>
+<td>multiclass.roc (matrix predictor): duplicated levels gave a wrong
+warning instead of an error</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/108d38ce23504c7f4b65eaa035c402324be58ece">108d38c</a></td>
+</tr>
+<tr>
+<td>ponytail-3</td>
+<td>roc.test/cov/var</td>
+<td>cov: a percent and a fraction curve gave a covariance 100 times too
+large or too small (DeLong, Obuchowski)</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/5edcbf12bb16c8641e6068415dd862181c52903a">5edcbf1</a></td>
+</tr>
+<tr>
+<td>ponytail-4</td>
+<td>roc.test/cov/var</td>
+<td>cov: an invalid method returned 0 for unpaired curves</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/1d7598c7257273bd0835f75c4eaa0322ad99aebf">1d7598c</a></td>
 </tr>
 </tbody>
 </table>
