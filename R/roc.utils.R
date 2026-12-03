@@ -776,6 +776,16 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   tnr <- sp
   fnr <- substr.percent * fn / ncases
   fdr <- substr.percent * fp / (tp + fp)
+  lr_pos <- tp * ncontrols / (fp * ncases)
+  lr_neg <- fn * ncontrols / (tn * ncases)
+  if (ncases + ncontrols == 0) {
+    # A curve built from densities has no observations to count: the rates
+    # that do not depend on the prevalence come from se and sp
+    fpr <- substr.percent - sp
+    fnr <- substr.percent - se
+    lr_pos <- se / fpr
+    lr_neg <- fnr / sp
+  }
   # Flach and Kull (2015), eq. 4: 1 - pi / (1 - pi) * fp / tp and
   # 1 - pi / (1 - pi) * fn / tp, with pi / (1 - pi) = ncases / ncontrols
   precision.gain <- substr.percent * (tp * ncontrols - fp * ncases) / (tp * ncontrols)
@@ -806,8 +816,8 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
     "1-ppv" = fdr,
     precision = precision,
     recall = recall,
-    "lr_pos" = tp * ncontrols / (fp * ncases),
-    "lr_neg" = fn * ncontrols / (tn * ncases),
+    "lr_pos" = lr_pos,
+    "lr_neg" = lr_neg,
     youden = youden,
     closest.topleft = closest.topleft,
     precision.gain = precision.gain,

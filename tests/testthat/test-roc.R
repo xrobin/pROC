@@ -602,3 +602,21 @@ test_that("roc stops on an invalid 'percent'", {
   }
   expect_error(roc(controls = 1:3, cases = 2:5, percent = NA, quiet = TRUE), "'percent' must be TRUE or FALSE", fixed = TRUE)
 })
+
+test_that("coords of a curve built from densities has the rates that need no counts", {
+  controls <- density(aSAH$s100b[aSAH$outcome == "Good"], from = 0, to = 2.1, n = 200)$y
+  cases <- density(aSAH$s100b[aSAH$outcome == "Poor"], from = 0, to = 2.1, n = 200)$y
+  for (percent in c(FALSE, TRUE)) {
+    scale <- if (percent) 100 else 1
+    r <- roc(density.controls = controls, density.cases = cases, percent = percent)
+    co <- coords(r, c(0.5, 0.9) * scale, input = "specificity", ret = c("se", "sp", "fpr", "fnr", "1-specificity", "1-sensitivity", "lr_pos", "lr_neg"))
+    expect_equal(co$fpr, scale - co$specificity)
+    expect_equal(co$fnr, scale - co$sensitivity)
+    expect_equal(co[["1-specificity"]], co$fpr)
+    expect_equal(co[["1-sensitivity"]], co$fnr)
+    expect_equal(co$lr_pos, co$sensitivity / co$fpr)
+    expect_equal(co$lr_neg, co$fnr / co$specificity)
+    expect_equal(coords(r, 0.1 * scale, input = "fpr", ret = "specificity")$specificity, 0.9 * scale)
+    expect_equal(coords(r, 0.3 * scale, input = "fnr", ret = "sensitivity")$sensitivity, 0.7 * scale)
+  }
+})
