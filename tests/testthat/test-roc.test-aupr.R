@@ -181,6 +181,9 @@ test_that("aupr, auprg and ROC curves are not compared with each other", {
   for (fun in c("auc", "ci.auc", "ci.se", "ci.sp", "ci.coords", "ci.thresholds")) {
     expect_error(get(fun)(pr.wfns), sprintf("'%s' cannot take an 'aupr' object for a ROC curve", fun), fixed = TRUE)
   }
+  # without a response
+  expect_equal(as.numeric(auc(controls = r.s100b$controls, cases = r.s100b$cases)), as.numeric(r.s100b$auc))
+  expect_equal(as.numeric(ci.auc(controls = r.s100b$controls, cases = r.s100b$cases)), as.numeric(ci.auc(r.s100b)))
   expect_error(
     power.roc.test(ncontrols = 10, ncases = 10, auc = pr.wfns),
     "'power.roc.test' cannot take an 'aupr' object for a ROC curve"
