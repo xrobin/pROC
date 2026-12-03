@@ -325,3 +325,9 @@ test_that("cov of a percent and a fraction curve is on the scale of both", {
   expect_warning(S <- cov(list(r.s100b.percent, r.wfns), paired = FALSE), "Different AUC specifications")
   expect_equal(unname(diag(S)), c(var(r.s100b.percent), var(r.wfns)))
 })
+
+test_that("cov checks 'method' before returning 0 for unpaired curves", {
+  unpaired <- roc(aSAH$outcome[1:50], aSAH$ndka[1:50], quiet = TRUE)
+  expect_error(cov(r.s100b, unpaired, method = "foo", paired = FALSE), "'arg' should be one of")
+  expect_equal(cov(r.s100b, unpaired, method = "delong", paired = FALSE), 0)
+})

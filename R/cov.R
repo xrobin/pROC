@@ -97,6 +97,11 @@ cov.roc <- function(roc1, roc2,
                     paired = NULL,
                     cl = NULL,
                     ...) {
+  # NULL: chosen below
+  method.given <- !missing(method) && !is.null(method)
+  if (method.given) {
+    method <- match.arg(method)
+  }
   if (is_multiclass(roc2)) {
     # never paired with a multiclass curve
     return(0)
@@ -174,7 +179,7 @@ cov.roc <- function(roc1, roc2,
   }
 
   # Check the method
-  if (missing(method) | is.null(method)) {
+  if (!method.given) {
     # determine method if missing
     roc_utils_stop_if_paired_proper(list(input1, input2))
     if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
@@ -195,7 +200,6 @@ cov.roc <- function(roc1, roc2,
       method <- "delong"
     }
   } else {
-    method <- match.arg(method)
     if (method == "delong") {
       # delong NA to pAUC: warn + change
       if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
