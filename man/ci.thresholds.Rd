@@ -16,7 +16,7 @@
   and specificity of the thresholds given in argument.
 
   Superseded by \code{\link[=confint.roc]{confint}(x, "thresholds")} (see
-  \code{\link{ci}}).
+  \link{ci_to_confint}).
 }
 
 \usage{

@@ -15,7 +15,7 @@
   at the given specificity points.
 
   Superseded by \code{\link[=confint.roc]{confint}(x, "se")} (see
-  \code{\link{ci}}).
+  \link{ci_to_confint}).
 }
 
 \usage{

@@ -15,7 +15,7 @@
   at the given sensitivity points.
 
   Superseded by \code{\link[=confint.roc]{confint}(x, "sp")} (see
-  \code{\link{ci}}).
+  \link{ci_to_confint}).
 }
 
 \usage{

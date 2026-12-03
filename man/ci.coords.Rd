@@ -16,7 +16,7 @@
   of a ROC curves with the \code{\link{coords}} function.
 
   Superseded by \code{\link[=confint.roc]{confint}(x, "coords")} (see
-  \code{\link{ci}}).
+  \link{ci_to_confint}).
 }
 
 \usage{

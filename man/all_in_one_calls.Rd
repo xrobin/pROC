@@ -189,8 +189,7 @@ a warning.
     keep working for the full curve.
   \item \code{plot(ci, type = "shape")} of a \code{ci.se} or
     \code{ci.sp} follows \code{\link{ci}}, which is
-    superseded by \code{\link[=confint.roc]{confint}}: see its \sQuote{Replacement by confint}
-    section.
+    superseded by \code{\link[=confint.roc]{confint}} (see \link{ci_to_confint}).
   \item Later, the deprecated arguments and methods will be removed. The
     \dQuote{auc} field of \dQuote{roc}, \dQuote{smooth.roc} and
     \dQuote{multiclass.roc} objects will become a plain number, without a

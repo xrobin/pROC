@@ -18,7 +18,7 @@
   the precision-recall-gain curve (\code{\link{auprg}}).
 
   Superseded by \code{\link[=confint.roc]{confint}(aupr)} (see
-  \code{\link{ci}}).
+  \link{ci_to_confint}).
 }
 
 \usage{

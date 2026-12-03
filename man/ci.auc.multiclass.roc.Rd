@@ -35,7 +35,7 @@
   the bootstrap or a generalisation of the method of DeLong.
 
   The confidence interval is superseded by
-  \code{\link[=confint.roc]{confint}(x)} (see \code{\link{ci}}).
+  \code{\link[=confint.roc]{confint}(x)} (see \link{ci_to_confint}).
 }
 \usage{
 \S3method{ci}{multiclass.roc}(multiclass.roc, of = c("auc", "thresholds", "sp", "se",

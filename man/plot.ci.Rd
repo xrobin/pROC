@@ -16,7 +16,7 @@
   Superseded, with \code{\link{ci}}: draw the confidence intervals of
   \code{\link[=confint.roc]{confint}} with
   \code{\link[=polygon.confint.roc]{polygon}} and
-  \code{\link[=arrows.confint.roc]{arrows}}.
+  \code{\link[=arrows.confint.roc]{arrows}} (see \link{ci_to_confint}).
 }
 \usage{
 \S3method{plot}{ci.thresholds}(x, length=.01*ifelse(attr(x,

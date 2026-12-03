@@ -16,7 +16,7 @@
   the curve (AUC).
 
   Superseded by \code{\link[=confint.roc]{confint}(x)} (see
-  \code{\link{ci}}).
+  \link{ci_to_confint}).
 }
 
 \usage{
