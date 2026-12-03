@@ -47,8 +47,10 @@ par(mfrow = c(1, 2))
 plot(rocobj, main = "Default: Specificity (1 to 0)")
 
 # Plot with legacy axis (1-Specificity from 0 to 1)
-plot(rocobj, main = "Legacy: 1-Specificity (0 to 1)", 
-     legacy.axes = TRUE)
+plot(rocobj,
+  main = "Legacy: 1-Specificity (0 to 1)",
+  legacy.axes = TRUE
+)
 par(mfrow = c(1, 1))
 ```
 
@@ -241,7 +243,7 @@ remove the extra space:
 par(pty = "s")
 rocobj <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
 plot(rocobj, main = "ROC curve with square plotting region")
-par(pty = "m")  # Reset to default
+par(pty = "m") # Reset to default
 ```
 
 ### Solution 2: Adjust margins for square device
@@ -419,8 +421,10 @@ controls, and those from 0.21 as cases.
 Yes you can with the `ci.coords` function. For instance:
 
 ```{r, eval = FALSE}
-ci.coords(aSAH$outcome, aSAH$s100b, x="best", input = "threshold",
-          ret="threshold")
+ci.coords(aSAH$outcome, aSAH$s100b,
+  x = "best", input = "threshold",
+  ret = "threshold"
+)
 # 95% CI (2000 stratified bootstrap replicates):
 #  threshold threshold.low threshold.median threshold.high
 #       best         0.155            0.205          0.485
@@ -633,7 +637,7 @@ For instance, here are a few messages you may see if you have the `AUC` package 
 ```{r, eval = FALSE}
 roc(outcome ~ ndka, data = aSAH)
 # Not enough distinct predictions to compute area under the ROC curve.
-# 
+#
 # Error in roc(outcome ~ ndka, data = aSAH) : unused argument (data = aSAH)
 ```
 

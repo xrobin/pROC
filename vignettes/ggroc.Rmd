@@ -213,8 +213,10 @@ plot(rocobj, main = "Statistical comparison", col = "#1c61b6")
 lines(roc_ndka, col = "#008600")
 testobj <- roc.test(rocobj, roc_ndka)
 text(50, 50, labels = paste("p-value =", format.pval(testobj$p.value)), adj = c(0, .5))
-legend("bottomright", legend = c("S100B", "NDKA"),
-       col = c("#1c61b6", "#008600"), lwd = 2)
+legend("bottomright",
+  legend = c("S100B", "NDKA"),
+  col = c("#1c61b6", "#008600"), lwd = 2
+)
 ```
 
 ```{r screenshot-6-ggroc}
@@ -222,9 +224,11 @@ testobj <- roc.test(rocobj, roc_ndka)
 
 ggroc(list(S100B = rocobj, NDKA = roc_ndka)) +
   geom_roc_identity(rocobj) +
-  annotate("text", x = 50, y = 50,
-           label = paste("p-value =", format.pval(testobj$p.value)),
-           hjust = 0, vjust = 0.5) +
+  annotate("text",
+    x = 50, y = 50,
+    label = paste("p-value =", format.pval(testobj$p.value)),
+    hjust = 0, vjust = 0.5
+  ) +
   scale_colour_manual(values = c(S100B = "#1c61b6", NDKA = "#008600")) +
   ggtitle("Statistical comparison") +
   theme_bw() +
