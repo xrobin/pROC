@@ -14,7 +14,7 @@
 }
 \usage{
 arrows(...)
-\S3method{arrows}{confint.roc}(x0, length = NULL, col = par("fg"), ...)
+\S3method{arrows}{confint.roc}(x0, length = 0.05, angle = 90, code = 3, ...)
 \S3method{arrows}{default}(...)
 }
 
@@ -22,14 +22,14 @@ arrows(...)
   \item{x0}{the confidence intervals at points of a curve, from
     \code{\link[=confint.roc]{confint}}.
   }
-  \item{length}{half the length of the caps of the bars, in the units
-    of the axis they are parallel to. By default 1\% of the axis; for
-    the intervals of another coordinate at a numeric \code{x}, a fifth
-    of the mean distance between the points.
+  \item{length, angle, code}{the \code{length} (in inches),
+    \code{angle} and \code{code} of
+    \code{\link[graphics]{arrows}}. The defaults draw a flat cap at
+    both ends of each bar, which extends 0.05 inch on each side of it.
   }
-  \item{col}{color of the bars.}
-  \item{\dots}{further arguments for \code{\link{segments}}. For the
-    default method, the arguments of \code{\link[graphics]{arrows}}.
+  \item{\dots}{further arguments for
+    \code{\link[graphics]{arrows}}, such as \code{col}, \code{lty}
+    or \code{lwd}. For the default method, all its arguments.
   }
 }
 
@@ -40,7 +40,8 @@ arrows(...)
   the same arguments.
 
   A result of \code{\link[=confint.roc]{confint}} is drawn from its
-  rows, according to what its columns hold:
+  rows by \code{\link[graphics]{arrows}}, according to what its columns
+  hold:
   \itemize{
     \item the sensitivity at given specificities (\code{confint(x,
       "se")}): a vertical bar at each specificity;
@@ -55,6 +56,9 @@ arrows(...)
       coordinate (with a warning if there are several), whatever the
       axes of the plot.
   }
+
+  As \code{\link[graphics]{arrows}} does, an interval of zero length
+  (equal bounds) is skipped with a warning.
 
   It must be called on an existing plot (\code{\link{dev.cur}() == 1} is
   an error), and only adds to it. The objects of \code{\link{ci}} are
@@ -75,18 +79,18 @@ arrows(...)
 data(aSAH)
 roc1 <- roc(aSAH$outcome, aSAH$s100b)
 \dontrun{
-ci_se <- confint(roc1, "se")
+ci_se <- confint(roc1, "se", specificities = seq(0.1, 0.9, 0.1))
 ci_th <- confint(roc1, "thresholds", thresholds = "best")}\dontshow{
-ci_se <- confint(roc1, "se", boot.n = 10)
+ci_se <- confint(roc1, "se", specificities = seq(0.1, 0.9, 0.1), boot.n = 10)
 ci_th <- confint(roc1, "thresholds", thresholds = "best", boot.n = 10)}
 
 # A bar at each specificity
 plot(roc1)
 arrows(ci_se)
 
-# A cross at the best threshold
+# A cross at the best threshold, with longer caps
 plot(roc1)
-arrows(ci_th, col = "red")
+arrows(ci_th, col = "red", length = 0.1)
 }
 \keyword{aplot}
 \keyword{roc}

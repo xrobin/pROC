@@ -304,6 +304,9 @@ test_that("polygon and arrows work on the confint of se and sp", {
   plot(r.s100b)
   expect_identical(polygon(ci_se), ci_se)
   expect_identical(polygon(ci_sp), ci_sp)
+  # graphics::arrows skips the intervals without length with a warning
+  ci_se <- ci_se[which(ci_se$lower != ci_se$upper), ]
+  ci_sp <- ci_sp[which(ci_sp$lower != ci_sp$upper), ]
   expect_identical(arrows(ci_se), ci_se)
   expect_identical(arrows(ci_sp), ci_sp)
 })

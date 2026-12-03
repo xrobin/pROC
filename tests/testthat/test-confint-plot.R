@@ -14,6 +14,18 @@ sp <- both("sp", sensitivities = seq(0, 1, 0.05))
 ppv <- both("coords", x = seq(0, 1, 0.05), input = "specificity", ret = "ppv")
 th <- both("thresholds", thresholds = c(0.1, 0.2))
 
+# The bars that arrows() draws for a confint result: those of
+# graphics::arrows with a flat head at both ends, and 'length' in inches
+flat.arrows <- function(x0, y0, x1, y1, length = 0.05, angle = 90, code = 3, ...) {
+  graphics::arrows(x0, y0, x1, y1, length = length, angle = angle, code = code, ...)
+}
+
+# The points whose intervals have a length: graphics::arrows skips the
+# others with a warning
+with.length <- function(x) {
+  x[!x$x %in% x$x[which(x$lower == x$upper)], ]
+}
+
 # The ci.thresholds with its crosses on the points of the curve, not on the
 # medians of the bootstrap
 th.curve <- th$ci
@@ -21,34 +33,87 @@ th.point <- coords(r.s100b, c(0.1, 0.2), ret = c("specificity", "sensitivity"))
 th.curve$specificity[, 2] <- th.point$specificity
 th.curve$sensitivity[, 2] <- th.point$sensitivity
 
-test_that("arrows draws the bars of a confint result as plot draws those of the ci object", {
+test_that("arrows draws the bars of a confint result with graphics::arrows", {
   skip_if(getRversion() < "4.1")
-  for (x in list(se, sp, ppv)) {
-    expect_same_figure(
-      function() {
-        plot(r.s100b)
-        arrows(x$confint, col = "red", lwd = 2)
-      },
-      function() {
-        plot(r.s100b)
-        plot(x$ci, type = "bars", col = "red", lwd = 2)
-      }
-    )
-  }
-  # percent curves, and the length of the caps
-  percent <- both("se", r.s100b.percent, specificities = seq(0, 100, 5))
+  bars <- with.length(se$confint)
+  expect_same_figure(
+    function() {
+      plot(r.s100b)
+      arrows(bars, col = "red", lwd = 2)
+    },
+    function() {
+      plot(r.s100b)
+      flat.arrows(bars$x, bars$lower, bars$x, bars$upper, col = "red", lwd = 2)
+    }
+  )
+  # horizontal for the specificity at given sensitivities
+  bars <- with.length(sp$confint)
+  expect_same_figure(
+    function() {
+      plot(r.s100b)
+      arrows(bars)
+    },
+    function() {
+      plot(r.s100b)
+      flat.arrows(bars$lower, bars$x, bars$upper, bars$x)
+    }
+  )
+  # another coordinate against x
+  bars <- with.length(ppv$confint)
+  expect_same_figure(
+    function() {
+      plot(r.s100b)
+      arrows(bars)
+    },
+    function() {
+      plot(r.s100b)
+      flat.arrows(bars$x, bars$lower, bars$x, bars$upper)
+    }
+  )
+  # percent curves, with the same caps: length is in inches
+  bars <- with.length(both("se", r.s100b.percent, specificities = seq(0, 100, 5))$confint)
   expect_same_figure(
     function() {
       plot(r.s100b.percent)
-      arrows(percent$confint)
-      arrows(percent$confint, length = 2)
+      arrows(bars)
     },
     function() {
       plot(r.s100b.percent)
-      plot(percent$ci)
-      plot(percent$ci, length = 2)
+      flat.arrows(bars$x, bars$lower, bars$x, bars$upper)
     }
   )
+})
+
+test_that("arrows on a confint result takes the arguments of graphics::arrows", {
+  skip_if(getRversion() < "4.1")
+  bars <- with.length(se$confint)
+  expect_identical(formals(pROC:::arrows.confint.roc)[c("length", "angle", "code")], list(length = 0.05, angle = 90, code = 3))
+  expect_same_figure(
+    function() {
+      plot(r.s100b)
+      arrows(bars, length = 0.2, angle = 30, code = 2, col = "blue", lty = 2)
+      arrows(bars[1:3, ], 0.1)
+    },
+    function() {
+      plot(r.s100b)
+      graphics::arrows(bars$x, bars$lower, bars$x, bars$upper, length = 0.2, angle = 30, code = 2, col = "blue", lty = 2)
+      graphics::arrows(bars$x[1:3], bars$lower[1:3], bars$x[1:3], bars$upper[1:3], length = 0.1, angle = 90, code = 3)
+    }
+  )
+})
+
+test_that("arrows skips an interval without length as graphics::arrows does", {
+  zero <- se$confint[se$confint$lower == se$confint$upper, ]
+  # the sensitivity is always 1 at a specificity of 0
+  expect_true(0 %in% zero$x)
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expected <- capture_warnings(flat.arrows(zero$x, zero$lower, zero$x, zero$upper))
+  expect_gt(length(expected), 0)
+  expect_identical(capture_warnings(arrows(zero)), expected)
+  expect_identical(capture_warnings(arrows(se$confint)), expected)
+  expect_no_warning(arrows(with.length(se$confint)))
 })
 
 test_that("polygon draws the band of a confint result as plot draws that of the ci object, without the curve", {
@@ -72,17 +137,15 @@ test_that("polygon draws the band of a confint result as plot draws that of the 
 
 test_that("arrows and polygon draw the rows of a confint result", {
   skip_if(getRversion() < "4.1")
-  half <- se$ci[11:21, ]
-  attributes(half) <- c(attributes(half), attributes(se$ci)[c("class", "roc")])
-  attr(half, "specificities") <- attr(se$ci, "specificities")[11:21]
+  half <- se$confint[se$confint$x >= 0.5, ]
   expect_same_figure(
     function() {
       plot(r.s100b)
-      arrows(se$confint[se$confint$x >= 0.5, ])
+      arrows(half)
     },
     function() {
       plot(r.s100b)
-      plot(half)
+      flat.arrows(half$x, half$lower, half$x, half$upper)
     }
   )
   # whatever their order
@@ -94,6 +157,8 @@ test_that("arrows and polygon draw the rows of a confint result", {
 
 test_that("arrows draws the crosses of thresholds on the points of the curve", {
   skip_if(getRversion() < "4.1")
+  specificity <- th$confint[th$confint$parm == "specificity", ]
+  sensitivity <- th$confint[th$confint$parm == "sensitivity", ]
   expect_same_figure(
     function() {
       plot(r.s100b)
@@ -101,7 +166,8 @@ test_that("arrows draws the crosses of thresholds on the points of the curve", {
     },
     function() {
       plot(r.s100b)
-      plot(th.curve, col = "red")
+      flat.arrows(th.point$specificity, sensitivity$lower, th.point$specificity, sensitivity$upper, col = "red")
+      flat.arrows(specificity$lower, th.point$sensitivity, specificity$upper, th.point$sensitivity, col = "red")
     }
   )
   expect_false(identical(th.curve$specificity[, 2], th$ci$specificity[, 2]))
@@ -159,7 +225,7 @@ test_that("the thresholds of an ordered predictor are drawn from a confint resul
   pdf(NULL)
   on.exit(dev.off())
   plot(r.wfns)
-  expect_identical(arrows(x), x)
+  expect_identical(arrows(with.length(x)), with.length(x))
   # levels given to coords
   set.seed(42)
   x <- confint(r.wfns, "coords", x = c("2", "4"), input = "threshold", ret = c("specificity", "sensitivity"), boot.n = 10, progress = "none")
@@ -173,7 +239,7 @@ test_that("arrows and polygon return the confint result, and only add to the plo
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
-  expect_identical(arrows(se$confint), se$confint)
+  expect_identical(arrows(with.length(se$confint)), with.length(se$confint))
   expect_identical(polygon(se$confint), se$confint)
   # the curve is not drawn again
   skip_if_not_installed("vdiffr")
@@ -185,7 +251,8 @@ test_that("arrows and polygon return the confint result, and only add to the plo
     polygon(se$confint)
     arrows(th$confint)
   }, file, title = "figure")
-  expect_identical(sum(grepl("<polyline", readLines(file), fixed = TRUE)), 1L)
+  # (the bars of graphics::arrows are polylines too, in black)
+  expect_identical(sum(grepl("<polyline[^>]*#FF0000", readLines(file))), 1L)
 })
 
 test_that("the objects of ci are not drawn by the helpers of confint results", {

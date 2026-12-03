@@ -17,9 +17,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-# The released plot() methods of the objects of ci(). The drawings are
-# shared with the helpers of the results of confint() below (polygon,
-# arrows): the internal routines take the points and their bounds.
+# The released plot() methods of the objects of ci(). The drawings of the
+# bands are shared with polygon() on the results of confint() below: the
+# internal routines take the points and their bounds.
 
 plot.ci.thresholds <- function(x, length = .01 * ifelse(attr(x, "roc")$percent, 100, 1), col = par("fg"), ...) {
   roc_utils_stop_if_no_device("plot.ci.thresholds")
@@ -202,6 +202,11 @@ roc_utils_warn_low_definition <- function(n) {
 # band, and the bars or crosses, of the confidence intervals at points of a
 # curve. They only add to a plot, and never draw the curve again: the band
 # goes under the curve from plot.roc(panel.first = ).
+# The bars and crosses are drawn by graphics::arrows(), with its arguments:
+# 'length' is in inches, and 'angle' and 'code' default to the flat heads at
+# both ends of an error bar. 0.05 inch is the cap that plot() draws for the
+# objects of ci() on a 7 x 7 inch device. As graphics::arrows() does, an
+# interval of zero length is skipped with its warning.
 
 polygon.confint.roc <- function(x, col = "gainsboro", ...) {
   roc_utils_stop_if_no_device("polygon")
@@ -216,20 +221,18 @@ polygon.confint.roc <- function(x, col = "gainsboro", ...) {
   invisible(x)
 }
 
-arrows.confint.roc <- function(x0, length = NULL, col = par("fg"), ...) {
+arrows.confint.roc <- function(x0, length = 0.05, angle = 90, code = 3, ...) {
   roc_utils_stop_if_no_device("arrows")
   ci <- roc_utils_confint_points(x0, "arrows")
-  if (ci$kind == "coords") {
-    roc_utils_draw_bars(ci$at, ci$lower, ci$upper, length = roc_utils_bar_length(length, ci$at), col = col, ...)
+  if (ci$kind == "thresholds") {
+    sp <- ci$specificity
+    se <- ci$sensitivity
+    graphics::arrows(sp[, 2], se[, 1], sp[, 2], se[, 3], length = length, angle = angle, code = code, ...)
+    graphics::arrows(sp[, 1], se[, 2], sp[, 3], se[, 2], length = length, angle = angle, code = code, ...)
+  } else if (ci$kind == "sp") {
+    graphics::arrows(ci$lower, ci$at, ci$upper, ci$at, length = length, angle = angle, code = code, ...)
   } else {
-    if (is.null(length)) {
-      length <- .01 * ifelse(ci$percent, 100, 1)
-    }
-    if (ci$kind == "thresholds") {
-      roc_utils_draw_crosses(ci$specificity, ci$sensitivity, length = length, col = col, ...)
-    } else {
-      roc_utils_draw_each_bar(ci$at, ci$lower, ci$upper, length = length, col = col, horizontal = ci$kind == "sp", ...)
-    }
+    graphics::arrows(ci$at, ci$lower, ci$at, ci$upper, length = length, angle = angle, code = code, ...)
   }
   invisible(x0)
 }
