@@ -77,4 +77,4 @@ tolerance_perfect_curve <- sqrt(.Machine$double.eps)
 tolerance_delong_theta <- sqrt(.Machine$double.eps)
 
 # Distance from 1 of the largest AUC searched by power.roc.test
-tolerance_power_auc <- 1e-16
+tolerance_power_auc <- .Machine$double.neg.eps
