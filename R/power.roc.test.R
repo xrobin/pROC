@@ -727,7 +727,6 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
     auc <- vapply(rocs, function(roc) as.numeric(roc$auc), numeric(1))
     # var() checks the curves
     v <- vapply(rocs, function(roc) var(roc, method = method, ...), numeric(1))
-    cov12 <- 0
   } else {
     # The method, AUCs and variances of roc.test for a list of curves
     x <- roc_utils_list_rocs(rocs, FALSE, "the power of")
@@ -735,9 +734,6 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
     calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
     auc <- calcs$theta
     v <- diag(calcs$S)
-    # 0, except between the resampled AUCs of the bootstrap: roc.test divides
-    # by the standard deviation of their differences
-    cov12 <- calcs$S[1, 2] * sqrt(prod(cases))
   }
   v <- v * cases
   if (any(kappa != observed.kappa)) {
@@ -753,7 +749,7 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
   # One number of cases and controls for curves of the same size
   each <- if (ncases[1] == ncases[2] && ncontrols[1] == ncontrols[2]) 1 else 1:2
   covvar <- list(
-    var1 = v[1], var2 = v[2], cov12 = cov12, auc = auc,
+    var1 = v[1], var2 = v[2], cov12 = 0, auc = auc,
     n = list(controls = ncontrols[each], cases = ncases[each])
   )
   if (method == "obuchowski") {

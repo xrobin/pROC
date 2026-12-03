@@ -907,8 +907,14 @@ test_that("power.roc.test of unpaired curves uses the method of roc.test", {
   expect_identical(res$ncases, c(20L, 21L))
   expect_equal(power.roc.test(s1, s2, method = "ml", paired = FALSE), res)
   expect_equal(power.roc.test(auc(s1), auc(s2), paired = FALSE), res)
-  # Bootstrap: the resampling of roc.test
+  # Bootstrap: the variances of the resampling of roc.test, without the
+  # covariance of the resampled AUCs
   # (partial AUC, other smoothings, a smoothed curve with an empirical one)
+  power_of_resampled <- function(roc.test, cov) {
+    rv <- attr(cov, "resampled.values")
+    z <- abs(diff(roc.test$estimate)[[1]]) / sqrt(var(rv[1, ]) + var(rv[2, ]))
+    pnorm(z - qnorm(0.975))
+  }
   d1 <- smooth(u.s100b, method = "density")
   d2 <- smooth(u.ndka, method = "density")
   for (curves in list(
@@ -919,15 +925,22 @@ test_that("power.roc.test of unpaired curves uses the method of roc.test", {
     set.seed(42)
     rt <- do.call(roc.test, c(curves, list(boot.n = 10, paired = FALSE)))
     set.seed(42)
+    cv <- do.call(cov, c(list(curves[1:2]), curves[-(1:2)], list(boot.n = 10, boot.return = TRUE, paired = FALSE)))
+    set.seed(42)
     res <- do.call(power.roc.test, c(curves, list(boot.n = 10, paired = FALSE)))
-    expect_equal(res$power, power_of(rt))
+    expect_equal(res$power, power_of_resampled(rt, cv))
     expect_identical(res$ncases, c(20L, 21L))
   }
   set.seed(42)
   expect_warning(rt <- roc.test(s1, u.ndka, boot.n = 10, paired = FALSE), "Different smoothing parameters")
   set.seed(42)
+  expect_warning(
+    cv <- cov(list(s1, u.ndka), boot.n = 10, boot.return = TRUE, paired = FALSE),
+    "Different smoothing parameters"
+  )
+  set.seed(42)
   expect_warning(res <- power.roc.test(s1, u.ndka, boot.n = 10, paired = FALSE), "Different smoothing parameters")
-  expect_equal(res$power, power_of(rt))
+  expect_equal(res$power, power_of_resampled(rt, cv))
   # The methods that roc.test and var refuse
   expect_error(power.roc.test(u.s100b, u.ndka, method = "ml", paired = FALSE), "The ML method is only supported", fixed = TRUE)
   expect_error(power.roc.test(s1, s2, method = "delong", paired = FALSE), "not supported for smoothed ROCs", fixed = TRUE)
@@ -980,7 +993,7 @@ test_that("power.roc.test computes the sample size of unpaired curves", {
   va <- var(s1) * 20 + var(s2) * 21
   expect_equal(res$ncases, (qnorm(0.975) + qnorm(0.9))^2 * va / as.numeric(s1$auc - s2$auc)^2)
   expect_equal(res$ncontrols, 2 * res$ncases)
-  # Bootstrap: of the resampling of roc.test
+  # Bootstrap: the variance per case of each curve
   set.seed(42)
   expect_warning(
     res <- power.roc.test(u.s100b, u.ndka, power = 0.9, method = "bootstrap", boot.n = 10, paired = FALSE),
@@ -988,7 +1001,7 @@ test_that("power.roc.test computes the sample size of unpaired curves", {
   )
   set.seed(42)
   rv <- attr(cov(list(u.s100b, u.ndka), method = "bootstrap", boot.n = 10, boot.return = TRUE, paired = FALSE), "resampled.values")
-  va <- var(sqrt(20) * rv[1, ] - sqrt(21) * rv[2, ])
+  va <- var(rv[1, ]) * 20 + var(rv[2, ]) * 21
   expect_equal(res$ncases, (qnorm(0.975) + qnorm(0.9))^2 * va / delta^2)
   # No warning for curves with the ratio of 'kappa'
   set.seed(42)
