@@ -136,7 +136,7 @@ roc_utils_stop_if_pr_area <- function(x, fun) {
   }
 }
 
-# Areas on different scales are compared as they are, as AUCs
+# cov of areas on different scales: computed as they are, as for AUCs
 roc_utils_pr_warn_percent <- function(rocs) {
   if (length(unique(vapply(rocs, `[[`, logical(1), "percent"))) > 1) {
     warning("The curves use percent inconsistently. Enforcing the inconsistency, but unexpected results may be produced.", call. = FALSE)
@@ -153,7 +153,6 @@ roc_utils_pr_pair <- function(area1, area2, paired, fun) {
   }
   roc1 <- attr(area1, "roc")
   roc2 <- attr(area2, "roc")
-  roc_utils_pr_warn_percent(list(roc1, roc2))
   rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
   if (rocs.are.paired) {
     roc1 <- attr(rocs.are.paired, "roc1")
