@@ -130,10 +130,10 @@ venkatraman.paired.stat <- function(R, S, D, levels) {
   S.cases <- S[D %in% levels[2]]
   n <- length(D)
 
-  R.fn <- sapply(1:n, function(x) sum(R.cases <= x))
-  R.fp <- sapply(1:n, function(x) sum(R.controls > x))
-  S.fn <- sapply(1:n, function(x) sum(S.cases <= x))
-  S.fp <- sapply(1:n, function(x) sum(S.controls > x))
+  R.fn <- findInterval(1:n, sort(R.cases))
+  R.fp <- length(R.controls) - findInterval(1:n, sort(R.controls))
+  S.fn <- findInterval(1:n, sort(S.cases))
+  S.fp <- length(S.controls) - findInterval(1:n, sort(S.controls))
 
   return(sum(abs((S.fn + S.fp) - (R.fn + R.fp))))
 }
@@ -146,10 +146,10 @@ venkatraman.unpaired.stat <- function(R, S, D1, D2, levels1, levels2, mp) {
   n <- length(D1)
   m <- length(D2)
 
-  R.fx <- sapply(1:n, function(x) sum(R.cases <= x)) / length(R.cases)
-  R.gx <- sapply(1:n, function(x) sum(R.controls <= x)) / length(R.controls)
-  S.fx <- sapply(1:m, function(x) sum(S.cases <= x)) / length(S.cases)
-  S.gx <- sapply(1:m, function(x) sum(S.controls <= x)) / length(S.controls)
+  R.fx <- findInterval(1:n, sort(R.cases)) / length(R.cases)
+  R.gx <- findInterval(1:n, sort(R.controls)) / length(R.controls)
+  S.fx <- findInterval(1:m, sort(S.cases)) / length(S.cases)
+  S.gx <- findInterval(1:m, sort(S.controls)) / length(S.controls)
   R.p <- mp * R.fx + (1 - mp) * R.gx
   S.p <- mp * S.fx + (1 - mp) * S.gx
   R.exp <- mp * R.fx + (1 - mp) * (1 - R.gx)
