@@ -123,6 +123,36 @@ test_that("roc.test of a percent and a fraction curve tests the difference of th
   expect_same_test(mixed, fraction, c(100, 1))
 })
 
+test_that("roc.test of a curve against itself on the other scale finds no difference", {
+  # The percent curve (100 * k / n) is not 100 times the fraction curve in
+  # floating point: the tests convert it from its observations
+  r <- roc(aSAH$outcome, aSAH$age, quiet = TRUE)
+  r.percent <- roc(aSAH$outcome, aSAH$age, percent = TRUE, quiet = TRUE)
+  for (rocs in list(list(r, r.percent), list(r.percent, r))) {
+    for (ht in list(
+      roc.test(rocs[[1]], rocs[[2]], method = "bootstrap", boot.n = 20, paired = TRUE),
+      roc.test(rocs, method = "bootstrap", boot.n = 20, paired = TRUE),
+      roc.test(aupr(rocs[[1]]), aupr(rocs[[2]]), boot.n = 20, paired = TRUE),
+      roc.test(smooth(rocs[[1]], method = "density"), smooth(rocs[[2]], method = "density"), boot.n = 20, paired = TRUE)
+    )) {
+      expect_identical(unname(ht$statistic), 0)
+      expect_identical(ht$p.value, 1)
+    }
+  }
+})
+
+test_that("roc.test of sensitivity or specificity takes curves on the same scale", {
+  set.seed(42)
+  fraction <- roc.test(r.s100b, r.ndka, method = "specificity", specificity = 0.9, boot.n = 20)
+  set.seed(42)
+  percent <- roc.test(r.s100b.percent, r.ndka.percent, method = "specificity", specificity = 90, boot.n = 20)
+  expect_identical(percent$statistic, fraction$statistic)
+  expect_equal(unname(percent$estimate), unname(fraction$estimate) * 100)
+  expect_equal(as.numeric(percent$conf.int), as.numeric(fraction$conf.int) * 100)
+  expect_error(roc.test(r.s100b, r.ndka.percent, method = "specificity", specificity = 0.9, boot.n = 20), "same scale")
+  expect_error(roc.test(r.s100b.percent, r.ndka, method = "sensitivity", sensitivity = 90, boot.n = 20), "same scale")
+})
+
 test_that("roc.test checks conf.level when the method is selected automatically", {
   expect_error(roc.test(r.wfns, r.s100b, conf.level = 2), "conf.level must be between 0 and 1")
   expect_error(roc.test(r.wfns, r.s100b, conf.level = "0.9"), "conf.level must be numeric")

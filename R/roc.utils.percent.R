@@ -27,28 +27,54 @@ roc_utils_unpercent <- function(x) {
 
 roc_utils_unpercent.roc <- function(x) {
   if (x$percent) {
+    # The rates of the curve built with percent = FALSE (k / n): those of the
+    # percent curve (100 * k / n) divided by 100 are not always exact
+    weights <- roc_utils_class_weights(x)
+    fraction <- roc_cc_nochecks(x$controls, x$cases,
+      percent = FALSE, direction = x$direction, smooth = FALSE, auc = FALSE,
+      weights.controls = weights$controls, weights.cases = weights$cases
+    )
+    fields <- c("sensitivities", "specificities", "thresholds")
+    x[fields] <- fraction[fields]
+    x <- roc_utils_unpercent_fields(x)
+    if (!is.null(x$auc)) {
+      # The AUC of the converted curve, with the same specification
+      x$auc <- do.call(auc.roc, c(
+        list(x), bootstrap.auc.args(roc_utils_unpercent(x$auc)),
+        allow.invalid.partial.auc.correct = TRUE
+      ))
+    }
+  }
+  return(x)
+}
+
+roc_utils_unpercent.smooth.roc <- function(x) {
+  if (x$percent) {
     if (!is.null(x$auc)) {
       x$auc <- roc_utils_unpercent(x$auc)
     }
     x$sensitivities <- x$sensitivities / 100
     x$specificities <- x$specificities / 100
-    x$percent <- FALSE
-    if (!is.null(x$call)) {
-      x$call$percent <- FALSE
-    }
-    if (!is.null(x$ci)) {
-      x$ci <- roc_utils_unpercent(x$ci)
-    }
+    x <- roc_utils_unpercent_fields(x)
     if (!is.null(attr(x, "roc"))) {
       # the curve a smoothed curve was built from
       attr(x, "roc") <- roc_utils_unpercent(attr(x, "roc"))
     }
   }
-
   return(x)
 }
 
-roc_utils_unpercent.smooth.roc <- roc_utils_unpercent.roc
+# The fields that empirical and smoothed curves convert alike
+roc_utils_unpercent_fields <- function(x) {
+  x$percent <- FALSE
+  if (!is.null(x$call)) {
+    x$call$percent <- FALSE
+  }
+  if (!is.null(x$ci)) {
+    x$ci <- roc_utils_unpercent(x$ci)
+  }
+  x
+}
 
 roc_utils_unpercent.auc <- function(x) {
   if (attr(x, "percent")) {
