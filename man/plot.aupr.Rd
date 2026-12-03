@@ -10,8 +10,6 @@
 \alias{max_polygon.auprg}
 \alias{text.aupr}
 \alias{text.auprg}
-\alias{text.ci.aupr}
-\alias{text.ci.auprg}
 \alias{ggroc.aupr}
 \alias{ggroc.auprg}
 \alias{geom_polygon_auc.aupr}
@@ -20,8 +18,6 @@
 \alias{geom_polygon_max_auc.auprg}
 \alias{geom_text_auc.aupr}
 \alias{geom_text_auc.auprg}
-\alias{geom_text_auc.ci.aupr}
-\alias{geom_text_auc.ci.auprg}
 \alias{geom_pr_identity}
 \alias{geom_pr_identity.aupr}
 \alias{geom_pr_identity.auprg}
@@ -60,8 +56,6 @@
   col = par("col"), cex = par("cex"), ...)
 \S3method{text}{auprg}(x, pattern = NULL, xy = NULL, adj = c(1, 1),
   col = par("col"), cex = par("cex"), ...)
-\S3method{text}{ci.aupr}(x, ...)
-\S3method{text}{ci.auprg}(x, ...)
 
 \S3method{ggroc}{aupr}(data, ...)
 \S3method{ggroc}{auprg}(data, ...)
@@ -73,8 +67,6 @@
   hjust = 1, vjust = 1, mapping = NULL, ...)
 \S3method{geom_text_auc}{auprg}(data, x = NULL, y = NULL, pattern = NULL,
   hjust = 1, vjust = 1, mapping = NULL, ...)
-\S3method{geom_text_auc}{ci.aupr}(data, ...)
-\S3method{geom_text_auc}{ci.auprg}(data, ...)
 geom_pr_identity(data, ...)
 \S3method{geom_pr_identity}{aupr}(data, colour = NULL, mapping = NULL, ...)
 \S3method{geom_pr_identity}{auprg}(data, colour = NULL, mapping = NULL, ...)
@@ -83,8 +75,8 @@ geom_pr_identity(data, ...)
 \arguments{
   \item{x, data}{an \dQuote{aupr} object from the \code{\link{aupr}}
     function or an \dQuote{auprg} object from the \code{\link{auprg}}
-    function. For the \code{text} and \code{geom_text_auc} methods, it
-    can also be its confidence interval from \code{\link{ci.aupr}}. In
+    function. \code{text} and \code{geom_text_auc} also take its
+    confidence interval from \code{\link[=confint.roc]{confint}}. In
     \code{geom_text_auc}, \code{x} is the horizontal position of the
     label.
   }

@@ -242,9 +242,9 @@ panel.last=NULL,
     specificities (\code{input="specificity"}, \code{ret="sensitivity"}),
     the only coordinates that map onto the ROC axes; other coordinates are
     skipped with a warning. Superseded by \code{\link[=plot.ci]{plot}}
-    and \code{\link[=text.auc]{text}} on the CI, or
-    \code{\link[=polygon.confint.roc]{polygon}} and
-    \code{\link[=arrows.confint.roc]{arrows}} on the confidence
+    on the CI, or \code{\link[=polygon.confint.roc]{polygon}},
+    \code{\link[=arrows.confint.roc]{arrows}} and
+    \code{\link[=text.auc]{text}} on the confidence
     intervals of \code{\link[=confint.roc]{confint}} (see
     \link{all_in_one_calls}).}
   \item{ci.type, ci.col}{\code{type} and \code{col} arguments for
@@ -264,7 +264,7 @@ panel.last=NULL,
     as in \code{\link{plot.default}}. Evaluated on every call, including
     \code{add=TRUE}. Rarely needed: simply calling code after
     \code{plot.roc} already achieves the same effect, for example
-    \code{\link[=text.auc]{text}(ci1)}.
+    \code{\link[=text.auc]{text}(auc1)}.
   }
   \item{\dots}{further arguments passed to or from other methods,
     especially arguments for \code{\link{roc}} and \code{plot.roc.roc} when calling
@@ -378,21 +378,21 @@ points(roc3, "best", best.method = "closest.topleft")
 points(roc3, "best", best.method = "youden", best.weights = c(50, 0.2),
        adj = c(1.1, 1.25))
 
-# A partial AUC with its CI: pass the auc and ci objects to the add-on
-# functions (in panel.first to draw them under the curve). The best
-# threshold is searched within the partial AUC
+# A partial AUC with its CI: pass the auc object and its confidence
+# interval to the add-on functions (in panel.first to draw them under the
+# curve). The best threshold is searched within the partial AUC
 auc1 <- auc(roc1, partial.auc = c(1, 0.9), partial.auc.correct = TRUE,
             partial.auc.focus = "sens")
 \dontrun{
-ci1 <- ci(auc1)}\dontshow{
-ci1 <- ci(auc1, boot.n = 10)}
+confint1 <- confint(auc1)}\dontshow{
+confint1 <- confint(auc1, boot.n = 10)}
 plot(roc1, grid = TRUE,
      panel.first = {
        max_polygon(auc1)
        polygon(auc1)
      },
-     # drawn on top of everything, same as calling text(ci1) afterwards
-     panel.last = text(ci1))
+     # drawn on top of everything, same as calling text(confint1) afterwards
+     panel.last = text(confint1))
 points(auc1, "best")
 }
 

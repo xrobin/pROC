@@ -212,18 +212,14 @@ points.auc <- function(x, ...) {
 }
 
 # text() methods: the AUC (+ CI) label, matching plot.roc(print.auc = TRUE).
-# An area gives its label, and the CI of an area (a ci object or a result
-# of confint) the label with the interval: one object, so that the area and
-# the interval cannot be those of two curves.
+# An area gives its label, and the CI of an area (a result of confint) the
+# label with the interval: one object, so that the area and the interval
+# cannot be those of two curves.
 
 text.auc <- function(x, pattern = NULL, xy = NULL, adj = c(0, 1),
                      col = par("col"), cex = par("cex"), ...) {
   roc_utils_stop_if_ci_argument("text", pattern, ...)
   roc_utils_text_area(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
-}
-
-text.ci.auc <- function(x, ...) {
-  roc_utils_text_area(attr(x, "auc"), ci = x, ...)
 }
 
 text.roc <- function(x, ...) {

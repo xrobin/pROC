@@ -1,7 +1,6 @@
 \encoding{UTF-8}
 \name{text.auc}
 \alias{text.auc}
-\alias{text.ci.auc}
 \alias{text.confint.roc}
 \alias{text.roc}
 \alias{text.smooth.roc}
@@ -14,23 +13,23 @@
   label to an existing base graphics ROC plot, matching
   \code{\link{plot.roc}(print.auc = TRUE)}. These are \code{\link{text}}
   methods, so simply call \code{text()} on an \code{\link{auc}},
-  \code{\link{ci.auc}}, \code{\link{roc}} or \code{\link{smooth.roc}}
-  object.
+  \code{\link{roc}} or \code{\link{smooth.roc}} object, or on the
+  confidence interval of an area from
+  \code{\link[=confint.roc]{confint}}.
 }
 \usage{
 \S3method{text}{auc}(x, pattern = NULL, xy = NULL, adj = c(0, 1),
      col = par("col"), cex = par("cex"), ...)
-\S3method{text}{ci.auc}(x, ...)
 \S3method{text}{confint.roc}(x, ...)
 \S3method{text}{roc}(x, ...)
 \S3method{text}{smooth.roc}(x, ...)
 }
 
 \arguments{
-  \item{x}{an \code{\link{auc}}, \code{\link{ci.auc}}, \code{\link{roc}}
-    or \code{\link{smooth.roc}} object, or the confidence interval of
-    an area from \code{\link[=confint.roc]{confint}}. The \code{ci.auc}
-    and \code{confint.roc} methods draw the area that \code{x} is the
+  \item{x}{an \code{\link{auc}}, \code{\link{roc}} or
+    \code{\link{smooth.roc}} object, or the confidence interval of
+    an area from \code{\link[=confint.roc]{confint}}. The
+    \code{confint.roc} method draws the area that \code{x} is the
     confidence interval of, kept in its attributes
     (\code{attr(x, "auc")}, or \code{"aupr"} or \code{"auprg"} for
     these areas). The
@@ -75,7 +74,8 @@
 }
 
 \seealso{
-  \code{\link{plot.roc}}, \code{\link{auc}}, \code{\link{ci.auc}},
+  \code{\link{plot.roc}}, \code{\link{auc}},
+  \code{\link[=confint.roc]{confint}},
   \code{\link[=polygon.auc]{polygon}}, \code{\link{geom_text_auc}}
 }
 \examples{

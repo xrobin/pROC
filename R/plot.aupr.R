@@ -128,10 +128,6 @@ text.aupr <- text.auprg <- function(x, pattern = NULL, xy = NULL, adj = c(1, 1),
   text.auc(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
 }
 
-text.ci.aupr <- text.ci.auprg <- function(x, ...) {
-  roc_utils_text_area(roc_utils_ci_area(x), ci = x, ...)
-}
-
 ##########  ggplot2  ##########
 
 # x and y of the layers of a PR or PRG plot: the first two columns of 'df'

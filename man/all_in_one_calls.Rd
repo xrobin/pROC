@@ -79,14 +79,14 @@ roc1 <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
 smoothed <- smooth(roc1, method = "density", kernel = "epanechnikov")
 pauc <- auc(smoothed, partial.auc = c(100, 90),
             partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
-ci1 <- ci(pauc, boot.n = 100, conf.level = 0.9, boot.stratified = FALSE)
+confint1 <- confint(pauc, boot.n = 100, level = 0.9, boot.stratified = FALSE)
 plot(smoothed, grid = TRUE, col = "darkblue", main = "S100B",
      panel.first = {
        max_polygon(pauc)
        polygon(pauc)
      })
 points(pauc, "best")
-text(ci1, col = "darkblue")
+text(confint1, col = "darkblue")
 }
 
 and the partial AUC CI of the second example is:
@@ -123,8 +123,8 @@ ci.auc(auc(r1, partial.auc = c(1, 0.8)))
   \item{The \dQuote{auc} field of a curve, passed to a function that
     needs the curve, such as \code{var(roc1$auc)}}{\code{var(auc(roc1))}
     or \code{var(roc1)}.}
-  \item{\code{print.auc} of \code{plot.roc}}{\code{text(auc1)} or
-    \code{text(ci1)}.}
+  \item{\code{print.auc} of \code{plot.roc}}{\code{text(auc1)} or,
+    with its confidence interval, \code{text(confint1)}.}
   \item{\code{auc.polygon} and \code{max.auc.polygon} of
     \code{plot.roc}}{\code{polygon(auc1)} and
     \code{max_polygon(auc1)}, in \code{panel.first} to draw them
@@ -134,10 +134,10 @@ ci.auc(auc(r1, partial.auc = c(1, 0.8)))
     thresholds within a partial AUC.}
   \item{\code{ci}, \code{ci.type} and \code{ci.col} of
     \code{plot.roc}, and \code{plot(ci, type = "shape")} of a
-    \code{ci.se} or \code{ci.sp}}{\code{plot(ci1)} and
-    \code{text(ci1)}; or, with the confidence intervals of
-    \code{confint}, \code{polygon(confint1)} in \code{panel.first} and
-    \code{arrows(confint1)}.}
+    \code{ci.se} or \code{ci.sp}}{\code{plot(ci1)}; or, with the
+    confidence intervals of \code{confint}, \code{polygon(confint1)}
+    in \code{panel.first}, \code{arrows(confint1)} and
+    \code{text(confint1)}.}
 }
 The styling arguments of the display arguments (such as
 \code{print.auc.cex} or \code{auc.polygon.col}) are the arguments of the

@@ -79,7 +79,7 @@ plot(roc1, panel.first = {
      },
      panel.last = {
        points(pauc1)
-       text(ci1)
+       text(confint(roc1))
      })
 
 # Confidence interval of the curve
@@ -92,7 +92,7 @@ ggroc(roc1) +
   geom_polygon_max_auc(pauc1) +
   geom_polygon_auc(pauc1) +
   geom_roc_threshold(pauc1, thresholds = "best") +
-  geom_text_auc(ci1)
+  geom_text_auc(confint(roc1))
 ```
 ### Power and sample size
 ```R

@@ -96,9 +96,9 @@ This function returns the confidence interval object invisibly.
 
 \seealso{
 \code{\link{plot.roc}}, \code{\link{ci.thresholds}}, \code{\link{ci.sp}}, \code{\link{ci.se}},
-\code{\link[=text.auc]{text}} for \code{\link{ci.auc}},
-\code{\link[=polygon.confint.roc]{polygon}} and
-\code{\link[=arrows.confint.roc]{arrows}} for the confidence intervals
+\code{\link[=polygon.confint.roc]{polygon}},
+\code{\link[=arrows.confint.roc]{arrows}} and
+\code{\link[=text.auc]{text}} for the confidence intervals
 of \code{\link[=confint.roc]{confint}}
 }
 \examples{

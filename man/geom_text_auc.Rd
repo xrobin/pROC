@@ -4,7 +4,6 @@
 \alias{geom_text_auc.auc}
 \alias{geom_text_auc.roc}
 \alias{geom_text_auc.smooth.roc}
-\alias{geom_text_auc.ci.auc}
 \alias{geom_text_auc.confint.roc}
 \alias{geom_text_auc.list}
 
@@ -20,16 +19,14 @@ geom_text_auc(data, ...)
       hjust = 0, vjust = 1, mapping = NULL, ...)
 \S3method{geom_text_auc}{roc}(data, ...)
 \S3method{geom_text_auc}{smooth.roc}(data, ...)
-\S3method{geom_text_auc}{ci.auc}(data, ...)
 \S3method{geom_text_auc}{confint.roc}(data, ...)
 \S3method{geom_text_auc}{list}(data, pattern = NULL, name = FALSE, ...)
 }
 
 \arguments{
-  \item{data}{a \code{\link{roc}}, \code{\link{auc}} or
-    \code{\link{ci.auc}} object (the AUC and its CI), or the
-    confidence interval of an area from
-    \code{\link[=confint.roc]{confint}}.
+  \item{data}{a \code{\link{roc}} or \code{\link{auc}} object, or
+    the confidence interval of an area from
+    \code{\link[=confint.roc]{confint}} (the AUC and its CI).
     Or a list of these, named as in \code{\link{ggroc}}, to label each
     curve (see \sQuote{Lists and facets} in \code{\link{ggroc}}).
   }
@@ -76,7 +73,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
 
   # Multiple curves, with or without facets
   rocs <- roc(outcome ~ s100b + ndka + wfns, data = aSAH)
-  cis <- lapply(rocs, ci)
+  cis <- lapply(rocs, confint)
   ggroc(rocs) + geom_text_auc(cis)
   ggroc(rocs) + geom_text_auc(cis) + ggplot2::facet_grid(. ~ name)
   # Curves that differ by linetype only: name the labels

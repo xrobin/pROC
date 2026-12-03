@@ -505,30 +505,36 @@ test_that("the objects of ci are not drawn by the helpers of confint results", {
   expect_identical(plot(th$ci), th$ci)
 })
 
-test_that("text writes the label of a confint result as that of the ci object", {
+test_that("text writes the label of a confint result: the area with the interval of ci", {
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
-  expect_identical(text(confint(r.s100b)), text(ci(r.s100b)))
+  expect_identical(text(confint(r.s100b)), roc_utils_auc_label(auc(r.s100b), ci(r.s100b)))
   expect_identical(text(confint(r.s100b)), "AUC: 0.731 (0.630\u20130.833)")
-  expect_identical(text(confint(r.s100b, level = 0.9, sides = "lower")), text(ci(r.s100b, conf.level = 0.9, sides = "lower")))
-  expect_identical(text(confint(r.s100b.percent), pattern = "%.1f [%.1f, %.1f]"), text(ci(r.s100b.percent), pattern = "%.1f [%.1f, %.1f]"))
+  expect_identical(
+    text(confint(r.s100b, level = 0.9, sides = "lower")),
+    roc_utils_auc_label(auc(r.s100b), ci(r.s100b, conf.level = 0.9, sides = "lower"))
+  )
+  expect_identical(
+    text(confint(r.s100b.percent), pattern = "%.1f [%.1f, %.1f]"),
+    roc_utils_auc_label(auc(r.s100b.percent), ci(r.s100b.percent), "%.1f [%.1f, %.1f]")
+  )
   partial <- auc(r.s100b, partial.auc = c(1, 0.9))
   set.seed(42)
   x <- confint(partial, boot.n = 10, progress = "none")
   set.seed(42)
-  expect_identical(text(x, xy = c(0.2, 0.2)), text(ci(partial, boot.n = 10, progress = "none"), xy = c(0.2, 0.2)))
+  expect_identical(text(x, xy = c(0.2, 0.2)), roc_utils_auc_label(partial, ci(partial, boot.n = 10, progress = "none")))
   # the area among the parameters of a fit
   s.s100b <- smooth(r.s100b)
-  expect_identical(text(confint(s.s100b)), text(ci(s.s100b)))
+  expect_identical(text(confint(s.s100b)), roc_utils_auc_label(auc(s.s100b), ci(s.s100b)))
   # precision-recall areas
   for (area in list(aupr(r.s100b), auprg(r.s100b))) {
     set.seed(42)
     x <- confint(area, boot.n = 10, progress = "none")
     set.seed(42)
-    expect_identical(text(x), text(ci(area, boot.n = 10, progress = "none")))
+    expect_identical(text(x), roc_utils_auc_label(area, ci(area, boot.n = 10, progress = "none")))
   }
-  expect_identical(text(confint(r.s100b, level = 0.9)), text(ci(r.s100b, conf.level = 0.9)))
+  expect_identical(text(confint(r.s100b, level = 0.9)), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, conf.level = 0.9)))
   # the interval is not given beside the area, where it could be that of another curve
   msg <- "text() has no 'ci' argument: give it the result of confint() itself, as in text(confint(x))."
   expect_error(text(auc(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
@@ -697,22 +703,25 @@ test_that("geom_errorbar_confint draws the cross of the best point of a curve", 
   )
 })
 
-test_that("geom_text_auc writes the label of a confint result as that of the ci object", {
+test_that("geom_text_auc writes the label of a confint result: the area with the interval of ci", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   label <- function(layer) ggplot2::layer_data(ggroc(r.s100b) + layer, 2)$label
   expect_identical(label(geom_text_auc(confint(r.s100b))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b)))
   expect_identical(label(geom_text_auc(confint(r.s100b, sides = "upper"))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, sides = "upper")))
   expect_identical(label(geom_text_auc(confint(r.s100b, level = 0.9))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, conf.level = 0.9)))
-  expect_same_figure(
-    function() print(ggroc(r.s100b) + geom_text_auc(confint(r.s100b), x = 0.4, colour = "red")),
-    function() print(ggroc(r.s100b) + geom_text_auc(ci(r.s100b), x = 0.4, colour = "red"))
+  # placed and styled as the label of the area
+  placed <- function(p) ggplot2::layer_data(p, 2)[c("x", "y", "hjust", "vjust", "colour")]
+  expect_identical(
+    placed(ggroc(r.s100b) + geom_text_auc(confint(r.s100b), x = 0.4, colour = "red")),
+    placed(ggroc(r.s100b) + geom_text_auc(auc(r.s100b), x = 0.4, colour = "red"))
   )
+  # a precision-recall-gain area
+  prg <- auprg(r.s100b)
   set.seed(42)
-  x <- confint(auprg(r.s100b), boot.n = 10, progress = "none")
+  x <- confint(prg, boot.n = 10, progress = "none")
   set.seed(42)
-  expected <- ci(auprg(r.s100b), boot.n = 10, progress = "none")
-  expect_same_figure(
-    function() print(ggroc(auprg(r.s100b)) + geom_text_auc(x)),
-    function() print(ggroc(auprg(r.s100b)) + geom_text_auc(expected))
-  )
+  expected <- ci(prg, boot.n = 10, progress = "none")
+  p <- ggroc(prg) + geom_text_auc(x)
+  expect_identical(ggplot2::layer_data(p, 2)$label, roc_utils_auc_label(prg, expected))
+  expect_identical(placed(p), placed(ggroc(prg) + geom_text_auc(prg)))
 })

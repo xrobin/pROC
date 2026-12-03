@@ -96,8 +96,10 @@ test_that("plot, lines and polygons of aupr and auprg return their argument, and
   expect_identical(polygon(pr.wfns), pr.wfns)
   expect_identical(max_polygon(prg.wfns), prg.wfns)
   expect_identical(text(pr.wfns), "AUPR: 0.709")
-  ci.prg <- ci(prg.wfns, boot.n = 10)
-  expect_identical(text(ci.prg), roc_utils_auc_label(prg.wfns, ci.prg))
+  set.seed(42)
+  confint.prg <- confint(prg.wfns, boot.n = 10, progress = "none")
+  set.seed(42)
+  expect_identical(text(confint.prg), roc_utils_auc_label(prg.wfns, ci(prg.wfns, boot.n = 10, progress = "none")))
   ci.pr <- confint(r.wfns, "coords", x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
   expect_identical(polygon(ci.pr), ci.pr)
   expect_no_warning(expect_identical(arrows(ci.pr), ci.pr))
@@ -179,9 +181,10 @@ test_that("the ggplot2 layers of aupr and auprg are inserted behind the curve", 
   # It ends at x: the area under the curve is on the left
   expect_identical(p@layers[[2]]$aes_params$hjust, 1)
   expect_identical((ggroc(r.wfns) + geom_text_auc(auc(r.wfns)))@layers[[2]]$aes_params$hjust, 0)
-  ci.prg <- ci(prg.wfns, boot.n = 10)
-  p <- ggroc(prg.wfns) + geom_text_auc(ci.prg)
-  expect_identical(p@layers[[2]]$data$label, roc_utils_auc_label(prg.wfns, ci.prg))
+  set.seed(42)
+  p <- ggroc(prg.wfns) + geom_text_auc(confint(prg.wfns, boot.n = 10, progress = "none"))
+  set.seed(42)
+  expect_identical(p@layers[[2]]$data$label, roc_utils_auc_label(prg.wfns, ci(prg.wfns, boot.n = 10, progress = "none")))
 })
 
 test_that("the layers of ROC and precision-recall plots can be mixed", {

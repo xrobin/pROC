@@ -40,10 +40,6 @@ geom_text_auc.aupr <- geom_text_auc.auprg <- function(data, x = NULL, y = NULL, 
   geom_text_auc.auc(data, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
 }
 
-geom_text_auc.ci.auc <- geom_text_auc.ci.aupr <- geom_text_auc.ci.auprg <- function(data, ...) {
-  ggroc_text_area(roc_utils_ci_area(data), ci = data, ...)
-}
-
 # One text layer for all the curves, so that the labels sharing a panel
 # can be stacked
 geom_text_auc.list <- function(data, pattern = NULL, name = FALSE, ...) {

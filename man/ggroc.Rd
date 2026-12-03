@@ -116,7 +116,7 @@ g + theme_minimal() + ggtitle("My ROC curve")
 # 100% specificity, the identity line, the best threshold within it, and
 # confidence intervals (see their help pages)
 auc1 <- auc(roc1, partial.auc = c(1, 0.9))
-ci_auc <- ci(auc1, boot.n = 100)
+ci_auc <- confint(auc1, boot.n = 100)
 ci_se <- confint(roc1, "se", specificities = seq(0, 1, 0.05), boot.n = 100)
 ci_th <- confint(auc1, "thresholds", thresholds = "best", boot.n = 100)
 ggroc(roc1) +
@@ -147,7 +147,7 @@ g.list + facet_grid(. ~ name) + theme(legend.position = "none")
 # Layers in facets: lists of curves, AUCs or CIs, built with lapply.
 # The polygons take the colour of their curve.
 aucs <- lapply(rocs, auc, partial.auc = c(1, 0.9))
-ci_aucs <- lapply(aucs, ci, boot.n = 100)
+ci_aucs <- lapply(aucs, confint, boot.n = 100)
 ci_ses <- lapply(rocs, confint, "se", specificities = seq(0, 1, 0.05), boot.n = 100)
 g.list + facet_grid(. ~ name) +
   geom_polygon_max_auc(aucs) +

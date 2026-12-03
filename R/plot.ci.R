@@ -272,11 +272,24 @@ arrows.ci <- function(x0, ...) {
   roc_utils_stop_not_confint("arrows", x0)
 }
 
-roc_utils_stop_not_confint <- function(by, x) {
+# The CI of an AUC is printed by plot.roc(print.auc = TRUE) from the curve
+# that stores it; the CIs of the other areas have no label of their own.
+text.ci <- function(x, ...) {
+  released <- if (inherits(x, "ci.auc")) "print the one stored in a curve with plot(print.auc = TRUE)"
+  roc_utils_stop_not_confint("text", x, released)
+}
+
+# No ggplot2 layer draws the objects of ci()
+geom_text_auc.ci <- function(data, ...) {
+  roc_utils_stop_not_confint("geom_text_auc", data, NULL)
+}
+
+# 'released' is how an object of ci() is drawn, if it is.
+roc_utils_stop_not_confint <- function(by, x, released = "draw this one with plot()") {
   stop(sprintf(
     "%s() draws the confidence intervals of confint(), not an object of class '%s'%s.", by, class(x)[1],
     if (inherits(x, "ci")) {
-      ": compute them with confint(), or draw this one with plot()"
+      paste0(": compute them with confint()", if (!is.null(released)) paste0(", or ", released))
     } else if (is.data.frame(x)) {
       ": a subset or rbind() of a result of confint() is a plain data frame"
     } else {
@@ -286,11 +299,13 @@ roc_utils_stop_not_confint <- function(by, x) {
 }
 
 text.confint.roc <- function(x, ...) {
-  text(roc_utils_confint_area(x), ...)
+  ci <- roc_utils_confint_area(x)
+  roc_utils_text_area(roc_utils_ci_area(ci), ci = ci, ...)
 }
 
 geom_text_auc.confint.roc <- function(data, ...) {
-  geom_text_auc(roc_utils_confint_area(data), ...)
+  ci <- roc_utils_confint_area(data)
+  ggroc_text_area(roc_utils_ci_area(ci), ci = ci, ...)
 }
 
 # The CIs at the points of a curve of a confint.roc, for the helper 'by' that

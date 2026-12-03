@@ -27,7 +27,7 @@ capture_polygon_call <- function(expr) {
   get(".test_captured_polygon", envir = globalenv())
 }
 
-test_that("text(auc), text(ci.auc) and text(roc) match roc_utils_auc_label()", {
+test_that("text(auc), text(confint) and text(roc) match roc_utils_auc_label()", {
   pdf(NULL)
   on.exit(dev.off())
 
@@ -45,7 +45,7 @@ test_that("text(auc), text(ci.auc) and text(roc) match roc_utils_auc_label()", {
   plot(roc_ci)
   # The CI stored in the curve is not used by default
   expect_identical(text(roc_ci), roc_utils_auc_label(roc_ci$auc))
-  expect_identical(text(roc_ci$ci), roc_utils_auc_label(roc_ci$auc, roc_ci$ci))
+  expect_identical(text(confint(roc_ci)), roc_utils_auc_label(roc_ci$auc, roc_ci$ci))
 })
 
 test_that("text() ignores a non-ci.auc confidence interval", {
@@ -235,7 +235,7 @@ test_that("the target documentation example renders without error", {
     roc4 <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE, quiet = TRUE)
     auc4 <- auc(roc4, partial.auc = c(100, 90), partial.auc.correct = TRUE, partial.auc.focus = "sens")
     set.seed(42)
-    ci4 <- ci(auc4, boot.n = 100, conf.level = 0.9, boot.stratified = FALSE)
+    ci4 <- confint(auc4, boot.n = 100, level = 0.9, boot.stratified = FALSE)
     plot(roc4,
       grid = TRUE, print.thres = TRUE,
       panel.first = {
@@ -352,19 +352,43 @@ test_that("polygon() of a confint result via panel.first draws the curve once, u
   expect_equal(count_polylines(f1), count_polylines(f2) + 1)
 })
 
-test_that("text(ci.auc) writes the AUC with its interval", {
+test_that("text(confint) writes the AUC with its interval", {
   pdf(NULL)
   on.exit(dev.off())
 
-  ci1 <- ci.auc(r.s100b)
   plot(r.s100b)
-  expect_identical(text(ci1), roc_utils_auc_label(r.s100b$auc, ci1))
+  expect_identical(text(confint(r.s100b)), roc_utils_auc_label(r.s100b$auc, ci.auc(r.s100b)))
   # of a curve with a stored CI
   roc_ci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)
-  ci90 <- ci.auc(roc_ci, conf.level = 0.9)
-  expect_identical(text(ci90), roc_utils_auc_label(roc_ci$auc, ci90))
+  expect_identical(text(confint(roc_ci, level = 0.9)), roc_utils_auc_label(roc_ci$auc, ci.auc(roc_ci, conf.level = 0.9)))
   s <- smooth(r.s100b)
-  expect_identical(text(ci.auc(s)), roc_utils_auc_label(s$auc, ci.auc(s)))
+  expect_identical(text(confint(s, "auc")), roc_utils_auc_label(s$auc, ci.auc(s)))
+})
+
+test_that("text does not take the objects of ci", {
+  pdf(NULL)
+  on.exit(dev.off())
+
+  plot(r.s100b)
+  expect_error(
+    text(ci.auc(r.s100b)),
+    "text() draws the confidence intervals of confint(), not an object of class 'ci.auc': compute them with confint(), or print the one stored in a curve with plot(print.auc = TRUE).",
+    fixed = TRUE
+  )
+  # the other CIs have no label
+  expect_error(
+    text(ci.aupr(aupr(r.s100b), boot.n = 10, progress = "none")),
+    "text() draws the confidence intervals of confint(), not an object of class 'ci.aupr': compute them with confint().",
+    fixed = TRUE
+  )
+  expect_error(
+    text(ci.se(r.s100b, boot.n = 10, progress = "none")),
+    "text() draws the confidence intervals of confint(), not an object of class 'ci.se': compute them with confint().",
+    fixed = TRUE
+  )
+  # the CI stored in a curve is printed by plot
+  roc_ci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)
+  expect_identical(plot(roc_ci, print.auc = TRUE)$ci, roc_ci$ci)
 })
 
 test_that("text has no 'ci' argument", {
