@@ -118,8 +118,7 @@ g + theme_minimal() + ggtitle("My ROC curve")
 auc1 <- auc(roc1, partial.auc = c(1, 0.9))
 ci_auc <- ci(auc1, boot.n = 100)
 ci_se <- confint(roc1, "se", specificities = seq(0, 1, 0.05), boot.n = 100)
-best <- coords(auc1, "best", ret = "threshold")$threshold
-ci_th <- confint(roc1, "thresholds", thresholds = best, boot.n = 100)
+ci_th <- confint(auc1, "thresholds", thresholds = "best", boot.n = 100)
 ggroc(roc1) +
   geom_polygon_max_auc(auc1) +
   geom_polygon_auc(auc1) +

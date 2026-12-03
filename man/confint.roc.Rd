@@ -47,9 +47,10 @@
     \code{method="proper"}, see \code{\link{coef.smooth.roc}}).
     \dQuote{auc}, \dQuote{parameters} and the single parameters can be
     combined; the others must be alone. By default, \dQuote{auc} and
-    the parameters of the curve. An \dQuote{auc}, \dQuote{aupr} or
-    \dQuote{auprg} object only has the interval of that area. For
-    multiclass curves and AUCs, the \code{of} of
+    the parameters of the curve. An \dQuote{auc} object takes the
+    \code{parm} of its curve, and \dQuote{auc} only by default. An
+    \dQuote{aupr} or \dQuote{auprg} object only has the interval of
+    that area. For multiclass curves and AUCs, the \code{of} of
     \code{\link{ci.auc.multiclass.roc}}.
   }
   \item{level}{the confidence level: the \code{conf.level} of
@@ -70,6 +71,12 @@
   applies to the confidence intervals that have it (\code{scale} does
   not apply to the parameters), and the attributes and the header of
   the result are those of the confidence interval of the area.
+
+  For an \dQuote{auc} object, \dQuote{auc} is the interval of that
+  (partial) AUC, and \dQuote{coords} and \dQuote{thresholds} are
+  computed by \code{\link{ci.coords}} and \code{\link{ci.thresholds}}
+  on it: the \dQuote{best} point is searched within the partial AUC.
+  The other intervals are those of its curve.
 }
 
 \value{

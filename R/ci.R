@@ -117,10 +117,25 @@ confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...) {
 
 confint.mv.multiclass.roc <- confint.multiclass.auc <- confint.mv.multiclass.auc <- confint.multiclass.roc
 
-# ci() of an area has no 'of': it is the CI of that area only
+# confint of an AUC: the CI of that AUC by default, and the CIs of its curve.
+# ci.coords and ci.thresholds take the AUC, whose partial range the best
+# point is searched in; the others do not depend on it and are those of its
+# curve.
 confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
-  roc_utils_confint(object, parm, level, ...)
+  curve <- roc_utils_curve_of_area(object)
+  ofs <- eval(formals(if (inherits(curve, "smooth.roc")) ci.smooth.roc else ci.roc)$of)
+  compute <- function(of, ...) {
+    switch(of,
+      auc = ci(object, ...),
+      coords = ci.coords(object, ...),
+      thresholds = ci.thresholds(object, ...),
+      ci(curve, of = of, ...)
+    )
+  }
+  roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = names(coef(curve)), compute = compute)
 }
+
+# ci() of these areas has no 'of': it is the CI of that area only
 
 confint.aupr <- function(object, parm = "aupr", level = 0.95, ...) {
   roc_utils_confint(object, parm, level, ..., name = "aupr")
@@ -134,21 +149,24 @@ confint.auprg <- function(object, parm = "auprg", level = 0.95, ...) {
 # method of the object: 'name' (the area) and "parameters" have one row per
 # value, with 'parameters' the names of the rows of the latter, and the
 # others one row per point. Without 'ofs', ci() has no 'of' and computes the
-# CI of 'name' only.
-roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc", parameters = NULL) {
+# CI of 'name' only. 'compute' computes the CI 'of' with the arguments of
+# ci(): by default, ci() of the object.
+roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc", parameters = NULL, compute = NULL) {
   if (!roc_utils_is_single_number(level) || level > 1 || level < 0) {
     stop("'level' must be a single number within the interval [0,1].")
   }
-  compute <- if (is.null(ofs)) {
-    function(of) ci(object, conf.level = level, ...)
-  } else {
-    function(of) ci(object, of = of, conf.level = level, ...)
+  if (is.null(compute)) {
+    compute <- if (is.null(ofs)) {
+      function(of, ...) ci(object, ...)
+    } else {
+      function(of, ...) ci(object, of = of, ...)
+    }
   }
   rows <- c(intersect(c(ofs, name), c(name, "parameters")), parameters)
   points <- setdiff(ofs, rows)
   parm <- c(rows, points)[pmatch(parm, c(rows, points), duplicates.ok = TRUE)]
   if (length(parm) == 1 && parm %in% points) {
-    ci <- compute(parm)
+    ci <- compute(parm, conf.level = level, ...)
     return(roc_utils_confint_frame(roc_utils_ci_points(ci), level, list(ci)))
   }
   if (!all(parm %in% rows)) {
@@ -161,7 +179,7 @@ roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc"
   # The parameters first: they are immediate, and refuse the methods that
   # the area would bootstrap
   of <- intersect(c("parameters", name), ifelse(parm == name, name, "parameters"))
-  cis <- lapply(of, compute)
+  cis <- lapply(of, compute, conf.level = level, ...)
   bounds <- do.call(rbind, c(list(matrix(numeric(0), 0, 2)), Map(function(ci, of) {
     if (is.matrix(ci)) ci[, -2, drop = FALSE] else matrix(as.numeric(ci)[-2], nrow = 1, dimnames = list(of, NULL))
   }, cis, of)))

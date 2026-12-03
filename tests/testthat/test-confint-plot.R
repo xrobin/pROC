@@ -207,6 +207,20 @@ test_that("the crosses of thresholds are the bounds of the rows, centred on the 
   expect_error(arrows(rbind(th$confint, th$confint)), msg, fixed = TRUE)
 })
 
+test_that("the best threshold within a partial AUC is drawn from the confint of the auc object", {
+  pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
+  set.seed(42)
+  x <- confint(pauc, "thresholds", thresholds = "best", boot.n = 20, progress = "none")
+  crosses <- pROC:::roc_utils_confint_points(x, "arrows")
+  point <- coords(pauc, "best", ret = c("specificity", "sensitivity"))
+  expect_identical(crosses$specificity[, 2], point$specificity)
+  expect_identical(crosses$sensitivity[, 2], point$sensitivity)
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expect_identical(arrows(x), x)
+})
+
 test_that("the thresholds of an ordered predictor are drawn from a confint result", {
   set.seed(42)
   x <- confint(r.wfns, "thresholds", boot.n = 10, progress = "none")

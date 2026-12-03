@@ -54,7 +54,7 @@ test_that("confint of an auc object is the CI of that AUC", {
   expect_frame(confint(auc(r.s100b)), cbind(parm = "auc", bounds(ci(auc(r.s100b)))))
   expect_frame(confint(auc(r.s100b)), confint(r.s100b))
   expect_frame(confint(auc(r.s100b.percent)), confint(r.s100b.percent))
-  # the AUC of a binormal fit has no parameters
+  # the AUC only by default, also for the AUC of a binormal fit
   expect_frame(confint(auc(s.s100b)), cbind(parm = "auc", bounds(ci(auc(s.s100b)))))
   # level is the conf.level, and the other arguments are those of ci
   x <- confint(auc(r.s100b), "a", level = 0.9, method = "delong", sides = "upper")
@@ -65,9 +65,66 @@ test_that("confint of an auc object is the CI of that AUC", {
   set.seed(42)
   expect_frame(x, cbind(parm = "auc", bounds(ci(auc(r.s100b, partial.auc = c(1, 0.9)), boot.n = 10, progress = "none"))))
   expect_frame(confint(auc(r.s100b), character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
-  # ci of an auc object has no 'of'
-  expect_error(confint(auc(r.s100b), "se"), "'parm' must be \"auc\".", fixed = TRUE)
-  expect_error(confint(auc(s.s100b), "b"), "'parm' must be \"auc\".", fixed = TRUE)
+})
+
+test_that("confint of an auc object takes the parm of its curve", {
+  pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
+  # the thresholds and the coordinates are those of ci.thresholds and
+  # ci.coords on the AUC: "best" is searched within the partial AUC
+  best <- coords(pauc, "best", ret = "threshold")$threshold
+  expect_false(identical(best, coords(r.s100b, "best", ret = "threshold")$threshold))
+  set.seed(42)
+  x <- confint(pauc, "thresholds", thresholds = "best", boot.n = 10, progress = "none")
+  set.seed(42)
+  expected <- ci.thresholds(pauc, thresholds = "best", boot.n = 10, progress = "none")
+  expect_identical(as.vector(attr(expected, "thresholds")), best)
+  expect_frame(x, cbind(
+    input = "threshold", x = best, parm = c("specificity", "sensitivity"),
+    rbind(bounds(expected$specificity), bounds(expected$sensitivity))
+  ))
+  expect_identical(record(x), record(expected))
+  expect_s3_class(attr(x, "roc"), "roc")
+  set.seed(42)
+  x <- confint(pauc, "coords", x = "best", ret = c("threshold", "specificity"), boot.n = 10, progress = "none")
+  set.seed(42)
+  expected <- ci.coords(pauc, x = "best", ret = c("threshold", "specificity"), boot.n = 10, progress = "none")
+  expect_frame(x, cbind(
+    input = "threshold", x = "best", parm = c("threshold", "specificity"),
+    rbind(bounds(expected$threshold), bounds(expected$specificity))
+  ))
+  expect_identical(record(x), record(expected))
+  # the AUC does not enter the other intervals: they are those of its curve
+  for (area in list(auc(r.s100b), pauc)) {
+    set.seed(42)
+    x <- confint(area, "se", level = 0.9, specificities = c(0.9, 0.95), boot.n = 10, progress = "none")
+    set.seed(42)
+    expected <- confint(r.s100b, "se", level = 0.9, specificities = c(0.9, 0.95), boot.n = 10, progress = "none")
+    expect_frame(x, expected)
+    expect_identical(record(x), record(expected))
+    set.seed(42)
+    x <- confint(area, "sp", sensitivities = 0.8, boot.n = 10, progress = "none")
+    set.seed(42)
+    expect_frame(x, confint(r.s100b, "sp", sensitivities = 0.8, boot.n = 10, progress = "none"))
+  }
+  # the AUC of a smoothed curve: its parameters, and no thresholds
+  expect_frame(confint(auc(s.s100b), c("b", "auc", "a")), confint(s.s100b, c("b", "auc", "a")))
+  expect_frame(confint(auc(s.s100b), "parameters"), confint(s.s100b, "parameters"))
+  set.seed(42)
+  x <- confint(auc(s.s100b), "coords", x = 0.9, input = "specificity", boot.n = 10, progress = "none")
+  set.seed(42)
+  expected <- ci.coords(auc(s.s100b), x = 0.9, input = "specificity", boot.n = 10, progress = "none")
+  expect_frame(x, cbind(
+    input = "specificity", x = 0.9, parm = c("specificity", "sensitivity"),
+    rbind(bounds(expected$specificity), bounds(expected$sensitivity))
+  ))
+  msg <- "'parm' must be any of \"auc\", \"parameters\", \"a\", \"b\", or one of \"sp\", \"se\", \"coords\"."
+  expect_error(confint(auc(s.s100b), "thresholds"), msg, fixed = TRUE)
+  # as for the curve: the intervals with one row per point are alone, and
+  # the level is checked first
+  msg <- "'parm' must be any of \"auc\", or one of \"thresholds\", \"sp\", \"se\", \"coords\"."
+  expect_error(confint(pauc, c("auc", "se")), msg, fixed = TRUE)
+  expect_error(confint(pauc, "parameters"), msg, fixed = TRUE)
+  expect_error(confint(pauc, "thresholds", level = 2), "'level' must be a single number within the interval [0,1].", fixed = TRUE)
 })
 
 test_that("confint of an aupr or auprg object is the CI of that area", {
