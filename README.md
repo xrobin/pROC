@@ -185,10 +185,10 @@ devtools::test() # Must run the new tests
 testthat::snapshot_review()
 ```
 
-To run the checks upon R CMD check, set environment variable `NOT_CRAN=1`:
+To run the checks upon R CMD check, set environment variable `NOT_CRAN=true`:
 
 ```
-NOT_CRAN=1 RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz
+NOT_CRAN=true RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz
 ```
 
 ### Release steps
@@ -197,7 +197,7 @@ NOT_CRAN=1 RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz
 1. Update version and date in `NEWS`
 1. Get new version to release: `VERSION=$(grep Version pROC/DESCRIPTION | sed "s/.\+ //") && echo $VERSION`
 1. Build & check package: `R CMD build pROC && R CMD check --as-cran pROC_$VERSION.tar.gz`
-1. Check with slow tests: `NOT_CRAN=1  RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz`
+1. Check with slow tests: `NOT_CRAN=true RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz`
 1. Check with R-devel: `rhub::check_for_cran()`
 1. Check reverse dependencies: `revdepcheck::revdep_check(num_workers=8, timeout = as.difftime(60, units = "mins"))`
 1. Merge into master: `git checkout master && git merge develop`
