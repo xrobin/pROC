@@ -250,15 +250,33 @@ print.ci.auc <- print.ci.aupr <- print.ci.auprg <- function(x, digits = max(3, g
   print_ci_level(x)
   cat(": ")
   cat(signif.ci[1], percent, "-", signif.ci[3], percent, sep = "")
+  cat(" (", print_ci_method(x), ")\n", sep = "")
+  invisible(x)
+}
+
+# How a CI was computed, from its attributes. Only the CIs of areas and
+# parameters record a method: the others are bootstrapped.
+print_ci_method <- function(x) {
   # The logit scale is shown; the AUC scale, the default, is not
   logit <- ifelse(identical(attr(x, "scale"), "logit"), ", logit scale", "")
-  if (attr(x, "method") == "delong") {
-    cat(" (DeLong", logit, ")\n", sep = "")
-  } else if (attr(x, "method") == "ml") {
-    cat(" (maximum likelihood", logit, ")\n", sep = "")
+  if (identical(attr(x, "method"), "delong")) {
+    paste0("DeLong", logit)
+  } else if (identical(attr(x, "method"), "ml")) {
+    paste0("maximum likelihood", logit)
   } else {
-    cat(" (", attr(x, "boot.n"), " ", ifelse(attr(x, "boot.stratified"), "stratified", "non-stratified"), " bootstrap replicates)\n", sep = "")
+    paste0(attr(x, "boot.n"), " ", ifelse(attr(x, "boot.stratified"), "stratified", "non-stratified"), " bootstrap replicates")
   }
+}
+
+# The level and method as the ci objects print them, then the data frame.
+# Without any parm no CI was computed: there is no method.
+print.confint.roc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  print_ci_level(x)
+  if (!is.null(attr(x, "sides"))) {
+    cat(" (", print_ci_method(x), ")", sep = "")
+  }
+  cat(":\n")
+  print.data.frame(x, digits = digits, ...)
   invisible(x)
 }
 

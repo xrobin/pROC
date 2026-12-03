@@ -156,11 +156,15 @@ test_that("ci.coords works on a percent curve", {
   # handed fraction-scale values on a curve flagged as percent and rejected
   # the percent-scale x: "Input specificity (50) not in range (0-1)".
   set.seed(42)
-  frac <- ci.coords(r.s100b, x = 0.5, input = "specificity",
-                    ret = "sensitivity", boot.n = 10)
+  frac <- ci.coords(r.s100b,
+    x = 0.5, input = "specificity",
+    ret = "sensitivity", boot.n = 10
+  )
   set.seed(42)
-  pct <- ci.coords(r.s100b.percent, x = 50, input = "specificity",
-                   ret = "sensitivity", boot.n = 10)
+  pct <- ci.coords(r.s100b.percent,
+    x = 50, input = "specificity",
+    ret = "sensitivity", boot.n = 10
+  )
   expect_equal(as.numeric(unlist(pct)), as.numeric(unlist(frac)) * 100)
 })
 
@@ -171,8 +175,10 @@ test_that("ci.coords returns percent-scale values on a percent curve", {
   # 80.56 on the same curve. Checking that it runs is therefore not enough,
   # the values have to be on the curve's own scale.
   set.seed(42)
-  pct <- ci.coords(r.s100b.percent, x = "best",
-                   ret = c("sensitivity", "specificity"), boot.n = 10)
+  pct <- ci.coords(r.s100b.percent,
+    x = "best",
+    ret = c("sensitivity", "specificity"), boot.n = 10
+  )
   point <- coords(r.s100b.percent, "best", ret = c("sensitivity", "specificity"))
 
   for (what in c("sensitivity", "specificity")) {
@@ -185,10 +191,14 @@ test_that("ci.coords returns percent-scale values on a percent curve", {
 
   # And the same curve as fractions gives the same numbers divided by 100.
   set.seed(42)
-  frac <- ci.coords(r.s100b, x = "best",
-                    ret = c("sensitivity", "specificity"), boot.n = 10)
-  expect_equal(as.numeric(unlist(pct[c("sensitivity", "specificity")])),
-               as.numeric(unlist(frac[c("sensitivity", "specificity")])) * 100)
+  frac <- ci.coords(r.s100b,
+    x = "best",
+    ret = c("sensitivity", "specificity"), boot.n = 10
+  )
+  expect_equal(
+    as.numeric(unlist(pct[c("sensitivity", "specificity")])),
+    as.numeric(unlist(frac[c("sensitivity", "specificity")])) * 100
+  )
 })
 
 
@@ -198,20 +208,26 @@ test_that("NA replicates are dropped whole, keeping paired statistics aligned", 
   # values and left the matrix with one row: cov() then read the wrong row, or
   # failed with "incorrect number of dimensions".
   m <- rbind(c(0.70, NA, 0.72), c(0.60, 0.61, 0.62))
-  kept <- expect_warning(roc_utils_drop_na_replicates(m, margin = 2L),
-                         "1 NA value")
+  kept <- expect_warning(
+    roc_utils_drop_na_replicates(m, margin = 2L),
+    "1 NA value"
+  )
   expect_equal(dim(kept), c(2L, 2L))
   expect_equal(kept[1, ], c(0.70, 0.72))
   expect_equal(kept[2, ], c(0.60, 0.62))
 
   # Rows-as-replicates (ci.se, ci.sp) still filters the other way.
-  kept.rows <- expect_warning(roc_utils_drop_na_replicates(t(m), margin = 1L),
-                              "1 NA value")
+  kept.rows <- expect_warning(
+    roc_utils_drop_na_replicates(t(m), margin = 1L),
+    "1 NA value"
+  )
   expect_equal(dim(kept.rows), c(2L, 2L))
 
   # A plain vector needs no margin.
-  expect_equal(expect_warning(roc_utils_drop_na_replicates(c(1, NA, 3)), "1 NA value"),
-               c(1, 3))
+  expect_equal(
+    expect_warning(roc_utils_drop_na_replicates(c(1, NA, 3)), "1 NA value"),
+    c(1, 3)
+  )
   expect_no_warning(roc_utils_drop_na_replicates(c(1, 2, 3)))
 })
 
@@ -230,8 +246,10 @@ test_that("stratified and non-stratified resampling keep their shapes", {
   nonstrat <- roc_utils_resample(r.s100b, stratified = FALSE)
   # Non-stratified keeps the total but lets the class sizes vary.
   expect_length(nonstrat$predictor, length(r.s100b$predictor))
-  expect_equal(length(nonstrat$controls) + length(nonstrat$cases),
-               length(r.s100b$predictor))
+  expect_equal(
+    length(nonstrat$controls) + length(nonstrat$cases),
+    length(r.s100b$predictor)
+  )
 })
 
 test_that("non-stratified bootstrap drops the resamples that lose a class", {

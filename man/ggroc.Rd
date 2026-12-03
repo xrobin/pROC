@@ -63,21 +63,22 @@ ggroc(data, ...)
   or label is drawn in the panel of its curve. The other arguments of
   the layer apply to all the curves, and its \code{mapping} can map
   aesthetics to \code{name} through the scales of the plot, for instance
-  \code{aes(colour = name)}. Build lists of \code{\link{auc}},
-  \code{\link{ci.auc}} or \code{\link{ci.se}} objects from a list of
+  \code{aes(colour = name)}. Build lists of \code{\link{auc}} objects
+  or of results of \code{\link[=confint.roc]{confint}} from a list of
   curves with \code{\link{lapply}}, as in the examples.
 }
 
 \section{Colours of the layers}{
   The polygons and error bars of a curve (\code{\link{geom_polygon_auc}},
-  \code{\link{geom_polygon_ci}} and \code{\link{geom_errorbar_ci}})
+  \code{\link{geom_ribbon_confint}} and \code{\link{geom_errorbar_confint}})
   take the colour of their curve: the colour that \code{ggroc} maps to
   the curves of a list, otherwise the fixed colour of the ROC line,
   otherwise the theme's ink
   (\code{\link[ggplot2:element_geom]{element_geom}}). Polygons are
   filled with it at 25\% opacity. The threshold points and AUC text
-  (\code{\link{geom_roc_threshold}} and \code{\link{geom_text_auc}})
-  are in the theme's ink, which stands out over the polygons. A
+  (\code{\link{geom_roc_threshold}}, \code{\link{geom_text_auc}} and
+  \code{\link{geom_text_confint}}) are in the theme's ink, which stands
+  out over the polygons. A
   \code{colour} (\code{fill} for the polygons), set or mapped, replaces
   these defaults.
 }
@@ -87,7 +88,8 @@ ggroc(data, ...)
 \code{\link{roc}}, \code{\link{plot.roc}}, \code{\link{geom_polygon_auc}},
 \code{\link{geom_roc_identity}}, \code{\link{geom_polygon_max_auc}},
 \code{\link{geom_text_auc}}, \code{\link{geom_roc_threshold}},
-\code{\link{geom_polygon_ci}}, \code{\link{geom_errorbar_ci}},
+\code{\link{geom_ribbon_confint}}, \code{\link{geom_errorbar_confint}},
+\code{\link{geom_text_confint}},
 \code{\link{plot.aupr}} for precision-recall curves,
 \pkg{\link[ggplot2:ggplot2-package]{ggplot2}}
 }
@@ -115,17 +117,17 @@ g + theme_minimal() + ggtitle("My ROC curve")
 # 100% specificity, the identity line, the best threshold within it, and
 # confidence intervals (see their help pages)
 auc1 <- auc(roc1, partial.auc = c(1, 0.9))
-ci_auc <- ci(auc1, boot.n = 100)
-ci_se <- ci.se(roc1, specificities = seq(0, 1, 0.05), boot.n = 100)
-ci_th <- ci.thresholds(auc1, thresholds = "best", boot.n = 100)
+ci_auc <- confint(auc1, boot.n = 100)
+ci_se <- confint(roc1, "se", specificities = seq(0, 1, 0.05), boot.n = 100)
+ci_th <- confint(auc1, "thresholds", thresholds = "best", boot.n = 100)
 ggroc(roc1) +
   geom_polygon_max_auc(auc1) +
   geom_polygon_auc(auc1) +
   geom_roc_identity(roc1) +
-  geom_polygon_ci(ci_se, fill = "#1c61b6", alpha = 0.3) +
-  geom_errorbar_ci(ci_th) +
+  geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0.3) +
+  geom_errorbar_confint(ci_th) +
   geom_roc_threshold(auc1, thresholds = "best") +
-  geom_text_auc(ci_auc)
+  geom_text_confint(ci_auc)
 
 # Multiple curves, from a list or from a formula
 rocs <- roc(outcome ~ s100b + ndka + wfns, data = aSAH)
@@ -146,13 +148,13 @@ g.list + facet_grid(. ~ name) + theme(legend.position = "none")
 # Layers in facets: lists of curves, AUCs or CIs, built with lapply.
 # The polygons take the colour of their curve.
 aucs <- lapply(rocs, auc, partial.auc = c(1, 0.9))
-ci_aucs <- lapply(aucs, ci, boot.n = 100)
-ci_ses <- lapply(rocs, ci.se, specificities = seq(0, 1, 0.05), boot.n = 100)
+ci_aucs <- lapply(aucs, confint, boot.n = 100)
+ci_ses <- lapply(rocs, confint, "se", specificities = seq(0, 1, 0.05), boot.n = 100)
 g.list + facet_grid(. ~ name) +
   geom_polygon_max_auc(aucs) +
   geom_polygon_auc(aucs) +
-  geom_polygon_ci(ci_ses) +
+  geom_ribbon_confint(ci_ses) +
   geom_roc_threshold(aucs, thresholds = "best") +
-  geom_text_auc(ci_aucs)
+  geom_text_confint(ci_aucs)
 }
 }

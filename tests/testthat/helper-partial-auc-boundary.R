@@ -91,7 +91,7 @@ partial_auc_consumers <- function(roc, partial.auc, focus) {
 
   polygon.res <- partial_auc_capture_polygon({
     plot(roc.partial)
-    polygon_auc(roc.partial)
+    polygon(roc.partial)
   })
   # polygon() is called with (x, y) swapped for sensitivity focus and
   # anchored to the baseline: swap back, the area is what we compare.

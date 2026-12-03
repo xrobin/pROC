@@ -93,28 +93,31 @@ test_that("plot, lines and polygons of aupr and auprg return their argument, and
   expect_identical(plot(pr.wfns, xlab = "Sensitivity", ylab = "PPV"), pr.wfns)
   expect_identical(lines(pr.wfns), pr.wfns)
   expect_identical(plot(prg.wfns, add = TRUE), prg.wfns)
-  expect_identical(polygon_auc(pr.wfns), pr.wfns)
-  expect_identical(polygon_max_auc(prg.wfns), prg.wfns)
+  expect_identical(polygon(pr.wfns), pr.wfns)
+  expect_identical(max_polygon(prg.wfns), prg.wfns)
   expect_identical(text(pr.wfns), "AUPR: 0.709")
-  ci.prg <- ci(prg.wfns, boot.n = 10)
-  expect_identical(text(ci.prg), roc_utils_auc_label(prg.wfns, ci.prg))
-  ci.pr <- ci.coords(r.wfns, x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
-  expect_identical(polygon_ci(ci.pr), ci.pr)
+  set.seed(42)
+  confint.prg <- confint(prg.wfns, boot.n = 10, progress = "none")
+  set.seed(42)
+  expect_identical(text(confint.prg), roc_utils_auc_label(prg.wfns, ci(prg.wfns, boot.n = 10, progress = "none")))
+  ci.pr <- confint(r.wfns, "coords", x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
+  expect_identical(polygon(ci.pr), ci.pr)
+  expect_no_warning(expect_identical(arrows(ci.pr), ci.pr))
 })
 
 test_that("the polygons of aupr and auprg need an open plot", {
   skip_if(dev.cur() != 1, "a device is open")
-  expect_error(polygon_auc(pr.wfns), "needs an open plot")
-  expect_error(polygon_max_auc(prg.wfns), "needs an open plot")
-  ci.pr <- ci.coords(r.wfns, x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
-  expect_error(polygon_ci(ci.pr), "needs an open plot")
+  expect_error(polygon(pr.wfns), "needs an open plot")
+  expect_error(max_polygon(prg.wfns), "needs an open plot")
+  ci.pr <- confint(r.wfns, "coords", x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
+  expect_error(polygon(ci.pr), "needs an open plot")
 })
 
 test_that("plot.aupr draws the precision-recall curve", {
   expect_doppelganger("plot-aupr", function() {
     plot(pr.wfns, panel.first = {
-      polygon_max_auc(pr.wfns)
-      polygon_auc(pr.wfns)
+      max_polygon(pr.wfns)
+      polygon(pr.wfns)
     })
     text(pr.wfns)
     lines(aupr(r.s100b), col = "blue", lty = 2)
@@ -128,20 +131,20 @@ test_that("plot.aupr draws the precision-recall curve", {
 
 test_that("plot.auprg draws the precision-recall-gain curve", {
   expect_doppelganger("plot-auprg", function() {
-    plot(prg.wfns, panel.first = polygon_auc(prg.wfns, col = "lightblue"))
+    plot(prg.wfns, panel.first = polygon(prg.wfns, col = "lightblue"))
     text(prg.wfns, xy = c(0.1, 0.3), adj = c(0, 1))
   })
   expect_doppelganger("plot-auprg-negative", function() {
     negative <- auprg(r.ndka.wrong)
-    plot(negative, ylim = c(-1, 1), panel.first = polygon_auc(negative), identity = FALSE)
+    plot(negative, ylim = c(-1, 1), panel.first = polygon(negative), identity = FALSE)
   })
 })
 
-test_that("polygon_ci draws the band of a ci.coords", {
+test_that("polygon draws the band of the confint of coords", {
   set.seed(42) # for the exact band
-  ci.pr <- ci.coords(r.wfns, x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 20)
+  ci.pr <- confint(r.wfns, "coords", x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 20)
   expect_doppelganger("plot-aupr-polygon-ci", function() {
-    plot(pr.wfns, panel.first = polygon_ci(ci.pr, col = "lightblue"))
+    plot(pr.wfns, panel.first = polygon(ci.pr, col = "lightblue"))
   })
 })
 
@@ -162,8 +165,8 @@ test_that("ggroc plots aupr and auprg objects", {
 
 test_that("the ggplot2 layers of aupr and auprg are inserted behind the curve", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  ci.pr <- ci.coords(r.wfns, x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
-  p <- ggroc(pr.wfns) + geom_polygon_max_auc(pr.wfns) + geom_polygon_auc(pr.wfns) + geom_polygon_ci(ci.pr) +
+  ci.pr <- confint(r.wfns, "coords", x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
+  p <- ggroc(pr.wfns) + geom_polygon_max_auc(pr.wfns) + geom_polygon_auc(pr.wfns) + geom_ribbon_confint(ci.pr) +
     geom_pr_identity(pr.wfns) + geom_text_auc(pr.wfns)
   expect_identical(layer_geom_classes(p), c("GeomPolygon", "GeomPolygon", "GeomPolygon", "GeomSegment", "GeomLine", "GeomText"))
   expect_error(ggplot2::ggplot_build(p), NA)
@@ -178,9 +181,10 @@ test_that("the ggplot2 layers of aupr and auprg are inserted behind the curve", 
   # It ends at x: the area under the curve is on the left
   expect_identical(p@layers[[2]]$aes_params$hjust, 1)
   expect_identical((ggroc(r.wfns) + geom_text_auc(auc(r.wfns)))@layers[[2]]$aes_params$hjust, 0)
-  ci.prg <- ci(prg.wfns, boot.n = 10)
-  p <- ggroc(prg.wfns) + geom_text_auc(ci.prg)
-  expect_identical(p@layers[[2]]$data$label, roc_utils_auc_label(prg.wfns, ci.prg))
+  set.seed(42)
+  p <- ggroc(prg.wfns) + geom_text_confint(confint(prg.wfns, boot.n = 10, progress = "none"))
+  set.seed(42)
+  expect_identical(p@layers[[2]]$data$label, roc_utils_auc_label(prg.wfns, ci(prg.wfns, boot.n = 10, progress = "none")))
 })
 
 test_that("the layers of ROC and precision-recall plots can be mixed", {
@@ -196,17 +200,22 @@ test_that("geom_polygon_auc takes the colour of the precision-recall curve", {
   expect_equal(unlist(utils::tail(p@layers[[1]]$data, 2)), c(recall1 = 100, recall2 = 0, precision1 = 0, precision2 = 0))
 })
 
-test_that("geom_polygon_ci validates a ci.coords", {
+test_that("geom_ribbon_confint validates the confint of coords", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_warning(
-    geom_polygon_ci(ci.coords(r.wfns, x = c(0.2, 0.5), input = "recall", ret = "precision", boot.n = 10)),
+    geom_ribbon_confint(confint(r.wfns, "coords", x = c(0.2, 0.5), input = "recall", ret = "precision", boot.n = 10)),
     "Low definition shape."
   )
   expect_warning(
-    geom_polygon_ci(ci.coords(r.wfns, x = seq(0, 1, .05), input = "recall", ret = c("precision", "fpr"), boot.n = 10)),
-    "only precision will be plotted"
+    geom_ribbon_confint(confint(r.wfns, "coords", x = seq(0, 1, .05), input = "recall", ret = c("precision", "fpr"), boot.n = 10)),
+    "The confint result has the confidence intervals of several coordinates: only those of the precision are plotted.",
+    fixed = TRUE
   )
-  expect_error(geom_polygon_ci(ci.coords(r.wfns, x = "best", ret = "specificity", boot.n = 10)), "numeric 'x'")
+  expect_error(
+    geom_ribbon_confint(confint(r.wfns, "coords", x = "best", ret = "specificity", boot.n = 10)),
+    "geom_ribbon_confint() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'.",
+    fixed = TRUE
+  )
 })
 
 test_that("ggroc draws aupr and auprg objects", {
@@ -223,9 +232,9 @@ test_that("ggroc draws aupr and auprg objects", {
       geom_text_auc(negative, x = 0.1, y = 0.9, hjust = 0)
   )
   set.seed(42) # for the exact band
-  ci.pr <- ci.coords(r.s100b.percent, x = seq(0, 100, 5), input = "recall", ret = "precision", boot.n = 20)
+  ci.pr <- confint(r.s100b.percent, "coords", x = seq(0, 100, 5), input = "recall", ret = "precision", boot.n = 20)
   expect_ggroc_doppelganger(
     "ggroc-aupr-percent-ci",
-    ggroc(pr.s100b.percent) + geom_polygon_ci(ci.pr, fill = "lightblue") + geom_pr_identity(pr.s100b.percent, linetype = 2)
+    ggroc(pr.s100b.percent) + geom_ribbon_confint(ci.pr, fill = "lightblue") + geom_pr_identity(pr.s100b.percent, linetype = 2)
   )
 })

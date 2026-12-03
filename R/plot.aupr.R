@@ -106,30 +106,26 @@ roc_utils_pr_polygon <- function(curve) {
   closed
 }
 
-polygon_auc.aupr <- polygon_auc.auprg <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
-                                                  angle = 45, border = NULL, ...) {
-  roc_utils_stop_if_no_device("polygon_auc")
+polygon.aupr <- polygon.auprg <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
+                                          angle = 45, border = NULL, ...) {
+  roc_utils_stop_if_no_device("polygon")
   vertices <- roc_utils_pr_polygon(roc_utils_pr_plot(x))
-  polygon(vertices[[1]], vertices[[2]], col = col, lty = lty, density = density, angle = angle, border = border, ...)
+  graphics::polygon(vertices[[1]], vertices[[2]], col = col, lty = lty, density = density, angle = angle, border = border, ...)
   invisible(x)
 }
 
-polygon_max_auc.aupr <- polygon_max_auc.auprg <- function(x, col = "#EEEEEE", ...) {
-  roc_utils_stop_if_no_device("polygon_max_auc")
+max_polygon.aupr <- max_polygon.auprg <- function(x, col = "#EEEEEE", ...) {
+  roc_utils_stop_if_no_device("max_polygon")
   one <- ifelse(attr(x, "percent"), 100, 1)
-  polygon(c(0, one, one, 0), c(0, 0, one, one), col = col, ...)
+  graphics::polygon(c(0, one, one, 0), c(0, 0, one, one), col = col, ...)
   invisible(x)
 }
 
 # The label ends in the middle of the plot, in the area under the curve: a
 # ROC curve leaves it free on the other side, where the label of an AUC starts
-text.aupr <- text.auprg <- function(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(1, 1),
+text.aupr <- text.auprg <- function(x, pattern = NULL, xy = NULL, adj = c(1, 1),
                                     col = par("col"), cex = par("cex"), ...) {
-  text.auc(x, ci = ci, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
-}
-
-text.ci.aupr <- text.ci.auprg <- function(x, ...) {
-  text(roc_utils_ci_area(x), ci = x, ...)
+  text.auc(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
 }
 
 ##########  ggplot2  ##########
@@ -194,13 +190,6 @@ geom_polygon_max_auc.aupr <- geom_polygon_max_auc.auprg <- function(data, fill =
   ggroc_pr_polygon_layer(data.frame(x = c(0, one, one, 0), y = c(0, 0, one, one)), fill, colour, mapping, ...,
     default.fill = ggroc_theme_mix(0.8)
   )
-}
-
-geom_polygon_ci.ci.coords <- function(data, fill = NULL, colour = NA, mapping = NULL, ...) {
-  load.ggplot2()
-  roc_utils_ci_coords_plot_check(data)
-  band <- roc_utils_ci_coords_band(data)
-  ggroc_pr_polygon_layer(band, fill, colour, mapping, ...)
 }
 
 geom_pr_identity <- function(data, ...) {

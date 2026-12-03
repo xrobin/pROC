@@ -43,7 +43,7 @@ test_that("the window collection covers every case from the issue", {
   expect_true(any(grepl("two.points", ids)))
 })
 
-test_that("auc(), coords() and polygon_auc() all match the reference implementation", {
+test_that("auc(), coords() and polygon() all match the reference implementation", {
   pdf(NULL)
   on.exit(dev.off())
   for_each_window(function(curve.name, focus, window.name, roc, bounds, oracle) {
@@ -61,7 +61,7 @@ test_that("auc(), coords() and polygon_auc() all match the reference implementat
   })
 })
 
-test_that("auc(), coords() and polygon_auc() agree with each other on random curves", {
+test_that("auc(), coords() and polygon() agree with each other on random curves", {
   pdf(NULL)
   on.exit(dev.off())
   set.seed(145)
@@ -139,7 +139,7 @@ test_that("a floating-point near-miss of an existing point is interpolated, not 
   expect_gt(length(near$coords$x), length(on.point$coords$x))
 })
 
-test_that("auc(), coords() and polygon_auc() agree on smooth.roc curves", {
+test_that("auc(), coords() and polygon() agree on smooth.roc curves", {
   pdf(NULL)
   on.exit(dev.off())
   smooth.roc <- smooth(curves$s100b, method = "density", n = 20)
@@ -150,7 +150,7 @@ test_that("auc(), coords() and polygon_auc() agree on smooth.roc curves", {
       coords.res <- coords(smooth.roc, "all", ret = c("specificity", "sensitivity"), transpose = FALSE)
       polygon.res <- partial_auc_capture_polygon({
         plot(smooth.roc)
-        polygon_auc(smooth.roc)
+        polygon(smooth.roc)
       })
       expect_equal(partial_auc_shoelace(polygon.res$x, polygon.res$y), as.numeric(smooth.roc$auc), info = info)
       focus.axis <- coords.res[, focus]

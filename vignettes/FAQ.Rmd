@@ -47,8 +47,10 @@ par(mfrow = c(1, 2))
 plot(rocobj, main = "Default: Specificity (1 to 0)")
 
 # Plot with legacy axis (1-Specificity from 0 to 1)
-plot(rocobj, main = "Legacy: 1-Specificity (0 to 1)", 
-     legacy.axes = TRUE)
+plot(rocobj,
+  main = "Legacy: 1-Specificity (0 to 1)",
+  legacy.axes = TRUE
+)
 par(mfrow = c(1, 1))
 ```
 
@@ -241,7 +243,7 @@ remove the extra space:
 par(pty = "s")
 rocobj <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
 plot(rocobj, main = "ROC curve with square plotting region")
-par(pty = "m")  # Reset to default
+par(pty = "m") # Reset to default
 ```
 
 ### Solution 2: Adjust margins for square device
@@ -419,8 +421,10 @@ controls, and those from 0.21 as cases.
 Yes you can with the `ci.coords` function. For instance:
 
 ```{r, eval = FALSE}
-ci.coords(aSAH$outcome, aSAH$s100b, x="best", input = "threshold",
-          ret="threshold")
+ci.coords(aSAH$outcome, aSAH$s100b,
+  x = "best", input = "threshold",
+  ret = "threshold"
+)
 # 95% CI (2000 stratified bootstrap replicates):
 #  threshold threshold.low threshold.median threshold.high
 #       best         0.155            0.205          0.485
@@ -499,7 +503,7 @@ discrimination, the prevalence, as the diagonal of a ROC curve:
 roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
 pr <- aupr(roc.s100b)
 pr
-plot(pr, panel.first = polygon_auc(pr))
+plot(pr, panel.first = polygon(pr))
 ```
 
 The precision is that of the cases, here the patients with a poor outcome, and
@@ -526,20 +530,20 @@ roc.test(pr, aupr(roc.ndka))
 #    0.6868631    0.4760087
 ```
 
-With `x = "precision-recall"`, `ci.coords` computes the confidence interval of
-the precision at every recall of the curve, which `polygon_ci` adds to the
+With `x = "precision-recall"`, `confint` computes the confidence interval of
+the precision at every recall of the curve, which `polygon` adds to the
 plot as a band:
 
 ```{r precision-recall-ci, fig.width=5, fig.height=5, fig.align='center'}
-ci.pr <- ci.coords(roc.s100b, x = "precision-recall")
-plot(pr, panel.first = polygon_ci(ci.pr, col = "lightblue"))
+ci.pr <- confint(roc.s100b, "coords", x = "precision-recall")
+plot(pr, panel.first = polygon(ci.pr, col = "lightblue"))
 ```
 
 With ggplot2, `ggroc` takes the area and the usual layers, with
-`geom_pr_identity` for the grey line and `geom_polygon_ci` for the band:
+`geom_pr_identity` for the grey line and `geom_ribbon_confint` for the band:
 
 ```{r precision-recall-ggroc, fig.width=5, fig.height=5, fig.align='center'}
-ggroc(pr) + geom_polygon_ci(ci.pr) + geom_pr_identity(pr) + geom_text_auc(pr)
+ggroc(pr) + geom_ribbon_confint(ci.pr) + geom_pr_identity(pr) + geom_text_auc(pr)
 ```
 
 Between two points of the curve, the precision is not linear in the recall:
@@ -577,7 +581,7 @@ classifier that predicts every observation positive:
 ```{r precision-recall-gain, fig.width=5, fig.height=5, fig.align='center'}
 prg <- auprg(roc.s100b)
 prg
-plot(prg, panel.first = polygon_auc(prg))
+plot(prg, panel.first = polygon(prg))
 ```
 
 `auprg` objects are used as `aupr` objects: `ci`, `var`, `cov` and `roc.test`
@@ -589,14 +593,14 @@ themselves as `precision.gain` and `recall.gain`, which can be shortened to
 coords(roc.s100b, c(0, 0.5), input = "recall.gain", ret = c("recG", "precG"))
 ```
 
-`ci.coords` also computes the confidence interval of the precision gain, at
+`confint` also computes the confidence interval of the precision gain, at
 recall gains that must be given (there is no equivalent of
-`x = "precision-recall"`), and `polygon_ci` (or `geom_polygon_ci` with
+`x = "precision-recall"`), and `polygon` (or `geom_ribbon_confint` with
 `ggroc`) adds it to the plot as a band:
 
 ```{r precision-recall-gain-ci, fig.width=5, fig.height=5, fig.align='center'}
-ci.prg <- ci.coords(roc.s100b, x = seq(0, 1, 0.01), input = "recall.gain", ret = "precision.gain")
-plot(prg, panel.first = polygon_ci(ci.prg, col = "lightblue"))
+ci.prg <- confint(roc.s100b, "coords", x = seq(0, 1, 0.01), input = "recall.gain", ret = "precision.gain")
+plot(prg, panel.first = polygon(ci.prg, col = "lightblue"))
 ```
 
 ## How do I use pROC in a dplyr pipeline, or with column names stored in variables?
@@ -633,7 +637,7 @@ For instance, here are a few messages you may see if you have the `AUC` package 
 ```{r, eval = FALSE}
 roc(outcome ~ ndka, data = aSAH)
 # Not enough distinct predictions to compute area under the ROC curve.
-# 
+#
 # Error in roc(outcome ~ ndka, data = aSAH) : unused argument (data = aSAH)
 ```
 

@@ -34,8 +34,10 @@ col=ifelse(type=="bars", par("fg"), "gainsboro"), ...)
   \item{type}{type of plot, \dQuote{bars} or \dQuote{shape}. Can be
     shortened to \dQuote{b} or \dQuote{s}. \dQuote{shape} is only available for
     \code{ci.se}, \code{ci.sp} and \code{ci.coords}, not for \code{ci.thresholds}.
-    For \code{ci.se} and \code{ci.sp}, \dQuote{shape} is superseded by
-    \code{\link{polygon_ci}} (see \link{all_in_one_calls}).
+    \dQuote{shape} is superseded by
+    \code{\link[=polygon.confint.roc]{polygon}} on the confidence
+    intervals of \code{\link[=confint.roc]{confint}} (see
+    \link{all_in_one_calls}).
   }
   \item{length}{the length (as plot coordinates) of the bar ticks. Only
     if \code{type="bars"}.
@@ -47,7 +49,7 @@ col=ifelse(type=="bars", par("fg"), "gainsboro"), ...)
   }
   \item{col}{color of the bars or shape.}
   \item{\dots}{further arguments for \code{\link{segments}} (if
-    \code{type="bars"}) or \code{\link{polygon}} (if
+    \code{type="bars"}) or \code{\link[graphics]{polygon}} (if
     \code{type="shape"}).
   }
 }
@@ -94,7 +96,10 @@ This function returns the confidence interval object invisibly.
 
 \seealso{
 \code{\link{plot.roc}}, \code{\link{ci.thresholds}}, \code{\link{ci.sp}}, \code{\link{ci.se}},
-\code{\link[=text.auc]{text}} for \code{\link{ci.auc}}, \code{\link{polygon_ci}}
+\code{\link[=polygon.confint.roc]{polygon}},
+\code{\link[=arrows.confint.roc]{arrows}} and
+\code{\link[=text.auc]{text}} for the confidence intervals
+of \code{\link[=confint.roc]{confint}}
 }
 \examples{
 data(aSAH)
@@ -114,11 +119,18 @@ ci_sp <- ci.sp(roc1, boot.n = 10)}
 plot(roc1) # restart a new plot
 plot(ci_sp)
 
-# As a shape, with polygon_ci. We need more points
+# As a shape. We need more points
 \dontrun{
 ci_sp <- ci.sp(roc1, sensitivities = seq(0, 1, .01))}\dontshow{
 ci_sp <- ci.sp(roc1, sensitivities = seq(0, 1, .01), boot.n = 10)}
-plot(roc1, panel.first = polygon_ci(ci_sp, col = "lightblue"))
+plot(roc1) # restart a new plot
+plot(ci_sp, type = "shape", col = "lightblue")
+
+# The modular way, with confint: the band goes under the curve
+\dontrun{
+ci_sp <- confint(roc1, "sp", sensitivities = seq(0, 1, .01))}\dontshow{
+ci_sp <- confint(roc1, "sp", sensitivities = seq(0, 1, .01), boot.n = 10)}
+plot(roc1, panel.first = polygon(ci_sp, col = "lightblue"))
 
 # CI of a precision-recall curve
 co <- coords(roc1, x = "precision-recall")

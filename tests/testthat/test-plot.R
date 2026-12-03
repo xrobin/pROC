@@ -51,10 +51,10 @@ test_that("Advanced screenshot 1 works correctly", {
     plot(r.s100b.percent,
       main = "Partial AUC (pAUC)",
       panel.first = {
-        polygon_max_auc(auc_se, col = "#00860022")
-        polygon_max_auc(auc_sp, col = "#1c61b622")
-        polygon_auc(auc_se, col = "#008600")
-        polygon_auc(auc_sp, col = "#1c61b6")
+        max_polygon(auc_se, col = "#00860022")
+        max_polygon(auc_sp, col = "#1c61b622")
+        polygon(auc_se, col = "#008600")
+        polygon(auc_sp, col = "#1c61b6")
       }
     )
     text(auc_sp,
@@ -81,7 +81,7 @@ test_that("Advanced screenshot 2 works correctly", {
       main = "Confidence intervals", percent = TRUE,
       ci = TRUE # compute AUC (of AUC by default)
     ))
-    text(rocobj$ci) # print the AUC with its CI
+    text(confint(rocobj)) # print the AUC with its CI
 
     ciobj <- ci.se(rocobj, # CI of sensitivity
       specificities = seq(0, 100, 5)
@@ -122,7 +122,6 @@ test_that("Advanced screenshot 3 works correctly", {
 })
 
 
-
 test_that("Advanced screenshot 4 works correctly", {
   skip_if_not_installed("vdiffr")
   skip_slow()
@@ -143,7 +142,6 @@ test_that("Advanced screenshot 4 works correctly", {
   }
   expect_doppelganger("advanced.screenshot.4", test_advanced_screenshot_4)
 })
-
 
 
 test_that("Advanced screenshot 5 works correctly", {

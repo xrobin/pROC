@@ -121,7 +121,8 @@ as by \code{\link{quantile}} (\dQuote{2.5\%}, \dQuote{50\%} and
 \seealso{
   \code{\link{roc}}, \code{\link{auc}}, \code{\link{ci.auc}},
   \code{\link{ci.thresholds}}, \code{\link{ci.sp}}, \code{\link{ci.se}}, \code{\link{ci.coords}},
-  \code{\link{ci.aupr}}, \code{\link{ci.auprg}}, \code{\link{coef.smooth.roc}}
+  \code{\link{ci.aupr}}, \code{\link{ci.auprg}}, \code{\link{coef.smooth.roc}},
+  \code{\link{confint.roc}}
 }
 
 \examples{

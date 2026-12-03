@@ -64,7 +64,7 @@ ci1
 var(roc1)
 
 # Of the sensitivity at given specificities
-ci_se <- ci.se(roc1, specificities = seq(0, 1, .05))
+ci_se <- confint(roc1, "se", specificities = seq(0, 1, .05))
 ```
 ### Comparisons
 ```R
@@ -74,16 +74,16 @@ roc.test(roc1, roc2)
 ### Base graphics plots
 ```R
 plot(roc1, panel.first = {
-       polygon_max_auc(pauc1)
-       polygon_auc(pauc1)
+       max_polygon(pauc1)
+       polygon(pauc1)
      },
      panel.last = {
        points(pauc1)
-       text(ci1)
+       text(confint(roc1))
      })
 
 # Confidence interval of the curve
-plot(roc1, panel.first = polygon_ci(ci_se, col = "lightblue"))
+plot(roc1, panel.first = polygon(ci_se, col = "lightblue"))
 ```
 ### ggplot2
 ```R
@@ -92,7 +92,7 @@ ggroc(roc1) +
   geom_polygon_max_auc(pauc1) +
   geom_polygon_auc(pauc1) +
   geom_roc_threshold(pauc1, thresholds = "best") +
-  geom_text_auc(roc1, ci = ci1)
+  geom_text_confint(confint(roc1))
 ```
 ### Power and sample size
 ```R
@@ -185,10 +185,10 @@ devtools::test() # Must run the new tests
 testthat::snapshot_review()
 ```
 
-To run the checks upon R CMD check, set environment variable `NOT_CRAN=1`:
+To run the checks upon R CMD check, set environment variable `NOT_CRAN=true`:
 
 ```
-NOT_CRAN=1 RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz
+NOT_CRAN=true RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz
 ```
 
 ### Release steps
@@ -197,7 +197,7 @@ NOT_CRAN=1 RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz
 1. Update version and date in `NEWS`
 1. Get new version to release: `VERSION=$(grep Version pROC/DESCRIPTION | sed "s/.\+ //") && echo $VERSION`
 1. Build & check package: `R CMD build pROC && R CMD check --as-cran pROC_$VERSION.tar.gz`
-1. Check with slow tests: `NOT_CRAN=1  RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz`
+1. Check with slow tests: `NOT_CRAN=true RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz`
 1. Check with R-devel: `rhub::check_for_cran()`
 1. Check reverse dependencies: `revdepcheck::revdep_check(num_workers=8, timeout = as.difftime(60, units = "mins"))`
 1. Merge into master: `git checkout master && git merge develop`

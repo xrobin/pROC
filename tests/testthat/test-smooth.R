@@ -480,7 +480,8 @@ test_that("roc(smooth = TRUE) records the name of a fitdistr density function", 
   )
   expect_identical(s$fit.controls$densfun, "dlnorm")
   expect_identical(s$fit.cases$densfun, "dlnorm")
-  s <- roc(outcome ~ s100b, data = aSAH,
+  s <- roc(outcome ~ s100b,
+    data = aSAH,
     smooth = TRUE, smooth.method = "fitdistr",
     density = dlnorm, start.controls = st, start.cases = st, lower = c(-Inf, 0.001), quiet = TRUE
   )

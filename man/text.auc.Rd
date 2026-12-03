@@ -1,7 +1,7 @@
 \encoding{UTF-8}
 \name{text.auc}
 \alias{text.auc}
-\alias{text.ci.auc}
+\alias{text.confint.roc}
 \alias{text.roc}
 \alias{text.smooth.roc}
 
@@ -13,33 +13,34 @@
   label to an existing base graphics ROC plot, matching
   \code{\link{plot.roc}(print.auc = TRUE)}. These are \code{\link{text}}
   methods, so simply call \code{text()} on an \code{\link{auc}},
-  \code{\link{ci.auc}}, \code{\link{roc}} or \code{\link{smooth.roc}}
-  object.
+  \code{\link{roc}} or \code{\link{smooth.roc}} object, or on the
+  confidence interval of an area from
+  \code{\link[=confint.roc]{confint}}.
 }
 \usage{
-\S3method{text}{auc}(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(0, 1),
+\S3method{text}{auc}(x, pattern = NULL, xy = NULL, adj = c(0, 1),
      col = par("col"), cex = par("cex"), ...)
-\S3method{text}{ci.auc}(x, ...)
-\S3method{text}{roc}(x, ci = NULL, ...)
-\S3method{text}{smooth.roc}(x, ci = NULL, ...)
+\S3method{text}{confint.roc}(x, pattern = NULL, ...)
+\S3method{text}{roc}(x, ...)
+\S3method{text}{smooth.roc}(x, ...)
 }
 
 \arguments{
-  \item{x}{an \code{\link{auc}}, \code{\link{ci.auc}}, \code{\link{roc}}
-    or \code{\link{smooth.roc}} object. The \code{ci.auc} method draws
-    \code{attr(x, "auc")} with \code{x} as its confidence interval. The
+  \item{x}{an \code{\link{auc}}, \code{\link{roc}} or
+    \code{\link{smooth.roc}} object, or the confidence interval of
+    an area from \code{\link[=confint.roc]{confint}}. The
+    \code{confint.roc} method draws the area that \code{x} is the
+    confidence interval of, kept in its attributes
+    (\code{attr(x, "auc")}, or \code{"aupr"} or \code{"auprg"} for
+    these areas). The
     \code{roc}/\code{smooth.roc} methods use \code{x$auc} (compute an AUC
     first, with \code{\link{auc}} or \code{roc(..., auc = TRUE)}, if
     missing).
   }
-  \item{ci}{optional \code{\link{ci.auc}} object to include in the
-    label. Ignored (no interval shown) if it is not of class \dQuote{ci.auc},
-    for example a \code{\link{ci.se}}.
-  }
   \item{pattern}{\link{sprintf} pattern for the label. \code{NULL}
     selects the same default as \code{plot.roc(print.auc.pattern =
     NULL)}: \code{"AUC: "} or \code{"Partial AUC: "}, the value, and the
-    confidence interval if \code{ci} is given (the bound only if it is
+    confidence interval if \code{x} is one (the bound only if it is
     one-sided).
   }
   \item{xy}{label position, as \code{c(x, y)}. Defaults to the centre of
@@ -56,7 +57,7 @@
 }
 
 \details{
-  Unlike \code{\link{polygon_auc}}, this needs no \code{panel.first}
+  Unlike \code{\link[=polygon.auc]{polygon}}, this needs no \code{panel.first}
   hook: the label is drawn on top, so calling it any time after
   \code{\link{plot}}/\code{\link{plot.roc}} is enough.
 
@@ -73,15 +74,20 @@
 }
 
 \seealso{
-  \code{\link{plot.roc}}, \code{\link{auc}}, \code{\link{ci.auc}},
-  \code{\link{polygon_auc}}, \code{\link{geom_text_auc}}
+  \code{\link{plot.roc}}, \code{\link{auc}},
+  \code{\link[=confint.roc]{confint}},
+  \code{\link[=polygon.auc]{polygon}}, \code{\link{geom_text_auc}},
+  \code{\link{geom_text_confint}}
 }
 \examples{
 data(aSAH)
 roc1 <- roc(aSAH$outcome, aSAH$s100b)
-ci1 <- ci(roc1)
 plot(roc1)
-text(roc1, ci = ci1)     # "AUC: 0.XXX (0.XXX-0.XXX)"
+text(roc1)               # "AUC: 0.XXX"
+
+# With its confidence interval
+plot(roc1)
+text(confint(roc1))      # "AUC: 0.XXX (0.XXX-0.XXX)"
 
 auc1 <- auc(roc1)
 plot(roc1)

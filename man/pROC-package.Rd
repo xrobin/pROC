@@ -81,6 +81,7 @@
     \code{\link{ci.se}} \tab Compute the CI of sensitivities at given specificities \cr
     \code{\link{ci.sp}} \tab Compute the CI of specificities at given sensitivities \cr
     \code{\link{ci.thresholds}} \tab Compute the CI of specificity and sensitivity of thresholds \cr
+    \code{\link[=confint.roc]{confint}} \tab Confidence intervals as a data frame \cr
     \code{\link{coords}} \tab Coordinates of the ROC curve \cr
     \code{\link[=cov.roc]{cov}} \tab Covariance between AUCs\cr
     \code{\link{ggroc}} \tab Plot a ROC curve with \pkg{ggplot2}\cr
@@ -305,12 +306,12 @@ roc.test(roc1, roc2)
 
 # Base graphics plot
 plot(roc1, panel.first = {
-       polygon_max_auc(pauc1)
-       polygon_auc(pauc1)
+       max_polygon(pauc1)
+       polygon(pauc1)
      },
      panel.last = {
       points(pauc1)
-      text(ci1)
+      text(confint(roc1))
     })
 
 # ggplot2
@@ -319,7 +320,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
     geom_polygon_max_auc(pauc1) +
     geom_polygon_auc(pauc1) +
     geom_roc_threshold(pauc1, thresholds = "best") +
-    geom_text_auc(roc1, ci = ci1)
+    geom_text_confint(confint(roc1))
 }
 
 # Power and sample size

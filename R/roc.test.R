@@ -565,7 +565,6 @@ roc.test.roc <- function(roc1, roc2,
       if (roc1$direction != roc2$direction) {
         warning("DeLong's method should not be applied to ROC curves with a different direction.")
       }
-
     } else if (method == "venkatraman") {
       roc_utils_stop_if_weighted(roc1, "Venkatraman's test")
       roc_utils_stop_if_weighted(roc2, "Venkatraman's test")

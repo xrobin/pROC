@@ -1,7 +1,7 @@
 # Internal drawing helpers shared by plot.roc.roc (R/plot.roc.R) and the
 # exported add-on functions below, so both produce identical output by
 # construction: plot.roc(auc.polygon=TRUE, max.auc.polygon=TRUE, print.auc=TRUE)
-# and polygon_max_auc()/polygon_auc()/text() draw exactly the same shapes.
+# and max_polygon()/polygon()/text() draw exactly the same shapes.
 
 roc_utils_draw_max_auc_polygon <- function(auc, col = "#EEEEEE", lty = par("lty"),
                                            density = NULL, angle = 45, border = NULL, ...) {
@@ -18,7 +18,7 @@ roc_utils_draw_max_auc_polygon <- function(auc, col = "#EEEEEE", lty = par("lty"
     map.y <- c(0, 1, 1, 0) * ifelse(percent, 100, 1)
     map.x <- c(partial.auc[2], partial.auc[2], partial.auc[1], partial.auc[1])
   }
-  suppressWarnings(polygon(map.x, map.y, col = col, lty = lty, border = border, density = density, angle = angle, ...))
+  suppressWarnings(graphics::polygon(map.x, map.y, col = col, lty = lty, border = border, density = density, angle = angle, ...))
   invisible(NULL)
 }
 
@@ -30,7 +30,7 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
   sp <- sort(roc$specificities, decreasing = FALSE)
 
   if (identical(partial.auc, FALSE)) {
-    suppressWarnings(polygon(c(sp, 0), c(se, 0), col = col, lty = lty, border = border, density = density, angle = angle, ...))
+    suppressWarnings(graphics::polygon(c(sp, 0), c(se, 0), col = col, lty = lty, border = border, density = density, angle = angle, ...))
     return(invisible(NULL))
   }
 
@@ -61,19 +61,21 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
   y.int <- c(0, y.int, 0)
   if (partial.auc.focus == "sensitivity") {
     # for SE, invert x and y again
-    suppressWarnings(polygon(y.int, x.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
+    suppressWarnings(graphics::polygon(y.int, x.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
   } else {
-    suppressWarnings(polygon(x.int, y.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
+    suppressWarnings(graphics::polygon(x.int, y.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
   }
   invisible(NULL)
 }
 
-# The AUC label of text.auc, plot.roc(print.auc = TRUE) and geom_text_auc
+# The AUC label of text.auc, plot.roc(print.auc = TRUE), geom_text_auc and
+# geom_text_confint
 roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
+  # (only the CI of the same kind of area: another ci object is ignored)
+  kind <- if (inherits(auc, c("aupr", "auprg"))) class(auc) else "auc"
   percent <- attr(auc, "percent")
   partial.auc <- attr(auc, "partial.auc")
-  # (only the CI of the same kind of area)
-  has.ci <- !is.null(ci) && inherits(ci, if (inherits(auc, c("aupr", "auprg"))) paste0("ci.", class(auc)) else "ci.auc")
+  has.ci <- !is.null(ci) && inherits(ci, paste0("ci.", kind))
   if (is.null(pattern)) {
     number <- ifelse(percent, "%.1f%%", "%.3f")
     name <- if (inherits(auc, c("aupr", "auprg"))) {
@@ -111,61 +113,78 @@ roc_utils_draw_auc_text <- function(auc, ci = NULL, pattern = NULL, xy = NULL,
   invisible(label)
 }
 
-# polygon_auc(): the AUC (or partial AUC) area, matching
-# plot.roc(auc.polygon = TRUE).
+# polygon() and arrows(): pROC's generics over the functions of the graphics
+# package, as var, cov and smooth over those of stats. The default methods
+# are the graphics functions. They dispatch on the first argument of these
+# functions, by its name too: polygon(col = "red", x = ...) draws 'x'.
 
-polygon_auc <- function(x, ...) {
-  UseMethod("polygon_auc")
+polygon <- function(x, ...) {
+  UseMethod("polygon")
 }
 
-polygon_auc.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
-                            angle = 45, border = NULL, ...) {
-  roc_utils_stop_if_no_device("polygon_auc")
+polygon.default <- function(x, ...) {
+  graphics::polygon(x, ...)
+}
+
+arrows <- function(x0, ...) {
+  UseMethod("arrows")
+}
+
+arrows.default <- function(x0, ...) {
+  graphics::arrows(x0, ...)
+}
+
+# polygon() of an area: the AUC (or partial AUC) area, matching
+# plot.roc(auc.polygon = TRUE).
+
+polygon.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
+                        angle = 45, border = NULL, ...) {
+  roc_utils_stop_if_no_device("polygon")
   roc <- roc_utils_curve_of_area(x)
   roc_utils_draw_auc_polygon(roc, x, col = col, lty = lty, density = density, angle = angle, border = border, ...)
   invisible(x)
 }
 
-polygon_auc.roc <- function(x, ...) {
+polygon.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
-  polygon_auc(roc_utils_auc_with_curve(x), ...)
+  polygon(roc_utils_auc_with_curve(x), ...)
   invisible(x)
 }
 
-polygon_auc.smooth.roc <- polygon_auc.roc
+polygon.smooth.roc <- polygon.roc
 
-polygon_auc.multiclass.auc <- function(x, ...) {
-  stop("polygon_auc() does not support 'multiclass.auc' objects.")
+polygon.multiclass.auc <- function(x, ...) {
+  stop("polygon() does not support 'multiclass.auc' objects.")
 }
 
-polygon_auc.mv.multiclass.auc <- polygon_auc.multiclass.auc
+polygon.mv.multiclass.auc <- polygon.multiclass.auc
 
-# polygon_max_auc(): the 100% (or partial) max-area rectangle, matching
+# max_polygon(): the 100% (or partial) max-area rectangle, matching
 # plot.roc(max.auc.polygon = TRUE).
 
-polygon_max_auc <- function(x, ...) {
-  UseMethod("polygon_max_auc")
+max_polygon <- function(x, ...) {
+  UseMethod("max_polygon")
 }
 
-polygon_max_auc.auc <- function(x, col = "#EEEEEE", ...) {
-  roc_utils_stop_if_no_device("polygon_max_auc")
+max_polygon.auc <- function(x, col = "#EEEEEE", ...) {
+  roc_utils_stop_if_no_device("max_polygon")
   roc_utils_draw_max_auc_polygon(x, col = col, ...)
   invisible(x)
 }
 
-polygon_max_auc.roc <- function(x, ...) {
+max_polygon.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
-  polygon_max_auc(x$auc, ...)
+  max_polygon(x$auc, ...)
   invisible(x)
 }
 
-polygon_max_auc.smooth.roc <- polygon_max_auc.roc
+max_polygon.smooth.roc <- max_polygon.roc
 
-polygon_max_auc.multiclass.auc <- function(x, ...) {
-  stop("polygon_max_auc() does not support 'multiclass.auc' objects.")
+max_polygon.multiclass.auc <- function(x, ...) {
+  stop("max_polygon() does not support 'multiclass.auc' objects.")
 }
 
-polygon_max_auc.mv.multiclass.auc <- polygon_max_auc.multiclass.auc
+max_polygon.mv.multiclass.auc <- max_polygon.multiclass.auc
 
 # points() methods: the thresholds, matching plot.roc(print.thres = ...).
 # The base graphics twin of geom_roc_threshold().
@@ -195,20 +214,38 @@ points.auc <- function(x, ...) {
 }
 
 # text() methods: the AUC (+ CI) label, matching plot.roc(print.auc = TRUE).
+# An area gives its label, and the CI of an area (a result of confint) the
+# label with the interval: one object, so that the area and the interval
+# cannot be those of two curves.
 
-text.auc <- function(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(0, 1),
+text.auc <- function(x, pattern = NULL, xy = NULL, adj = c(0, 1),
                      col = par("col"), cex = par("cex"), ...) {
+  roc_utils_stop_if_ci_argument("text", "text", pattern, ...)
+  roc_utils_text_area(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
+}
+
+text.roc <- function(x, ...) {
+  roc_utils_stop_if_no_auc(x)
+  text.auc(x$auc, ...)
+}
+
+# The label of the area 'x' with its CI 'ci'. The label of a PR area ends at
+# 'xy' (text.aupr).
+roc_utils_text_area <- function(x, ci = NULL, pattern = NULL, xy = NULL,
+                                adj = if (inherits(x, c("aupr", "auprg"))) c(1, 1) else c(0, 1),
+                                col = par("col"), cex = par("cex"), ...) {
   roc_utils_stop_if_no_device("text.auc")
   invisible(roc_utils_draw_auc_text(x, ci = ci, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...))
 }
 
-text.ci.auc <- function(x, ...) {
-  text.auc(attr(x, "auc"), ci = x, ...)
-}
-
-text.roc <- function(x, ci = NULL, ...) {
-  roc_utils_stop_if_no_auc(x)
-  text.auc(x$auc, ci = ci, ...)
+# 'ci' is not an argument of the labels of an area: in '...' it would reach
+# the graphical parameters, where it is ignored. Neither is the interval
+# given by position, after the area: 'second' is the argument it would be.
+# 'takes' is the function that writes the label of a result of confint().
+roc_utils_stop_if_ci_argument <- function(fun, takes, second, ...) {
+  if ("ci" %in% names(list(...)) || inherits(second, c("ci", "confint.roc"))) {
+    stop(sprintf("%s() has no 'ci' argument: give the result of confint() by itself, as in %s(confint(x)).", fun, takes), call. = FALSE)
+  }
 }
 
 text.smooth.roc <- text.roc

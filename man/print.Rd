@@ -12,6 +12,7 @@
 \alias{print.ci.parameters}
 \alias{print.ci.se}
 \alias{print.ci.sp}
+\alias{print.confint.roc}
 \alias{print.auc}
 \alias{print.aupr}
 \alias{print.auprg}
@@ -43,13 +44,14 @@ call=TRUE, ...)
 \S3method{print}{ci.sp}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.coords}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.parameters}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{confint.roc}(x, digits=max(3, getOption("digits") - 3), ...)
 }
 
 		   
 \arguments{
-  \item{x}{a roc, auc, aupr, auprg or ci object, from the \link{roc},
-    \link{auc}, \link{aupr}, \link{auprg} or \link{ci} functions
-    respectively.
+  \item{x}{a roc, auc, aupr, auprg, ci or confint.roc object, from the
+    \link{roc}, \link{auc}, \link{aupr}, \link{auprg}, \link{ci} or
+    \link[=confint.roc]{confint} functions respectively.
   }
   \item{call}{if the call is printed.}
   \item{digits}{the number of significant figures to print. See

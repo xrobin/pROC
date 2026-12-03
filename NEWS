@@ -42,13 +42,14 @@
     - 'roc.test' tests a single ROC curve (issue #39)
     - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, and names the test in its title
     - The 'ci' functions compute one-sided CIs with the new 'sides' argument (issue #107)
+    - Added 'confint' methods, returning confidence intervals as data frames (issue #192)
   * Ordered predictors are no longer converted to numeric (issue #63, https://xavier.robin.info/en/blog/2026/10/06/breaking-changes-for-ordered-predictors-in-upcoming-proc-1.20.0).
   * All-in-one calls are superseded by modular calls, described in the new '?all_in_one_calls' help page (issues #70 and #149):
-    - Added 'polygon_auc', 'polygon_max_auc' and 'polygon_ci' functions, 'text' and 'points' methods, and 'panel.first'/'panel.last' arguments to 'plot.roc'
+    - Added 'polygon', 'max_polygon' and 'arrows' functions, 'text' and 'points' methods, and 'panel.first'/'panel.last' arguments to 'plot.roc'
     - 'ci.coords' and 'ci.thresholds' accept 'auc' objects
     - Superseded, still working without a warning: 'plot=TRUE', 'smooth=TRUE' and 'ci=TRUE' in 'roc', the partial AUC arguments outside 'auc', 'reuse.auc' and 'reuse.ci', the default and formula methods of 'auc', 'ci*', 'roc.test', 'plot.roc' and 'lines.roc', and the display arguments of 'plot.roc'
   * 'ggroc':
-    - Added ggplot2 layers for 'ggroc' plots: 'geom_polygon_auc', 'geom_polygon_max_auc', 'geom_roc_identity', 'geom_text_auc', 'geom_roc_threshold', 'geom_polygon_ci', and 'geom_errorbar_ci' (issue #129)
+    - Added ggplot2 layers for 'ggroc' plots: 'geom_polygon_auc', 'geom_polygon_max_auc', 'geom_roc_identity', 'geom_text_auc', 'geom_roc_threshold', 'geom_ribbon_confint', 'geom_errorbar_confint', and 'geom_text_confint' (issue #129)
     - 'ggroc' now sets Specificity/Sensitivity axis labels like 'plot.roc'
     - 'ggroc' now uses 'coord_fixed()' like 'plot.roc(asp = 1)'. Add another coordinate system (for example 'coord_cartesian()') to replace it.
     - 'size' is deprecated in 'ggroc' and the ggplot2 line and polygon layers in favour of 'linewidth'

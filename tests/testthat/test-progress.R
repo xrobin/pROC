@@ -46,12 +46,18 @@ test_that("every bootstrap entry point accepts progress", {
   expect_match(progress_output(ci.se(r.wfns, boot.n = B, progress = TRUE)), "100%")
   expect_match(progress_output(ci.sp(r.wfns, boot.n = B, progress = TRUE)), "100%")
   expect_match(progress_output(ci.thresholds(r.wfns, boot.n = B, progress = TRUE)), "100%")
-  expect_match(progress_output(ci.coords(r.wfns, x = 0.5, input = "specificity",
-                                         boot.n = B, progress = TRUE)), "100%")
-  expect_match(progress_output(var(r.wfns, method = "bootstrap", boot.n = B,
-                                   progress = TRUE)), "100%")
-  expect_match(progress_output(cov(r.wfns, r.ndka, method = "bootstrap", boot.n = B,
-                                   progress = TRUE)), "100%")
+  expect_match(progress_output(ci.coords(r.wfns,
+    x = 0.5, input = "specificity",
+    boot.n = B, progress = TRUE
+  )), "100%")
+  expect_match(progress_output(var(r.wfns,
+    method = "bootstrap", boot.n = B,
+    progress = TRUE
+  )), "100%")
+  expect_match(progress_output(cov(r.wfns, r.ndka,
+    method = "bootstrap", boot.n = B,
+    progress = TRUE
+  )), "100%")
   expect_match(progress_output(
     roc.test(r.wfns, r.ndka, method = "bootstrap", boot.n = B, progress = TRUE)
   ), "100%")

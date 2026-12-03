@@ -4,33 +4,43 @@
 \alias{geom_text_auc.auc}
 \alias{geom_text_auc.roc}
 \alias{geom_text_auc.smooth.roc}
-\alias{geom_text_auc.ci.auc}
 \alias{geom_text_auc.list}
+\alias{geom_text_confint}
+\alias{geom_text_ci}
+\alias{geom_text_confint.confint.roc}
+\alias{geom_text_confint.list}
 
 \title{
   Print the AUC on a ggroc plot
 }
 \description{
-  Add an AUC (or partial AUC) label, matching \code{\link{plot.roc}(print.auc = TRUE)}.
+  Add an AUC (or partial AUC) label, matching
+  \code{\link{plot.roc}(print.auc = TRUE)}: \code{geom_text_auc} from the
+  area, and \code{geom_text_confint} with its confidence interval, from
+  a result of \code{\link[=confint.roc]{confint}}. \code{geom_text_ci} is
+  the same function as \code{geom_text_confint}.
 }
 \usage{
 geom_text_auc(data, ...)
-\S3method{geom_text_auc}{auc}(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
+\S3method{geom_text_auc}{auc}(data, x = NULL, y = NULL, pattern = NULL,
       hjust = 0, vjust = 1, mapping = NULL, ...)
-\S3method{geom_text_auc}{roc}(data, ci = NULL, ...)
-\S3method{geom_text_auc}{smooth.roc}(data, ci = NULL, ...)
-\S3method{geom_text_auc}{ci.auc}(data, ...)
-\S3method{geom_text_auc}{list}(data, ci = NULL, pattern = NULL, name = FALSE, ...)
+\S3method{geom_text_auc}{roc}(data, ...)
+\S3method{geom_text_auc}{smooth.roc}(data, ...)
+\S3method{geom_text_auc}{list}(data, pattern = NULL, name = FALSE, ...)
+geom_text_confint(data, ...)
+geom_text_ci(data, ...)
+\S3method{geom_text_confint}{confint.roc}(data, x = NULL, ...)
+\S3method{geom_text_confint}{list}(data, pattern = NULL, name = FALSE, ...)
 }
 
 \arguments{
-  \item{data}{a \code{\link{roc}}, \code{\link{auc}} or
-    \code{\link{ci.auc}} object (the AUC and its CI).
+  \item{data}{for \code{geom_text_auc}, a \code{\link{roc}} or
+    \code{\link{auc}} object. For \code{geom_text_confint}, the
+    confidence interval of an area from
+    \code{\link[=confint.roc]{confint}}: the label is that of the area
+    it keeps in its attributes, with the interval.
     Or a list of these, named as in \code{\link{ggroc}}, to label each
     curve (see \sQuote{Lists and facets} in \code{\link{ggroc}}).
-  }
-  \item{ci}{optional \code{\link{ci.auc}} object. Not with a list:
-    put the \code{\link{ci.auc}} objects in the list instead.
   }
   \item{x, y}{position in plot coordinates. Defaults to the centre of
     the ROC space (0.5 or 50).
@@ -63,22 +73,23 @@ geom_text_auc(data, ...)
 }
 
 \seealso{
-  \code{\link{ggroc}}, \code{\link{plot.roc}}
+  \code{\link{ggroc}}, \code{\link{plot.roc}},
+  \code{\link[=text.auc]{text}}, \code{\link[=confint.roc]{confint}}
 }
 \examples{
 data(aSAH)
 roc1 <- roc(aSAH$outcome, aSAH$s100b)
-ci1 <- ci(roc1)
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  ggroc(roc1) + geom_text_auc(roc1, ci = ci1)
-  ggroc(roc1) + geom_text_auc(ci1)
+  ggroc(roc1) + geom_text_auc(roc1)
+  # With its confidence interval
+  ggroc(roc1) + geom_text_confint(confint(roc1))
 
   # Multiple curves, with or without facets
   rocs <- roc(outcome ~ s100b + ndka + wfns, data = aSAH)
-  cis <- lapply(rocs, ci)
-  ggroc(rocs) + geom_text_auc(cis)
-  ggroc(rocs) + geom_text_auc(cis) + ggplot2::facet_grid(. ~ name)
+  cis <- lapply(rocs, confint)
+  ggroc(rocs) + geom_text_confint(cis)
+  ggroc(rocs) + geom_text_confint(cis) + ggplot2::facet_grid(. ~ name)
   # Curves that differ by linetype only: name the labels
-  ggroc(rocs, aes = "linetype") + geom_text_auc(cis, name = TRUE)
+  ggroc(rocs, aes = "linetype") + geom_text_confint(cis, name = TRUE)
 }
 }

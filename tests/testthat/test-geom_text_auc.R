@@ -20,23 +20,41 @@ test_that("geom_text_auc gives a clear error on a curve without AUC", {
   expect_error(geom_text_auc(r), "'data' has no 'auc'")
 })
 
-test_that("geom_text_auc(roc, ci = ) uses the given ci.auc", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  ci1 <- ci.auc(r.s100b)
-  expect_identical(ggplot2::layer_data(ggroc(r.s100b) + geom_text_auc(r.s100b, ci = ci1), 2)$label, roc_utils_auc_label(r.s100b$auc, ci1))
-  # it takes precedence over the stored CI
-  roc_ci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)
-  ci90 <- ci.auc(roc_ci, conf.level = 0.9)
-  expect_identical(ggplot2::layer_data(ggroc(roc_ci) + geom_text_auc(roc_ci, ci = ci90), 2)$label, roc_utils_auc_label(roc_ci$auc, ci90))
+test_that("geom_text_auc has no 'ci' argument", {
+  # the area and the interval could be those of two curves
+  msg <- "geom_text_auc() has no 'ci' argument: give the result of confint() by itself, as in geom_text_confint(confint(x))."
+  expect_error(geom_text_auc(r.s100b, ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(auc(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(smooth(r.s100b), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(aupr(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(list(s100b = r.s100b, wfns = r.wfns), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(list(), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
+  # nor by position
+  expect_error(geom_text_auc(auc(r.s100b), confint(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(r.s100b, ci.auc(r.s100b)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(list(s100b = r.s100b), ci.auc(r.s100b)), msg, fixed = TRUE)
 })
 
-test_that("geom_text_auc takes a ci.auc as text.ci.auc does", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  ci1 <- ci.auc(r.s100b)
-  expect_identical(
-    ggplot2::layer_data(ggroc(r.s100b) + geom_text_auc(ci1), 2)$label,
-    roc_utils_auc_label(r.s100b$auc, ci1)
+test_that("geom_text_auc does not take confidence intervals: geom_text_confint does", {
+  # it has no method for the results of confint
+  expect_error(geom_text_auc(confint(r.s100b)), "no applicable method")
+  expect_error(geom_text_auc(confint(aupr(r.s100b), boot.n = 10, progress = "none")), "no applicable method")
+  expect_error(geom_text_auc(confint(r.s100b), x = 0.4, pattern = "%.2f"), "no applicable method")
+  # nor in a list
+  expect_error(geom_text_auc(list(s100b = confint(r.s100b), wfns = confint(r.wfns))), "no applicable method")
+  # nor for the objects of ci
+  expect_error(geom_text_auc(ci.auc(r.s100b)), "no applicable method")
+  expect_error(geom_text_auc(list(s100b = ci.auc(r.s100b), wfns = ci.auc(r.wfns))), "no applicable method")
+  expect_error(
+    geom_text_auc(ci.thresholds(r.s100b, thresholds = 0.2, boot.n = 10, progress = "none")),
+    "no applicable method"
   )
+})
+
+test_that("geom_text_auc does not take a confint result beside areas in a list", {
+  # the label of the area before it is built first
+  skip_if_not_installed("ggplot2")
+  expect_error(geom_text_auc(list(s100b = r.s100b, wfns = confint(r.wfns))), "no applicable method")
 })
 
 test_that("geom_text_auc stacks the labels of a list without facets", {
@@ -60,10 +78,9 @@ test_that("geom_text_auc puts each label of a list at (x, y) in its facet", {
 
 test_that("geom_text_auc labels of a list follow the elements", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  ci1 <- ci.auc(r.s100b)
-  # A ci.auc, an auc and an unnamed roc
-  l <- list(s100b = ci1, wfns = r.wfns$auc, r.ndka)
-  labels <- c(roc_utils_auc_label(r.s100b$auc, ci1), roc_utils_auc_label(r.wfns$auc), roc_utils_auc_label(r.ndka$auc))
+  # A curve, an auc and an unnamed roc
+  l <- list(s100b = r.s100b, wfns = r.wfns$auc, r.ndka)
+  labels <- c(roc_utils_auc_label(r.s100b$auc), roc_utils_auc_label(r.wfns$auc), roc_utils_auc_label(r.ndka$auc))
   p <- ggroc(list(s100b = r.s100b, wfns = r.wfns, r.ndka))
   expect_equal(ggplot2::layer_data(p + geom_text_auc(l), 2)$label, labels)
   # name = TRUE starts them with the names, also with a pattern
@@ -81,9 +98,11 @@ test_that("geom_text_auc labels are in the theme's ink unless a colour is given 
   expect_equal(colour_of(ggroc(r.s100b, colour = "red") + geom_text_auc(r.s100b), 2), "black")
   expect_equal(colour_of(ggroc(rocs) + geom_text_auc(rocs), 2), "black")
   # The colour of the curves, mapped through the scale of the plot
-  for (p in list(ggroc(rocs) + geom_text_auc(rocs, mapping = ggplot2::aes(colour = name)),
-                 ggroc(rocs) + geom_text_auc(rocs, mapping = ggplot2::aes(colour = name)) +
-                   ggplot2::scale_colour_brewer(palette = "Dark2"))) {
+  for (p in list(
+    ggroc(rocs) + geom_text_auc(rocs, mapping = ggplot2::aes(colour = name)),
+    ggroc(rocs) + geom_text_auc(rocs, mapping = ggplot2::aes(colour = name)) +
+      ggplot2::scale_colour_brewer(palette = "Dark2")
+  )) {
     line_colours <- tapply(ggplot2::layer_data(p, 1)$colour, ggplot2::layer_data(p, 1)$group, unique)
     expect_equal(ggplot2::layer_data(p, 2)$colour, unname(as.vector(line_colours)))
   }
@@ -112,11 +131,6 @@ test_that("geom_text_auc accepts a named vjust when labels are not stacked", {
   expect_equal(d$vjust, c("top", "top"))
   # Stacking needs numbers
   expect_warning(ggplot2::layer_data(ggroc(rocs) + geom_text_auc(rocs, vjust = "top"), 2), "numeric 'vjust'")
-})
-
-test_that("geom_text_auc refuses a 'ci' shared by the curves of a list", {
-  rocs <- list(s100b = r.s100b, wfns = r.wfns)
-  expect_error(geom_text_auc(rocs, ci = ci.auc(r.s100b)), "list of 'ci.auc'")
 })
 
 test_that("geom_text_auc adds nothing with an empty list, as the other layers", {
