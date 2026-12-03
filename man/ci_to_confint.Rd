@@ -43,9 +43,9 @@ ci(roc1, of = "coords", x = c(0.9, 0.95), input = "specificity",
 # 0.95     0.7955   0.8475
 }
 
-The middle value is also confusing: it is the estimate with the DeLong and
-maximum-likelihood methods, but the median of the bootstrap replicates
-with the bootstrap, which is not the AUC or the coordinate of the curve.
+The median is also confusing: with the DeLong and maximum-likelihood
+methods it is the estimate, but with the bootstrap it is the median of the
+replicates, which is not the AUC or the coordinate of the curve.
 
 \code{ci} on an \code{auc} object ignores \code{of} without a warning:
 \code{ci(auc(roc1), of = "se")} returns the confidence interval of the AUC.
@@ -120,7 +120,7 @@ confint(roc1, "coords", x = c(0.9, 0.95), input = "specificity",
 
 What does not carry over:
 \itemize{
-  \item The middle value. The estimate is given by \code{\link{auc}} or
+  \item The median. The estimate is given by \code{\link{auc}} or
     \code{\link{coords}}.
   \item The crosses of the intervals of thresholds are centred on the
     point of the curve, not on the median of the bootstrap replicates.
