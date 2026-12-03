@@ -201,13 +201,18 @@ alternative = c("two.sided", "one.sided"), ...)
   hypothesis uses the binormal parameters of \code{roc1} for both
   curves.
 
-  The curves can have different numbers of cases and controls: the power
+  The curves can have different numbers of cases and controls, although
+  Obuchowski and McClish (1997) assume equal numbers: the power
   and the significance level are those of the test of the curves as
   they are, and \code{ncases} and \code{ncontrols} then hold the
-  numbers of \code{roc1} and \code{roc2}.
+  numbers of \code{roc1} and \code{roc2}. With
+  \code{method="obuchowski"}, the variance under the null hypothesis
+  is then computed from the binormal parameters of \code{roc1} with the
+  numbers of cases and controls of each curve.
 
   The sample size is for a study with the same \code{ncases} and
-  \code{ncontrols} for each of the two curves, and \code{kappa}
+  \code{ncontrols} for each of the two curves. The variance of each
+  curve is scaled with its own number of cases, and \code{kappa}
   defaults to the ratio of controls to cases of \code{roc1}.
 
   In a list of parameters, \code{rn = 0} and \code{ra = 0} define
