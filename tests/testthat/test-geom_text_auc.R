@@ -40,9 +40,8 @@ test_that("geom_text_auc does not take confidence intervals: geom_text_confint d
   expect_error(geom_text_auc(confint(r.s100b)), "no applicable method")
   expect_error(geom_text_auc(confint(aupr(r.s100b), boot.n = 10, progress = "none")), "no applicable method")
   expect_error(geom_text_auc(confint(r.s100b), x = 0.4, pattern = "%.2f"), "no applicable method")
-  # nor in a list, alone or beside areas
+  # nor in a list
   expect_error(geom_text_auc(list(s100b = confint(r.s100b), wfns = confint(r.wfns))), "no applicable method")
-  expect_error(geom_text_auc(list(s100b = r.s100b, wfns = confint(r.wfns))), "no applicable method")
   # nor for the objects of ci
   expect_error(geom_text_auc(ci.auc(r.s100b)), "no applicable method")
   expect_error(geom_text_auc(list(s100b = ci.auc(r.s100b), wfns = ci.auc(r.wfns))), "no applicable method")
@@ -50,6 +49,12 @@ test_that("geom_text_auc does not take confidence intervals: geom_text_confint d
     geom_text_auc(ci.thresholds(r.s100b, thresholds = 0.2, boot.n = 10, progress = "none")),
     "no applicable method"
   )
+})
+
+test_that("geom_text_auc does not take a confint result beside areas in a list", {
+  # the label of the area before it is built first
+  skip_if_not_installed("ggplot2")
+  expect_error(geom_text_auc(list(s100b = r.s100b, wfns = confint(r.wfns))), "no applicable method")
 })
 
 test_that("geom_text_auc stacks the labels of a list without facets", {

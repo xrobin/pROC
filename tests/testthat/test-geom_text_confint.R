@@ -90,9 +90,8 @@ test_that("geom_text_confint only takes the confint result of an area", {
   expect_error(geom_text_confint(r.s100b), sprintf(msg, "roc"), fixed = TRUE)
   expect_error(geom_text_confint(smooth(r.s100b)), sprintf(msg, "smooth.roc"), fixed = TRUE)
   expect_error(geom_text_confint(aupr(r.s100b)), sprintf(msg, "aupr"), fixed = TRUE)
-  # nor in a list, alone or beside confint results
+  # nor in a list
   expect_error(geom_text_confint(list(s100b = r.s100b, wfns = r.wfns)), sprintf(msg, "roc"), fixed = TRUE)
-  expect_error(geom_text_confint(list(s100b = confint(r.s100b), wfns = auc(r.wfns))), sprintf(msg, "auc"), fixed = TRUE)
   # the objects of ci
   msg <- "geom_text_confint() draws the confidence intervals of confint(), not an object of class '%s': compute them with confint()."
   expect_error(geom_text_confint(ci.auc(r.s100b)), sprintf(msg, "ci.auc"), fixed = TRUE)
@@ -115,6 +114,16 @@ test_that("geom_text_confint only takes the confint result of an area", {
   expect_error(
     geom_text_confint(points),
     "The label needs a confint result with the confidence interval of one area (\"auc\", \"aupr\" or \"auprg\").",
+    fixed = TRUE
+  )
+})
+
+test_that("geom_text_confint does not take an area beside confint results in a list", {
+  # the label of the confint result before it is built first
+  skip_if_not_installed("ggplot2")
+  expect_error(
+    geom_text_confint(list(s100b = confint(r.s100b), wfns = auc(r.wfns))),
+    "geom_text_confint() draws the confidence intervals of confint(), not an object of class 'auc'.",
     fixed = TRUE
   )
 })
