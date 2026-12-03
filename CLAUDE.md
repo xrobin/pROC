@@ -21,7 +21,7 @@ Full check from the shell (run from the **parent** directory of the repo):
 ```sh
 VERSION=$(grep Version pROC/DESCRIPTION | sed "s/.\+ //")
 R CMD build pROC
-NOT_CRAN=1 RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz   # NOT_CRAN=1 enables vdiffr tests
+NOT_CRAN=true RUN_SLOW_TESTS=true R CMD check pROC_$VERSION.tar.gz   # NOT_CRAN=true enables vdiffr tests
 R CMD check --as-cran pROC_$VERSION.tar.gz
 ```
 
