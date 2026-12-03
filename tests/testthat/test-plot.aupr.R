@@ -101,7 +101,7 @@ test_that("plot, lines and polygons of aupr and auprg return their argument, and
   ci.pr <- confint(r.wfns, "coords", x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
   expect_identical(polygon(ci.pr), ci.pr)
   # graphics::arrows skips the intervals without length with a warning
-  ci.pr <- ci.pr[which(ci.pr$lower != ci.pr$upper), ]
+  ci.pr <- confint_rows(ci.pr, which(ci.pr$lower != ci.pr$upper))
   expect_identical(arrows(ci.pr), ci.pr)
 })
 

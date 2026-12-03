@@ -23,7 +23,7 @@ flat.arrows <- function(x0, y0, x1, y1, length = 0.05, angle = 90, code = 3, ...
 # The points whose intervals have a length: graphics::arrows skips the
 # others with a warning
 with.length <- function(x) {
-  x[!x$x %in% x$x[which(x$lower == x$upper)], ]
+  confint_rows(x, !x$x %in% x$x[which(x$lower == x$upper)])
 }
 
 # The ci.thresholds with its crosses on the points of the curve, not on the
@@ -92,7 +92,7 @@ test_that("arrows on a confint result takes the arguments of graphics::arrows", 
     function() {
       plot(r.s100b)
       arrows(bars, length = 0.2, angle = 30, code = 2, col = "blue", lty = 2)
-      arrows(bars[1:3, ], 0.1)
+      arrows(confint_rows(bars, 1:3), 0.1)
     },
     function() {
       plot(r.s100b)
@@ -103,7 +103,7 @@ test_that("arrows on a confint result takes the arguments of graphics::arrows", 
 })
 
 test_that("arrows skips an interval without length as graphics::arrows does", {
-  zero <- se$confint[se$confint$lower == se$confint$upper, ]
+  zero <- confint_rows(se$confint, se$confint$lower == se$confint$upper)
   # the sensitivity is always 1 at a specificity of 0
   expect_true(0 %in% zero$x)
   pdf(NULL)
@@ -135,9 +135,9 @@ test_that("polygon draws the band of a confint result as plot draws that of the 
   )
 })
 
-test_that("arrows and polygon draw the rows of a confint result", {
+test_that("arrows and polygon draw the rows that a confint result has", {
   skip_if(getRversion() < "4.1")
-  half <- se$confint[se$confint$x >= 0.5, ]
+  half <- confint_rows(se$confint, se$confint$x >= 0.5)
   expect_same_figure(
     function() {
       plot(r.s100b)
@@ -150,7 +150,7 @@ test_that("arrows and polygon draw the rows of a confint result", {
   )
   # whatever their order
   expect_same_figure(
-    function() plot(r.s100b, panel.first = polygon(se$confint[21:1, ])),
+    function() plot(r.s100b, panel.first = polygon(confint_rows(se$confint, 21:1))),
     function() plot(r.s100b, panel.first = polygon(se$confint))
   )
 })
@@ -190,8 +190,8 @@ test_that("the crosses of thresholds are the bounds of the rows, centred on the 
   expect_identical(from.coords$specificity[, 2], th.point$specificity)
   expect_identical(from.coords$sensitivity[, 2], th.point$sensitivity)
   # in any order of the rows
-  for (rows in list(c(4, 1, 3, 2), 4:1, c(2, 1, 3, 4))) {
-    reordered <- pROC:::roc_utils_confint_points(th$confint[rows, ], "arrows")
+  for (i in list(c(4, 1, 3, 2), 4:1, c(2, 1, 3, 4))) {
+    reordered <- pROC:::roc_utils_confint_points(confint_rows(th$confint, i), "arrows")
     by.threshold <- order(reordered$at)
     expect_identical(reordered$specificity[by.threshold, ], crosses$specificity)
     expect_identical(reordered$sensitivity[by.threshold, ], crosses$sensitivity)
@@ -199,12 +199,12 @@ test_that("the crosses of thresholds are the bounds of the rows, centred on the 
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
-  expect_identical(arrows(th$confint[c(4, 1, 3, 2), ]), th$confint[c(4, 1, 3, 2), ])
+  expect_identical(arrows(confint_rows(th$confint, c(4, 1, 3, 2))), confint_rows(th$confint, c(4, 1, 3, 2)))
   # both are needed for each threshold
   msg <- "arrows() needs the specificity and the sensitivity of each threshold."
-  expect_error(arrows(th$confint[1:3, ]), msg, fixed = TRUE)
-  expect_error(arrows(th$confint[c(1, 4), ]), msg, fixed = TRUE)
-  expect_error(arrows(rbind(th$confint, th$confint)), msg, fixed = TRUE)
+  expect_error(arrows(confint_rows(th$confint, 1:3)), msg, fixed = TRUE)
+  expect_error(arrows(confint_rows(th$confint, c(1, 4))), msg, fixed = TRUE)
+  expect_error(arrows(confint_rows(th$confint, c(1:4, 1:4))), msg, fixed = TRUE)
 })
 
 test_that("the best threshold within a partial AUC is drawn from the confint of the auc object", {
@@ -336,8 +336,10 @@ test_that("text writes the label of a confint result as that of the ci object", 
   expect_error(text(r.s100b, ci = se$confint), msg, fixed = TRUE)
   expect_error(geom_text_auc(se$confint), msg, fixed = TRUE)
   expect_error(text(confint(s.s100b, "parameters")), msg, fixed = TRUE)
-  expect_error(text(rbind(confint(r.s100b), confint(aupr(r.s100b), boot.n = 10, progress = "none"))), msg, fixed = TRUE)
-  expect_error(text(confint(r.s100b)[, c("lower", "upper")]), msg, fixed = TRUE)
+  expect_error(text(confint_rows(confint(r.s100b), c(1, 1))), msg, fixed = TRUE)
+  unnamed <- confint(r.s100b)
+  unnamed$parm <- NULL
+  expect_error(text(unnamed), msg, fixed = TRUE)
 })
 
 test_that("the points of a curve are needed to draw a confint result", {
@@ -347,18 +349,22 @@ test_that("the points of a curve are needed to draw a confint result", {
   msg <- "arrows() draws the confidence intervals at points of a curve: a confint result with the columns 'input', 'x', 'parm', 'lower' and 'upper'."
   expect_error(arrows(confint(r.s100b)), msg, fixed = TRUE)
   expect_error(arrows(confint(aupr(r.s100b), boot.n = 10, progress = "none")), msg, fixed = TRUE)
-  expect_error(arrows(se$confint[, c("x", "lower", "upper")]), msg, fixed = TRUE)
+  columns <- se$confint
+  columns$input <- columns$parm <- NULL
+  expect_error(arrows(columns), msg, fixed = TRUE)
   expect_error(
     polygon(confint(r.s100b)),
     "polygon() draws the confidence intervals at points of a curve: a confint result with the columns 'input', 'x', 'parm', 'lower' and 'upper'.",
     fixed = TRUE
   )
-  expect_error(arrows(rbind(se$confint, sp$confint)), "arrows() draws the confidence intervals of one 'input' at a time.", fixed = TRUE)
-  expect_error(arrows(se$confint[0, ]), "arrows() has no confidence interval to draw: the confint result has no rows.", fixed = TRUE)
+  inputs <- se$confint
+  inputs$input[1] <- "sensitivity"
+  expect_error(arrows(inputs), "arrows() draws the confidence intervals of one 'input' at a time.", fixed = TRUE)
+  expect_error(arrows(confint_rows(se$confint, 0)), "arrows() has no confidence interval to draw: the confint result has no rows.", fixed = TRUE)
   best <- confint(r.s100b, "coords", x = "best", best.policy = "random", boot.n = 10, progress = "none")
   msg <- "arrows() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'."
   expect_error(arrows(best), msg, fixed = TRUE)
-  expect_error(arrows(best[best$parm != "threshold", ]), msg, fixed = TRUE)
+  expect_error(arrows(confint_rows(best, best$parm != "threshold")), msg, fixed = TRUE)
   # no input with the best point of a smoothed curve
   best <- confint(smooth(r.s100b), "coords", x = "best", boot.n = 10, progress = "none")
   expect_error(arrows(best), "arrows() needs the 'input' of the points, which the confint result does not have (NA).", fixed = TRUE)
@@ -375,7 +381,18 @@ test_that("the ggplot2 layers check what a confint result holds", {
   expect_error(geom_ribbon_confint(confint(r.s100b)), "geom_ribbon_confint() draws the confidence intervals at points of a curve", fixed = TRUE)
   expect_error(geom_ribbon_confint(th$confint), "geom_ribbon_confint() does not draw the confidence intervals of the specificity and sensitivity at given thresholds.", fixed = TRUE)
   expect_error(geom_errorbar_confint(ppv$confint), "geom_errorbar_confint() does not draw the confidence intervals of the ppv at given specificities.", fixed = TRUE)
-  expect_error(geom_errorbar_ci(se$confint[0, ]), "geom_errorbar_confint() has no confidence interval to draw: the confint result has no rows.", fixed = TRUE)
+  expect_error(geom_errorbar_ci(confint_rows(se$confint, 0)), "geom_errorbar_confint() has no confidence interval to draw: the confint result has no rows.", fixed = TRUE)
+  # a subset and stacked results are plain data frames
+  expect_error(
+    geom_ribbon_confint(se$confint[se$confint$x >= 0.5, ]),
+    "geom_ribbon_confint() draws the confidence intervals of confint(), not an object of class 'data.frame': a subset or rbind() of a result of confint() is a plain data frame.",
+    fixed = TRUE
+  )
+  expect_error(
+    geom_errorbar_ci(rbind(se$confint, se$confint)),
+    "geom_errorbar_confint() draws the confidence intervals of confint(), not an object of class 'data.frame': a subset or rbind() of a result of confint() is a plain data frame.",
+    fixed = TRUE
+  )
 })
 
 test_that("geom_ribbon_confint and geom_errorbar_confint draw what the confint result holds", {
@@ -395,7 +412,7 @@ test_that("geom_ribbon_confint and geom_errorbar_confint draw what the confint r
   bars <- ggplot2::layer_data(ggroc(r.s100b, legacy.axes = TRUE) + geom_errorbar_confint(sp$confint), 2)
   expect_equal(data.frame(lower = 1 - bars$xmax, upper = 1 - bars$xmin), data.frame(lower = sp$confint$lower, upper = sp$confint$upper))
   # the rows that are there, and a percent curve
-  half <- se$confint[se$confint$x >= 0.5, ]
+  half <- confint_rows(se$confint, se$confint$x >= 0.5)
   expect_equal(-ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(half), 2)$x, half$x)
   percent <- both("se", r.s100b.percent, specificities = seq(0, 100, 5))$confint
   band <- (ggroc(r.s100b.percent) + geom_ribbon_confint(percent))@layers[[1]]$data
@@ -407,7 +424,7 @@ test_that("geom_ribbon_confint and geom_errorbar_confint draw what the confint r
   expect_equal(layer_geom_classes(p), c("GeomPolygon", "GeomLine"))
   expect_equal(p@layers[[1]]$data, data.frame(x = c(pr$x, rev(pr$x)), y = c(pr$lower, rev(pr$upper))))
   # lists of results, named as the curves
-  p <- ggroc(list(a = r.s100b, b = r.ndka)) + geom_ribbon_ci(list(a = se$confint, b = se$confint[21:1, ]))
+  p <- ggroc(list(a = r.s100b, b = r.ndka)) + geom_ribbon_ci(list(a = se$confint, b = confint_rows(se$confint, 21:1)))
   expect_equal(layer_geom_classes(p), c("GeomPolygon", "GeomPolygon", "GeomLine"))
   expect_identical(as.character(unique(p@layers[[1]]$data$name)), "a")
   expect_identical(as.character(unique(p@layers[[2]]$data$name)), "b")
@@ -425,7 +442,7 @@ test_that("geom_errorbar_confint draws the crosses of thresholds on the points o
   expect_equal(-horizontal$xmin, unname(th$ci$specificity[, 1]))
   expect_equal(-horizontal$xmax, unname(th$ci$specificity[, 3]))
   # in any order of the rows, and for the thresholds of an ordered predictor
-  expect_identical(ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(th$confint[c(4, 1, 3, 2), ]), 2)[c("x", "ymin", "ymax")], crosses[c("x", "ymin", "ymax")])
+  expect_identical(ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(confint_rows(th$confint, c(4, 1, 3, 2))), 2)[c("x", "ymin", "ymax")], crosses[c("x", "ymin", "ymax")])
   set.seed(42)
   ordered <- confint(r.wfns, "thresholds", boot.n = 10, progress = "none")
   expect_equal(

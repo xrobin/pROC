@@ -381,26 +381,62 @@ test_that("confint results print the level and the method, then the data frame",
   expect_identical(capture.output(print(confint(r.s100b, character(0)))), c("95% CI:", capture.output(print(frame(confint(r.s100b, character(0)))))))
 })
 
-test_that("rows and columns of confint results keep the record", {
+test_that("rows and columns of confint results are bare data frames", {
+  bare <- pROC:::roc_utils_confint_bare
   set.seed(42)
-  x <- confint(r.s100b, "coords", x = c(0.5, 0.9), input = "specificity", ret = c("sensitivity", "ppv"), boot.n = 10, progress = "none")
-  for (part in list(x[2:3, ], x[x$parm == "ppv", ], subset(x, parm == "ppv"), x[, c("x", "lower", "upper")], x[0, ], head(x, 1), x[order(x$lower), ])) {
-    expect_s3_class(part, c("confint.roc", "data.frame"), exact = TRUE)
-    expect_identical(record(part), record(x))
+  points <- confint(r.s100b, "coords", x = c(0.5, 0.9), input = "specificity", ret = c("sensitivity", "ppv"), boot.n = 10, progress = "none")
+  set.seed(42)
+  ordered <- confint(r.wfns, "thresholds", boot.n = 10, progress = "none")
+  expect_s3_class(ordered$x, "ordered")
+  for (x in list(confint(s.s100b), points, ordered, confint(r.s100b, character(0)))) {
+    expect_s3_class(x, c("confint.roc", "data.frame"), exact = TRUE)
+    expect_identical(attributes(bare(x)), list(names = names(x), row.names = seq_len(nrow(x)), class = "data.frame"))
+    n <- nrow(x)
+    keep <- rep_len(c(TRUE, FALSE), n)
+    # as the bare table, in every form of `[` and what calls it
+    expect_identical(x[keep, ], bare(x)[keep, ])
+    expect_identical(x[rev(seq_len(n)), ], bare(x)[rev(seq_len(n)), ])
+    expect_identical(x[-1, ], bare(x)[-1, ])
+    expect_identical(x[0, ], bare(x)[0, ])
+    expect_identical(x[, c("lower", "upper")], bare(x)[, c("lower", "upper")])
+    expect_identical(x[c("parm", "lower")], bare(x)[c("parm", "lower")])
+    expect_identical(x[keep, "upper", drop = FALSE], bare(x)[keep, "upper", drop = FALSE])
+    expect_identical(x[0], bare(x)[0])
+    expect_identical(x[order(x$lower), ], bare(x)[order(x$lower), ])
+    expect_identical(subset(x, lower > 0.5), subset(bare(x), lower > 0.5))
+    expect_identical(subset(x, select = -parm), subset(bare(x), select = -parm))
+    expect_identical(head(x, 2), head(bare(x), 2))
+    expect_identical(tail(x, 1), tail(bare(x), 1))
+    expect_identical(unique(x), unique(bare(x)))
+    expect_identical(na.omit(x), na.omit(bare(x)))
+    expect_identical(split(x, x$parm), split(bare(x), x$parm))
+    # a column is a vector
+    expect_identical(x[, "upper"], bare(x)$upper)
+    expect_identical(x[["parm"]], bare(x)$parm)
+    expect_identical(x$lower, bare(x)$lower)
   }
-  expect_frame(x[2:3, ], frame(x)[2:3, ])
-  expect_frame(subset(x, parm == "ppv"), frame(x)[3:4, ])
-  expect_identical(names(x[, c("x", "lower")]), c("x", "lower"))
-  expect_output(print(x[0, ]), "95% CI (10 stratified bootstrap replicates):", fixed = TRUE)
-  # a column is a vector
-  expect_identical(x$lower, frame(x)$lower)
-  expect_identical(x[, "upper"], frame(x)$upper)
-  expect_identical(x[["parm"]], rep(c("sensitivity", "ppv"), each = 2))
-  # stacked results are a confint result
-  both <- rbind(x, x)
-  expect_s3_class(both, c("confint.roc", "data.frame"), exact = TRUE)
-  expect_frame(both, rbind(frame(x), frame(x)))
-  expect_output(print(both), "95% CI (10 stratified bootstrap replicates):", fixed = TRUE)
+  expect_identical(class(points[points$parm == "ppv", ]), "data.frame")
+  expect_identical(names(attributes(points[1, ])), c("names", "row.names", "class"))
+})
+
+test_that("stacked confint results are a bare data frame", {
+  bare <- pROC:::roc_utils_confint_bare
+  x <- confint(s.s100b)
+  y <- confint(r.ndka, level = 0.9)
+  set.seed(42)
+  points <- confint(r.s100b, "se", specificities = c(0.5, 0.9), boot.n = 10, progress = "none")
+  stacked <- rbind(bare(x), bare(y))
+  expect_identical(attributes(stacked), list(names = c("parm", "lower", "upper"), row.names = 1:4, class = "data.frame"))
+  expect_identical(rbind(x, y), stacked)
+  expect_identical(rbind(x, bare(y)), stacked)
+  expect_identical(rbind(bare(x), y), stacked)
+  expect_identical(do.call(rbind, list(x, y)), stacked)
+  expect_identical(rbind(x, y, x), rbind(bare(x), bare(y), bare(x)))
+  expect_identical(rbind(x), bare(x))
+  expect_identical(rbind(points, points), rbind(bare(points), bare(points)))
+  expect_identical(rbind(x, confint(r.s100b, character(0))), bare(x))
+  # the two layouts are not stacked, as data frames with other columns
+  expect_error(rbind(x, points), "numbers of columns of arguments do not match", fixed = TRUE)
 })
 
 test_that("confint checks level before computing anything", {

@@ -209,16 +209,22 @@ roc_utils_confint_frame <- function(frame, level, cis) {
   frame
 }
 
-# Rows and columns of a confint.roc, with its record
+# The data frame of a confint.roc without its class and record
+roc_utils_confint_bare <- function(x) {
+  attributes(x) <- c(attributes(x)[c("names", "row.names")], list(class = "data.frame"))
+  x
+}
+
+# Rows or columns of a confint.roc, and stacked results, are no longer the
+# result of confint(): they are bare data frames, as of the bare table
 `[.confint.roc` <- function(x, ...) {
-  out <- NextMethod()
-  if (is.data.frame(out)) {
-    record <- attributes(x)
-    for (name in setdiff(names(record), c("names", "row.names", "class"))) {
-      attr(out, name) <- record[[name]]
-    }
-  }
-  out
+  x <- roc_utils_confint_bare(x)
+  NextMethod()
+}
+
+rbind.confint.roc <- function(..., deparse.level = 1) {
+  bare <- lapply(list(...), function(x) if (inherits(x, "confint.roc")) roc_utils_confint_bare(x) else x)
+  do.call(rbind, c(bare, list(deparse.level = deparse.level)))
 }
 
 # The bounds of a CI with one row per point as a data frame: what the

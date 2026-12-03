@@ -249,7 +249,13 @@ arrows.ci <- function(x0, ...) {
 roc_utils_stop_not_confint <- function(by, x) {
   stop(sprintf(
     "%s() draws the confidence intervals of confint(), not an object of class '%s'%s.", by, class(x)[1],
-    if (inherits(x, "ci")) ": compute them with confint(), or draw this one with plot()" else ""
+    if (inherits(x, "ci")) {
+      ": compute them with confint(), or draw this one with plot()"
+    } else if (is.data.frame(x)) {
+      ": a subset or rbind() of a result of confint() is a plain data frame"
+    } else {
+      ""
+    }
   ), call. = FALSE)
 }
 
