@@ -141,6 +141,22 @@ test_that("roc.test of a curve against itself on the other scale finds no differ
   }
 })
 
+test_that("roc.test of an undefined corrected partial AUC is NA on percent curves too", {
+  for (scale in c(1, 100)) {
+    below <- roc(aSAH$outcome, aSAH$s100b, direction = ">", percent = scale == 100, quiet = TRUE)
+    expect_warning(
+      undefined <- auc(below, partial.auc = c(1, 0.8) * scale, partial.auc.correct = TRUE),
+      "correction not defined"
+    )
+    defined <- auc(r.ndka, partial.auc = c(1, 0.8), partial.auc.correct = TRUE)
+    for (ht in list(roc.test(undefined, defined, boot.n = 10), roc.test(list(undefined, defined), boot.n = 10))) {
+      expect_identical(unname(ht$statistic), NA_real_)
+      expect_identical(ht$p.value, NA_real_)
+      expect_identical(as.numeric(ht$conf.int), c(NA_real_, NA_real_))
+    }
+  }
+})
+
 test_that("roc.test of sensitivity or specificity takes curves on the same scale", {
   set.seed(42)
   fraction <- roc.test(r.s100b, r.ndka, method = "specificity", specificity = 0.9, boot.n = 20)

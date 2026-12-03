@@ -38,11 +38,18 @@ roc_utils_unpercent.roc <- function(x) {
     x[fields] <- fraction[fields]
     x <- roc_utils_unpercent_fields(x)
     if (!is.null(x$auc)) {
-      # The AUC of the converted curve, with the same specification
-      x$auc <- do.call(auc.roc, c(
-        list(x), bootstrap.auc.args(roc_utils_unpercent(x$auc)),
-        allow.invalid.partial.auc.correct = TRUE
-      ))
+      # The AUC of the converted curve, with the same specification. Only its
+      # value and specification are read: not its curve. An undefined (NA)
+      # corrected partial AUC stays NA.
+      auc <- x$auc
+      attr(auc, "roc") <- NULL
+      auc <- roc_utils_unpercent(auc)
+      if (is.na(auc)) {
+        attr(auc, "roc") <- roc_utils_bare_curve(x)
+      } else {
+        auc <- do.call(auc.roc, c(list(x), bootstrap.auc.args(auc), allow.invalid.partial.auc.correct = TRUE))
+      }
+      x$auc <- auc
     }
   }
   return(x)
