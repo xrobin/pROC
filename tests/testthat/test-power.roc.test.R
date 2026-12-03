@@ -860,8 +860,6 @@ test_that("power.roc.test of unpaired curves is the power of the unpaired roc.te
   expect_identical(res$ncontrols, c(40L, 32L))
   expect_equal(as.numeric(res$auc1), as.numeric(u.s100b$auc))
   expect_equal(as.numeric(res$auc2), as.numeric(u.ndka$auc))
-  expect_match(res$note, "each", fixed = TRUE)
-  expect_null(power.roc.test(r.s100b, r.ndka, paired = TRUE)$note)
   expect_equal(
     power.roc.test(u.s100b, u.ndka, alternative = "one.sided", paired = FALSE)$power,
     pnorm(z - qnorm(0.95))

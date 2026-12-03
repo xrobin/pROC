@@ -154,11 +154,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       # The AUCs that were compared
       roc1$auc[] <- covvar$auc[1]
       roc2$auc[] <- covvar$auc[2]
-      res <- list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = "Two ROC curves power calculation")
-      if (!rocs.are.paired) {
-        res$note <- "ncases and ncontrols are the numbers for *each* ROC curve"
-      }
-      return(structure(res, class = "power.htest"))
+      return(structure(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = "Two ROC curves power calculation"), class = "power.htest"))
     } else {
       stop("'roc2' must be an object of class 'roc' or 'smooth.roc'.")
     }
