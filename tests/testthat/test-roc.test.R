@@ -1551,3 +1551,16 @@ test_that("roc.test and cov re-pair smoothed curves with a corrected partial AUC
   expect_equal(unname(res$estimate), as.numeric(expected))
   expect_no_warning(cov(s1, s2, boot.n = 2, progress = "none", paired = TRUE))
 })
+
+test_that("an invalid 'paired' stops in every two-curve function", {
+  msg <- "'paired' must be TRUE, FALSE or NULL."
+  for (paired in list(NA, "yes", c(TRUE, TRUE))) {
+    expect_error(roc.test(r.s100b, r.wfns, paired = paired), msg, fixed = TRUE)
+    expect_error(roc.test(list(r.s100b, r.wfns), paired = paired), msg, fixed = TRUE)
+    expect_error(cov(r.s100b, r.wfns, paired = paired), msg, fixed = TRUE)
+    expect_error(power.roc.test(r.s100b, r.wfns, paired = paired), msg, fixed = TRUE)
+    expect_error(roc.test(mc.uv.ovo, mc.uv.ovr, paired = paired), msg, fixed = TRUE)
+    expect_error(cov(mc.uv.ovo, mc.uv.ovr, paired = paired), msg, fixed = TRUE)
+  }
+  expect_equal(cov(r.s100b, r.wfns, paired = 1), cov(r.s100b, r.wfns, paired = TRUE))
+})

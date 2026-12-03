@@ -749,6 +749,7 @@ are.paired.multiclass.roc <- function(roc1, roc2, ...) {
 # pairing is decided as in roc_utils_paired(): detected and told if 'paired'
 # is NULL. Returns the curves, with paired = TRUE or FALSE.
 multiclass_two_curves <- function(roc1, roc2, paired) {
+  paired <- roc_utils_check_paired(paired)
   mcs <- list(multiclass_from_auc(roc1), multiclass_from_auc(roc2))
   can.pair <- if (isFALSE(paired)) NULL else multiclass_pair(mcs[[1]], mcs[[2]])
   # curves that only their observation weights prevent from pairing
