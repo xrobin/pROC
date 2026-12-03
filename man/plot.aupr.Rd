@@ -174,7 +174,7 @@ geom_pr_identity(data, ...)
 }
 
 \seealso{
-  \code{\link{aupr}}, \code{\link{auprg}}, \code{\link{ci.aupr}},
+  \code{\link{aupr}}, \code{\link{auprg}}, \code{\link[=confint.roc]{confint}},
   \code{\link{plot.roc}}, \code{\link{ggroc}}
 }
 \examples{

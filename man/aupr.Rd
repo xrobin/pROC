@@ -93,7 +93,7 @@ auprg(roc)
 }
 
 \seealso{
-  \code{\link{roc}}, \code{\link{coords}}, \code{\link{auc}}, \code{\link{ci.aupr}},
+  \code{\link{roc}}, \code{\link{coords}}, \code{\link{auc}}, \code{\link[=confint.roc]{confint}},
   \code{\link[=var.roc]{var}}, \code{\link{roc.test}},
   \code{\link[=plot.aupr]{plot}}
 }

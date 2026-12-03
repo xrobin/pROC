@@ -17,14 +17,14 @@
   The basic unit of the pROC package is the \code{\link{roc}} function. It
   builds a ROC curve, which is then passed to the other functions:
   \code{\link[=smooth.roc]{smooth}} to smooth it, \code{\link{auc}} to
-  compute the (partial) area under the curve, \code{\link{ci}} for a
+  compute the (partial) area under the curve, \code{\link[=confint.roc]{confint}} for a
   confidence interval (CI), \code{\link{coords}} for the coordinates of
   the curve and \code{\link[=plot.roc]{plot}} to plot it:
 
   \preformatted{
   roc1 <- roc(aSAH$outcome, aSAH$s100b)
   auc(roc1, partial.auc = c(1, 0.8))
-  ci(roc1)
+  confint(roc1)
   plot(smooth(roc1))
   }
 
@@ -74,14 +74,14 @@
     \code{\link{auc}} \tab Compute the area under the ROC curve \cr
     \code{\link{aupr}} \tab Compute the area under the precision-recall curve \cr
     \code{\link{auprg}} \tab Compute the area under the precision-recall-gain curve \cr
-    \code{\link{ci}} \tab Compute confidence intervals of a ROC curve \cr
-    \code{\link{ci.auc}} \tab Compute the CI of the AUC \cr
-    \code{\link{ci.aupr}} \tab Compute the CI of the area under the precision-recall and precision-recall-gain curves \cr
-    \code{\link{ci.coords}} \tab Compute the CI of arbitrary coordinates \cr
-    \code{\link{ci.se}} \tab Compute the CI of sensitivities at given specificities \cr
-    \code{\link{ci.sp}} \tab Compute the CI of specificities at given sensitivities \cr
-    \code{\link{ci.thresholds}} \tab Compute the CI of specificity and sensitivity of thresholds \cr
-    \code{\link[=confint.roc]{confint}} \tab Confidence intervals as a data frame \cr
+    \code{\link{ci}} \tab Superseded by \code{confint} \cr
+    \code{\link{ci.auc}} \tab Superseded by \code{confint(x)} \cr
+    \code{\link{ci.aupr}} \tab Superseded by \code{confint(aupr)} \cr
+    \code{\link{ci.coords}} \tab Superseded by \code{confint(x, "coords")} \cr
+    \code{\link{ci.se}} \tab Superseded by \code{confint(x, "se")} \cr
+    \code{\link{ci.sp}} \tab Superseded by \code{confint(x, "sp")} \cr
+    \code{\link{ci.thresholds}} \tab Superseded by \code{confint(x, "thresholds")} \cr
+    \code{\link[=confint.roc]{confint}} \tab Confidence intervals of the AUC, sensitivity, specificity, thresholds or coordinates \cr
     \code{\link{coords}} \tab Coordinates of the ROC curve \cr
     \code{\link[=cov.roc]{cov}} \tab Covariance between AUCs\cr
     \code{\link{ggroc}} \tab Plot a ROC curve with \pkg{ggplot2}\cr
@@ -89,7 +89,7 @@
     \code{\link{lines.roc}} \tab Add a ROC line to a ROC plot \cr
     \code{\link{multiclass.roc}} \tab Build a multi-class ROC / AUC \cr
     \code{\link{plot.aupr}} \tab Plot a precision-recall or precision-recall-gain curve \cr
-    \code{\link{plot.ci}} \tab Plot CIs \cr
+    \code{\link{plot.ci}} \tab Superseded by \code{polygon} and \code{arrows} on \code{confint} \cr
     \code{\link[=plot.roc]{plot}} \tab Plot a ROC curve \cr
     \code{\link{power.roc.test}} \tab Sample size and power computation \cr
     \code{\link[=print.roc]{print}} \tab Print a ROC curve object \cr
@@ -133,7 +133,7 @@ aSAH \%>\%
 }
 
 \section{Bootstrap}{
-  All the bootstrap operations for \link[=roc.test]{significance testing}, \link[=ci]{confidence interval}, \link[=var]{variance} and \link[=cov]{covariance} computation are performed with non-parametric stratified or non-stratified resampling (according to the \code{boot.stratified} argument) and with the percentile method, as described in Carpenter and Bithell (2000) sections 2.1 and 3.3.
+  All the bootstrap operations for \link[=roc.test]{significance testing}, \link[=confint.roc]{confidence interval}, \link[=var]{variance} and \link[=cov]{covariance} computation are performed with non-parametric stratified or non-stratified resampling (according to the \code{boot.stratified} argument) and with the percentile method, as described in Carpenter and Bithell (2000) sections 2.1 and 3.3.
 
   Stratification of bootstrap can be controlled
   with \code{boot.stratified}. In stratified bootstrap (the default), each replicate
@@ -162,7 +162,7 @@ aSAH \%>\%
 	  the ROC curve for every replicate. Where DeLong applies \pkg{pROC} uses it
 	  by default, with the O(N log N) algorithm of Sun and Xu (2014), and the
 	  difference is large: on 500,000 observations
-	  \code{\link{ci.auc}} takes about 0.07 s with DeLong against 27 s
+	  \code{\link[=confint.roc]{confint}} of the AUC takes about 0.07 s with DeLong against 27 s
 	  bootstrapping only 100 replicates.
 
 	  DeLong does not always apply. It covers the AUC of an empirical curve, so a
@@ -171,18 +171,17 @@ aSAH \%>\%
 	  specificities, thresholds or coordinates is bootstrapped whatever you ask
 	  for. That is usually why a computation is slow.
 
-	  Within bootstrap, three things help. Prefer the specialised functions:
-	  \code{\link{ci.thresholds}} is the fastest and \code{\link{ci.coords}}
-	  the slowest, so use \code{\link{ci.coords}} only for intervals that
-	  \code{\link{ci.thresholds}}, \code{\link{ci.se}} and \code{\link{ci.sp}}
-	  cannot give you. Lower \code{boot.n}, at the cost of precision. Or spread
+	  Within bootstrap, three things help. Prefer the specialised intervals of
+	  \code{\link[=confint.roc]{confint}}: \dQuote{thresholds} is the fastest and
+	  \dQuote{coords} the slowest, so use \dQuote{coords} only for intervals that
+	  \dQuote{thresholds}, \dQuote{se} and \dQuote{sp} cannot give you. Lower \code{boot.n}, at the cost of precision. Or spread
 	  the replicates over several processes, as below.
 	}
 
 	\subsection{Progress bars}{
 	  Bootstrap operations display a text progress bar in interactive sessions,
 	  so that a long computation does not look like a hung one. Control it with
-	  the \code{progress} argument of \code{\link{ci}} and the other bootstrap
+	  the \code{progress} argument of \code{\link[=confint.roc]{confint}} and the other bootstrap
 	  functions, or set the default for the session with
 	  \code{options(pROCProgress = FALSE)}. The bar costs essentially nothing:
 	  it is redrawn about a hundred times over the whole bootstrap, not once per
@@ -199,13 +198,13 @@ aSAH \%>\%
         \preformatted{
 library(parallel)
 cl <- makeCluster(2)            # or type = "FORK", "MPI", "MIRAI"...
-ci(roc1, method = "bootstrap", cl = cl)
+confint(roc1, method = "bootstrap", cl = cl)
 stopCluster(cl)
 
-ci(roc1, method = "bootstrap", cl = 2)    # pROC creates and stops it
+confint(roc1, method = "bootstrap", cl = 2)    # pROC creates and stops it
 
 setDefaultCluster(makeCluster(2))
-ci(roc1, method = "bootstrap", cl = TRUE) # use the registered cluster
+confint(roc1, method = "bootstrap", cl = TRUE) # use the registered cluster
         }
 
 	    Each replicate draws from its own L'Ecuyer-CMRG random number stream,
@@ -296,8 +295,7 @@ coords(pauc1, "best")
 smooth(roc1)
 
 # Confidence interval and variance of the AUC
-ci1 <- ci(roc1)
-ci1
+confint(roc1)
 var(roc1)
 
 # Compare two curves

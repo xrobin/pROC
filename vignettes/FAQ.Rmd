@@ -356,8 +356,8 @@ response <- rbinom(400, 1, 0.5)
 noise <- rnorm(400)
 roc_a <- roc(response, response * 0.6 + noise)
 roc_b <- roc(response, response * 0.45 + noise + rnorm(400, sd = 0.5))
-ci(roc_a)
-ci(roc_b)
+confint(roc_a)
+confint(roc_b)
 roc.test(roc_a, roc_b)$p.value
 ```
 
@@ -418,19 +418,19 @@ controls, and those from 0.21 as cases.
 
 ## Can I compute the confidence interval of the best threshold of the curve (not its SE/SP)?
 
-Yes you can with the `ci.coords` function. For instance:
+Yes you can with `confint`. For instance:
 
 ```{r, eval = FALSE}
-ci.coords(aSAH$outcome, aSAH$s100b,
+confint(rocobj, "coords",
   x = "best", input = "threshold",
   ret = "threshold"
 )
 # 95% CI (2000 stratified bootstrap replicates):
-#  threshold threshold.low threshold.median threshold.high
-#       best         0.155            0.205          0.485
+#       input    x      parm lower upper
+# 1 threshold best threshold 0.115  0.51
 ```
 
-The 95% bootstrap confidence interval of the optimal threshold is 0.155-0.485.
+The 95% bootstrap confidence interval of the optimal threshold (0.205) is 0.115-0.51.
 
 ## Should I use a ROC curve or a precision-recall curve?
 
@@ -514,8 +514,10 @@ The confidence interval and the variance of the area are computed with the
 bootstrap, and `roc.test` compares two areas:
 
 ```{r, eval = FALSE}
-ci(pr)
-# 95% CI: 0.567-0.7912 (2000 stratified bootstrap replicates)
+confint(pr)
+# 95% CI (2000 stratified bootstrap replicates):
+#   parm lower  upper
+# 1 aupr 0.567 0.7912
 roc.ndka <- roc(aSAH$outcome, aSAH$ndka)
 roc.test(pr, aupr(roc.ndka))
 # 	Bootstrap test for two correlated PR curves
@@ -584,7 +586,7 @@ prg
 plot(prg, panel.first = polygon(prg))
 ```
 
-`auprg` objects are used as `aupr` objects: `ci`, `var`, `cov` and `roc.test`
+`auprg` objects are used as `aupr` objects: `confint`, `var`, `cov` and `roc.test`
 use the bootstrap, and `ggroc` plots them. `coords` returns the gains
 themselves as `precision.gain` and `recall.gain`, which can be shortened to
 `precG` and `recG`, and interpolates them with `input = "recall.gain"`:

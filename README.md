@@ -59,8 +59,7 @@ smooth(roc1)
 ### Confidence intervals and variance
 ```R
 # Of the AUC
-ci1 <- ci(roc1)
-ci1
+confint(roc1)
 var(roc1)
 
 # Of the sensitivity at given specificities

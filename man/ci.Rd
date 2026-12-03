@@ -12,6 +12,13 @@
 \description{
   This function computes the confidence interval (CI) of a ROC curve. The
   \code{of} argument controls the type of CI that will be computed.
+
+  \code{ci} and the specific \code{ci} functions (\code{\link{ci.auc}},
+  \code{\link{ci.se}}, \code{\link{ci.sp}}, \code{\link{ci.coords}},
+  \code{\link{ci.thresholds}}, \code{\link{ci.aupr}} and
+  \code{\link{ci.auc.multiclass.roc}}) are superseded by
+  \code{\link[=confint.roc]{confint}}, which computes the same intervals
+  and returns them as a data frame. See \sQuote{Replacement by confint}.
 }
 \usage{
 ci(...)
@@ -90,6 +97,35 @@ ci(...)
 
   With an \dQuote{\link{aupr}} or \dQuote{\link{auprg}} object, see
   \code{\link{ci.aupr}}.
+}
+
+\section{Replacement by confint}{
+  \code{\link[=confint.roc]{confint}} takes the same curves and areas
+  as \code{ci}, and the same arguments, except:
+  \describe{
+    \item{\code{of}}{is the \code{parm} argument of \code{confint}:
+      \code{ci(roc1, of = "se")} and \code{ci.se(roc1)} become
+      \code{confint(roc1, "se")}, and so on.}
+    \item{\code{conf.level}}{is \code{level}.}
+  }
+  The other arguments (\code{method}, \code{boot.n}, \code{sides},
+  \code{specificities}, \code{x}, \dots) are unchanged.
+
+  The result has no middle value: the estimate is given by
+  \code{\link{auc}} or \code{\link{coords}}. It is drawn with
+  \code{\link[=polygon.confint.roc]{polygon}},
+  \code{\link[=arrows.confint.roc]{arrows}} and
+  \code{\link[=text.confint.roc]{text}}, or
+  \code{\link{geom_ribbon_confint}}, \code{\link{geom_errorbar_confint}}
+  and \code{\link{geom_text_confint}} with \pkg{ggplot2}, instead of
+  \code{\link{plot.ci}}.
+
+  \code{ci} and the specific \code{ci} functions keep working without a
+  warning. In a future version they will be deprecated, with a warning
+  that shows the \code{confint} call, and later removed, with their
+  classes and \code{plot} methods.
+  \href{https://github.com/xrobin/pROC/issues/203}{The GitHub issue}
+  tracks these changes.
 }
 
 \value{

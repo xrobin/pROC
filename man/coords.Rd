@@ -390,7 +390,7 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 }
 
 \seealso{
-\code{\link{roc}}, \code{\link{ci.coords}}
+\code{\link{roc}}, \code{\link[=confint.roc]{confint}}
 }
 \examples{
 data(aSAH)

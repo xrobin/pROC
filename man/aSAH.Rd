@@ -26,10 +26,8 @@
 \seealso{
   Other examples can be found in all the documentation pages of this
   package: 
-  \code{\link{roc}}, \code{\link{auc}}, \code{\link{ci}},
-  \code{\link{ci.auc}}, \code{\link{ci.se}}, \code{\link{ci.sp}},
-  \code{\link{ci.thresholds}}, \code{\link{coords}},
-  \code{\link{plot.ci}}, \code{\link{plot.roc}},
+  \code{\link{roc}}, \code{\link{auc}}, \code{\link[=confint.roc]{confint}},
+  \code{\link{coords}}, \code{\link{plot.roc}},
   \code{\link{print.roc}}, \code{\link{roc.test}} and
   \code{\link{smooth}}.
 

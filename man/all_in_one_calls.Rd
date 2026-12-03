@@ -59,14 +59,14 @@ Each function does one thing:
   \item \code{\link{roc}} builds the curve, and computes its full AUC.
   \item \code{\link[=smooth.roc]{smooth}} smooths it.
   \item Only \code{\link{auc}} takes the partial AUC arguments. A partial
-    AUC is an \code{auc} object, which is passed on to \code{\link{ci}},
-    \code{\link{var}}, \code{\link{cov}}, \code{\link{roc.test}},
-    \code{\link{power.roc.test}}, \code{\link{coords}},
-    \code{\link{ci.coords}} or \code{\link{ci.thresholds}}.
+    AUC is an \code{auc} object, which is passed on to
+    \code{\link[=confint.roc]{confint}}, \code{\link{var}}, \code{\link{cov}},
+    \code{\link{roc.test}}, \code{\link{power.roc.test}} or
+    \code{\link{coords}}.
   \item \code{\link{plot.roc}} draws the curve. Add-on functions draw
     the rest: \code{\link[=polygon.auc]{polygon}}, \code{\link{max_polygon}},
     \code{\link[=text.auc]{text}}, \code{\link[=points.roc]{points}},
-    \code{\link[=plot.ci]{plot}} on a CI, and \code{polygon} and
+    and \code{polygon} and
     \code{\link[=arrows.confint.roc]{arrows}} on the confidence
     intervals of \code{\link[=confint.roc]{confint}}. Given an
     \code{auc} object, they use its partial AUC.
@@ -92,7 +92,7 @@ text(confint1, col = "darkblue")
 and the partial AUC CI of the second example is:
 
 \preformatted{
-ci.auc(auc(r1, partial.auc = c(1, 0.8)))
+confint(auc(r1, partial.auc = c(1, 0.8)))
 }
 }
 
@@ -101,9 +101,9 @@ ci.auc(auc(r1, partial.auc = c(1, 0.8)))
   \item{\code{roc(smooth = TRUE)}, with \code{smooth.method},
     \code{smooth.n} and \code{density}}{\code{smooth(roc1, method =,
     n =, density =)}.}
-  \item{\code{roc(ci = TRUE)}, with \code{ci.method}}{\code{ci(roc1,
-    method =)}, or \code{ci.auc(auc1)}, \code{ci.coords(auc1)} or
-    \code{ci.thresholds(auc1)} for a partial AUC.}
+  \item{\code{roc(ci = TRUE)}, with \code{ci.method}}{\code{confint(roc1,
+    method =)}, or \code{confint(auc1)}, \code{confint(auc1, "coords")} or
+    \code{confint(auc1, "thresholds")} for a partial AUC.}
   \item{\code{roc(plot = TRUE)}}{\code{plot(roc1)}.}
   \item{The partial AUC arguments (\code{partial.auc},
     \code{partial.auc.focus} and \code{partial.auc.correct}) of
@@ -115,7 +115,7 @@ ci.auc(auc(r1, partial.auc = c(1, 0.8)))
   \item{\code{reuse.auc}}{pass an \code{auc} object, to the add-on
     functions for \code{plot.roc}.}
   \item{\code{reuse.auc} and \code{reuse.ci} of \code{smooth} and
-    \code{are.paired}}{call \code{auc} and \code{ci} on the smoothed or
+    \code{are.paired}}{call \code{auc} and \code{confint} on the smoothed or
     paired curves.}
   \item{The default and formula methods of \code{auc}, \code{ci},
     \code{ci.*}, \code{roc.test}, \code{plot.roc} and
@@ -134,10 +134,9 @@ ci.auc(auc(r1, partial.auc = c(1, 0.8)))
     thresholds within a partial AUC.}
   \item{\code{ci}, \code{ci.type} and \code{ci.col} of
     \code{plot.roc}, and \code{plot(ci, type = "shape")} of a
-    \code{ci.se} or \code{ci.sp}}{\code{plot(ci1)}; or, with the
-    confidence intervals of \code{confint}, \code{polygon(confint1)}
-    in \code{panel.first}, \code{arrows(confint1)} and
-    \code{text(confint1)}.}
+    \code{ci.se} or \code{ci.sp}}{with the confidence intervals of
+    \code{confint}, \code{polygon(confint1)} in \code{panel.first},
+    \code{arrows(confint1)} and \code{text(confint1)}.}
 }
 The styling arguments of the display arguments (such as
 \code{print.auc.cex} or \code{auc.polygon.col}) are the arguments of the
@@ -186,9 +185,12 @@ a warning.
     the replacement call.
   \item The display arguments of \code{plot.roc}
     (\code{print.auc}, \code{auc.polygon}, \code{max.auc.polygon} and
-    \code{print.thres}, with their styling arguments) and \code{plot(ci,
-    type = "shape")} of a \code{ci.se} or \code{ci.sp} will stay superseded, without a warning. They will
+    \code{print.thres}, with their styling arguments) will stay superseded, without a warning. They will
     keep working for the full curve.
+  \item \code{plot(ci, type = "shape")} of a \code{ci.se} or
+    \code{ci.sp} follows \code{\link{ci}}, which is
+    superseded by \code{\link[=confint.roc]{confint}}: see its \sQuote{Replacement by confint}
+    section.
   \item Later, the deprecated arguments and methods will be removed. The
     \dQuote{auc} field of \dQuote{roc}, \dQuote{smooth.roc} and
     \dQuote{multiclass.roc} objects will become a plain number, without a
