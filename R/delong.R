@@ -113,7 +113,7 @@ delongPlacements <- function(roc) {
 
   # Ensure theta equals auc
   auc <- roc$auc / ifelse(roc$percent, 100, 1)
-  if (!isTRUE(all.equal(placements$theta, auc))) {
+  if (!isTRUE(all.equal(placements$theta, auc, tolerance = tolerance_delong_theta))) {
     roc_utils_bug(sprintf("error in calculating DeLong's theta: got %.20f instead of %.20f", placements$theta, auc), roc = roc, placements = placements)
   }
 

@@ -65,3 +65,16 @@ tolerance_singular <- 1e-6
 # Rounding error of a contrast, times the sum of the dimensions of the
 # contrast matrix (roc_test_contrasts)
 tolerance_contrasts <- 8 * .Machine$double.eps
+
+### Since before pROC 1.20
+
+# Distance of the best sensitivity + specificity from 2 under which a curve
+# is perfect (roc_utils_is_perfect_curve)
+tolerance_perfect_curve <- sqrt(.Machine$double.eps)
+
+# Tolerance of all.equal (its default) between DeLong's theta and the AUC
+# (delongPlacements)
+tolerance_delong_theta <- sqrt(.Machine$double.eps)
+
+# Distance from 1 of the largest AUC searched by power.roc.test
+tolerance_power_auc <- 1e-16
