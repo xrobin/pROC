@@ -924,7 +924,8 @@ test_that("roc.test, cov and power.roc.test take the same 'paired' argument", {
   }
   p1 <- roc(controls = aSAH$s100b[good], cases = aSAH$s100b[!good], percent = TRUE, quiet = TRUE)
   p2 <- roc(controls = aSAH$ndka[good], cases = aSAH$ndka[!good], percent = TRUE, quiet = TRUE)
-  expect_warning(power.roc.test(p1, p2), msg, fixed = TRUE)
+  expect_warning(res <- power.roc.test(p1, p2), msg, fixed = TRUE)
+  expect_equal(res$power, pnorm(abs(roc.test(p1, p2, paired = FALSE)$statistic[[1]]) - qnorm(0.975)))
   expect_silent(power.roc.test(p1, p2, paired = TRUE))
   # Curves saved by earlier versions have no mark
   old1 <- s1

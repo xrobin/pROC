@@ -962,12 +962,45 @@ test_that("power.roc.test of unpaired curves uses the method of roc.test", {
   expect_error(power.roc.test(u.s100b, u.ndka, paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
 })
 
+test_that("power.roc.test of unpaired curves works with percent and every method", {
+  u.s100b.percent <- roc(aSAH$outcome[1:60], aSAH$s100b[1:60], percent = TRUE, quiet = TRUE)
+  u.ndka.percent <- roc(aSAH$outcome[61:113], aSAH$ndka[61:113], percent = TRUE, quiet = TRUE)
+  # ML
+  expect_equal(
+    power.roc.test(smooth(u.s100b.percent), smooth(u.ndka.percent), paired = FALSE)$power,
+    power.roc.test(smooth(u.s100b), smooth(u.ndka), paired = FALSE)$power
+  )
+  # Bootstrap
+  set.seed(42)
+  res.percent <- power.roc.test(u.s100b.percent, u.ndka.percent, method = "bootstrap", boot.n = 10, paired = FALSE)
+  set.seed(42)
+  res <- power.roc.test(u.s100b, u.ndka, method = "bootstrap", boot.n = 10, paired = FALSE)
+  expect_equal(res.percent$power, res$power)
+  # Obuchowski
+  expect_equal(
+    power.roc.test(u.s100b.percent, u.ndka.percent, method = "obuchowski", paired = FALSE)$power,
+    power.roc.test(u.s100b, u.ndka, method = "obuchowski", paired = FALSE)$power
+  )
+  expect_equal(
+    power.roc.test(u.s100b.percent, u.ndka.percent, method = "obuchowski", power = 0.9, paired = FALSE)$ncases,
+    power.roc.test(u.s100b, u.ndka, method = "obuchowski", power = 0.9, paired = FALSE)$ncases
+  )
+})
+
 test_that("power.roc.test of unpaired proper binormal curves uses ML", {
   skip_if_not_installed("mvtnorm")
   s1 <- smooth(u.s100b, method = "proper")
   s2 <- smooth(u.ndka, method = "proper")
   z <- roc.test(s1, s2, paired = FALSE)$statistic[[1]]
   expect_equal(power.roc.test(s1, s2, paired = FALSE)$power, pnorm(z - qnorm(0.975)))
+  # The sample size: the variance per case of each curve
+  expect_warning(
+    res <- power.roc.test(s1, s2, power = 0.9, paired = FALSE),
+    "'kappa' cannot be taken into account in the variance"
+  )
+  va <- var(s1) * 20 + var(s2) * 21
+  expect_equal(res$ncases, (qnorm(0.975) + qnorm(0.9))^2 * va / as.numeric(s1$auc - s2$auc)^2)
+  expect_equal(res$ncontrols, 2 * res$ncases)
 })
 
 test_that("power.roc.test computes the sample size of unpaired curves", {
@@ -1055,6 +1088,12 @@ test_that("power.roc.test of unpaired curves works with Obuchowski variance", {
   expect_identical(res$ncases, c(20L, 21L))
   res <- power.roc.test(u.s100b, u.ndka, method = "obuchowski", power = 0.9, paired = FALSE)
   expect_equal(res$ncases, (qnorm(0.975) * sqrt(2 * v(p1, 2)) + qnorm(0.9) * sqrt(v(p1, 2) + v(p2, 2)))^2 / delta^2)
+  res <- power.roc.test(u.s100b, u.ndka, method = "obuchowski", power = 0.9, kappa = 1, paired = FALSE)
+  expect_equal(res$ncases, (qnorm(0.975) * sqrt(2 * v(p1, 1)) + qnorm(0.9) * sqrt(v(p1, 1) + v(p2, 1)))^2 / delta^2)
+  expect_equal(res$ncontrols, res$ncases)
+  res <- power.roc.test(u.s100b, u.ndka, method = "obuchowski", power = 0.9, sig.level = NULL, paired = FALSE)
+  expect_equal(res$sig.level, 2 * pnorm((delta - qnorm(0.9) * sqrt(va)) / sqrt(v0), lower.tail = FALSE))
+  expect_identical(res$ncases, c(20L, 21L))
   # Its null hypothesis is defined for one AUC specification
   expect_error(
     power.roc.test(auc(u.s100b, partial.auc = c(1, 0.8)), u.ndka, method = "obuchowski", paired = FALSE),
