@@ -76,7 +76,10 @@
   (partial) AUC, and \dQuote{coords} and \dQuote{thresholds} are
   computed by \code{\link{ci.coords}} and \code{\link{ci.thresholds}}
   on it: the \dQuote{best} point is searched within the partial AUC.
-  The other intervals are those of its curve.
+  The other intervals are those of its curve. By default, \dQuote{se}
+  is computed at 11 specificities across the range of an AUC that is
+  partial in specificity, and \dQuote{sp} at 11 sensitivities across
+  the range of one that is partial in sensitivity.
 }
 
 \value{

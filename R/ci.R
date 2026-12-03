@@ -119,8 +119,9 @@ confint.mv.multiclass.roc <- confint.multiclass.auc <- confint.mv.multiclass.auc
 
 # confint of an AUC: the CI of that AUC by default, and the CIs of its curve.
 # ci.coords and ci.thresholds take the AUC, whose partial range the best
-# point is searched in; the others do not depend on it and are those of its
-# curve.
+# point is searched in. ci.se and ci.sp are those of its curve, at points
+# across the partial range when it is given in their coordinate
+# (roc_utils_partial_points); the others do not depend on it.
 confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
   curve <- roc_utils_curve_of_area(object)
   ofs <- eval(formals(if (inherits(curve, "smooth.roc")) ci.smooth.roc else ci.roc)$of)
@@ -129,6 +130,8 @@ confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
       auc = ci(object, ...),
       coords = ci.coords(object, ...),
       thresholds = ci.thresholds(object, ...),
+      se = ,
+      sp = do.call(ci, c(list(curve, of = of), roc_utils_partial_points(object, of, ...))),
       ci(curve, of = of, ...)
     )
   }
@@ -136,6 +139,24 @@ confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
     roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = names(coef(curve)), compute = compute),
     object
   )
+}
+
+# The arguments '...' of ci.se (of = "se") or ci.sp ("sp") for the curve of
+# the area 'auc'. By default they compute at 11 points from 0 to 1: across
+# the range of a partial AUC instead when it is given in the coordinate of
+# these points, i.e. the specificities of ci.se within a range of
+# specificities and the sensitivities of ci.sp within one of sensitivities.
+# The points that the user gives are used as they are.
+roc_utils_partial_points <- function(auc, of, ...) {
+  args <- list(...)
+  at <- c(se = "specificities", sp = "sensitivities")[[of]]
+  focus <- c(se = "specificity", sp = "sensitivity")[[of]]
+  given <- any(!is.na(pmatch(names(args)[nzchar(names(args))], at)))
+  if (isTRUE(has.partial.auc.auc(auc)) && identical(attr(auc, "partial.auc.focus"), focus) && !given) {
+    range <- range(attr(auc, "partial.auc"))
+    args[[at]] <- seq(range[1], range[2], length.out = 11)
+  }
+  args
 }
 
 # The best point of a curve is searched within its partial AUC (coords),

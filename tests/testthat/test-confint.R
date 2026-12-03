@@ -96,7 +96,7 @@ test_that("confint of an auc object takes the parm of its curve", {
   ))
   expect_identical(record(x)[names(record(expected))], record(expected))
   expect_identical(attr(x, "auc"), pauc)
-  # the AUC does not enter the other intervals: they are those of its curve
+  # the other intervals are those of its curve, at the points given
   for (area in list(auc(r.s100b), pauc)) {
     set.seed(42)
     x <- confint(area, "se", level = 0.9, specificities = c(0.9, 0.95), boot.n = 10, progress = "none")
@@ -130,6 +130,58 @@ test_that("confint of an auc object takes the parm of its curve", {
   expect_error(confint(pauc, c("auc", "se")), msg, fixed = TRUE)
   expect_error(confint(pauc, "parameters"), msg, fixed = TRUE)
   expect_error(confint(pauc, "thresholds", level = 2), "'level' must be a single number within the interval [0,1].", fixed = TRUE)
+})
+
+test_that("confint of a partial AUC computes se and sp across its range by default", {
+  across <- function(range) seq(min(range), max(range), length.out = 11)
+  areas <- list(
+    list(curve = r.s100b, range = c(1, 0.9)),
+    list(curve = r.s100b.percent, range = c(100, 90)),
+    list(curve = r.s100b, range = c(0.8, 0.95))
+  )
+  for (a in areas) {
+    in.sp <- auc(a$curve, partial.auc = a$range)
+    in.se <- auc(a$curve, partial.auc = a$range, partial.auc.focus = "sensitivity")
+    # the sensitivity across a range of specificities
+    set.seed(42)
+    x <- confint(in.sp, "se", boot.n = 10, progress = "none")
+    set.seed(42)
+    expected <- ci.se(a$curve, specificities = across(a$range), boot.n = 10, progress = "none")
+    expect_frame(x, cbind(input = "specificity", x = across(a$range), parm = "sensitivity", bounds(expected)))
+    expect_identical(record(x)[names(record(expected))], record(expected))
+    # the specificity across a range of sensitivities
+    set.seed(42)
+    x <- confint(in.se, "sp", boot.n = 10, progress = "none")
+    set.seed(42)
+    expected <- ci.sp(a$curve, sensitivities = across(a$range), boot.n = 10, progress = "none")
+    expect_frame(x, cbind(input = "sensitivity", x = across(a$range), parm = "specificity", bounds(expected)))
+    # a range in the other coordinate: the whole curve, as ci.se and ci.sp
+    set.seed(42)
+    x <- confint(in.se, "se", boot.n = 10, progress = "none")
+    set.seed(42)
+    expect_frame(x, confint(a$curve, "se", boot.n = 10, progress = "none"))
+    set.seed(42)
+    x <- confint(in.sp, "sp", boot.n = 10, progress = "none")
+    set.seed(42)
+    expect_frame(x, confint(a$curve, "sp", boot.n = 10, progress = "none"))
+  }
+  # the points given are used as they are, in or out of the range
+  pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
+  for (given in list(list(specificities = c(0.5, 0.95)), list(spec = c(0.5, 0.95)))) {
+    set.seed(42)
+    x <- do.call(confint, c(list(pauc, "se", boot.n = 10, progress = "none"), given))
+    expect_identical(x$x, c(0.5, 0.95))
+  }
+  # the full AUC, and the AUC of a smoothed curve
+  set.seed(42)
+  x <- confint(auc(r.s100b), "se", boot.n = 10, progress = "none")
+  set.seed(42)
+  expect_frame(x, confint(r.s100b, "se", boot.n = 10, progress = "none"))
+  set.seed(42)
+  x <- confint(auc(s.s100b, partial.auc = c(1, 0.9)), "se", boot.n = 10, progress = "none")
+  set.seed(42)
+  expected <- ci.se(s.s100b, specificities = across(c(1, 0.9)), boot.n = 10, progress = "none")
+  expect_frame(x, cbind(input = "specificity", x = across(c(1, 0.9)), parm = "sensitivity", bounds(expected)))
 })
 
 test_that("confint of an aupr or auprg object is the CI of that area", {
