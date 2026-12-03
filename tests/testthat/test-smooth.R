@@ -321,6 +321,9 @@ test_that("binormal curves smoothed by pROC 1.19 keep their least-squares fit", 
   s$model <- lm(sp ~ se, df)
   expect_equal(as.numeric(auc(s)), 0.7400128620773111, tolerance = 1e-12)
   expect_output(print(s), "Smoothing: binormal \\(a: 0.8336; b: 0.8239\\)")
+  # no CI of the parameters without the fit
+  expect_identical(confint(s, boot.n = 10, progress = "none")$parm, "auc")
+  expect_error(confint(s, "parameters"), "Parameters are only available", fixed = TRUE)
 })
 
 test_that("binormal smoothing of ordered predictors does not depend on unused levels", {
