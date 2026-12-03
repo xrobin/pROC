@@ -83,6 +83,12 @@ test_that("roc.test of aupr and auprg works with percent", {
   expect_equal(percent$statistic, fraction$statistic)
   expect_equal(percent$estimate, fraction$estimate * 100)
   expect_equal(as.numeric(percent$conf.int), as.numeric(fraction$conf.int) * 100)
+  # A percent and a fraction curve: the CI on the scale of roc1
+  set.seed(42)
+  expect_warning(mixed <- roc.test(pr.s100b, aupr(r.wfns.percent), boot.n = 10, paired = TRUE), "percent inconsistently")
+  expect_equal(mixed$statistic, fraction$statistic)
+  expect_equal(mixed$estimate, fraction$estimate * c(1, 100))
+  expect_equal(as.numeric(mixed$conf.int), as.numeric(fraction$conf.int))
 })
 
 test_that("roc.test of aupr pairs the curves on their common observations", {

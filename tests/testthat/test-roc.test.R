@@ -60,6 +60,68 @@ test_that("paired DeLong conf.int is on the percent scale of percent curves", {
   expect_equal(t1p$statistic, t1$statistic)
 })
 
+test_that("roc.test of a percent and a fraction curve tests the difference of their AUCs", {
+  # The estimates are on the scale of their curve, the CI on the scale of roc1
+  expect_same_test <- function(mixed, fraction, scale) {
+    expect_equal(mixed$statistic, fraction$statistic)
+    expect_equal(mixed$p.value, fraction$p.value)
+    expect_equal(unname(mixed$estimate), unname(fraction$estimate) * scale)
+    expect_equal(as.numeric(mixed$conf.int), as.numeric(fraction$conf.int) * scale[1])
+  }
+  for (scale in list(c(100, 1), c(1, 100))) {
+    rocs <- list(r.s100b, r.ndka, r.wfns)
+    mixed.rocs <- list(
+      if (scale[1] == 100) r.s100b.percent else r.s100b,
+      if (scale[2] == 100) r.ndka.percent else r.ndka,
+      r.wfns.percent
+    )
+    smoothed <- lapply(rocs[1:2], smooth)
+    mixed.smoothed <- lapply(mixed.rocs[1:2], smooth)
+    for (paired in c(TRUE, FALSE)) {
+      set.seed(42)
+      fraction <- roc.test(rocs[[1]], rocs[[2]], method = "bootstrap", boot.n = 20, paired = paired)
+      set.seed(42)
+      expect_warning(
+        mixed <- roc.test(mixed.rocs[[1]], mixed.rocs[[2]], method = "bootstrap", boot.n = 20, paired = paired),
+        "Different AUC specifications"
+      )
+      expect_same_test(mixed, fraction, scale)
+      fraction <- roc.test(smoothed[[1]], smoothed[[2]], method = "ml", paired = paired)
+      expect_warning(
+        mixed <- roc.test(mixed.smoothed[[1]], mixed.smoothed[[2]], method = "ml", paired = paired),
+        "Different AUC specifications"
+      )
+      expect_same_test(mixed, fraction, scale)
+      expect_warning(
+        mixed <- roc.test(mixed.smoothed, method = "ml", paired = paired),
+        "Different AUC specifications"
+      )
+      expect_same_test(mixed, roc.test(smoothed, method = "ml", paired = paired), scale)
+      for (method in c("delong", "bootstrap")) {
+        set.seed(42)
+        fraction <- roc.test(rocs, contrast = c(1, -0.5, -0.5), method = method, boot.n = 20, paired = paired)
+        set.seed(42)
+        expect_warning(
+          mixed <- roc.test(mixed.rocs, contrast = c(1, -0.5, -0.5), method = method, boot.n = 20, paired = paired),
+          "Different AUC specifications"
+        )
+        expect_same_test(mixed, fraction, c(scale, 100))
+      }
+    }
+  }
+  # The partial AUC of each curve, on its own scale
+  partial <- list(r.s100b.partial1, r.ndka.partial1)
+  mixed.partial <- list(r.s100b.percent.partial1, r.ndka.partial1)
+  set.seed(42)
+  fraction <- roc.test(partial[[1]], partial[[2]], boot.n = 20)
+  set.seed(42)
+  expect_warning(mixed <- roc.test(mixed.partial[[1]], mixed.partial[[2]], boot.n = 20), "Different AUC specifications")
+  expect_same_test(mixed, fraction, c(100, 1))
+  set.seed(42)
+  expect_warning(mixed <- roc.test(mixed.partial, boot.n = 20), "Different AUC specifications")
+  expect_same_test(mixed, fraction, c(100, 1))
+})
+
 test_that("roc.test checks conf.level when the method is selected automatically", {
   expect_error(roc.test(r.wfns, r.s100b, conf.level = 2), "conf.level must be between 0 and 1")
   expect_error(roc.test(r.wfns, r.s100b, conf.level = "0.9"), "conf.level must be numeric")

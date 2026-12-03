@@ -58,9 +58,11 @@ bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified,
     FUN.VALUE = c(NA_real_, NA_real_), progress = progress, cl = cl
   )
 
-  # compute the statistics
+  # compute the statistics, with the values of roc2 on the scale of roc1
+  # (percent)
+  to.roc1 <- ifelse(roc1$percent, 100, 1) / ifelse(roc2$percent, 100, 1)
   diffs <- roc_utils_drop_na_replicates(
-    resampled.values[1, ] - resampled.values[2, ]
+    resampled.values[1, ] - resampled.values[2, ] * to.roc1
   )
 
   # Restore smoothing if necessary
@@ -84,7 +86,7 @@ bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified,
     coord1 <- as.numeric(roc1$auc)
     coord2 <- as.numeric(roc2$auc)
   }
-  d <- coord1 - coord2
+  d <- coord1 - coord2 * to.roc1
   sig <- sd(diffs)
   D <- d / sig
   if (is.nan(D) && all(diffs == 0) && d == 0) {
@@ -92,7 +94,8 @@ bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified,
   } # special case: no difference between the tested values produces a NaN
 
   # the tested values, reported as estimates by roc.test, and the difference
-  # with its bootstrap standard error, for the confidence interval
+  # with its bootstrap standard error on the scale of roc1, for the
+  # confidence interval
   return(list(statistic = D, estimate = c(coord1, coord2), d = d, sig = sig))
 }
 

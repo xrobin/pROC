@@ -254,9 +254,15 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   if (method == "bootstrap") {
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
+  # Test on fractions: the curves can have different scales (percent). The
+  # estimates are on the scale of their curve, the CI on the scale of the
+  # first curve.
+  scale <- ifelse(vapply(x$rocs, `[[`, logical(1), "percent"), 100, 1)
+  x$rocs <- lapply(x$rocs, function(roc) roc_utils_unpercent(roc))
+  x$curves <- lapply(x$curves, function(curve) roc_utils_unpercent(curve))
   calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
   if (method == "ml") {
-    htest$estimate[] <- calcs$theta # those of the paired fit if paired
+    htest$estimate[] <- calcs$theta * scale # those of the paired fit if paired
   }
   tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW)
 
@@ -268,7 +274,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     # named as in roc.test.roc
     htest$statistic <- if (method == "ml" || (method == "delong" && x$paired)) c("Z" = stat) else c("D" = stat)
     htest$null.value <- stats::setNames(0, sprintf("contrast of %ss", labels$area))
-    htest$conf.int <- roc_test_ci_normal(d, sig, conf.level, alternative)
+    htest$conf.int <- roc_test_ci_normal(d, sig, conf.level, alternative) * scale[1]
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   } else {
     # Several contrasts, Eq. 5: (L theta)' (L S L')^-1 (L theta) is chi-square
@@ -635,15 +641,16 @@ roc.test.roc <- function(roc1, roc2,
       # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120)
       fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)
       htest$estimate[] <- estimate[] <- fit$auc * scale
-      variance <- sum(fit$vcov * tcrossprod(scale * c(1, -1)))
+      variance <- sum(fit$vcov * tcrossprod(scale[1] * c(1, -1)))
       htest$method <- "Wald test for two correlated binormal ROC curves"
     } else {
       # The AUCs of independent samples: z = (AUC1 - AUC2) / sqrt(var1 + var2)
       # (the test of D&A p. 494 for two independent estimates)
-      variance <- sum(vapply(list(curve1, curve2), var_roc_ml, numeric(1)) * scale^2)
+      variance <- sum(vapply(list(curve1, curve2), var_roc_ml, numeric(1)) * scale[1]^2)
       htest$method <- "Wald test for two binormal ROC curves"
     }
-    d <- estimate[[1]] - estimate[[2]]
+    # on the scale of roc1
+    d <- estimate[[1]] - estimate[[2]] * scale[1] / scale[2]
     stat <- c(Z = d / sqrt(variance))
     if (d == 0 && variance == 0) {
       stat[] <- 0 # no difference with zero variance (perfect curves), as in roc_test_normal_stat
