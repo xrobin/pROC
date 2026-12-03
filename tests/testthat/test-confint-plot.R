@@ -614,7 +614,7 @@ test_that("the ggplot2 layers check what a confint result holds", {
 test_that("geom_ribbon_confint and geom_errorbar_confint draw what the confint result holds", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_equal(layer_geom_classes(ggroc(r.s100b) + geom_ribbon_confint(se$confint)), c("GeomPolygon", "GeomLine"))
-  expect_equal(layer_geom_classes(ggroc(r.s100b) + geom_errorbar_confint(se$confint)), c("GeomLine", "GeomErrorbar"))
+  expect_equal(layer_geom_classes(ggroc(r.s100b) + geom_errorbar_confint(se$confint)), c("GeomLine", "GeomRocErrorbar"))
   # the bars of the sensitivity and of the specificity, on both x axes
   bars <- ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(se$confint), 2)
   expect_equal(-bars$x, se$confint$x) # the reversed axis of ggroc
@@ -674,7 +674,7 @@ test_that("geom_errorbar_confint draws the cross of the best point of a curve", 
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   cross <- best_cross(r.s100b)
   p <- ggroc(r.s100b) + geom_errorbar_confint(cross$best)
-  expect_equal(layer_geom_classes(p), c("GeomLine", "GeomErrorbar", "GeomErrorbar"))
+  expect_equal(layer_geom_classes(p), c("GeomLine", "GeomRocErrorbar", "GeomRocErrorbar"))
   vertical <- ggplot2::layer_data(p, 2)
   expect_equal(-vertical$x, cross$point$specificity) # the reversed axis of ggroc
   expect_equal(vertical[c("ymin", "ymax")], data.frame(ymin = cross$best$lower[3], ymax = cross$best$upper[3]))
