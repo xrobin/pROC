@@ -227,22 +227,15 @@ cov.roc <- function(roc1, roc2,
     }
   }
 
+  # computed in fractions, on the scale of each curve
+  scale <- ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
   if (method == "delong") {
-    cov <- delong.cov(list(roc1, roc2))$S[1, 2]
-
-    if (roc1$percent) {
-      cov <- cov * (100^2)
-    }
+    cov <- delong.cov(list(roc1, roc2))$S[1, 2] * scale
   } else if (method == "obuchowski") {
-    # the computations are done in fraction, re-transformed in percent below
-    cov <- cov_roc_obuchowski(roc_utils_unpercent(roc1), roc_utils_unpercent(roc2)) / length(roc1$cases)
-
-    if (roc1$percent) {
-      cov <- cov * (100^2)
-    }
+    cov <- cov_roc_obuchowski(roc_utils_unpercent(roc1), roc_utils_unpercent(roc2)) / length(roc1$cases) * scale
   } else if (method == "ml") {
     # the fit to all the observations of the curves, paired or not
-    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)$vcov[1, 2] * ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
+    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)$vcov[1, 2] * scale
   } else { # method == "bootstrap"
     cov <- bootstrap.cov(roc1, roc2, boot.n, boot.stratified, boot.return, smoothing.args,
       progress = progress, cl = cl

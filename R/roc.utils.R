@@ -1810,8 +1810,9 @@ roc_utils_cov_factor <- function(x, centre = TRUE) {
 # (S = W'W), on the scale of the curves. With the bootstrap, S is the
 # covariance matrix of the resampled AUCs, returned as resampled.values.
 roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, cl) {
+  # ML and DeLong compute in fractions: the scale of each curve
+  scale <- vapply(x$curves, function(curve) ifelse(curve$percent, 100, 1), numeric(1))
   if (method == "ml") {
-    scale <- vapply(x$curves, function(curve) ifelse(curve$percent, 100, 1), numeric(1))
     if (x$paired) {
       # Two paired curves: the AUCs and the covariance matrix of their paired fit
       fit <- binormal_paired_fit(x$rocs[[1]], x$rocs[[2]], x$curves[[1]]$binormal, x$curves[[2]]$binormal)
@@ -1843,8 +1844,7 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
       calcs <- list(theta = vapply(each, `[[`, numeric(1), "theta"), S = S, W = W, absW = absW)
     }
     # the placements are on the 0-1 scale
-    scale <- if (x$rocs[[1]]$percent) 100 else 1
-    return(list(theta = calcs$theta * scale, S = calcs$S * scale^2, W = calcs$W * scale, absW = calcs$absW * scale))
+    return(list(theta = calcs$theta * scale, S = calcs$S * tcrossprod(scale), W = t(t(calcs$W) * scale), absW = t(t(calcs$absW) * scale)))
   }
   resampled.values <- bootstrap.list(x$rocs, x$smoothing.args, x$paired, boot.n, boot.stratified,
     progress = roc_utils_normalise_progress(progress), cl = cl, type = x$type
