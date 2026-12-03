@@ -17,7 +17,6 @@ test_that("ggroc sets plot.roc-style axis labels", {
 })
 
 
-
 test_that("Ggroc screenshot looks normal", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   test_ggplot_screenshot <- function() {

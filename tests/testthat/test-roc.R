@@ -500,7 +500,8 @@ test_that("density with cases/controls error names the right arguments", {
   x <- seq(0, 1, length.out = 10)
   expect_error(
     roc(controls = 1:2, cases = 3:4, density.controls = x, density.cases = rev(x)),
-    "'density.*' arguments incompatible with 'cases/controls'.", fixed = TRUE
+    "'density.*' arguments incompatible with 'cases/controls'.",
+    fixed = TRUE
   )
 })
 

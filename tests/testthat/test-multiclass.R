@@ -109,7 +109,6 @@ test_that("multivariate multiclass roc/auc works", {
 })
 
 
-
 test_that("multivariate multiclass with formula works", {
   n <- c(100, 80, 150)
   responses <- factor(c(rep("X1", n[1]), rep("X2", n[2]), rep("X3", n[3])))

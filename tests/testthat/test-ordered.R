@@ -165,8 +165,10 @@ test_that("coords accepts Inf sentinel labels", {
 test_that("ci.coords returns NA for ordered threshold CIs", {
   r <- roc(aSAH$outcome, text.levels, quiet = TRUE)
   expect_warning(
-    ci <- ci.coords(r, x = "medium", input = "threshold",
-                    ret = c("threshold", "specificity", "sensitivity"), boot.n = 5),
+    ci <- ci.coords(r,
+      x = "medium", input = "threshold",
+      ret = c("threshold", "specificity", "sensitivity"), boot.n = 5
+    ),
     "not available for ordered"
   )
   expect_true(all(is.na(ci$threshold)))
@@ -209,12 +211,14 @@ test_that("a colliding Inf sentinel is rejected for the matching direction", {
   resp <- factor(c("ctl", "ctl", "ctl", "case", "case", "case"), levels = c("ctl", "case"))
   expect_error(
     roc(resp, ordered(c("a", "a", "a", "Inf", "Inf", "Inf"), levels = c("a", "Inf")),
-        direction = "<", quiet = TRUE),
+      direction = "<", quiet = TRUE
+    ),
     "collides"
   )
   expect_error(
     roc(resp, ordered(c("-Inf", "-Inf", "-Inf", "z", "z", "z"), levels = c("-Inf", "z")),
-        direction = ">", quiet = TRUE),
+      direction = ">", quiet = TRUE
+    ),
     "collides"
   )
 })

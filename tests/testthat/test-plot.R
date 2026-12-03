@@ -122,7 +122,6 @@ test_that("Advanced screenshot 3 works correctly", {
 })
 
 
-
 test_that("Advanced screenshot 4 works correctly", {
   skip_if_not_installed("vdiffr")
   skip_slow()
@@ -143,7 +142,6 @@ test_that("Advanced screenshot 4 works correctly", {
   }
   expect_doppelganger("advanced.screenshot.4", test_advanced_screenshot_4)
 })
-
 
 
 test_that("Advanced screenshot 5 works correctly", {
