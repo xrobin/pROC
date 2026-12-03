@@ -34,7 +34,7 @@ plot.ci.sp <- function(x, type = c("bars", "shape"), length = .01 * ifelse(attr(
     roc_utils_draw_each_bar(attr(x, "sensitivities"), x[, 1], x[, 3], length = length, col = col, horizontal = TRUE, ...)
   } else {
     roc_utils_warn_low_definition(nrow(x))
-    roc_utils_draw_roc_band(attr(x, "sensitivities"), x[, 1], x[, 3], attr(x, "roc")$percent, col = col, horizontal = TRUE, ...)
+    suppressWarnings(roc_utils_draw_roc_band(attr(x, "sensitivities"), x[, 1], x[, 3], attr(x, "roc")$percent, col = col, horizontal = TRUE, ...))
     if (!no.roc) {
       plot(attr(x, "roc"), add = TRUE)
     }
@@ -50,7 +50,7 @@ plot.ci.se <- function(x, type = c("bars", "shape"), length = .01 * ifelse(attr(
     roc_utils_draw_each_bar(attr(x, "specificities"), x[, 1], x[, 3], length = length, col = col, ...)
   } else {
     roc_utils_warn_low_definition(nrow(x))
-    roc_utils_draw_roc_band(attr(x, "specificities"), x[, 1], x[, 3], attr(x, "roc")$percent, col = col, ...)
+    suppressWarnings(roc_utils_draw_roc_band(attr(x, "specificities"), x[, 1], x[, 3], attr(x, "roc")$percent, col = col, ...))
     if (!no.roc) {
       plot(attr(x, "roc"), add = TRUE)
     }
@@ -175,7 +175,7 @@ roc_utils_roc_band <- function(at, lower, upper, percent, horizontal = FALSE) {
 roc_utils_draw_roc_band <- function(at, lower, upper, percent, col, horizontal = FALSE, ...) {
   band <- roc_utils_roc_band(at, lower, upper, percent, horizontal)
   # (closed, as it has always been drawn)
-  suppressWarnings(graphics::polygon(c(band$specificity, band$specificity[1]), c(band$sensitivity, band$sensitivity[1]), col = col, ...))
+  graphics::polygon(c(band$specificity, band$specificity[1]), c(band$sensitivity, band$sensitivity[1]), col = col, ...)
 }
 
 # The vertices of the band of a coordinate between 'lower' and 'upper' at
@@ -212,7 +212,7 @@ polygon.confint.roc <- function(x, col = "gainsboro", ...) {
   ci <- roc_utils_confint_points(x, "polygon", c("se", "sp", "coords"))
   if (ci$kind == "coords") {
     band <- roc_utils_band(ci$at, ci$lower, ci$upper)
-    suppressWarnings(graphics::polygon(band$x, band$y, col = col, ...))
+    graphics::polygon(band$x, band$y, col = col, ...)
   } else {
     roc_utils_warn_low_definition(length(ci$at))
     roc_utils_draw_roc_band(ci$at, ci$lower, ci$upper, ci$percent, col = col, horizontal = ci$kind == "sp", ...)
@@ -298,14 +298,16 @@ roc_utils_stop_not_confint <- function(by, x, released = "draw this one with plo
   ), call. = FALSE)
 }
 
-text.confint.roc <- function(x, ...) {
-  ci <- roc_utils_confint_area(x)
-  roc_utils_text_area(roc_utils_ci_area(ci), ci = ci, ...)
+text.confint.roc <- function(x, pattern = NULL, ...) {
+  roc_utils_stop_if_ci_argument("text", pattern, ...)
+  ci <- roc_utils_confint_area(x, "text")
+  roc_utils_text_area(roc_utils_ci_area(ci), ci = ci, pattern = pattern, ...)
 }
 
-geom_text_auc.confint.roc <- function(data, ...) {
-  ci <- roc_utils_confint_area(data)
-  ggroc_text_area(roc_utils_ci_area(ci), ci = ci, ...)
+geom_text_auc.confint.roc <- function(data, x = NULL, ...) {
+  roc_utils_stop_if_ci_argument("geom_text_auc", x, ...)
+  ci <- roc_utils_confint_area(data, "geom_text_auc")
+  ggroc_text_area(roc_utils_ci_area(ci), ci = ci, x = x, ...)
 }
 
 # The CIs at the points of a curve of a confint.roc, for the helper 'by' that
@@ -315,9 +317,9 @@ geom_text_auc.confint.roc <- function(data, ...) {
 # - "thresholds", the specificity and sensitivity of points of the curve, are
 #   crosses centred on these points (roc_utils_confint_centre), whatever the
 #   order of the rows. The points are given by their threshold, or named
-#   ("best"), in which case a smoothed curve has no 'input'. For a helper
-#   that draws crosses, the threshold itself is not drawn, and other
-#   coordinates are left out with a warning;
+#   ("best"), in which case a smoothed curve has no 'input'. The threshold
+#   itself is not drawn, and other coordinates are left out with a warning.
+#   A threshold given several times has as many crosses;
 # - "coords", any other coordinate at a numeric 'x', is drawn against 'x'
 #   (the first coordinate only, as for a ci.coords).
 # Returns the kind, whether the curve is in percent, and the points 'at' with
@@ -335,14 +337,14 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
     stop(sprintf("%s() has no confidence interval to draw: the confint result has no rows.", by), call. = FALSE)
   }
   named <- length(input) == 1 && is.na(input) && !is.numeric(x$x)
-  crosses <- "thresholds" %in% kinds && all(pair %in% parm) && (identical(input, "threshold") || named)
+  crosses <- all(pair %in% parm) && (identical(input, "threshold") || named)
   if (anyNA(input) && !crosses) {
     stop(sprintf("%s() needs the 'input' of the points, which the confint result does not have (NA).", by), call. = FALSE)
   }
   if (length(input) != 1) {
     stop(sprintf("%s() draws the confidence intervals of one 'input' at a time.", by), call. = FALSE)
   }
-  kind <- if (crosses || (input == "threshold" && setequal(parm, pair))) {
+  kind <- if (crosses) {
     "thresholds"
   } else if (input == "specificity" && identical(parm, "sensitivity")) {
     "se"
@@ -352,10 +354,14 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
     "coords"
   }
   if (!kind %in% kinds) {
-    stop(sprintf(
-      "%s() does not draw the confidence intervals of the %s at given %s.", by,
-      paste(parm, collapse = " and "), sub("y$", "ies", sub("d$", "ds", input))
-    ), call. = FALSE)
+    stop(if (kind == "thresholds") {
+      sprintf("%s() does not draw the confidence intervals of both the specificity and the sensitivity of points of the curve.", by)
+    } else {
+      sprintf(
+        "%s() does not draw the confidence intervals of the %s at points given by their %s.", by,
+        paste(parm, collapse = " and "), input
+      )
+    }, call. = FALSE)
   }
   roc <- attr(x, "roc")
   ci <- list(kind = kind, percent = isTRUE(roc$percent))
@@ -367,11 +373,14 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
     sp <- which(x$parm == "specificity")
     se <- which(x$parm == "sensitivity")
     thresholds <- x$x[sp]
-    # the sensitivity of each threshold, in any order of the rows
-    se <- se[match(thresholds, x$x[se])]
-    if (length(sp) != sum(x$parm == "sensitivity") || anyNA(se) || anyDuplicated(thresholds)) {
+    # the sensitivity of each threshold, in any order of the rows: the n-th
+    # one of a threshold given several times
+    nth <- function(i) paste(x$x[i], ave(i, as.character(x$x[i]), FUN = seq_along))
+    paired <- match(nth(sp), nth(se))
+    if (length(sp) != length(se) || anyNA(paired)) {
       stop(sprintf("%s() needs the specificity and the sensitivity of each threshold.", by), call. = FALSE)
     }
+    se <- se[paired]
     centre <- roc_utils_confint_centre(x, thresholds, by)
     ci$at <- thresholds
     ci$specificity <- cbind(x$lower[sp], centre$specificity, x$upper[sp], deparse.level = 0)
@@ -430,12 +439,16 @@ roc_utils_confint_centre <- function(x, at, by) {
 }
 
 # The CI of the area of a confint.roc, as the ci object the labels take: the
-# row of the area whose object the data frame keeps
-roc_utils_confint_area <- function(x) {
+# row of the area whose object the data frame keeps. The helper 'by' has no
+# label for a multiclass AUC, nor for its CI.
+roc_utils_confint_area <- function(x, by) {
   area <- intersect(c("auc", "aupr", "auprg"), x$parm)
   if (!all(c("parm", "lower", "upper") %in% names(x)) || "input" %in% names(x) ||
     length(area) != 1 || sum(x$parm == area) != 1 || is.null(attr(x, area))) {
     stop("The label needs a confint result with the confidence interval of one area (\"auc\", \"aupr\" or \"auprg\").", call. = FALSE)
+  }
+  if (inherits(attr(x, area), c("multiclass.auc", "mv.multiclass.auc"))) {
+    stop(sprintf("%s() does not support the confidence interval of 'multiclass.auc' objects.", by), call. = FALSE)
   }
   row <- which(x$parm == area)
   ci <- structure(c(x$lower[row], NA, x$upper[row]), sides = attr(x, "sides"), class = c(paste0("ci.", area), "ci", "numeric"))

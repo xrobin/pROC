@@ -20,7 +20,7 @@
 \usage{
 \S3method{text}{auc}(x, pattern = NULL, xy = NULL, adj = c(0, 1),
      col = par("col"), cex = par("cex"), ...)
-\S3method{text}{confint.roc}(x, ...)
+\S3method{text}{confint.roc}(x, pattern = NULL, ...)
 \S3method{text}{roc}(x, ...)
 \S3method{text}{smooth.roc}(x, ...)
 }

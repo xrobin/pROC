@@ -67,6 +67,42 @@ test_that("polygon and arrows return what the graphics functions return, with th
   expect_error(arrows(0.1, 0.1), "one of 'x1' and 'y1' must be given", fixed = TRUE)
 })
 
+test_that("polygon and arrows dispatch on their first argument, wherever it is in the call", {
+  skip_if(getRversion() < "4.1")
+  area <- auc(r.s100b)
+  set.seed(42)
+  se <- confint(r.s100b, "se", specificities = seq(0, 1, 0.05), boot.n = 20, progress = "none")
+  same <- function(call, expected) {
+    expect_same_figure(
+      function() {
+        plot(r.s100b)
+        call()
+      },
+      function() {
+        plot(r.s100b)
+        expected()
+      }
+    )
+  }
+  same(function() polygon(col = "grey", x = se), function() polygon(se, col = "grey"))
+  same(function() polygon(border = NA, se), function() polygon(se, border = NA))
+  same(function() polygon(border = NA, area), function() polygon(area, border = NA))
+  same(function() polygon(col = "red", x = r.s100b), function() polygon(r.s100b, col = "red"))
+  same(function() arrows(col = "red", x0 = se), function() arrows(se, col = "red"))
+  same(function() arrows(length = 0.1, se), function() arrows(se, length = 0.1))
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expect_identical(polygon(col = "grey", x = se), se)
+  expect_identical(polygon(border = NA, area), area)
+  expect_identical(arrows(col = "red", x0 = se), se)
+  # without it, the errors of the graphics functions
+  expect_error(polygon(), "argument \"x\" is missing, with no default", fixed = TRUE)
+  expect_error(polygon(y = 1:3, col = "red"), "argument \"x\" is missing, with no default", fixed = TRUE)
+  expect_error(arrows(), "one of 'x1' and 'y1' must be given", fixed = TRUE)
+  expect_error(arrows(x1 = 0.5, y1 = 0.5), "argument \"x0\" is missing, with no default", fixed = TRUE)
+})
+
 test_that("polygon and max_polygon draw the area of the objects that have one", {
   pdf(NULL)
   on.exit(dev.off())

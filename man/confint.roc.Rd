@@ -69,8 +69,10 @@
   parameters only have \code{method="ml"}: to use another \code{method},
   \code{parm} must not include them. An argument in \code{\dots} only
   applies to the confidence intervals that have it (\code{scale} does
-  not apply to the parameters), and the attributes and the header of
-  the result are those of the confidence interval of the area.
+  not apply to the parameters). The header of the result is that of
+  the confidence interval of the area, and so are its attributes, with
+  those that only the interval of the parameters has (the curve,
+  \code{roc}).
 
   For an \dQuote{auc} object, \dQuote{auc} is the interval of that
   (partial) AUC, and \dQuote{coords} and \dQuote{thresholds} are

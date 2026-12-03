@@ -24,13 +24,13 @@
   \code{ci = TRUE}, from separately-built objects.
 }
 \usage{
-polygon(...)
+polygon(x, ...)
 \S3method{polygon}{auc}(x, col = "gainsboro", lty = par("lty"), density = NULL,
         angle = 45, border = NULL, ...)
 \S3method{polygon}{roc}(x, ...)
 \S3method{polygon}{smooth.roc}(x, ...)
 \S3method{polygon}{confint.roc}(x, col = "gainsboro", ...)
-\S3method{polygon}{default}(...)
+\S3method{polygon}{default}(x, ...)
 
 max_polygon(x, ...)
 \S3method{max_polygon}{auc}(x, col = "#EEEEEE", ...)

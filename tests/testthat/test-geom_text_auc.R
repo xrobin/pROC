@@ -53,6 +53,16 @@ test_that("geom_text_auc has no 'ci' argument", {
   expect_error(geom_text_auc(auc(r.s100b), confint(r.s100b)), msg, fixed = TRUE)
   expect_error(geom_text_auc(r.s100b, ci.auc(r.s100b)), msg, fixed = TRUE)
   expect_error(geom_text_auc(list(s100b = r.s100b), ci.auc(r.s100b)), msg, fixed = TRUE)
+  # nor beside the confint result of another curve
+  expect_error(geom_text_auc(confint(r.s100b), ci = confint(r.wfns)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(confint(r.s100b), confint(r.wfns)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(confint(r.s100b), ci.auc(r.wfns)), msg, fixed = TRUE)
+})
+
+test_that("geom_text_auc has no label for the interval of a multiclass AUC, as for the AUC", {
+  msg <- "geom_text_auc() does not support the confidence interval of 'multiclass.auc' objects."
+  expect_error(geom_text_auc(confint(mc.ovo)), msg, fixed = TRUE)
+  expect_error(geom_text_auc(confint(mc.uv.ovo, boot.n = 10, progress = "none")), msg, fixed = TRUE)
 })
 
 test_that("geom_text_auc does not take the objects of ci", {

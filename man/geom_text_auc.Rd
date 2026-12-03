@@ -19,7 +19,7 @@ geom_text_auc(data, ...)
       hjust = 0, vjust = 1, mapping = NULL, ...)
 \S3method{geom_text_auc}{roc}(data, ...)
 \S3method{geom_text_auc}{smooth.roc}(data, ...)
-\S3method{geom_text_auc}{confint.roc}(data, ...)
+\S3method{geom_text_auc}{confint.roc}(data, x = NULL, ...)
 \S3method{geom_text_auc}{list}(data, pattern = NULL, name = FALSE, ...)
 }
 

@@ -187,6 +187,10 @@ confint.auprg <- function(object, parm = "auprg", level = 0.95, ...) {
 # CI of 'name' only. 'compute' computes the CI 'of' with the arguments of
 # ci(): by default, ci() of the object.
 roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc", parameters = NULL, compute = NULL) {
+  # 'of' is 'parm' here: in '...' it would be the 'of' of ci() in its place
+  if ("of" %in% names(list(...))) {
+    stop("confint() has no 'of' argument: give what to compute the confidence intervals of as 'parm'.", call. = FALSE)
+  }
   if (!roc_utils_is_single_number(level) || level > 1 || level < 0) {
     stop("'level' must be a single number within the interval [0,1].")
   }

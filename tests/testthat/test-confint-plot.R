@@ -293,7 +293,37 @@ test_that("the crosses of thresholds are the bounds of the rows, centred on the 
   msg <- "arrows() needs the specificity and the sensitivity of each threshold."
   expect_error(arrows(confint_rows(th$confint, 1:3)), msg, fixed = TRUE)
   expect_error(arrows(confint_rows(th$confint, c(1, 4))), msg, fixed = TRUE)
-  expect_error(arrows(confint_rows(th$confint, c(1:4, 1:4))), msg, fixed = TRUE)
+  expect_error(arrows(confint_rows(th$confint, c(1:4, 1))), msg, fixed = TRUE)
+  expect_error(arrows(confint_rows(th$confint, c(1, 1, 3, 4))), msg, fixed = TRUE)
+})
+
+test_that("a threshold given several times has a cross each time, as with plot.ci", {
+  crosses <- pROC:::roc_utils_confint_points(th$confint, "arrows")
+  # the n-th specificity of a threshold with its n-th sensitivity
+  rows <- confint_rows(th$confint, c(1, 2, 3, 4, 2, 4))
+  rows$lower[5:6] <- c(0.5, 0.25)
+  twice <- pROC:::roc_utils_confint_points(rows, "arrows")
+  expect_identical(twice$at, c(0.1, 0.2, 0.2))
+  expect_identical(twice$specificity[1:2, ], crosses$specificity)
+  expect_identical(twice$sensitivity[1:2, ], crosses$sensitivity)
+  expect_identical(twice$specificity[3, 1], 0.5)
+  expect_identical(twice$sensitivity[3, 1], 0.25)
+  # in any order of the rows
+  expect_identical(pROC:::roc_utils_confint_points(confint_rows(rows, c(6, 1:5)), "arrows")$sensitivity[, 1], twice$sensitivity[c(1, 3, 2), 1])
+  # from confint, as the ci object
+  set.seed(42)
+  x <- confint(r.s100b, "thresholds", thresholds = c(0.1, 0.2, 0.2), boot.n = 20, progress = "none")
+  set.seed(42)
+  ci <- ci(r.s100b, of = "thresholds", thresholds = c(0.1, 0.2, 0.2), boot.n = 20, progress = "none")
+  drawn <- pROC:::roc_utils_confint_points(x, "arrows")
+  expect_identical(drawn$specificity[, c(1, 3)], unname(ci$specificity[, c(1, 3)]))
+  expect_identical(drawn$sensitivity[, c(1, 3)], unname(ci$sensitivity[, c(1, 3)]))
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expect_identical(arrows(x), x)
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  expect_identical(nrow(ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(x), 2)), 3L)
 })
 
 test_that("the best threshold within a partial AUC is drawn from the confint of the auc object", {
@@ -481,6 +511,20 @@ test_that("arrows and polygon return the confint result, and only add to the plo
   expect_identical(sum(grepl("<polyline[^>]*#FF0000", readLines(file))), 1L)
 })
 
+test_that("polygon on a confint result gives the warnings of graphics::polygon", {
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  msg <- "\"colr\" is not a graphical parameter"
+  expect_warning(polygon(se$confint, colr = "red"), msg, fixed = TRUE)
+  expect_warning(polygon(sp$confint, colr = "red"), msg, fixed = TRUE)
+  expect_warning(polygon(ppv$confint, colr = "red"), msg, fixed = TRUE)
+  expect_warning(arrows(with.length(se$confint), colr = "red"), msg, fixed = TRUE)
+  # not the shape of plot.ci, as released
+  expect_warning(plot(se$ci, type = "shape", colr = "red"), NA)
+  expect_warning(plot(sp$ci, type = "shape", colr = "red"), NA)
+})
+
 test_that("the objects of ci are not drawn by the helpers of confint results", {
   pdf(NULL)
   on.exit(dev.off())
@@ -541,6 +585,16 @@ test_that("text writes the label of a confint result: the area with the interval
   expect_error(text(r.s100b, ci = confint(r.s100b)), msg, fixed = TRUE)
   expect_error(text(s.s100b, ci = ci(s.s100b)), msg, fixed = TRUE)
   expect_error(text(aupr(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
+  # nor beside the confint result of another curve, by name or by position
+  expect_error(text(confint(r.s100b), ci = confint(r.wfns)), msg, fixed = TRUE)
+  expect_error(text(confint(r.s100b), confint(r.wfns)), msg, fixed = TRUE)
+  expect_error(text(confint(r.s100b), ci(r.wfns)), msg, fixed = TRUE)
+  expect_error(text(se$confint, ci = confint(r.s100b)), msg, fixed = TRUE)
+  # a multiclass AUC has no label, and neither has its interval
+  expect_error(text(auc(mc.ovo)), "text() does not support 'multiclass.auc' objects.", fixed = TRUE)
+  msg <- "text() does not support the confidence interval of 'multiclass.auc' objects."
+  expect_error(text(confint(mc.ovo)), msg, fixed = TRUE)
+  expect_error(text(confint(auc(mc.uv.ovo), boot.n = 10, progress = "none")), msg, fixed = TRUE)
   # the area is needed
   msg <- "The label needs a confint result with the confidence interval of one area (\"auc\", \"aupr\" or \"auprg\")."
   expect_error(text(se$confint), msg, fixed = TRUE)
@@ -578,14 +632,29 @@ test_that("the points of a curve are needed to draw a confint result", {
     "arrows() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'.",
     fixed = TRUE
   )
-  expect_error(polygon(best), "polygon() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'.", fixed = TRUE)
+  expect_error(
+    polygon(confint_rows(best, best$parm == "sensitivity")),
+    "polygon() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'.",
+    fixed = TRUE
+  )
   # no input with the best point of a smoothed curve
   best <- confint(smooth(r.s100b), "coords", x = "best", boot.n = 10, progress = "none")
-  expect_error(polygon(best), "polygon() needs the 'input' of the points, which the confint result does not have (NA).", fixed = TRUE)
+  expect_error(
+    polygon(confint_rows(best, best$parm == "sensitivity")),
+    "polygon() needs the 'input' of the points, which the confint result does not have (NA).",
+    fixed = TRUE
+  )
   best$x <- 0.5
   expect_error(arrows(best), "arrows() needs the 'input' of the points, which the confint result does not have (NA).", fixed = TRUE)
   # what each helper draws
-  expect_error(polygon(th$confint), "polygon() does not draw the confidence intervals of the specificity and sensitivity at given thresholds.", fixed = TRUE)
+  msg <- "polygon() does not draw the confidence intervals of both the specificity and the sensitivity of points of the curve."
+  expect_error(polygon(th$confint), msg, fixed = TRUE)
+  # with the row of the threshold itself too
+  with.threshold <- confint(r.s100b, "coords", x = c(0.1, 0.2), input = "threshold", ret = c("threshold", "specificity", "sensitivity"), boot.n = 10, progress = "none")
+  expect_identical(unique(with.threshold$parm), c("threshold", "specificity", "sensitivity"))
+  expect_error(polygon(with.threshold), msg, fixed = TRUE)
+  expect_identical(pROC:::roc_utils_confint_points(with.threshold, "arrows")$kind, "thresholds")
+  expect_error(polygon(confint(r.s100b, "coords", x = "best", boot.n = 10, progress = "none")), msg, fixed = TRUE)
   # only the first coordinate, as for a ci.coords
   set.seed(42)
   several <- confint(r.s100b, "coords", x = seq(0, 1, 0.05), input = "specificity", ret = c("ppv", "npv"), boot.n = 20, progress = "none")
@@ -595,8 +664,16 @@ test_that("the points of a curve are needed to draw a confint result", {
 test_that("the ggplot2 layers check what a confint result holds", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_error(geom_ribbon_confint(confint(r.s100b)), "geom_ribbon_confint() draws the confidence intervals at points of a curve", fixed = TRUE)
-  expect_error(geom_ribbon_confint(th$confint), "geom_ribbon_confint() does not draw the confidence intervals of the specificity and sensitivity at given thresholds.", fixed = TRUE)
-  expect_error(geom_errorbar_confint(ppv$confint), "geom_errorbar_confint() does not draw the confidence intervals of the ppv at given specificities.", fixed = TRUE)
+  msg <- "geom_ribbon_confint() does not draw the confidence intervals of both the specificity and the sensitivity of points of the curve."
+  expect_error(geom_ribbon_confint(th$confint), msg, fixed = TRUE)
+  with.threshold <- confint(r.s100b, "coords", x = c(0.1, 0.2), input = "threshold", ret = c("threshold", "specificity", "sensitivity"), boot.n = 10, progress = "none")
+  expect_error(geom_ribbon_confint(with.threshold), msg, fixed = TRUE)
+  expect_error(geom_errorbar_confint(ppv$confint), "geom_errorbar_confint() does not draw the confidence intervals of the ppv at points given by their specificity.", fixed = TRUE)
+  expect_error(
+    geom_errorbar_confint(confint(r.s100b, "coords", x = c(0.5, 0.6), input = "sensitivity", ret = c("ppv", "npv"), boot.n = 10, progress = "none")),
+    "geom_errorbar_confint() does not draw the confidence intervals of the ppv and npv at points given by their sensitivity.",
+    fixed = TRUE
+  )
   expect_error(geom_errorbar_ci(confint_rows(se$confint, 0)), "geom_errorbar_confint() has no confidence interval to draw: the confint result has no rows.", fixed = TRUE)
   # a subset and stacked results are plain data frames
   expect_error(
@@ -665,7 +742,7 @@ test_that("geom_errorbar_confint draws the crosses of thresholds on the points o
     -ggplot2::layer_data(ggroc(r.wfns) + geom_errorbar_confint(ordered), 2)$x,
     coords(r.wfns, ordered$x[ordered$parm == "specificity"], input = "threshold", ret = "specificity")$specificity
   )
-  expect_ggroc_doppelganger("geom-errorbar-ci-confint-thresholds", function() {
+  expect_ggroc_doppelganger("geom-errorbar-confint-thresholds", function() {
     print(ggroc(r.s100b) + geom_errorbar_confint(th$confint) + geom_roc_threshold(r.s100b, thresholds = c(0.1, 0.2)))
   })
 })
@@ -695,9 +772,14 @@ test_that("geom_errorbar_confint draws the cross of the best point of a curve", 
     ggplot2::layer_data(ggroc(s) + geom_errorbar_confint(smoothed), 3)$y,
     coords(s, "best", ret = "sensitivity")$sensitivity
   )
-  # the band is at numbers on an axis
+  # a cross has no band, and the band is at numbers on an axis
   expect_error(
     geom_ribbon_confint(cross$best),
+    "geom_ribbon_confint() does not draw the confidence intervals of both the specificity and the sensitivity of points of the curve.",
+    fixed = TRUE
+  )
+  expect_error(
+    geom_ribbon_confint(confint_rows(cross$best, cross$best$parm == "sensitivity")),
     "geom_ribbon_confint() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'.",
     fixed = TRUE
   )

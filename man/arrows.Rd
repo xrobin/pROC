@@ -14,9 +14,9 @@
   base graphics ROC plot.
 }
 \usage{
-arrows(...)
+arrows(x0, ...)
 \S3method{arrows}{confint.roc}(x0, length = 0.05, angle = 90, code = 3, ...)
-\S3method{arrows}{default}(...)
+\S3method{arrows}{default}(x0, ...)
 }
 
 \arguments{

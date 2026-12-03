@@ -114,22 +114,23 @@ roc_utils_draw_auc_text <- function(auc, ci = NULL, pattern = NULL, xy = NULL,
 
 # polygon() and arrows(): pROC's generics over the functions of the graphics
 # package, as var, cov and smooth over those of stats. The default methods
-# are the graphics functions.
+# are the graphics functions. They dispatch on the first argument of these
+# functions, by its name too: polygon(col = "red", x = ...) draws 'x'.
 
-polygon <- function(...) {
+polygon <- function(x, ...) {
   UseMethod("polygon")
 }
 
-polygon.default <- function(...) {
-  graphics::polygon(...)
+polygon.default <- function(x, ...) {
+  graphics::polygon(x, ...)
 }
 
-arrows <- function(...) {
+arrows <- function(x0, ...) {
   UseMethod("arrows")
 }
 
-arrows.default <- function(...) {
-  graphics::arrows(...)
+arrows.default <- function(x0, ...) {
+  graphics::arrows(x0, ...)
 }
 
 # polygon() of an area: the AUC (or partial AUC) area, matching

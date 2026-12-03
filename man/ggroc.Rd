@@ -63,10 +63,9 @@ ggroc(data, ...)
   or label is drawn in the panel of its curve. The other arguments of
   the layer apply to all the curves, and its \code{mapping} can map
   aesthetics to \code{name} through the scales of the plot, for instance
-  \code{aes(colour = name)}. Build lists of \code{\link{auc}} or
-  \code{\link{ci.auc}} objects, or of results of
-  \code{\link[=confint.roc]{confint}}, from a list of curves with
-  \code{\link{lapply}}, as in the examples.
+  \code{aes(colour = name)}. Build lists of \code{\link{auc}} objects
+  or of results of \code{\link[=confint.roc]{confint}} from a list of
+  curves with \code{\link{lapply}}, as in the examples.
 }
 
 \section{Colours of the layers}{

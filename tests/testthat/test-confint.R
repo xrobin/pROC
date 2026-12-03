@@ -496,6 +496,20 @@ test_that("stacked confint results are a bare data frame", {
   expect_error(rbind(x, points), "numbers of columns of arguments do not match", fixed = TRUE)
 })
 
+test_that("confint has no 'of' argument: it is 'parm'", {
+  msg <- "confint() has no 'of' argument: give what to compute the confidence intervals of as 'parm'."
+  expect_error(confint(r.s100b, of = "se"), msg, fixed = TRUE)
+  expect_error(confint(r.s100b, "auc", of = "se"), msg, fixed = TRUE)
+  expect_error(confint(smooth(r.s100b), of = "parameters"), msg, fixed = TRUE)
+  expect_error(confint(auc(r.s100b), of = "coords"), msg, fixed = TRUE)
+  expect_error(confint(aupr(r.s100b), of = "auc"), msg, fixed = TRUE)
+  expect_error(confint(auprg(r.s100b), of = "auc"), msg, fixed = TRUE)
+  expect_error(confint(mc.ovo, of = "auc"), msg, fixed = TRUE)
+  expect_error(confint(auc(mc.uv.ovo), of = "auc"), msg, fixed = TRUE)
+  # before anything else
+  expect_error(confint(r.s100b, "nope", level = 2, of = "se"), msg, fixed = TRUE)
+})
+
 test_that("confint checks level before computing anything", {
   msg <- "'level' must be a single number within the interval [0,1]."
   expect_error(confint(r.s100b, level = 2), msg, fixed = TRUE)
