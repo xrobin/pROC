@@ -51,10 +51,6 @@ multiclass_roc_univariate <- function(response, predictor,
                                       versus = "one",
                                       weights = NULL,
                                       ...) {
-  # A duplicated level would compare a class with itself
-  if (anyDuplicated(as.character(levels))) {
-    stop("'levels' must not contain duplicated values.")
-  }
   multiclass.roc <- list(
     response = response,
     predictor = predictor,
@@ -291,6 +287,10 @@ multiclass.roc.default <- function(response, predictor,
   # A data.frame (e.g. one selected column) would fail in as.factor() for the levels
   if (is.list(response)) {
     stop("'response' must be a vector or factor, not a data.frame or list.")
+  }
+  # A duplicated level would compare a class with itself
+  if (anyDuplicated(as.character(levels))) {
+    stop("'levels' must not contain duplicated values.")
   }
   # smooth = TRUE would smooth the pairwise curves, whose AUCs then fail.
   # Look only at 'smooth': other arguments in ... (e.g. subset) must not be evaluated here
