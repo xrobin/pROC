@@ -171,7 +171,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     # Test on fractions, as roc.test.roc: the estimates on the scale of their
     # curve, the CI on the scale of roc1
     scale <- ifelse(c(x$roc1$percent, x$roc2$percent), 100, 1)
-    boot <- bootstrap.test(roc_utils_unpercent(x$roc1), roc_utils_unpercent(x$roc2), x$type, NULL, x$paired,
+    boot <- bootstrap.test(roc_test_unpercent(x$roc1), roc_test_unpercent(x$roc2), x$type, NULL, x$paired,
       boot.n, boot.stratified, list(),
       progress = progress, cl = cl
     )
@@ -220,8 +220,8 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   # estimates are on the scale of their curve, the CI on the scale of the
   # first curve.
   scale <- ifelse(vapply(x$rocs, `[[`, logical(1), "percent"), 100, 1)
-  x$rocs <- lapply(x$rocs, function(roc) roc_utils_unpercent(roc))
-  x$curves <- lapply(x$curves, function(curve) roc_utils_unpercent(curve))
+  x$rocs <- lapply(x$rocs, roc_test_unpercent)
+  x$curves <- lapply(x$curves, roc_test_unpercent)
   method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml"))
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
     warning("roc.test() of ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
@@ -517,8 +517,8 @@ roc.test.roc <- function(roc1, roc2,
   scale <- ifelse(c(roc1$percent, roc2$percent), 100, 1)
   reported1 <- roc1
   reported2 <- roc2
-  roc1 <- roc_utils_unpercent(roc1)
-  roc2 <- roc_utils_unpercent(roc2)
+  roc1 <- roc_test_unpercent(roc1)
+  roc2 <- roc_test_unpercent(roc2)
 
   # check that the same region was requested in auc. Otherwise, issue a warning
   if (!identical(attributes(roc1$auc)[names(attributes(roc1$auc)) != "roc"], attributes(roc2$auc)[names(attributes(roc2$auc)) != "roc"])) {
@@ -615,8 +615,9 @@ roc.test.roc <- function(roc1, roc2,
   }
   curve1 <- as.tested(roc1, input1, smooth1)
   curve2 <- as.tested(roc2, input2, smooth2)
-  reported1 <- if (reported1$percent) as.tested(reported1, input1, smooth1) else curve1
-  reported2 <- if (reported2$percent) as.tested(reported2, input2, smooth2) else curve2
+  # (a smoothed curve on fractions is the one tested: not fitted twice)
+  reported1 <- if (smooth1 && !reported1$percent) curve1 else as.tested(reported1, input1, smooth1)
+  reported2 <- if (smooth2 && !reported2$percent) curve2 else as.tested(reported2, input2, smooth2)
 
   # Prepare the return value htest
   estimate <- c(reported1$auc, reported2$auc)
@@ -824,6 +825,13 @@ roc_test_ci_normal <- function(d, sig, conf.level, alternative) {
   )
   attr(conf.int, "conf.level") <- conf.level
   conf.int
+}
+
+# A curve on fractions for the tests (roc_utils_unpercent), without its CI,
+# which they do not use
+roc_test_unpercent <- function(roc) {
+  roc$ci <- NULL
+  roc_utils_unpercent(roc)
 }
 
 # The data names of the curves tested, from their expressions
