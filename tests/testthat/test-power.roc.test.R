@@ -893,6 +893,17 @@ test_that("power.roc.test of unpaired curves is the power of the unpaired roc.te
   expect_warning(power.roc.test(u.s100b, u.ndka, method = "obuchowski", parallel = TRUE, paired = FALSE), "'parallel' is deprecated")
 })
 
+test_that("power.roc.test of unpaired curves warns about a perfect curve as var does", {
+  perfect1 <- roc(rep(0:1, each = 10), 1:20, quiet = TRUE)
+  perfect2 <- roc(rep(0:1, each = 12), 1:24, quiet = TRUE)
+  msg <- "var() of a ROC curve with AUC == 1 is always 0 and can be misleading."
+  expect_warning(res <- power.roc.test(perfect1, u.ndka, paired = FALSE), msg, fixed = TRUE)
+  expect_equal(res$power, pnorm(roc.test(perfect1, u.ndka, paired = FALSE)$statistic[[1]] - qnorm(0.975)))
+  expect_warning(res <- power.roc.test(perfect1, perfect2, paired = FALSE), msg, fixed = TRUE)
+  expect_identical(res$power, NaN)
+  expect_no_warning(power.roc.test(u.s100b, u.ndka, paired = FALSE))
+})
+
 test_that("power.roc.test of unpaired curves uses the method of roc.test", {
   power_of <- function(roc.test) pnorm(abs(roc.test$statistic[[1]]) - qnorm(0.975))
   # ML for binormal smoothed curves

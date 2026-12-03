@@ -726,6 +726,9 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
   } else {
     # The method, AUCs and variances of roc.test for a list of curves
     x <- roc_utils_list_rocs(rocs, FALSE, "the power of")
+    if (any(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
+      warning("var() of a ROC curve with AUC == 1 is always 0 and can be misleading.")
+    }
     method <- roc_utils_list_method(x, method, c("delong", "bootstrap", "ml"))
     calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
     auc <- calcs$theta
