@@ -1568,4 +1568,5 @@ test_that("an invalid 'paired' stops in every two-curve function", {
 test_that("roc.test stops on a missing sensitivity or specificity", {
   expect_error(roc.test(r.s100b, r.wfns, method = "specificity", specificity = NA_real_), "Argument 'specificity' must be numeric of length 1", fixed = TRUE)
   expect_error(roc.test(r.s100b, r.wfns, method = "sensitivity", sensitivity = NA_real_), "Argument 'sensitivity' must be numeric of length 1", fixed = TRUE)
+  expect_error(roc.test(r.s100b, r.wfns, method = "specificity", specificity = TRUE), "Argument 'specificity' must be numeric of length 1", fixed = TRUE)
 })
