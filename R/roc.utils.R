@@ -757,10 +757,12 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   substr.percent <- ifelse(roc$percent, 100, 1)
 
   exact <- rep_len(exact & roc_utils_has_counts(roc), length(se))
-  tp <- se * ncases / substr.percent
+  # divided first: the ends of the curve, at 0 and 'substr.percent', give
+  # exactly 0 and all the cases or controls
+  tp <- se / substr.percent * ncases
   tp[exact] <- round(tp[exact])
   fn <- ncases - tp
-  tn <- sp * ncontrols / substr.percent
+  tn <- sp / substr.percent * ncontrols
   tn[exact] <- round(tn[exact])
   fp <- ncontrols - tn
   npv <- substr.percent * tn / (tn + fn)

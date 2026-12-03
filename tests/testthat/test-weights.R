@@ -344,3 +344,16 @@ test_that("one-sided CIs of counts are bounded by the total weight of the class"
   ci <- ci.coords(r, 0, input = "sp", ret = c("tp", "fp"), sides = "lower", boot.n = 5, boot.stratified = FALSE, progress = "none")
   expect_equal(unname(c(ci$tp[, 3], ci$fp[, 3])), c(113, 113) * 3)
 })
+
+test_that("the ends of a percent curve with fractional weights have exact counts", {
+  y <- c(0, 0, 1, 1, 1)
+  x <- c(1, 2, 2, 3, 4)
+  w <- c(0.8, 1.1, 0.2, 0.9, 1.4)
+  ret <- c("tp", "fp", "tn", "fn", "lr_pos")
+  fraction <- coords(roc(y, x, weights = w, direction = "<", quiet = TRUE), "all", ret = ret)
+  percent <- coords(roc(y, x, weights = w, direction = "<", quiet = TRUE, percent = TRUE), "all", ret = ret)
+  expect_identical(percent$fp[3:5], c(0, 0, 0))
+  expect_identical(percent$tp[5], 0)
+  expect_identical(percent$lr_pos[3:5], c(Inf, Inf, NaN))
+  expect_equal(percent, fraction)
+})
