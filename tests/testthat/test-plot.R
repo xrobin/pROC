@@ -72,7 +72,7 @@ test_that("Advanced screenshot 1 works correctly", {
 
 test_that("Advanced screenshot 2 works correctly", {
   skip_if_not_installed("vdiffr")
-  skip_slow()
+  skip_slow(snapshots = "advanced-screenshot-2")
   skip_if(getRversion() < "4.1")
   test_advanced_screenshot_2 <- function() {
     RNGkind(sample.kind = "Rejection")
@@ -124,7 +124,7 @@ test_that("Advanced screenshot 3 works correctly", {
 
 test_that("Advanced screenshot 4 works correctly", {
   skip_if_not_installed("vdiffr")
-  skip_slow()
+  skip_slow(snapshots = "advanced-screenshot-4")
   skip_if(getRversion() < "4.1")
   test_advanced_screenshot_4 <- function() {
     RNGkind(sample.kind = "Rejection")
@@ -146,7 +146,7 @@ test_that("Advanced screenshot 4 works correctly", {
 
 test_that("Advanced screenshot 5 works correctly", {
   skip_if_not_installed("vdiffr")
-  skip_slow()
+  skip_slow(snapshots = "advanced-screenshot-5")
   skip_if(getRversion() < "4.1")
   test_advanced_screenshot_5 <- function() {
     RNGkind(sample.kind = "Rejection")
@@ -190,7 +190,7 @@ test_that("plot and lines work with formula and subset", {
 
 test_that("PR curve with CI works", {
   skip_if_not_installed("vdiffr")
-  skip_slow()
+  skip_slow(snapshots = "plot-pr")
   skip_if(getRversion() < "4.1")
   test_plot_pr <- function() {
     RNGkind(sample.kind = "Rejection")
