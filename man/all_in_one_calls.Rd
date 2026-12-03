@@ -64,9 +64,11 @@ Each function does one thing:
     \code{\link{power.roc.test}}, \code{\link{coords}},
     \code{\link{ci.coords}} or \code{\link{ci.thresholds}}.
   \item \code{\link{plot.roc}} draws the curve. Add-on functions draw
-    the rest: \code{\link{polygon_auc}}, \code{\link{polygon_max_auc}},
+    the rest: \code{\link[=polygon.auc]{polygon}}, \code{\link{max_polygon}},
     \code{\link[=text.auc]{text}}, \code{\link[=points.roc]{points}},
-    \code{\link{polygon_ci}} and \code{\link[=plot.ci]{plot}} on a CI. Given an
+    \code{\link[=plot.ci]{plot}} on a CI, and \code{polygon} and
+    \code{\link[=arrows.confint.roc]{arrows}} on the confidence
+    intervals of \code{\link[=confint.roc]{confint}}. Given an
     \code{auc} object, they use its partial AUC.
 }
 
@@ -80,8 +82,8 @@ pauc <- auc(smoothed, partial.auc = c(100, 90),
 ci1 <- ci(pauc, boot.n = 100, conf.level = 0.9, boot.stratified = FALSE)
 plot(smoothed, grid = TRUE, col = "darkblue", main = "S100B",
      panel.first = {
-       polygon_max_auc(pauc)
-       polygon_auc(pauc)
+       max_polygon(pauc)
+       polygon(pauc)
      })
 points(pauc, "best")
 text(ci1, col = "darkblue")
@@ -124,21 +126,23 @@ ci.auc(auc(r1, partial.auc = c(1, 0.8)))
   \item{\code{print.auc} of \code{plot.roc}}{\code{text(auc1)} or
     \code{text(ci1)}.}
   \item{\code{auc.polygon} and \code{max.auc.polygon} of
-    \code{plot.roc}}{\code{polygon_auc(auc1)} and
-    \code{polygon_max_auc(auc1)}, in \code{panel.first} to draw them
+    \code{plot.roc}}{\code{polygon(auc1)} and
+    \code{max_polygon(auc1)}, in \code{panel.first} to draw them
     under the curve.}
   \item{\code{print.thres} of \code{plot.roc}}{\code{points(roc1,
     thresholds)}, or \code{points(auc1, thresholds)} to search the
     thresholds within a partial AUC.}
   \item{\code{ci}, \code{ci.type} and \code{ci.col} of
     \code{plot.roc}, and \code{plot(ci, type = "shape")} of a
-    \code{ci.se} or \code{ci.sp}}{\code{plot(ci1)},
-    \code{polygon_ci(ci1)} and \code{text(ci1)}.}
+    \code{ci.se} or \code{ci.sp}}{\code{plot(ci1)} and
+    \code{text(ci1)}; or, with the confidence intervals of
+    \code{confint}, \code{polygon(confint1)} in \code{panel.first} and
+    \code{arrows(confint1)}.}
 }
 The styling arguments of the display arguments (such as
 \code{print.auc.cex} or \code{auc.polygon.col}) are the arguments of the
 add-on functions (\code{cex} of \code{text}, \code{col} of
-\code{polygon_auc}).
+\code{polygon}).
 }
 
 \section{Reuse of the AUC}{
@@ -160,12 +164,13 @@ a warning.
     \code{\link{ci.thresholds}} accept \code{auc} objects.
   \item Add-on functions draw what the display arguments of
     \code{plot.roc} draw, and take an \code{auc} object for a partial
-    AUC: \code{\link{polygon_auc}} and \code{\link{polygon_max_auc}}
+    AUC: \code{\link[=polygon.auc]{polygon}} and \code{\link{max_polygon}}
     (\code{auc.polygon} and \code{max.auc.polygon}),
-    \code{\link[=text.auc]{text}} methods (\code{print.auc}),
-    \code{\link[=points.roc]{points}} methods (\code{print.thres}) and
-    \code{\link{polygon_ci}} (\code{plot.roc(ci.type = "shape")} and
-    \code{plot(ci, type = "shape")}).
+    \code{\link[=text.auc]{text}} methods (\code{print.auc}) and
+    \code{\link[=points.roc]{points}} methods (\code{print.thres}).
+    \code{polygon} and \code{\link[=arrows.confint.roc]{arrows}} draw
+    the confidence intervals of \code{\link[=confint.roc]{confint}}
+    (\code{plot.roc(ci.type = )} and \code{plot(ci)}).
   \item \code{\link{plot.roc}} gains \code{panel.first} and
     \code{panel.last} arguments, to draw the add-on functions under or
     over the curve.

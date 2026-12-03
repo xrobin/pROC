@@ -306,8 +306,8 @@ roc.test(roc1, roc2)
 
 # Base graphics plot
 plot(roc1, panel.first = {
-       polygon_max_auc(pauc1)
-       polygon_auc(pauc1)
+       max_polygon(pauc1)
+       polygon(pauc1)
      },
      panel.last = {
       points(pauc1)

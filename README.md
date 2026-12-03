@@ -64,7 +64,7 @@ ci1
 var(roc1)
 
 # Of the sensitivity at given specificities
-ci_se <- ci.se(roc1, specificities = seq(0, 1, .05))
+ci_se <- confint(roc1, "se", specificities = seq(0, 1, .05))
 ```
 ### Comparisons
 ```R
@@ -74,8 +74,8 @@ roc.test(roc1, roc2)
 ### Base graphics plots
 ```R
 plot(roc1, panel.first = {
-       polygon_max_auc(pauc1)
-       polygon_auc(pauc1)
+       max_polygon(pauc1)
+       polygon(pauc1)
      },
      panel.last = {
        points(pauc1)
@@ -83,7 +83,7 @@ plot(roc1, panel.first = {
      })
 
 # Confidence interval of the curve
-plot(roc1, panel.first = polygon_ci(ci_se, col = "lightblue"))
+plot(roc1, panel.first = polygon(ci_se, col = "lightblue"))
 ```
 ### ggplot2
 ```R

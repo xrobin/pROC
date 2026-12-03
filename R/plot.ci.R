@@ -17,17 +17,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+# The released plot() methods of the objects of ci(). The drawings are
+# shared with the helpers of the results of confint() below (polygon,
+# arrows): the internal routines take the points and their bounds.
+
 plot.ci.thresholds <- function(x, length = .01 * ifelse(attr(x, "roc")$percent, 100, 1), col = par("fg"), ...) {
   roc_utils_stop_if_no_device("plot.ci.thresholds")
-  bounds <- cbind(x$specificity, x$sensitivity)
-  apply(bounds, 1, function(x, ...) {
-    suppressWarnings(segments(x[2], x[4], x[2], x[6], col = col, ...))
-    suppressWarnings(segments(x[2] - length, x[4], x[2] + length, x[4], col = col, ...))
-    suppressWarnings(segments(x[2] - length, x[6], x[2] + length, x[6], col = col, ...))
-    suppressWarnings(segments(x[1], x[5], x[3], x[5], col = col, ...))
-    suppressWarnings(segments(x[1], x[5] + length, x[1], x[5] - length, col = col, ...))
-    suppressWarnings(segments(x[3], x[5] + length, x[3], x[5] - length, col = col, ...))
-  }, ...)
+  roc_utils_draw_crosses(x$specificity, x$sensitivity, length = length, col = col, ...)
   invisible(x)
 }
 
@@ -35,19 +31,10 @@ plot.ci.sp <- function(x, type = c("bars", "shape"), length = .01 * ifelse(attr(
   roc_utils_stop_if_no_device("plot.ci.sp")
   type <- match.arg(type)
   if (type == "bars") {
-    sapply(1:dim(x)[1], function(n, ...) {
-      se <- attr(x, "sensitivities")[n]
-      suppressWarnings(segments(x[n, 1], se, x[n, 3], se, col = col, ...))
-      suppressWarnings(segments(x[n, 1], se - length, x[n, 1], se + length, col = col, ...))
-      suppressWarnings(segments(x[n, 3], se - length, x[n, 3], se + length, col = col, ...))
-    }, ...)
+    roc_utils_draw_each_bar(attr(x, "sensitivities"), x[, 1], x[, 3], length = length, col = col, horizontal = TRUE, ...)
   } else {
-    if (length(x[, 1]) < 15) {
-      warning("Low definition shape.")
-    }
-    # Draw the band by increasing sensitivity, whatever order the CI was computed in
-    o <- order(attr(x, "sensitivities"))
-    suppressWarnings(polygon(c(1 * ifelse(attr(x, "roc")$percent, 100, 1), x[o, 1], 0, rev(x[o, 3]), 1 * ifelse(attr(x, "roc")$percent, 100, 1)), c(0, attr(x, "sensitivities")[o], 1 * ifelse(attr(x, "roc")$percent, 100, 1), rev(attr(x, "sensitivities")[o]), 0), col = col, ...))
+    roc_utils_warn_low_definition(nrow(x))
+    roc_utils_draw_roc_band(attr(x, "sensitivities"), x[, 1], x[, 3], attr(x, "roc")$percent, col = col, horizontal = TRUE, ...)
     if (!no.roc) {
       plot(attr(x, "roc"), add = TRUE)
     }
@@ -60,19 +47,10 @@ plot.ci.se <- function(x, type = c("bars", "shape"), length = .01 * ifelse(attr(
   roc_utils_stop_if_no_device("plot.ci.se")
   type <- match.arg(type)
   if (type == "bars") {
-    sapply(1:dim(x)[1], function(n, ...) {
-      sp <- attr(x, "specificities")[n]
-      suppressWarnings(segments(sp, x[n, 1], sp, x[n, 3], col = col, ...))
-      suppressWarnings(segments(sp - length, x[n, 1], sp + length, x[n, 1], col = col, ...))
-      suppressWarnings(segments(sp - length, x[n, 3], sp + length, x[n, 3], col = col, ...))
-    }, ...)
+    roc_utils_draw_each_bar(attr(x, "specificities"), x[, 1], x[, 3], length = length, col = col, ...)
   } else {
-    if (length(x[, 1]) < 15) {
-      warning("Low definition shape.")
-    }
-    # Draw the band by increasing specificity, whatever order the CI was computed in
-    o <- order(attr(x, "specificities"))
-    suppressWarnings(polygon(c(0, attr(x, "specificities")[o], 1 * ifelse(attr(x, "roc")$percent, 100, 1), rev(attr(x, "specificities")[o]), 0), c(1 * ifelse(attr(x, "roc")$percent, 100, 1), x[o, 1], 0, rev(x[o, 3]), 1 * ifelse(attr(x, "roc")$percent, 100, 1)), col = col, ...))
+    roc_utils_warn_low_definition(nrow(x))
+    roc_utils_draw_roc_band(attr(x, "specificities"), x[, 1], x[, 3], attr(x, "roc")$percent, col = col, ...)
     if (!no.roc) {
       plot(attr(x, "roc"), add = TRUE)
     }
@@ -80,54 +58,16 @@ plot.ci.se <- function(x, type = c("bars", "shape"), length = .01 * ifelse(attr(
   invisible(x)
 }
 
-# polygon_ci(): the ci.se/ci.sp band, matching plot.ci(type = "shape"),
-# always drawn with no.roc = TRUE so it never redraws the curve (and so
-# never loses a custom col/lwd) -- the panel.first-safe counterpart to
-# polygon_auc()/polygon_max_auc(). ci.thresholds has no band to draw, as
-# in geom_polygon_ci().
-
-polygon_ci <- function(x, ...) {
-  UseMethod("polygon_ci")
-}
-
-polygon_ci.ci.se <- function(x, col = "gainsboro", ...) {
-  roc_utils_stop_if_no_device("polygon_ci")
-  plot.ci.se(x, type = "shape", col = col, no.roc = TRUE, ...)
-  invisible(x)
-}
-
-polygon_ci.ci.sp <- function(x, col = "gainsboro", ...) {
-  roc_utils_stop_if_no_device("polygon_ci")
-  plot.ci.sp(x, type = "shape", col = col, no.roc = TRUE, ...)
-  invisible(x)
-}
-
-polygon_ci.ci.coords <- function(x, col = "gainsboro", ...) {
-  roc_utils_stop_if_no_device("polygon_ci")
-  plot.ci.coords(x, type = "shape", col = col, ...)
-  invisible(x)
-}
-
 plot.ci.coords <- function(x, type = c("bars", "shape"), length = NULL, col = ifelse(type == "bars", par("fg"), "gainsboro"), ...) {
   roc_utils_stop_if_no_device("plot.ci.coords")
   type <- match.arg(type)
   roc_utils_ci_coords_plot_check(x)
-  if (is.null(length)) {
-    x_range <- range(attr(x, "x"))
-    length <- (x_range[2] - x_range[1]) / length(attr(x, "x")) / 5
-    if (!is.finite(length) || length == 0) {
-      # Single x: no range to scale on, use 1% of the plot's x axis
-      length <- abs(diff(par("usr")[1:2])) / 100
-    }
-  }
+  at <- attr(x, "x")
   if (type == "bars") {
-    x_val <- attr(x, "x")
-    suppressWarnings(segments(x_val, x[[1]][, 1], x_val, x[[1]][, 3], col = col, ...))
-    suppressWarnings(segments(x_val - length, x[[1]][, 1], x_val + length, x[[1]][, 1], col = col, ...))
-    suppressWarnings(segments(x_val - length, x[[1]][, 3], x_val + length, x[[1]][, 3], col = col, ...))
+    roc_utils_draw_bars(at, x[[1]][, 1], x[[1]][, 3], length = roc_utils_bar_length(length, at), col = col, ...)
   } else {
-    band <- roc_utils_ci_coords_band(x)
-    suppressWarnings(polygon(band$x, band$y, col = col, ...))
+    band <- roc_utils_band(at, x[[1]][, 1], x[[1]][, 3])
+    suppressWarnings(graphics::polygon(band$x, band$y, col = col, ...))
   }
   invisible(x)
 }
@@ -140,16 +80,6 @@ roc_utils_ci_coords_plot_check <- function(x) {
   if (!is.numeric(attr(x, "x"))) {
     stop(sprintf("Only 'ci.coords' with a numeric 'x' can be plotted, not '%s'.", paste(attr(x, "x"), collapse = "', '")), call. = FALSE)
   }
-}
-
-# The vertices of the band of the first coordinate of a ci.coords
-roc_utils_ci_coords_band <- function(x) {
-  if (length(x[[1]][, 1]) < 15) {
-    warning("Low definition shape.", call. = FALSE)
-  }
-  # Draw the band by increasing x, whatever order the CI was computed in
-  o <- order(attr(x, "x"))
-  data.frame(x = c(attr(x, "x")[o], rev(attr(x, "x")[o])), y = c(x[[1]][o, 1], rev(x[[1]][o, 3])))
 }
 
 # Draw a ci.coords on the axes of a ROC plot (x = specificity, y = sensitivity)
@@ -175,27 +105,149 @@ roc_utils_plot_ci_coords_on_roc <- function(x, type, col, ...) {
   invisible(x)
 }
 
-# The plotting helpers of the results of confint ("confint.roc"). They draw
-# what the data frame has in its columns: its rows are shaped as the object
-# of ci() that the drawing methods of that kind of CI take, and drawn by
-# these methods.
+##########  The drawings  ##########
 
-plot.confint.roc <- function(x, ...) {
-  plot(roc_utils_confint_points(x, "plot"), ...)
+# Bars with caps between 'lower' and 'upper' at 'at': vertical with 'at' on
+# the horizontal axis, or horizontal with 'at' on the vertical axis.
+# 'length' is half the length of the caps, in the units of the axis.
+roc_utils_draw_bars <- function(at, lower, upper, length, col, horizontal = FALSE, ...) {
+  if (horizontal) {
+    suppressWarnings(segments(lower, at, upper, at, col = col, ...))
+    suppressWarnings(segments(lower, at - length, lower, at + length, col = col, ...))
+    suppressWarnings(segments(upper, at - length, upper, at + length, col = col, ...))
+  } else {
+    suppressWarnings(segments(at, lower, at, upper, col = col, ...))
+    suppressWarnings(segments(at - length, lower, at + length, lower, col = col, ...))
+    suppressWarnings(segments(at - length, upper, at + length, upper, col = col, ...))
+  }
+}
+
+# The same, one bar after the other: the bars of the CIs of the sensitivity
+# and of the specificity
+roc_utils_draw_each_bar <- function(at, lower, upper, ...) {
+  for (i in seq_along(at)) {
+    roc_utils_draw_bars(at[i], lower[i], upper[i], ...)
+  }
+}
+
+# Half the length of the caps of bars drawn against 'at' when none is given:
+# a fifth of the mean distance between the points, or 1% of the axis for a
+# single point
+roc_utils_bar_length <- function(length, at) {
+  if (is.null(length)) {
+    length <- diff(range(at)) / length(at) / 5
+    if (!is.finite(length) || length == 0) {
+      length <- abs(diff(par("usr")[1:2])) / 100
+    }
+  }
+  length
+}
+
+# A cross at each threshold: the CI of the sensitivity as a vertical bar at
+# the specificity of the centre, and the CI of the specificity as a
+# horizontal bar at its sensitivity. 'sp' and 'se' have the lower bound, the
+# centre and the upper bound in columns.
+roc_utils_draw_crosses <- function(sp, se, length, col, ...) {
+  for (i in seq_len(nrow(sp))) {
+    suppressWarnings(segments(sp[i, 2], se[i, 1], sp[i, 2], se[i, 3], col = col, ...))
+    suppressWarnings(segments(sp[i, 2] - length, se[i, 1], sp[i, 2] + length, se[i, 1], col = col, ...))
+    suppressWarnings(segments(sp[i, 2] - length, se[i, 3], sp[i, 2] + length, se[i, 3], col = col, ...))
+    suppressWarnings(segments(sp[i, 1], se[i, 2], sp[i, 3], se[i, 2], col = col, ...))
+    suppressWarnings(segments(sp[i, 1], se[i, 2] + length, sp[i, 1], se[i, 2] - length, col = col, ...))
+    suppressWarnings(segments(sp[i, 3], se[i, 2] + length, sp[i, 3], se[i, 2] - length, col = col, ...))
+  }
+}
+
+# The band of the CI of the sensitivity at the specificities 'at', or of the
+# specificity at the sensitivities 'at' ('horizontal'), on the axes of a ROC
+# plot: closed through the two ends of the curve, and drawn by increasing
+# 'at' whatever order the CI was computed in.
+roc_utils_roc_band <- function(at, lower, upper, percent, horizontal = FALSE) {
+  one <- ifelse(percent, 100, 1)
+  o <- order(at)
+  if (horizontal) {
+    list(specificity = c(one, lower[o], 0, rev(upper[o])), sensitivity = c(0, at[o], one, rev(at[o])))
+  } else {
+    list(specificity = c(0, at[o], one, rev(at[o])), sensitivity = c(one, lower[o], 0, rev(upper[o])))
+  }
+}
+
+roc_utils_draw_roc_band <- function(at, lower, upper, percent, col, horizontal = FALSE, ...) {
+  band <- roc_utils_roc_band(at, lower, upper, percent, horizontal)
+  # (closed, as it has always been drawn)
+  suppressWarnings(graphics::polygon(c(band$specificity, band$specificity[1]), c(band$sensitivity, band$sensitivity[1]), col = col, ...))
+}
+
+# The vertices of the band of a coordinate between 'lower' and 'upper' at
+# 'at', drawn by increasing 'at' whatever order the CI was computed in
+roc_utils_band <- function(at, lower, upper) {
+  if (length(at) < 15) {
+    warning("Low definition shape.", call. = FALSE)
+  }
+  o <- order(at)
+  data.frame(x = c(at[o], rev(at[o])), y = c(lower[o], rev(upper[o])))
+}
+
+# A band through few points looks like the polygon it is. The warning is
+# that of the function that draws it.
+roc_utils_warn_low_definition <- function(n) {
+  if (n < 15) {
+    warning(simpleWarning("Low definition shape.", call = sys.call(-1)))
+  }
+}
+
+##########  The results of confint  ##########
+
+# polygon() and arrows() draw what the data frame has in its columns: the
+# band, and the bars or crosses, of the confidence intervals at points of a
+# curve. They only add to a plot, and never draw the curve again: the band
+# goes under the curve from plot.roc(panel.first = ).
+
+polygon.confint.roc <- function(x, col = "gainsboro", ...) {
+  roc_utils_stop_if_no_device("polygon")
+  ci <- roc_utils_confint_points(x, "polygon", c("se", "sp", "coords"))
+  if (ci$kind == "coords") {
+    band <- roc_utils_band(ci$at, ci$lower, ci$upper)
+    suppressWarnings(graphics::polygon(band$x, band$y, col = col, ...))
+  } else {
+    roc_utils_warn_low_definition(length(ci$at))
+    roc_utils_draw_roc_band(ci$at, ci$lower, ci$upper, ci$percent, col = col, horizontal = ci$kind == "sp", ...)
+  }
   invisible(x)
 }
 
-polygon_ci.confint.roc <- function(x, ...) {
-  polygon_ci(roc_utils_confint_points(x, "polygon_ci", c("se", "sp", "coords")), ...)
-  invisible(x)
+arrows.confint.roc <- function(x0, length = NULL, col = par("fg"), ...) {
+  roc_utils_stop_if_no_device("arrows")
+  ci <- roc_utils_confint_points(x0, "arrows")
+  if (ci$kind == "coords") {
+    roc_utils_draw_bars(ci$at, ci$lower, ci$upper, length = roc_utils_bar_length(length, ci$at), col = col, ...)
+  } else {
+    if (is.null(length)) {
+      length <- .01 * ifelse(ci$percent, 100, 1)
+    }
+    if (ci$kind == "thresholds") {
+      roc_utils_draw_crosses(ci$specificity, ci$sensitivity, length = length, col = col, ...)
+    } else {
+      roc_utils_draw_each_bar(ci$at, ci$lower, ci$upper, length = length, col = col, horizontal = ci$kind == "sp", ...)
+    }
+  }
+  invisible(x0)
 }
 
-geom_polygon_ci.confint.roc <- function(data, ...) {
-  geom_polygon_ci(roc_utils_confint_points(data, "geom_polygon_ci", c("se", "sp", "coords")), ...)
+# The objects of ci() have their own plot methods
+polygon.ci <- function(x, ...) {
+  roc_utils_stop_not_confint("polygon", x)
 }
 
-geom_errorbar_ci.confint.roc <- function(data, ...) {
-  geom_errorbar_ci(roc_utils_confint_points(data, "geom_errorbar_ci", c("se", "sp", "thresholds")), ...)
+arrows.ci <- function(x0, ...) {
+  roc_utils_stop_not_confint("arrows", x0)
+}
+
+roc_utils_stop_not_confint <- function(by, x) {
+  stop(sprintf(
+    "%s() draws the confidence intervals of confint(), not an object of class '%s'%s.", by, class(x)[1],
+    if (inherits(x, "ci")) ": compute them with confint(), or draw this one with plot()" else ""
+  ), call. = FALSE)
 }
 
 text.confint.roc <- function(x, ...) {
@@ -215,6 +267,10 @@ geom_text_auc.confint.roc <- function(data, ...) {
 #   on the points of the curve, whatever the order of the rows;
 # - "coords", any other coordinate at a numeric 'x', is drawn against 'x'
 #   (the first coordinate only, as for a ci.coords).
+# Returns the kind, whether the curve is in percent, and the points 'at' with
+# their 'lower' and 'upper' bounds; for thresholds, the 'specificity' and
+# 'sensitivity' of each with the lower bound, the point of the curve and the
+# upper bound in columns.
 roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", "coords")) {
   if (!all(c("input", "x", "parm", "lower", "upper") %in% names(x))) {
     stop(sprintf("%s() draws the confidence intervals at points of a curve: a confint result with the columns 'input', 'x', 'parm', 'lower' and 'upper'.", by), call. = FALSE)
@@ -258,14 +314,8 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
       by, paste(unique(x$x), collapse = "', '")
     ), call. = FALSE)
   }
-  bounds <- function(rows, centre = NA_real_) {
-    cbind(x$lower[rows], centre, x$upper[rows], deparse.level = 0)
-  }
-  if (kind == "se") {
-    ci <- structure(bounds(TRUE), specificities = x$x, class = c("ci.se", "ci", "matrix", "array"))
-  } else if (kind == "sp") {
-    ci <- structure(bounds(TRUE), sensitivities = x$x, class = c("ci.sp", "ci", "matrix", "array"))
-  } else if (kind == "thresholds") {
+  ci <- list(kind = kind, percent = isTRUE(roc$percent))
+  if (kind == "thresholds") {
     sp <- which(x$parm == "specificity")
     se <- which(x$parm == "sensitivity")
     thresholds <- x$x[sp]
@@ -275,21 +325,18 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
       stop(sprintf("%s() needs the specificity and the sensitivity of each threshold.", by), call. = FALSE)
     }
     centre <- coords(roc, thresholds, input = "threshold", ret = c("specificity", "sensitivity"))
-    ci <- structure(
-      list(specificity = bounds(sp, centre$specificity), sensitivity = bounds(se, centre$sensitivity)),
-      thresholds = thresholds, class = c("ci.thresholds", "ci", "list")
-    )
+    ci$at <- thresholds
+    ci$specificity <- cbind(x$lower[sp], centre$specificity, x$upper[sp], deparse.level = 0)
+    ci$sensitivity <- cbind(x$lower[se], centre$sensitivity, x$upper[se], deparse.level = 0)
   } else {
     if (length(parm) > 1) {
       warning(sprintf("The confint result has the confidence intervals of several coordinates: only those of the %s are plotted.", parm[1]), call. = FALSE)
     }
     first <- x$parm == parm[1]
-    ci <- structure(
-      stats::setNames(list(bounds(first)), parm[1]),
-      input = input, x = x$x[first], ret = parm[1], class = c("ci.coords", "ci", "list")
-    )
+    ci$at <- x$x[first]
+    ci$lower <- x$lower[first]
+    ci$upper <- x$upper[first]
   }
-  attr(ci, "roc") <- roc
   ci
 }
 

@@ -1,7 +1,7 @@
 # Internal drawing helpers shared by plot.roc.roc (R/plot.roc.R) and the
 # exported add-on functions below, so both produce identical output by
 # construction: plot.roc(auc.polygon=TRUE, max.auc.polygon=TRUE, print.auc=TRUE)
-# and polygon_max_auc()/polygon_auc()/text() draw exactly the same shapes.
+# and max_polygon()/polygon()/text() draw exactly the same shapes.
 
 roc_utils_draw_max_auc_polygon <- function(auc, col = "#EEEEEE", lty = par("lty"),
                                            density = NULL, angle = 45, border = NULL, ...) {
@@ -18,7 +18,7 @@ roc_utils_draw_max_auc_polygon <- function(auc, col = "#EEEEEE", lty = par("lty"
     map.y <- c(0, 1, 1, 0) * ifelse(percent, 100, 1)
     map.x <- c(partial.auc[2], partial.auc[2], partial.auc[1], partial.auc[1])
   }
-  suppressWarnings(polygon(map.x, map.y, col = col, lty = lty, border = border, density = density, angle = angle, ...))
+  suppressWarnings(graphics::polygon(map.x, map.y, col = col, lty = lty, border = border, density = density, angle = angle, ...))
   invisible(NULL)
 }
 
@@ -30,7 +30,7 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
   sp <- sort(roc$specificities, decreasing = FALSE)
 
   if (identical(partial.auc, FALSE)) {
-    suppressWarnings(polygon(c(sp, 0), c(se, 0), col = col, lty = lty, border = border, density = density, angle = angle, ...))
+    suppressWarnings(graphics::polygon(c(sp, 0), c(se, 0), col = col, lty = lty, border = border, density = density, angle = angle, ...))
     return(invisible(NULL))
   }
 
@@ -61,9 +61,9 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
   y.int <- c(0, y.int, 0)
   if (partial.auc.focus == "sensitivity") {
     # for SE, invert x and y again
-    suppressWarnings(polygon(y.int, x.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
+    suppressWarnings(graphics::polygon(y.int, x.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
   } else {
-    suppressWarnings(polygon(x.int, y.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
+    suppressWarnings(graphics::polygon(x.int, y.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
   }
   invisible(NULL)
 }
@@ -119,61 +119,77 @@ roc_utils_draw_auc_text <- function(auc, ci = NULL, pattern = NULL, xy = NULL,
   invisible(label)
 }
 
-# polygon_auc(): the AUC (or partial AUC) area, matching
-# plot.roc(auc.polygon = TRUE).
+# polygon() and arrows(): pROC's generics over the functions of the graphics
+# package, as var, cov and smooth over those of stats. The default methods
+# are the graphics functions.
 
-polygon_auc <- function(x, ...) {
-  UseMethod("polygon_auc")
+polygon <- function(...) {
+  UseMethod("polygon")
 }
 
-polygon_auc.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
-                            angle = 45, border = NULL, ...) {
-  roc_utils_stop_if_no_device("polygon_auc")
+polygon.default <- function(...) {
+  graphics::polygon(...)
+}
+
+arrows <- function(...) {
+  UseMethod("arrows")
+}
+
+arrows.default <- function(...) {
+  graphics::arrows(...)
+}
+
+# polygon() of an area: the AUC (or partial AUC) area, matching
+# plot.roc(auc.polygon = TRUE).
+
+polygon.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
+                        angle = 45, border = NULL, ...) {
+  roc_utils_stop_if_no_device("polygon")
   roc <- roc_utils_curve_of_area(x)
   roc_utils_draw_auc_polygon(roc, x, col = col, lty = lty, density = density, angle = angle, border = border, ...)
   invisible(x)
 }
 
-polygon_auc.roc <- function(x, ...) {
+polygon.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
-  polygon_auc(roc_utils_auc_with_curve(x), ...)
+  polygon(roc_utils_auc_with_curve(x), ...)
   invisible(x)
 }
 
-polygon_auc.smooth.roc <- polygon_auc.roc
+polygon.smooth.roc <- polygon.roc
 
-polygon_auc.multiclass.auc <- function(x, ...) {
-  stop("polygon_auc() does not support 'multiclass.auc' objects.")
+polygon.multiclass.auc <- function(x, ...) {
+  stop("polygon() does not support 'multiclass.auc' objects.")
 }
 
-polygon_auc.mv.multiclass.auc <- polygon_auc.multiclass.auc
+polygon.mv.multiclass.auc <- polygon.multiclass.auc
 
-# polygon_max_auc(): the 100% (or partial) max-area rectangle, matching
+# max_polygon(): the 100% (or partial) max-area rectangle, matching
 # plot.roc(max.auc.polygon = TRUE).
 
-polygon_max_auc <- function(x, ...) {
-  UseMethod("polygon_max_auc")
+max_polygon <- function(x, ...) {
+  UseMethod("max_polygon")
 }
 
-polygon_max_auc.auc <- function(x, col = "#EEEEEE", ...) {
-  roc_utils_stop_if_no_device("polygon_max_auc")
+max_polygon.auc <- function(x, col = "#EEEEEE", ...) {
+  roc_utils_stop_if_no_device("max_polygon")
   roc_utils_draw_max_auc_polygon(x, col = col, ...)
   invisible(x)
 }
 
-polygon_max_auc.roc <- function(x, ...) {
+max_polygon.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
-  polygon_max_auc(x$auc, ...)
+  max_polygon(x$auc, ...)
   invisible(x)
 }
 
-polygon_max_auc.smooth.roc <- polygon_max_auc.roc
+max_polygon.smooth.roc <- max_polygon.roc
 
-polygon_max_auc.multiclass.auc <- function(x, ...) {
-  stop("polygon_max_auc() does not support 'multiclass.auc' objects.")
+max_polygon.multiclass.auc <- function(x, ...) {
+  stop("max_polygon() does not support 'multiclass.auc' objects.")
 }
 
-polygon_max_auc.mv.multiclass.auc <- polygon_max_auc.multiclass.auc
+max_polygon.mv.multiclass.auc <- max_polygon.multiclass.auc
 
 # points() methods: the thresholds, matching plot.roc(print.thres = ...).
 # The base graphics twin of geom_roc_threshold().

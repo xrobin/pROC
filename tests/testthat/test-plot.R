@@ -51,10 +51,10 @@ test_that("Advanced screenshot 1 works correctly", {
     plot(r.s100b.percent,
       main = "Partial AUC (pAUC)",
       panel.first = {
-        polygon_max_auc(auc_se, col = "#00860022")
-        polygon_max_auc(auc_sp, col = "#1c61b622")
-        polygon_auc(auc_se, col = "#008600")
-        polygon_auc(auc_sp, col = "#1c61b6")
+        max_polygon(auc_se, col = "#00860022")
+        max_polygon(auc_sp, col = "#1c61b622")
+        polygon(auc_se, col = "#008600")
+        polygon(auc_sp, col = "#1c61b6")
       }
     )
     text(auc_sp,

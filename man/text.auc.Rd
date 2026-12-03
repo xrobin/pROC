@@ -65,7 +65,7 @@
 }
 
 \details{
-  Unlike \code{\link{polygon_auc}}, this needs no \code{panel.first}
+  Unlike \code{\link[=polygon.auc]{polygon}}, this needs no \code{panel.first}
   hook: the label is drawn on top, so calling it any time after
   \code{\link{plot}}/\code{\link{plot.roc}} is enough.
 
@@ -83,7 +83,7 @@
 
 \seealso{
   \code{\link{plot.roc}}, \code{\link{auc}}, \code{\link{ci.auc}},
-  \code{\link{polygon_auc}}, \code{\link{geom_text_auc}}
+  \code{\link[=polygon.auc]{polygon}}, \code{\link{geom_text_auc}}
 }
 \examples{
 data(aSAH)

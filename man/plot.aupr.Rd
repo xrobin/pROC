@@ -4,10 +4,10 @@
 \alias{plot.auprg}
 \alias{lines.aupr}
 \alias{lines.auprg}
-\alias{polygon_auc.aupr}
-\alias{polygon_auc.auprg}
-\alias{polygon_max_auc.aupr}
-\alias{polygon_max_auc.auprg}
+\alias{polygon.aupr}
+\alias{polygon.auprg}
+\alias{max_polygon.aupr}
+\alias{max_polygon.auprg}
 \alias{text.aupr}
 \alias{text.auprg}
 \alias{text.ci.aupr}
@@ -50,12 +50,12 @@
   identity.lty = 1, identity.lwd = 1, panel.first = NULL, ...)
 \S3method{lines}{aupr}(x, lwd = 2, ...)
 \S3method{lines}{auprg}(x, lwd = 2, ...)
-\S3method{polygon_auc}{aupr}(x, col = "gainsboro", lty = par("lty"), density = NULL,
-            angle = 45, border = NULL, ...)
-\S3method{polygon_auc}{auprg}(x, col = "gainsboro", lty = par("lty"), density = NULL,
-            angle = 45, border = NULL, ...)
-\S3method{polygon_max_auc}{aupr}(x, col = "#EEEEEE", ...)
-\S3method{polygon_max_auc}{auprg}(x, col = "#EEEEEE", ...)
+\S3method{polygon}{aupr}(x, col = "gainsboro", lty = par("lty"), density = NULL,
+        angle = 45, border = NULL, ...)
+\S3method{polygon}{auprg}(x, col = "gainsboro", lty = par("lty"), density = NULL,
+        angle = 45, border = NULL, ...)
+\S3method{max_polygon}{aupr}(x, col = "#EEEEEE", ...)
+\S3method{max_polygon}{auprg}(x, col = "#EEEEEE", ...)
 \S3method{text}{aupr}(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(1, 1),
   col = par("col"), cex = par("cex"), ...)
 \S3method{text}{auprg}(x, ci = NULL, pattern = NULL, xy = NULL, adj = c(1, 1),
@@ -98,7 +98,7 @@ geom_pr_identity(data, ...)
   \item{col, lty, lwd, type}{the colour, type and width of the line of
     the curve, and the type of plot, as in \code{\link{plot.roc}}; the
     colour, line type, \code{density}, \code{angle} and \code{border}
-    of the polygons, as in \code{\link{polygon_auc}}; the colour of the
+    of the polygons, as in \code{\link[=polygon.auc]{polygon}}; the colour of the
     text.
   }
   \item{identity}{if \code{TRUE}, the baseline is drawn: see details.
@@ -111,7 +111,7 @@ geom_pr_identity(data, ...)
     and before the baseline and the curve are drawn, typically to add
     polygons behind them. Ignored with \code{add = TRUE}.
   }
-  \item{density, angle, border}{see \code{\link{polygon_auc}}.}
+  \item{density, angle, border}{see \code{\link[=polygon.auc]{polygon}}.}
   \item{ci, pattern, xy, adj, cex}{the label and its position, as in
     \code{\link[=text.auc]{text}}. By default the label ends in the
     middle of the plot (\code{adj} and \code{hjust} of 1), in the area
@@ -125,7 +125,7 @@ geom_pr_identity(data, ...)
     of the label, as in \code{\link{geom_text_auc}}.
   }
   \item{\dots}{further arguments for \code{\link{plot.default}},
-    \code{\link{lines}}, \code{\link{polygon}} and \code{\link{text}},
+    \code{\link{lines}}, \code{\link[graphics]{polygon}} and \code{\link{text}},
     or further aesthetics for the \pkg{ggplot2} layers:
     \code{\link[ggplot2:geom_line]{geom_line}} in \code{ggroc}, and
     those of the corresponding methods for ROC curves.
@@ -146,16 +146,17 @@ geom_pr_identity(data, ...)
   score is that of the classifier that predicts every observation
   positive (Flach and Kull, 2015).
 
-  \code{polygon_auc} and \code{geom_polygon_auc} shade the area under
+  \code{polygon} and \code{geom_polygon_auc} shade the area under
   the curve, down to a precision or precision gain of 0, and
-  \code{polygon_max_auc} and \code{geom_polygon_max_auc} the unit
+  \code{max_polygon} and \code{geom_polygon_max_auc} the unit
   square, the maximal area. Like their ROC counterparts, the base
   graphics functions draw on top of an existing plot: call them in
   \code{panel.first} to draw them behind the curve.
 
   The confidence band of the precision is computed with
-  \code{\link{ci.coords}} and added with \code{\link{polygon_ci}} or
-  \code{\link{geom_polygon_ci}}: at every recall of the curve with
+  \code{\link[=confint.roc]{confint}(roc, "coords")} and added with
+  \code{\link[=polygon.confint.roc]{polygon}} or
+  \code{\link{geom_ribbon_confint}}: at every recall of the curve with
   \code{x = "precision-recall"}, or at given recalls with
   \code{input = "recall"}, which is required with observation weights.
   The band of the precision gain is computed at given recall gains with
@@ -192,8 +193,8 @@ prg <- auprg(roc1)
 
 # Precision-recall curve, with its area behind it
 plot(pr, panel.first = {
-  polygon_max_auc(pr)
-  polygon_auc(pr)
+  max_polygon(pr)
+  polygon(pr)
 })
 text(pr)
 
@@ -205,8 +206,8 @@ plot(prg)
 
 \dontrun{
 # With the confidence band of the precision
-ci.pr <- ci.coords(roc1, x = "precision-recall")
-plot(pr, panel.first = polygon_ci(ci.pr))
+ci.pr <- confint(roc1, "coords", x = "precision-recall")
+plot(pr, panel.first = polygon(ci.pr))
 }
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {

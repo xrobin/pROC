@@ -1,7 +1,7 @@
 context("plot.auc")
 
 # polygon area via the shoelace formula, used to cross-check that the
-# partial-AUC polygon vertices (the riskiest part of polygon_auc) enclose
+# partial-AUC polygon vertices (the riskiest part of polygon) enclose
 # exactly the AUC's own area. Only valid for uncorrected partial AUCs:
 # partial.auc.correct rescales the AUC value (McClish), so it is no longer
 # the geometric area of the drawn shape.
@@ -58,50 +58,50 @@ test_that("text() ignores a non-ci.auc confidence interval", {
   expect_identical(text(roc_se_ci), roc_utils_auc_label(roc_se_ci$auc))
 })
 
-test_that("polygon_auc partial polygon area matches the (uncorrected) partial AUC: focus sp", {
+test_that("polygon partial polygon area matches the (uncorrected) partial AUC: focus sp", {
   pdf(NULL)
   on.exit(dev.off())
 
   plot(r.s100b.partial1)
-  captured <- capture_polygon_call(polygon_auc(r.s100b.partial1))
+  captured <- capture_polygon_call(polygon(r.s100b.partial1))
   expect_equal(polygon_area(captured$x, captured$y), as.numeric(r.s100b.partial1$auc))
 })
 
-test_that("polygon_auc of a curve whose auc has no curve draws that curve", {
+test_that("polygon of a curve whose auc has no curve draws that curve", {
   pdf(NULL)
   on.exit(dev.off())
 
   curve <- roc.test(r.s100b.partial1$auc, auc(r.wfns, partial.auc = attr(r.s100b.partial1$auc, "partial.auc")), boot.n = 10)$roc1
   plot(curve)
-  captured <- capture_polygon_call(polygon_auc(curve))
+  captured <- capture_polygon_call(polygon(curve))
   expect_equal(polygon_area(captured$x, captured$y), as.numeric(r.s100b.partial1$auc))
 })
 
-test_that("polygon_auc partial polygon area matches the (uncorrected) partial AUC: focus se, percent", {
+test_that("polygon partial polygon area matches the (uncorrected) partial AUC: focus se, percent", {
   pdf(NULL)
   on.exit(dev.off())
 
   plot(r.s100b.percent.partial2)
-  captured <- capture_polygon_call(polygon_auc(r.s100b.percent.partial2))
+  captured <- capture_polygon_call(polygon(r.s100b.percent.partial2))
   # percent-scale coordinates: area is 100x the (already /100) auc value
   expect_equal(polygon_area(captured$x, captured$y), as.numeric(r.s100b.percent.partial2$auc) * 100)
 })
 
-test_that("polygon_auc/polygon_max_auc/text work on 'auc', 'roc' and 'smooth.roc'", {
+test_that("polygon/max_polygon/text work on 'auc', 'roc' and 'smooth.roc'", {
   pdf(NULL)
   on.exit(dev.off())
 
   aucobj <- r.s100b$auc
   plot(r.s100b)
-  expect_identical(polygon_auc(aucobj), aucobj)
-  expect_identical(polygon_max_auc(aucobj), aucobj)
-  expect_identical(polygon_auc(r.s100b), r.s100b)
-  expect_identical(polygon_max_auc(r.s100b), r.s100b)
+  expect_identical(polygon(aucobj), aucobj)
+  expect_identical(max_polygon(aucobj), aucobj)
+  expect_identical(polygon(r.s100b), r.s100b)
+  expect_identical(max_polygon(r.s100b), r.s100b)
 
   sm <- smooth(r.s100b)
   plot(sm)
-  expect_error(polygon_auc(sm), NA)
-  expect_error(polygon_max_auc(sm), NA)
+  expect_error(polygon(sm), NA)
+  expect_error(max_polygon(sm), NA)
   expect_error(text(sm), NA)
 })
 
@@ -182,21 +182,21 @@ test_that("panel.last works through plot.roc(response, predictor, ...)", {
   expect_equal(count, 1)
 })
 
-test_that("polygon_auc/polygon_max_auc/text error on a 'multiclass.auc'", {
+test_that("polygon/max_polygon/text error on a 'multiclass.auc'", {
   pdf(NULL)
   on.exit(dev.off())
 
   m.auc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)$auc
   plot(r.s100b)
-  expect_error(polygon_auc(m.auc), "multiclass.auc")
-  expect_error(polygon_max_auc(m.auc), "multiclass.auc")
+  expect_error(polygon(m.auc), "multiclass.auc")
+  expect_error(max_polygon(m.auc), "multiclass.auc")
   expect_error(text(m.auc), "multiclass.auc")
 })
 
-test_that("polygon_auc/polygon_max_auc/text error when no device is open", {
+test_that("polygon/max_polygon/text error when no device is open", {
   skip_if(dev.cur() != 1, "a device is already open outside this test")
-  expect_error(polygon_auc(r.s100b$auc), "plot")
-  expect_error(polygon_max_auc(r.s100b$auc), "plot")
+  expect_error(polygon(r.s100b$auc), "plot")
+  expect_error(max_polygon(r.s100b$auc), "plot")
   expect_error(text(r.s100b$auc), "plot")
 })
 
@@ -212,8 +212,8 @@ test_that("plot.roc(auc.polygon=TRUE, max.auc.polygon=TRUE, print.auc=TRUE) matc
   composed <- function() {
     plot(r.s100b.percent.partial1,
       panel.first = {
-        polygon_max_auc(r.s100b.percent.partial1)
-        polygon_auc(r.s100b.percent.partial1)
+        max_polygon(r.s100b.percent.partial1)
+        polygon(r.s100b.percent.partial1)
       }
     )
     text(r.s100b.percent.partial1)
@@ -239,8 +239,8 @@ test_that("the target documentation example renders without error", {
     plot(roc4,
       grid = TRUE, print.thres = TRUE,
       panel.first = {
-        polygon_max_auc(auc4)
-        polygon_auc(auc4)
+        max_polygon(auc4)
+        polygon(auc4)
       }
     )
     text(ci4)
@@ -248,11 +248,12 @@ test_that("the target documentation example renders without error", {
   expect_doppelganger("plot.auc.target.example", test_target_example)
 })
 
-test_that("polygon_ci() never redraws the curve, unlike plot.ci(type='shape', no.roc=FALSE)", {
+test_that("polygon() of a confint result never redraws the curve, unlike plot.ci(type='shape', no.roc=FALSE)", {
   pdf(NULL)
   on.exit(dev.off())
 
   ci_se <- ci.se(r.s100b, specificities = seq(0, 1, .05), boot.n = 20)
+  confint_se <- confint(r.s100b, "se", specificities = seq(0, 1, .05), boot.n = 20)
 
   assign(".test_call_count", 0L, envir = globalenv())
   trace(pROC:::plot.roc.roc,
@@ -271,11 +272,11 @@ test_that("polygon_ci() never redraws the curve, unlike plot.ci(type='shape', no
 
   plot(r.s100b)
   assign(".test_call_count", 0L, envir = globalenv())
-  polygon_ci(ci_se)
-  expect_equal(get(".test_call_count", envir = globalenv()), 0) # polygon_ci() never redraws
+  polygon(confint_se)
+  expect_equal(get(".test_call_count", envir = globalenv()), 0) # polygon() never redraws
 })
 
-test_that("polygon_ci() preserves custom curve styling when used via panel.first", {
+test_that("polygon() of a confint result preserves custom curve styling when used via panel.first", {
   skip_if_not_installed("vdiffr")
   skip_if(getRversion() < "4.1")
 
@@ -284,31 +285,34 @@ test_that("polygon_ci() preserves custom curve styling when used via panel.first
   # generics dispatch in a way R-level trace() can't see. Inspect the
   # rendered SVG instead: a single <polyline> in the curve's own color
   # means it was drawn exactly once, with no default-styled redraw.
-  ci_se <- ci.se(r.s100b, specificities = seq(0, 1, .05), boot.n = 20)
+  ci_se <- confint(r.s100b, "se", specificities = seq(0, 1, .05), boot.n = 20)
   f <- tempfile(fileext = ".svg")
   vdiffr::write_svg(function() {
-    plot(r.s100b, col = "red", lwd = 4, panel.first = polygon_ci(ci_se))
+    plot(r.s100b, col = "red", lwd = 4, panel.first = polygon(ci_se))
   }, f, title = "t")
   polylines <- grep("<polyline", readLines(f), value = TRUE, fixed = TRUE)
   expect_length(polylines, 1)
   expect_match(polylines, "#FF0000", fixed = TRUE) # red, preserved
 })
 
-test_that("polygon_ci works on ci.se and ci.sp", {
+test_that("polygon and arrows work on the confint of se and sp", {
   pdf(NULL)
   on.exit(dev.off())
 
-  ci_se <- ci.se(r.s100b, specificities = seq(0, 1, .05), boot.n = 20)
-  ci_sp <- ci.sp(r.s100b, sensitivities = seq(0, 1, .05), boot.n = 20)
+  ci_se <- confint(r.s100b, "se", specificities = seq(0, 1, .05), boot.n = 20)
+  ci_sp <- confint(r.s100b, "sp", sensitivities = seq(0, 1, .05), boot.n = 20)
   plot(r.s100b)
-  expect_identical(polygon_ci(ci_se), ci_se)
-  expect_identical(polygon_ci(ci_sp), ci_sp)
+  expect_identical(polygon(ci_se), ci_se)
+  expect_identical(polygon(ci_sp), ci_sp)
+  expect_identical(arrows(ci_se), ci_se)
+  expect_identical(arrows(ci_sp), ci_sp)
 })
 
-test_that("polygon_ci errors when no device is open", {
+test_that("polygon and arrows of a confint result error when no device is open", {
   skip_if(dev.cur() != 1, "a device is already open outside this test")
-  ci_se <- ci.se(r.s100b, specificities = seq(0, 1, .05), boot.n = 20)
-  expect_error(polygon_ci(ci_se), "plot")
+  ci_se <- confint(r.s100b, "se", specificities = seq(0, 1, .05), boot.n = 20)
+  expect_error(polygon(ci_se), "'polygon' needs an open plot. Call plot() first, or pass it to plot.roc(panel.first = ...).", fixed = TRUE)
+  expect_error(arrows(ci_se), "'arrows' needs an open plot. Call plot() first, or pass it to plot.roc(panel.first = ...).", fixed = TRUE)
 })
 
 test_that("plot.ci.se/plot.ci.sp/plot.ci.thresholds/plot.ci.coords error clearly when no device is open", {
@@ -323,18 +327,19 @@ test_that("plot.ci.se/plot.ci.sp/plot.ci.thresholds/plot.ci.coords error clearly
   expect_error(plot(ci_co, type = "bars"), "plot")
 })
 
-test_that("polygon_ci via panel.first draws the curve once, unlike plot.ci(type='shape') drawn after", {
+test_that("polygon() of a confint result via panel.first draws the curve once, unlike plot.ci(type='shape') drawn after", {
   skip_if_not_installed("vdiffr")
   skip_if(getRversion() < "4.1")
 
   ci_se <- ci.se(r.s100b, specificities = seq(0, 1, .1), boot.n = 20)
+  confint_se <- confint(r.s100b, "se", specificities = seq(0, 1, .1), boot.n = 20)
 
   after <- function() {
     plot(r.s100b)
     expect_warning(plot(ci_se, type = "shape", col = "gainsboro"), "Low definition shape")
   }
   panel_first <- function() {
-    plot(r.s100b, panel.first = expect_warning(polygon_ci(ci_se, col = "gainsboro"), "Low definition shape"))
+    plot(r.s100b, panel.first = expect_warning(polygon(confint_se, col = "gainsboro"), "Low definition shape"))
   }
 
   f1 <- tempfile(fileext = ".svg")

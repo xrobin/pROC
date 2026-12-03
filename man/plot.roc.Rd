@@ -216,23 +216,23 @@ panel.last=NULL,
     case it specifies the vertical (1) and horizontal (2) lines.
   }
   \item{auc.polygon}{boolean. Whether or not to display the area as a
-    polygon. Superseded by \code{\link{polygon_auc}}, whose arguments
+    polygon. Superseded by \code{\link[=polygon.auc]{polygon}}, whose arguments
     replace the \code{auc.polygon.*} arguments (see \link{all_in_one_calls}).
   }
   \item{auc.polygon.col, auc.polygon.lty, auc.polygon.density,
     auc.polygon.angle, auc.polygon.border}{color (col), line type
     (lty), density, angle and border for the AUC polygon. See
-    \code{\link{polygon}} and \code{\link{par}} for more details.
+    \code{\link[graphics]{polygon}} and \code{\link{par}} for more details.
   }
   \item{max.auc.polygon}{boolean. Whether or not to display the maximal
     possible area as a polygon. Superseded by
-    \code{\link{polygon_max_auc}}, whose arguments replace the
+    \code{\link{max_polygon}}, whose arguments replace the
     \code{max.auc.polygon.*} arguments (see \link{all_in_one_calls}).
   }
   \item{max.auc.polygon.col, max.auc.polygon.lty, max.auc.polygon.density,
     max.auc.polygon.angle, max.auc.polygon.border}{color (col), line type
     (lty), density, angle and border for the maximum AUC polygon. See
-    \code{\link{polygon}} and \code{\link{par}} for more details.
+    \code{\link[graphics]{polygon}} and \code{\link{par}} for more details.
   }
   \item{ci}{boolean. Should we plot the confidence intervals? Defaults to
     \code{TRUE} if \code{x} has a \code{ci} field; drawing the confidence
@@ -241,16 +241,19 @@ panel.last=NULL,
     \code{\link{plot.ci.coords}} only for the sensitivity at given
     specificities (\code{input="specificity"}, \code{ret="sensitivity"}),
     the only coordinates that map onto the ROC axes; other coordinates are
-    skipped with a warning. Superseded by \code{\link[=plot.ci]{plot}},
-    \code{\link{polygon_ci}} and \code{\link[=text.auc]{text}} on the
-    CI (see \link{all_in_one_calls}).}
+    skipped with a warning. Superseded by \code{\link[=plot.ci]{plot}}
+    and \code{\link[=text.auc]{text}} on the CI, or
+    \code{\link[=polygon.confint.roc]{polygon}} and
+    \code{\link[=arrows.confint.roc]{arrows}} on the confidence
+    intervals of \code{\link[=confint.roc]{confint}} (see
+    \link{all_in_one_calls}).}
   \item{ci.type, ci.col}{\code{type} and \code{col} arguments for
 	\code{\link{plot.ci}}. The special value \dQuote{no} disables the plotting of confidence intervals.
   }
   \item{panel.first}{an expression to be evaluated after the grid is
     drawn and before the max-AUC polygon, identity line and curve, as in
-    \code{\link{plot.default}}. This is where \code{\link{polygon_auc}}
-    and \code{\link{polygon_max_auc}} calls belong if you want them drawn
+    \code{\link{plot.default}}. This is where \code{\link[=polygon.auc]{polygon}}
+    and \code{\link{max_polygon}} calls belong if you want them drawn
     \emph{underneath} the curve (see \sQuote{Examples}); calling them
     after \code{plot.roc} instead draws them on top. Only evaluated when
     \code{add=FALSE}: on \code{add=TRUE} it would redraw a new
@@ -272,7 +275,7 @@ panel.last=NULL,
     \code{\link{roc}}, plot it, and draw the CI of
     \code{\link{ci.coords}(roc1, x=\dots)} on it with \code{plot()}.
     Arguments for \code{\link{auc}} and graphical functions
-    \code{\link{plot}}, \code{\link{abline}}, \code{\link{polygon}},
+    \code{\link{plot}}, \code{\link{abline}}, \code{\link[graphics]{polygon}},
     \code{\link{points}}, \code{\link{text}} and \code{\link{plot.ci}}
     if applicable.
   }
@@ -311,8 +314,8 @@ panel.last=NULL,
   \code{auc.polygon}, \code{max.auc.polygon} and \code{print.auc} are a
   convenience for the common case. The same polygons and label can be
   drawn from separately-built \code{\link{roc}}, \code{\link{auc}} and
-  \code{\link{ci.auc}} objects with \code{\link{polygon_auc}},
-  \code{\link{polygon_max_auc}} and \code{\link[=text.auc]{text}}, using
+  \code{\link{ci.auc}} objects with \code{\link[=polygon.auc]{polygon}},
+  \code{\link{max_polygon}} and \code{\link[=text.auc]{text}}, using
   \code{panel.first} to keep them underneath the curve. See
   \sQuote{Examples}.
 }
@@ -326,8 +329,8 @@ panel.last=NULL,
   field of the curve, or the partial AUC arguments in \code{\dots},
   depending on \code{reuse.auc}: this is superseded (see
   \link{all_in_one_calls}). To draw a partial AUC, pass an \code{auc} object from
-  \code{\link{auc}} to \code{\link{polygon_auc}},
-  \code{\link{polygon_max_auc}}, \code{\link[=text.auc]{text}} and
+  \code{\link{auc}} to \code{\link[=polygon.auc]{polygon}},
+  \code{\link{max_polygon}}, \code{\link[=text.auc]{text}} and
   \code{\link[=points.roc]{points}}.
 }
 
@@ -346,7 +349,7 @@ or \dQuote{smooth.roc} for a smoothed curve. See \code{\link{roc}} and
 
 \seealso{
 \code{\link{roc}}, \code{\link{auc}}, \code{\link{ci}},
-\code{\link{polygon_auc}}, \code{\link{polygon_ci}}, \code{\link[=text.auc]{text}}
+\code{\link[=polygon.auc]{polygon}}, \code{\link[=arrows.confint.roc]{arrows}}, \code{\link[=text.auc]{text}}
 }
 \examples{
 data(aSAH)
@@ -385,8 +388,8 @@ ci1 <- ci(auc1)}\dontshow{
 ci1 <- ci(auc1, boot.n = 10)}
 plot(roc1, grid = TRUE,
      panel.first = {
-       polygon_max_auc(auc1)
-       polygon_auc(auc1)
+       max_polygon(auc1)
+       polygon(auc1)
      },
      # drawn on top of everything, same as calling text(ci1) afterwards
      panel.last = text(ci1))

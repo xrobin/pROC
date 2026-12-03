@@ -218,7 +218,7 @@ plot.roc.roc <- function(x,
   }
 
   # panel.first: drawn here, after the grid and before the max-AUC polygon,
-  # so add-on polygons (polygon_auc, polygon_max_auc) land exactly where
+  # so add-on polygons (polygon, max_polygon) land exactly where
   # auc.polygon/max.auc.polygon draw them below. Only forced on a new plot:
   # on add=TRUE it would redraw a previous curve's background a second time.
   if (!add) {

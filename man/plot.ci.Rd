@@ -5,7 +5,6 @@
 \alias{plot.ci.se}
 \alias{plot.ci.sp}
 \alias{plot.ci.coords}
-\alias{plot.confint.roc}
 
 \title{
   Plot confidence intervals
@@ -25,20 +24,20 @@
 "gainsboro"), no.roc=FALSE, ...)
 \S3method{plot}{ci.coords}(x, type=c("bars", "shape"), length=NULL,
 col=ifelse(type=="bars", par("fg"), "gainsboro"), ...)
-\S3method{plot}{confint.roc}(x, ...)
 }
 		   
 \arguments{
   \item{x}{a confidence interval object from the functions
     \code{\link{ci.thresholds}}, \code{\link{ci.se}}, \code{\link{ci.sp}} or
-    \code{\link{ci.coords}}, or the confidence intervals at points of
-    a curve from \code{\link[=confint.roc]{confint}}.
+    \code{\link{ci.coords}}.
   }
   \item{type}{type of plot, \dQuote{bars} or \dQuote{shape}. Can be
     shortened to \dQuote{b} or \dQuote{s}. \dQuote{shape} is only available for
     \code{ci.se}, \code{ci.sp} and \code{ci.coords}, not for \code{ci.thresholds}.
-    For \code{ci.se} and \code{ci.sp}, \dQuote{shape} is superseded by
-    \code{\link{polygon_ci}} (see \link{all_in_one_calls}).
+    \dQuote{shape} is superseded by
+    \code{\link[=polygon.confint.roc]{polygon}} on the confidence
+    intervals of \code{\link[=confint.roc]{confint}} (see
+    \link{all_in_one_calls}).
   }
   \item{length}{the length (as plot coordinates) of the bar ticks. Only
     if \code{type="bars"}.
@@ -50,25 +49,12 @@ col=ifelse(type=="bars", par("fg"), "gainsboro"), ...)
   }
   \item{col}{color of the bars or shape.}
   \item{\dots}{further arguments for \code{\link{segments}} (if
-    \code{type="bars"}) or \code{\link{polygon}} (if
-    \code{type="shape"}). For a result of
-    \code{\link[=confint.roc]{confint}}, the arguments above.
+    \code{type="bars"}) or \code{\link[graphics]{polygon}} (if
+    \code{type="shape"}).
   }
 }
 
 \details{
-  A result of \code{\link[=confint.roc]{confint}} is drawn from its
-  rows, according to what its columns hold:
-  \itemize{
-    \item the sensitivity at given specificities, as a \code{ci.se};
-    \item the specificity at given sensitivities, as a \code{ci.sp};
-    \item the specificity and the sensitivity of thresholds (both, for
-      each threshold), as a \code{ci.thresholds}, with the crosses
-      centred on the points of the curve;
-    \item another coordinate at a numeric \code{x}, as a
-      \code{ci.coords}.
-  }
-
   This function adds confidence intervals to a ROC curve plot, either as
   bars or as a confidence shape, depending on the state of the
   \code{type} argument. The shape is plotted over the ROC curve, so that
@@ -110,7 +96,10 @@ This function returns the confidence interval object invisibly.
 
 \seealso{
 \code{\link{plot.roc}}, \code{\link{ci.thresholds}}, \code{\link{ci.sp}}, \code{\link{ci.se}},
-\code{\link[=text.auc]{text}} for \code{\link{ci.auc}}, \code{\link{polygon_ci}}
+\code{\link[=text.auc]{text}} for \code{\link{ci.auc}},
+\code{\link[=polygon.confint.roc]{polygon}} and
+\code{\link[=arrows.confint.roc]{arrows}} for the confidence intervals
+of \code{\link[=confint.roc]{confint}}
 }
 \examples{
 data(aSAH)
@@ -130,21 +119,18 @@ ci_sp <- ci.sp(roc1, boot.n = 10)}
 plot(roc1) # restart a new plot
 plot(ci_sp)
 
-# As a shape, with polygon_ci. We need more points
+# As a shape. We need more points
 \dontrun{
 ci_sp <- ci.sp(roc1, sensitivities = seq(0, 1, .01))}\dontshow{
 ci_sp <- ci.sp(roc1, sensitivities = seq(0, 1, .01), boot.n = 10)}
-plot(roc1, panel.first = polygon_ci(ci_sp, col = "lightblue"))
+plot(roc1) # restart a new plot
+plot(ci_sp, type = "shape", col = "lightblue")
 
-# The same from confint
+# The modular way, with confint: the band goes under the curve
 \dontrun{
-ci_sp <- confint(roc1, "sp")
-ci_th <- confint(roc1, "thresholds")}\dontshow{
-ci_sp <- confint(roc1, "sp", boot.n = 10)
-ci_th <- confint(roc1, "thresholds", boot.n = 10)}
-plot(roc1)
-plot(ci_sp)
-plot(ci_th)
+ci_sp <- confint(roc1, "sp", sensitivities = seq(0, 1, .01))}\dontshow{
+ci_sp <- confint(roc1, "sp", sensitivities = seq(0, 1, .01), boot.n = 10)}
+plot(roc1, panel.first = polygon(ci_sp, col = "lightblue"))
 
 # CI of a precision-recall curve
 co <- coords(roc1, x = "precision-recall")

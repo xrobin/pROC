@@ -38,13 +38,13 @@ test_that("layers given a list draw each curve in its own facet", {
     lapply(b$data[-roc_line], function(d) unique(as.integer(d$PANEL)))
   }
   # The panels hold whatever the bootstrap resamples, so no seed is needed
-  ci_ses <- lapply(rocs, ci.se, specificities = seq(0, 1, 0.05), boot.n = 10, progress = "none")
-  ci_ths <- lapply(rocs, ci.thresholds, thresholds = "best", boot.n = 10, progress = "none")
+  ci_ses <- lapply(rocs, confint, "se", specificities = seq(0, 1, 0.05), boot.n = 10, progress = "none")
+  ci_ths <- lapply(rocs, confint, "thresholds", thresholds = "best", boot.n = 10, progress = "none")
   expect_equal(panels_of(geom_polygon_max_auc(rocs)), list(1L, 2L, 3L))
-  expect_equal(panels_of(geom_polygon_ci(ci_ses)), list(1L, 2L, 3L))
-  expect_equal(panels_of(geom_errorbar_ci(ci_ses)), list(1L, 2L, 3L))
+  expect_equal(panels_of(geom_ribbon_confint(ci_ses)), list(1L, 2L, 3L))
+  expect_equal(panels_of(geom_errorbar_confint(ci_ses)), list(1L, 2L, 3L))
   # One layer per bar direction or per point and label
-  expect_equal(panels_of(geom_errorbar_ci(ci_ths)), list(1L, 1L, 2L, 2L, 3L, 3L))
+  expect_equal(panels_of(geom_errorbar_confint(ci_ths)), list(1L, 1L, 2L, 2L, 3L, 3L))
   expect_equal(panels_of(geom_roc_threshold(rocs)), list(1L, 1L, 2L, 2L, 3L, 3L))
 })
 
@@ -52,12 +52,12 @@ test_that("the layers of a curve take its colour unless one is given", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   rocs <- list(s100b = r.s100b, wfns = r.wfns, ndka = r.ndka)
   # The colours hold whatever the bootstrap resamples, so no seed is needed
-  ci_ses <- lapply(rocs, ci.se, specificities = seq(0, 1, 0.05), boot.n = 10, progress = "none")
+  ci_ses <- lapply(rocs, confint, "se", specificities = seq(0, 1, 0.05), boot.n = 10, progress = "none")
   # Each layer, for one curve (i) or the list (NULL), and the aesthetic of its colour
   layers <- list(
     list(function(i, ...) geom_polygon_auc(if (is.null(i)) rocs else rocs[[i]], ...), "fill"),
-    list(function(i, ...) geom_polygon_ci(if (is.null(i)) ci_ses else ci_ses[[i]], ...), "fill"),
-    list(function(i, ...) geom_errorbar_ci(if (is.null(i)) ci_ses else ci_ses[[i]], ...), "colour")
+    list(function(i, ...) geom_ribbon_confint(if (is.null(i)) ci_ses else ci_ses[[i]], ...), "fill"),
+    list(function(i, ...) geom_errorbar_confint(if (is.null(i)) ci_ses else ci_ses[[i]], ...), "colour")
   )
   # The colours of the layer, per curve, besides the ROC line
   colours_of <- function(p, aesthetic) {
@@ -103,15 +103,15 @@ test_that("the layers of a list add a mapping to their own", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   rocs <- list(s100b = r.s100b, wfns = r.wfns, ndka = r.ndka)
   # The mapped values hold whatever the bootstrap resamples, so no seed is needed
-  ci_ses <- lapply(rocs, ci.se, specificities = seq(0, 1, 0.05), boot.n = 10, progress = "none")
-  ci_ths <- lapply(rocs, ci.thresholds, thresholds = "best", boot.n = 10, progress = "none")
+  ci_ses <- lapply(rocs, confint, "se", specificities = seq(0, 1, 0.05), boot.n = 10, progress = "none")
+  ci_ths <- lapply(rocs, confint, "thresholds", thresholds = "best", boot.n = 10, progress = "none")
   mapping <- ggplot2::aes(linetype = name, colour = name)
   layers <- list(
     geom_polygon_max_auc(rocs, mapping = mapping),
     geom_polygon_auc(rocs, mapping = mapping),
-    geom_polygon_ci(ci_ses, mapping = mapping),
-    geom_errorbar_ci(ci_ses, mapping = mapping),
-    geom_errorbar_ci(ci_ths, mapping = mapping),
+    geom_ribbon_confint(ci_ses, mapping = mapping),
+    geom_errorbar_confint(ci_ses, mapping = mapping),
+    geom_errorbar_confint(ci_ths, mapping = mapping),
     geom_roc_threshold(rocs, mapping = mapping),
     geom_text_auc(rocs, mapping = mapping)
   )

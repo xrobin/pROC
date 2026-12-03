@@ -110,10 +110,12 @@
   \code{\link{ci}}, \code{\link[stats]{confint}},
   \code{\link{coef.smooth.roc}}
 
-  \code{\link{plot.ci}}, \code{\link{polygon_ci}},
-  \code{\link{geom_polygon_ci}} and \code{\link{geom_errorbar_ci}} to
-  plot the intervals at points of a curve, \code{\link{text.auc}} and
-  \code{\link{geom_text_auc}} for that of an area
+  \code{\link[=polygon.confint.roc]{polygon}},
+  \code{\link[=arrows.confint.roc]{arrows}},
+  \code{\link{geom_ribbon_confint}} and
+  \code{\link{geom_errorbar_confint}} to draw the intervals at points
+  of a curve, \code{\link{text.auc}} and \code{\link{geom_text_auc}}
+  for that of an area
 }
 
 \examples{

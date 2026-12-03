@@ -38,9 +38,9 @@ roc_ndka <- roc(aSAH$outcome, aSAH$ndka, percent = TRUE)
 set.seed(42)
 rocobj_ci <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
 ci_auc <- ci(rocobj_ci, boot.n = 100)
-ci_se <- ci.se(rocobj_ci, specificities = seq(0, 100, 5), boot.n = 100)
-ci_sp <- ci.sp(rocobj_ci, sensitivities = seq(0, 100, 5), boot.n = 100)
-ci_th <- ci.thresholds(rocobj_ci, thresholds = "best", boot.n = 100)
+ci_se <- confint(rocobj_ci, "se", specificities = seq(0, 100, 5), boot.n = 100)
+ci_sp <- confint(rocobj_ci, "sp", sensitivities = seq(0, 100, 5), boot.n = 100)
+ci_th <- confint(rocobj_ci, "thresholds", thresholds = "best", boot.n = 100)
 ```
 
 ```{r helpers}
@@ -69,10 +69,10 @@ auc_se <- auc(rocobj,
 plot(rocobj,
   main = "Partial AUC (pAUC)",
   panel.first = {
-    polygon_max_auc(auc_se, col = "#00860022")
-    polygon_max_auc(auc_sp, col = "#1c61b622")
-    polygon_auc(auc_se, col = "#008600")
-    polygon_auc(auc_sp, col = "#1c61b6")
+    max_polygon(auc_se, col = "#00860022")
+    max_polygon(auc_sp, col = "#1c61b622")
+    polygon(auc_se, col = "#008600")
+    polygon(auc_sp, col = "#1c61b6")
   }
 )
 text(auc_sp,
@@ -115,18 +115,18 @@ ggroc(rocobj) +
 ```{r screenshot-2-classic}
 plot(rocobj_ci,
   main = "Confidence intervals",
-  panel.first = polygon_ci(ci_se, col = "#1c61b6AA"),
+  panel.first = polygon(ci_se, col = "#1c61b6AA"),
   panel.last = {
     text(ci_auc)
-    plot(ci_th)
+    arrows(ci_th)
   }
 )
 ```
 
 ```{r screenshot-2-ggroc}
 ggroc(rocobj_ci) +
-  geom_polygon_ci(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
-  geom_errorbar_ci(ci_th) +
+  geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
+  geom_errorbar_confint(ci_th) +
   geom_text_auc(rocobj_ci, ci = ci_auc) +
   ggtitle("Confidence intervals") +
   theme_ggroc_screenshot(rocobj)
@@ -177,15 +177,15 @@ ggroc(smoothed) +
 ```{r screenshot-4-classic}
 plot(rocobj,
   main = "Confidence intervals of specificity/sensitivity",
-  panel.first = polygon_ci(ci_se, col = "#1c61b6AA")
+  panel.first = polygon(ci_se, col = "#1c61b6AA")
 )
-plot(ci_sp, type = "bars")
+arrows(ci_sp)
 ```
 
 ```{r screenshot-4-ggroc}
 ggroc(rocobj) +
-  geom_polygon_ci(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
-  geom_errorbar_ci(ci_sp) +
+  geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
+  geom_errorbar_confint(ci_sp) +
   ggtitle("Confidence intervals of specificity/sensitivity") +
   theme_ggroc_screenshot(rocobj)
 ```
@@ -195,12 +195,12 @@ ggroc(rocobj) +
 ```{r screenshot-5-classic}
 plot(rocobj, main = "Confidence interval of a threshold")
 points(rocobj, "best")
-plot(ci_th)
+arrows(ci_th)
 ```
 
 ```{r screenshot-5-ggroc}
 ggroc(rocobj) +
-  geom_errorbar_ci(ci_th) +
+  geom_errorbar_confint(ci_th) +
   geom_roc_threshold(rocobj, thresholds = "best") +
   ggtitle("Confidence interval of a threshold") +
   theme_ggroc_screenshot(rocobj)

@@ -1221,10 +1221,9 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
 }
 
 # Shared preconditions for the base-graphics add-on functions in
-# R/plot.auc.R and R/plot.ci.R (polygon_auc, polygon_max_auc, polygon_ci,
-# text.auc and friends, plus the pre-existing plot.ci.se/plot.ci.sp/
-# plot.ci.thresholds), so they fail with a clear message instead of a
-# low-level graphics error.
+# R/plot.auc.R and R/plot.ci.R (polygon, max_polygon, arrows, text.auc and
+# friends, plus the pre-existing plot.ci.se/plot.ci.sp/plot.ci.thresholds),
+# so they fail with a clear message instead of a low-level graphics error.
 
 roc_utils_stop_if_no_device <- function(fun.name) {
   if (dev.cur() == 1) {
