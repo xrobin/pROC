@@ -68,7 +68,8 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
   invisible(NULL)
 }
 
-# The AUC label of text.auc, plot.roc(print.auc = TRUE) and geom_text_auc
+# The AUC label of text.auc, plot.roc(print.auc = TRUE), geom_text_auc and
+# geom_text_confint
 roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
   # (only the CI of the same kind of area: another ci object is ignored)
   kind <- if (inherits(auc, c("aupr", "auprg"))) class(auc) else "auc"
@@ -219,7 +220,7 @@ points.auc <- function(x, ...) {
 
 text.auc <- function(x, pattern = NULL, xy = NULL, adj = c(0, 1),
                      col = par("col"), cex = par("cex"), ...) {
-  roc_utils_stop_if_ci_argument("text", pattern, ...)
+  roc_utils_stop_if_ci_argument("text", "text", pattern, ...)
   roc_utils_text_area(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
 }
 
@@ -240,9 +241,10 @@ roc_utils_text_area <- function(x, ci = NULL, pattern = NULL, xy = NULL,
 # 'ci' is not an argument of the labels of an area: in '...' it would reach
 # the graphical parameters, where it is ignored. Neither is the interval
 # given by position, after the area: 'second' is the argument it would be.
-roc_utils_stop_if_ci_argument <- function(fun, second, ...) {
+# 'takes' is the function that writes the label of a result of confint().
+roc_utils_stop_if_ci_argument <- function(fun, takes, second, ...) {
   if ("ci" %in% names(list(...)) || inherits(second, c("ci", "confint.roc"))) {
-    stop(sprintf("%s() has no 'ci' argument: give it the result of confint() itself, as in %s(confint(x)).", fun, fun), call. = FALSE)
+    stop(sprintf("%s() has no 'ci' argument: give the result of confint() by itself, as in %s(confint(x)).", fun, takes), call. = FALSE)
   }
 }
 

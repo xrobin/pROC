@@ -76,7 +76,8 @@
 \seealso{
   \code{\link{plot.roc}}, \code{\link{auc}},
   \code{\link[=confint.roc]{confint}},
-  \code{\link[=polygon.auc]{polygon}}, \code{\link{geom_text_auc}}
+  \code{\link[=polygon.auc]{polygon}}, \code{\link{geom_text_auc}},
+  \code{\link{geom_text_confint}}
 }
 \examples{
 data(aSAH)

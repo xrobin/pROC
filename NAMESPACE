@@ -342,6 +342,13 @@ S3method("geom_text_auc", "aupr")
 S3method("geom_text_auc", "auprg")
 S3method("geom_text_auc", "list")
 
+export(geom_text_confint)
+export(geom_text_ci)
+S3method("geom_text_confint", "confint.roc")
+S3method("geom_text_confint", "list")
+S3method("geom_text_confint", "default")
+S3method("geom_text_confint", "ci")
+
 export(geom_roc_threshold)
 S3method("geom_roc_threshold", "roc")
 S3method("geom_roc_threshold", "smooth.roc")

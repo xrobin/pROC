@@ -3,12 +3,12 @@ geom_text_auc <- function(data, ...) {
 }
 
 geom_text_auc.auc <- function(data, x = NULL, y = NULL, pattern = NULL, hjust = 0, vjust = 1, mapping = NULL, ...) {
-  roc_utils_stop_if_ci_argument("geom_text_auc", x, ...)
+  roc_utils_stop_if_ci_argument("geom_text_auc", "geom_text_confint", x, ...)
   ggroc_text_area(data, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
 }
 
-# The label layer of the area 'data' with its CI 'ci'. The label of a PR
-# area ends at x (geom_text_auc.aupr).
+# The label layer of the area 'data' with its CI 'ci' (geom_text_confint).
+# The label of a PR area ends at x (geom_text_auc.aupr).
 ggroc_text_area <- function(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
                             hjust = if (inherits(data, c("aupr", "auprg"))) 1 else 0,
                             vjust = 1, mapping = NULL, ...) {
@@ -40,15 +40,27 @@ geom_text_auc.aupr <- geom_text_auc.auprg <- function(data, x = NULL, y = NULL, 
   geom_text_auc.auc(data, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
 }
 
-# One text layer for all the curves, so that the labels sharing a panel
-# can be stacked
+# The label of a confidence interval is that of geom_text_confint
+geom_text_auc.confint.roc <- geom_text_auc.ci <- function(data, ...) {
+  stop(sprintf(
+    "geom_text_auc() draws the label of an area, not an object of class '%s': draw the confidence interval of confint() with geom_text_confint().",
+    class(data)[1]
+  ), call. = FALSE)
+}
+
 geom_text_auc.list <- function(data, pattern = NULL, name = FALSE, ...) {
-  roc_utils_stop_if_ci_argument("geom_text_auc", pattern, ...)
+  roc_utils_stop_if_ci_argument("geom_text_auc", "geom_text_confint", pattern, ...)
+  ggroc_text_list(data, geom_text_auc, pattern, name, ...)
+}
+
+# One text layer for all the elements of the list 'data', each labelled by
+# 'geom', so that the labels sharing a panel can be stacked
+ggroc_text_list <- function(data, geom, pattern, name, ...) {
   if (length(data) == 0) {
     return(new_ggroc_layer(make_layers = function(plot) list()))
   }
   data <- ggroc_name_list(data)
-  texts <- lapply(data, function(d) geom_text_auc(d, pattern = pattern, ...)$text)
+  texts <- lapply(data, function(d) geom(d, pattern = pattern, ...)$text)
   df <- do.call(rbind, lapply(texts, `[[`, "df"))
   df$name <- factor(names(data), levels = names(data))
   if (name) {
@@ -57,9 +69,10 @@ geom_text_auc.list <- function(data, pattern = NULL, name = FALSE, ...) {
   ggroc_text_layer(df, texts[[1]]$hjust, texts[[1]]$extras, texts[[1]]$mapping)
 }
 
-# The text layer of geom_text_auc. The labels that share a panel are stacked
-# 1.5 lines apart below the first one, so that facets show one label per
-# panel at (x, y) and a plot without facets shows them all.
+# The text layer of geom_text_auc and geom_text_confint. The labels that
+# share a panel are stacked 1.5 lines apart below the first one, so that
+# facets show one label per panel at (x, y) and a plot without facets shows
+# them all.
 ggroc_text_layer <- function(df, hjust, extras, mapping) {
   layer <- new_ggroc_layer(
     behind = FALSE,

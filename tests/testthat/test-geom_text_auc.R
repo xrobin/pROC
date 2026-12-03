@@ -20,29 +20,9 @@ test_that("geom_text_auc gives a clear error on a curve without AUC", {
   expect_error(geom_text_auc(r), "'data' has no 'auc'")
 })
 
-test_that("geom_text_auc(confint) writes the AUC with its interval", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  expect_identical(
-    ggplot2::layer_data(ggroc(r.s100b) + geom_text_auc(confint(r.s100b)), 2)$label,
-    roc_utils_auc_label(r.s100b$auc, ci.auc(r.s100b))
-  )
-  # of a curve with a stored CI
-  roc_ci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)
-  expect_identical(
-    ggplot2::layer_data(ggroc(roc_ci) + geom_text_auc(confint(roc_ci, level = 0.9)), 2)$label,
-    roc_utils_auc_label(roc_ci$auc, ci.auc(roc_ci, conf.level = 0.9))
-  )
-  # of several curves
-  rocs <- list(s100b = r.s100b, wfns = r.wfns)
-  expect_identical(
-    ggplot2::layer_data(ggroc(rocs) + geom_text_auc(lapply(rocs, confint)), 2)$label,
-    c(roc_utils_auc_label(r.s100b$auc, ci.auc(r.s100b)), roc_utils_auc_label(r.wfns$auc, ci.auc(r.wfns)))
-  )
-})
-
 test_that("geom_text_auc has no 'ci' argument", {
   # the area and the interval could be those of two curves
-  msg <- "geom_text_auc() has no 'ci' argument: give it the result of confint() itself, as in geom_text_auc(confint(x))."
+  msg <- "geom_text_auc() has no 'ci' argument: give the result of confint() by itself, as in geom_text_confint(confint(x))."
   expect_error(geom_text_auc(r.s100b, ci = ci.auc(r.s100b)), msg, fixed = TRUE)
   expect_error(geom_text_auc(auc(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
   expect_error(geom_text_auc(smooth(r.s100b), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
@@ -53,26 +33,22 @@ test_that("geom_text_auc has no 'ci' argument", {
   expect_error(geom_text_auc(auc(r.s100b), confint(r.s100b)), msg, fixed = TRUE)
   expect_error(geom_text_auc(r.s100b, ci.auc(r.s100b)), msg, fixed = TRUE)
   expect_error(geom_text_auc(list(s100b = r.s100b), ci.auc(r.s100b)), msg, fixed = TRUE)
-  # nor beside the confint result of another curve
-  expect_error(geom_text_auc(confint(r.s100b), ci = confint(r.wfns)), msg, fixed = TRUE)
-  expect_error(geom_text_auc(confint(r.s100b), confint(r.wfns)), msg, fixed = TRUE)
-  expect_error(geom_text_auc(confint(r.s100b), ci.auc(r.wfns)), msg, fixed = TRUE)
 })
 
-test_that("geom_text_auc has no label for the interval of a multiclass AUC, as for the AUC", {
-  msg <- "geom_text_auc() does not support the confidence interval of 'multiclass.auc' objects."
-  expect_error(geom_text_auc(confint(mc.ovo)), msg, fixed = TRUE)
-  expect_error(geom_text_auc(confint(mc.uv.ovo, boot.n = 10, progress = "none")), msg, fixed = TRUE)
-})
-
-test_that("geom_text_auc does not take the objects of ci", {
-  msg <- "geom_text_auc() draws the confidence intervals of confint(), not an object of class 'ci.auc': compute them with confint()."
-  expect_error(geom_text_auc(ci.auc(r.s100b)), msg, fixed = TRUE)
-  expect_error(geom_text_auc(list(s100b = ci.auc(r.s100b), wfns = ci.auc(r.wfns))), msg, fixed = TRUE)
-  # nor those that are lists
+test_that("geom_text_auc does not take confidence intervals: geom_text_confint does", {
+  msg <- "geom_text_auc() draws the label of an area, not an object of class '%s': draw the confidence interval of confint() with geom_text_confint()."
+  expect_error(geom_text_auc(confint(r.s100b)), sprintf(msg, "confint.roc"), fixed = TRUE)
+  expect_error(geom_text_auc(confint(aupr(r.s100b), boot.n = 10, progress = "none")), sprintf(msg, "confint.roc"), fixed = TRUE)
+  expect_error(geom_text_auc(confint(r.s100b), x = 0.4, pattern = "%.2f"), sprintf(msg, "confint.roc"), fixed = TRUE)
+  expect_error(geom_text_auc(ci.auc(r.s100b)), sprintf(msg, "ci.auc"), fixed = TRUE)
+  # nor in a list, alone or beside areas
+  expect_error(geom_text_auc(list(s100b = confint(r.s100b), wfns = confint(r.wfns))), sprintf(msg, "confint.roc"), fixed = TRUE)
+  expect_error(geom_text_auc(list(s100b = r.s100b, wfns = confint(r.wfns))), sprintf(msg, "confint.roc"), fixed = TRUE)
+  expect_error(geom_text_auc(list(s100b = ci.auc(r.s100b), wfns = ci.auc(r.wfns))), sprintf(msg, "ci.auc"), fixed = TRUE)
+  # nor the objects of ci that are lists
   expect_error(
     geom_text_auc(ci.thresholds(r.s100b, thresholds = 0.2, boot.n = 10, progress = "none")),
-    "geom_text_auc() draws the confidence intervals of confint(), not an object of class 'ci.thresholds': compute them with confint().",
+    sprintf(msg, "ci.thresholds"),
     fixed = TRUE
   )
 })
@@ -98,10 +74,9 @@ test_that("geom_text_auc puts each label of a list at (x, y) in its facet", {
 
 test_that("geom_text_auc labels of a list follow the elements", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  ci1 <- ci.auc(r.s100b)
-  # The confidence interval of an AUC, an auc and an unnamed roc
-  l <- list(s100b = confint(r.s100b), wfns = r.wfns$auc, r.ndka)
-  labels <- c(roc_utils_auc_label(r.s100b$auc, ci1), roc_utils_auc_label(r.wfns$auc), roc_utils_auc_label(r.ndka$auc))
+  # A curve, an auc and an unnamed roc
+  l <- list(s100b = r.s100b, wfns = r.wfns$auc, r.ndka)
+  labels <- c(roc_utils_auc_label(r.s100b$auc), roc_utils_auc_label(r.wfns$auc), roc_utils_auc_label(r.ndka$auc))
   p <- ggroc(list(s100b = r.s100b, wfns = r.wfns, r.ndka))
   expect_equal(ggplot2::layer_data(p + geom_text_auc(l), 2)$label, labels)
   # name = TRUE starts them with the names, also with a pattern

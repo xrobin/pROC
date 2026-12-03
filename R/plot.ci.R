@@ -283,11 +283,6 @@ text.ci <- function(x, ...) {
   roc_utils_stop_not_confint("text", x, released)
 }
 
-# No ggplot2 layer draws the objects of ci()
-geom_text_auc.ci <- function(data, ...) {
-  roc_utils_stop_not_confint("geom_text_auc", data, NULL)
-}
-
 # 'released' is how an object of ci() is drawn, if it is.
 roc_utils_stop_not_confint <- function(by, x, released = "draw this one with plot()") {
   stop(sprintf(
@@ -303,15 +298,9 @@ roc_utils_stop_not_confint <- function(by, x, released = "draw this one with plo
 }
 
 text.confint.roc <- function(x, pattern = NULL, ...) {
-  roc_utils_stop_if_ci_argument("text", pattern, ...)
+  roc_utils_stop_if_ci_argument("text", "text", pattern, ...)
   ci <- roc_utils_confint_area(x, "text")
   roc_utils_text_area(roc_utils_ci_area(ci), ci = ci, pattern = pattern, ...)
-}
-
-geom_text_auc.confint.roc <- function(data, x = NULL, ...) {
-  roc_utils_stop_if_ci_argument("geom_text_auc", x, ...)
-  ci <- roc_utils_confint_area(data, "geom_text_auc")
-  ggroc_text_area(roc_utils_ci_area(ci), ci = ci, x = x, ...)
 }
 
 # The CIs at the points of a curve of a confint.roc, for the helper 'by' that

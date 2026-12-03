@@ -49,7 +49,7 @@
     - 'ci.coords' and 'ci.thresholds' accept 'auc' objects
     - Superseded, still working without a warning: 'plot=TRUE', 'smooth=TRUE' and 'ci=TRUE' in 'roc', the partial AUC arguments outside 'auc', 'reuse.auc' and 'reuse.ci', the default and formula methods of 'auc', 'ci*', 'roc.test', 'plot.roc' and 'lines.roc', and the display arguments of 'plot.roc'
   * 'ggroc':
-    - Added ggplot2 layers for 'ggroc' plots: 'geom_polygon_auc', 'geom_polygon_max_auc', 'geom_roc_identity', 'geom_text_auc', 'geom_roc_threshold', 'geom_ribbon_confint', and 'geom_errorbar_confint' (issue #129)
+    - Added ggplot2 layers for 'ggroc' plots: 'geom_polygon_auc', 'geom_polygon_max_auc', 'geom_roc_identity', 'geom_text_auc', 'geom_roc_threshold', 'geom_ribbon_confint', 'geom_errorbar_confint', and 'geom_text_confint' (issue #129)
     - 'ggroc' now sets Specificity/Sensitivity axis labels like 'plot.roc'
     - 'ggroc' now uses 'coord_fixed()' like 'plot.roc(asp = 1)'. Add another coordinate system (for example 'coord_cartesian()') to replace it.
     - 'size' is deprecated in 'ggroc' and the ggplot2 line and polygon layers in favour of 'linewidth'

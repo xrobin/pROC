@@ -692,7 +692,7 @@ test_that("text writes the label of a confint result: the area with the interval
   }
   expect_identical(text(confint(r.s100b, level = 0.9)), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, conf.level = 0.9)))
   # the interval is not given beside the area, where it could be that of another curve
-  msg <- "text() has no 'ci' argument: give it the result of confint() itself, as in text(confint(x))."
+  msg <- "text() has no 'ci' argument: give the result of confint() by itself, as in text(confint(x))."
   expect_error(text(auc(r.s100b), ci = confint(r.s100b)), msg, fixed = TRUE)
   expect_error(text(r.s100b, ci = confint(r.s100b)), msg, fixed = TRUE)
   expect_error(text(s.s100b, ci = ci(s.s100b)), msg, fixed = TRUE)
@@ -710,7 +710,7 @@ test_that("text writes the label of a confint result: the area with the interval
   # the area is needed
   msg <- "The label needs a confint result with the confidence interval of one area (\"auc\", \"aupr\" or \"auprg\")."
   expect_error(text(se$confint), msg, fixed = TRUE)
-  expect_error(geom_text_auc(se$confint), msg, fixed = TRUE)
+  expect_error(geom_text_confint(se$confint), msg, fixed = TRUE)
   expect_error(text(confint(s.s100b, "parameters")), msg, fixed = TRUE)
   expect_error(text(confint_rows(confint(r.s100b), c(1, 1))), msg, fixed = TRUE)
   unnamed <- confint(r.s100b)
@@ -910,27 +910,4 @@ test_that("geom_errorbar_confint draws the cross of the best point of a curve", 
     "geom_ribbon_confint() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'.",
     fixed = TRUE
   )
-})
-
-test_that("geom_text_auc writes the label of a confint result: the area with the interval of ci", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  label <- function(layer) ggplot2::layer_data(ggroc(r.s100b) + layer, 2)$label
-  expect_identical(label(geom_text_auc(confint(r.s100b))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b)))
-  expect_identical(label(geom_text_auc(confint(r.s100b, sides = "upper"))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, sides = "upper")))
-  expect_identical(label(geom_text_auc(confint(r.s100b, level = 0.9))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b, conf.level = 0.9)))
-  # placed and styled as the label of the area
-  placed <- function(p) ggplot2::layer_data(p, 2)[c("x", "y", "hjust", "vjust", "colour")]
-  expect_identical(
-    placed(ggroc(r.s100b) + geom_text_auc(confint(r.s100b), x = 0.4, colour = "red")),
-    placed(ggroc(r.s100b) + geom_text_auc(auc(r.s100b), x = 0.4, colour = "red"))
-  )
-  # a precision-recall-gain area
-  prg <- auprg(r.s100b)
-  set.seed(42)
-  x <- confint(prg, boot.n = 10, progress = "none")
-  set.seed(42)
-  expected <- ci(prg, boot.n = 10, progress = "none")
-  p <- ggroc(prg) + geom_text_auc(x)
-  expect_identical(ggplot2::layer_data(p, 2)$label, roc_utils_auc_label(prg, expected))
-  expect_identical(placed(p), placed(ggroc(prg) + geom_text_auc(prg)))
 })

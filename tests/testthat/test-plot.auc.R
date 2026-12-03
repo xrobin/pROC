@@ -400,7 +400,7 @@ test_that("text has no 'ci' argument", {
 
   plot(r.s100b)
   # the area and the interval could be those of two curves
-  msg <- "text() has no 'ci' argument: give it the result of confint() itself, as in text(confint(x))."
+  msg <- "text() has no 'ci' argument: give the result of confint() by itself, as in text(confint(x))."
   expect_error(text(r.s100b, ci = ci.auc(r.s100b)), msg, fixed = TRUE)
   expect_error(text(auc(r.s100b), ci = ci.auc(r.s100b)), msg, fixed = TRUE)
   expect_error(text(smooth(r.s100b), ci = ci.auc(r.s100b)), msg, fixed = TRUE)

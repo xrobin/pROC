@@ -182,7 +182,7 @@ test_that("the ggplot2 layers of aupr and auprg are inserted behind the curve", 
   expect_identical(p@layers[[2]]$aes_params$hjust, 1)
   expect_identical((ggroc(r.wfns) + geom_text_auc(auc(r.wfns)))@layers[[2]]$aes_params$hjust, 0)
   set.seed(42)
-  p <- ggroc(prg.wfns) + geom_text_auc(confint(prg.wfns, boot.n = 10, progress = "none"))
+  p <- ggroc(prg.wfns) + geom_text_confint(confint(prg.wfns, boot.n = 10, progress = "none"))
   set.seed(42)
   expect_identical(p@layers[[2]]$data$label, roc_utils_auc_label(prg.wfns, ci(prg.wfns, boot.n = 10, progress = "none")))
 })

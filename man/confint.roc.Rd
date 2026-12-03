@@ -129,7 +129,7 @@
   \code{\link[=arrows.confint.roc]{arrows}},
   \code{\link{geom_ribbon_confint}} and
   \code{\link{geom_errorbar_confint}} to draw the intervals at points
-  of a curve, \code{\link{text.auc}} and \code{\link{geom_text_auc}}
+  of a curve, \code{\link{text.auc}} and \code{\link{geom_text_confint}}
   for that of an area
 }
 

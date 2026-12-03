@@ -76,8 +76,9 @@ ggroc(data, ...)
   otherwise the theme's ink
   (\code{\link[ggplot2:element_geom]{element_geom}}). Polygons are
   filled with it at 25\% opacity. The threshold points and AUC text
-  (\code{\link{geom_roc_threshold}} and \code{\link{geom_text_auc}})
-  are in the theme's ink, which stands out over the polygons. A
+  (\code{\link{geom_roc_threshold}}, \code{\link{geom_text_auc}} and
+  \code{\link{geom_text_confint}}) are in the theme's ink, which stands
+  out over the polygons. A
   \code{colour} (\code{fill} for the polygons), set or mapped, replaces
   these defaults.
 }
@@ -88,6 +89,7 @@ ggroc(data, ...)
 \code{\link{geom_roc_identity}}, \code{\link{geom_polygon_max_auc}},
 \code{\link{geom_text_auc}}, \code{\link{geom_roc_threshold}},
 \code{\link{geom_ribbon_confint}}, \code{\link{geom_errorbar_confint}},
+\code{\link{geom_text_confint}},
 \code{\link{plot.aupr}} for precision-recall curves,
 \pkg{\link[ggplot2:ggplot2-package]{ggplot2}}
 }
@@ -125,7 +127,7 @@ ggroc(roc1) +
   geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0.3) +
   geom_errorbar_confint(ci_th) +
   geom_roc_threshold(auc1, thresholds = "best") +
-  geom_text_auc(ci_auc)
+  geom_text_confint(ci_auc)
 
 # Multiple curves, from a list or from a formula
 rocs <- roc(outcome ~ s100b + ndka + wfns, data = aSAH)
@@ -153,6 +155,6 @@ g.list + facet_grid(. ~ name) +
   geom_polygon_auc(aucs) +
   geom_ribbon_confint(ci_ses) +
   geom_roc_threshold(aucs, thresholds = "best") +
-  geom_text_auc(ci_aucs)
+  geom_text_confint(ci_aucs)
 }
 }

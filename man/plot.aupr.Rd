@@ -75,7 +75,7 @@ geom_pr_identity(data, ...)
 \arguments{
   \item{x, data}{an \dQuote{aupr} object from the \code{\link{aupr}}
     function or an \dQuote{auprg} object from the \code{\link{auprg}}
-    function. \code{text} and \code{geom_text_auc} also take its
+    function. \code{text} and \code{\link{geom_text_confint}} take its
     confidence interval from \code{\link[=confint.roc]{confint}}. In
     \code{geom_text_auc}, \code{x} is the horizontal position of the
     label.
