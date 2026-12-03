@@ -108,7 +108,7 @@ confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
     parm <- c("auc", parameters)
   }
   ofs <- eval(formals(if (inherits(object, "smooth.roc")) ci.smooth.roc else ci.roc)$of)
-  roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = parameters)
+  roc_utils_confint_partial(roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = parameters), object$auc)
 }
 
 confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...) {
@@ -132,7 +132,21 @@ confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
       ci(curve, of = of, ...)
     )
   }
-  roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = names(coef(curve)), compute = compute)
+  roc_utils_confint_partial(
+    roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = names(coef(curve)), compute = compute),
+    object
+  )
+}
+
+# The best point of a curve is searched within its partial AUC (coords),
+# which the curve kept with the CIs at points does not hold: the partial AUC
+# is kept with them too, for the helpers that draw that point
+# (roc_utils_confint_centre)
+roc_utils_confint_partial <- function(x, auc) {
+  if ("input" %in% names(x) && isTRUE(has.partial.auc.auc(auc))) {
+    attr(x, "auc") <- auc
+  }
+  x
 }
 
 # ci() of these areas has no 'of': it is the CI of that area only

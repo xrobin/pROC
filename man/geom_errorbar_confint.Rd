@@ -11,8 +11,8 @@
 \description{
   Plot the confidence intervals computed with
   \code{\link[=confint.roc]{confint}} at points of a curve as error
-  bars, or those of thresholds as crosses. \code{geom_errorbar_ci} is the
-  same function.
+  bars, or those of thresholds or of the best point as crosses.
+  \code{geom_errorbar_ci} is the same function.
 }
 \usage{
 geom_errorbar_confint(data, ...)
@@ -26,7 +26,8 @@ geom_errorbar_ci(data, ...)
     \code{\link[=confint.roc]{confint}}: the sensitivity at given
     specificities (\code{"se"}), the specificity at given sensitivities
     (\code{"sp"}), or the specificity and sensitivity of thresholds
-    (\code{"thresholds"}; both are needed for each threshold).
+    (\code{"thresholds"}) or of the best point (\code{"coords"} with
+    \code{x = "best"}; both are needed for each point).
     Or a list of these, named as in \code{\link{ggroc}}, to draw one layer
     per curve (see \sQuote{Lists and facets} in \code{\link{ggroc}}).
   }
@@ -43,8 +44,10 @@ geom_errorbar_ci(data, ...)
 \details{
   Drawn in front of the ROC curve, from the rows of \code{data}: the
   bars of the sensitivity are vertical, those of the specificity are
-  horizontal, and the intervals of a threshold are a cross centred on
-  the point of the curve at that threshold. It follows the parent
+  horizontal, and the intervals of a threshold or of the best point are
+  a cross centred on that point of the curve (see
+  \code{\link[=arrows.confint.roc]{arrows}} for what is drawn of a
+  cross). It follows the parent
   \code{\link{ggroc}} plot's axes; there is no \code{legacy.axes}
   argument. The objects of \code{\link{ci}} are not drawn.
 }
@@ -60,13 +63,17 @@ data(aSAH)
 roc1 <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
 \dontrun{
 ci_sp <- confint(roc1, "sp", sensitivities = seq(0, 100, 5))
-ci_th <- confint(roc1, "thresholds", thresholds = "best")}\dontshow{
+ci_th <- confint(roc1, "thresholds", thresholds = "best")
+best_th <- confint(roc1, "coords", x = "best")}\dontshow{
 ci_sp <- confint(roc1, "sp", sensitivities = seq(0, 100, 5), boot.n = 10)
-ci_th <- confint(roc1, "thresholds", thresholds = "best", boot.n = 10)}
+ci_th <- confint(roc1, "thresholds", thresholds = "best", boot.n = 10)
+best_th <- confint(roc1, "coords", x = "best", boot.n = 10)}
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   ggroc(roc1) + geom_errorbar_confint(ci_sp)
   ggroc(roc1) +
     geom_errorbar_confint(ci_th) +
     geom_roc_threshold(roc1, thresholds = "best")
+  # The intervals of the coordinates of the best point, as a cross too
+  ggroc(roc1) + geom_errorbar_confint(best_th)
 }
 }

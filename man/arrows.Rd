@@ -10,7 +10,8 @@
 \description{
   Add the bars of the confidence intervals computed with
   \code{\link[=confint.roc]{confint}} at points of a curve, or the
-  crosses of those of thresholds, to an existing base graphics ROC plot.
+  crosses of those of thresholds or of the best point, to an existing
+  base graphics ROC plot.
 }
 \usage{
 arrows(...)
@@ -48,9 +49,14 @@ arrows(...)
     \item the specificity at given sensitivities (\code{confint(x,
       "sp")}): a horizontal bar at each sensitivity;
     \item the specificity and the sensitivity of thresholds
-      (\code{confint(x, "thresholds")}; both are needed for each
-      threshold): a cross centred on the point of the curve at each
-      threshold;
+      (\code{confint(x, "thresholds")}), or of the best point
+      (\code{confint(x, "coords", x = "best")}; both are needed for each
+      point): a cross centred on that point of the curve. Only the
+      specificity and the sensitivity are drawn: the interval of the
+      threshold is not, and other coordinates are left out with a
+      warning. The best point is that of the \code{best.method} and
+      \code{best.weights} of the result, within its partial AUC if it
+      has one, and must be a single point;
     \item another coordinate at a numeric \code{x} (\code{confint(x,
       "coords")}): a vertical bar at each \code{x}, for the first
       coordinate (with a warning if there are several), whatever the
@@ -91,6 +97,9 @@ arrows(ci_se)
 # A cross at the best threshold, with longer caps
 plot(roc1)
 arrows(ci_th, col = "red", length = 0.1)
+\dontrun{
+# The intervals of the coordinates of the best point, as a cross too
+arrows(confint(roc1, "coords", x = "best"))}
 }
 \keyword{aplot}
 \keyword{roc}

@@ -109,7 +109,9 @@
   \code{method}, \code{boot.n}, \code{boot.stratified} and
   \code{scale} where they apply, and the curve (\code{roc}) or the area
   (\code{auc}, \code{aupr} or \code{auprg}) the intervals are of. They
-  are printed above the data frame. Subsetting or stacking a result
+  are printed above the data frame. The intervals at points of a curve
+  also keep the partial AUC (\code{auc}) that their \dQuote{best} point
+  is searched in, if there is one. Subsetting or stacking a result
   (\code{[}, \code{\link{subset}}, \code{\link{head}},
   \code{\link{rbind}}, ...) returns a bare data frame.
 }

@@ -271,9 +271,12 @@ geom_text_auc.confint.roc <- function(data, ...) {
 # draws the 'kinds' of CI: what the columns hold decides the kind.
 # - "se", the sensitivity at given specificities, and "sp", the specificity
 #   at given sensitivities, are drawn on the axes of a ROC curve;
-# - "thresholds", the specificity and sensitivity of thresholds of the curve
-#   (not numbers on the curve of an ordered predictor), are crosses centred
-#   on the points of the curve, whatever the order of the rows;
+# - "thresholds", the specificity and sensitivity of points of the curve, are
+#   crosses centred on these points (roc_utils_confint_centre), whatever the
+#   order of the rows. The points are given by their threshold, or named
+#   ("best"), in which case a smoothed curve has no 'input'. For a helper
+#   that draws crosses, the threshold itself is not drawn, and other
+#   coordinates are left out with a warning;
 # - "coords", any other coordinate at a numeric 'x', is drawn against 'x'
 #   (the first coordinate only, as for a ci.coords).
 # Returns the kind, whether the curve is in percent, and the points 'at' with
@@ -286,21 +289,24 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
   }
   input <- unique(x$input)
   parm <- unique(x$parm)
+  pair <- c("specificity", "sensitivity")
   if (nrow(x) == 0) {
     stop(sprintf("%s() has no confidence interval to draw: the confint result has no rows.", by), call. = FALSE)
   }
-  if (anyNA(input)) {
+  named <- length(input) == 1 && is.na(input) && !is.numeric(x$x)
+  crosses <- "thresholds" %in% kinds && all(pair %in% parm) && (identical(input, "threshold") || named)
+  if (anyNA(input) && !crosses) {
     stop(sprintf("%s() needs the 'input' of the points, which the confint result does not have (NA).", by), call. = FALSE)
   }
   if (length(input) != 1) {
     stop(sprintf("%s() draws the confidence intervals of one 'input' at a time.", by), call. = FALSE)
   }
-  kind <- if (input == "specificity" && identical(parm, "sensitivity")) {
+  kind <- if (crosses || (input == "threshold" && setequal(parm, pair))) {
+    "thresholds"
+  } else if (input == "specificity" && identical(parm, "sensitivity")) {
     "se"
   } else if (input == "sensitivity" && identical(parm, "specificity")) {
     "sp"
-  } else if (input == "threshold" && setequal(parm, c("specificity", "sensitivity"))) {
-    "thresholds"
   } else {
     "coords"
   }
@@ -311,20 +317,12 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
     ), call. = FALSE)
   }
   roc <- attr(x, "roc")
-  # x is on an axis, or a threshold of the curve
-  drawable <- if (kind == "thresholds" && roc_utils_is_ordered_roc(roc)) {
-    all(as.character(x$x) %in% levels(roc$thresholds))
-  } else {
-    is.numeric(x$x)
-  }
-  if (!drawable) {
-    stop(sprintf(
-      "%s() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not '%s'.",
-      by, paste(unique(x$x), collapse = "', '")
-    ), call. = FALSE)
-  }
   ci <- list(kind = kind, percent = isTRUE(roc$percent))
   if (kind == "thresholds") {
+    left.out <- setdiff(parm, c(pair, "threshold"))
+    if (length(left.out)) {
+      warning("The confint result has the confidence intervals of several coordinates: only those of the specificity and sensitivity are plotted.", call. = FALSE)
+    }
     sp <- which(x$parm == "specificity")
     se <- which(x$parm == "sensitivity")
     thresholds <- x$x[sp]
@@ -333,11 +331,14 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
     if (length(sp) != sum(x$parm == "sensitivity") || anyNA(se) || anyDuplicated(thresholds)) {
       stop(sprintf("%s() needs the specificity and the sensitivity of each threshold.", by), call. = FALSE)
     }
-    centre <- coords(roc, thresholds, input = "threshold", ret = c("specificity", "sensitivity"))
+    centre <- roc_utils_confint_centre(x, thresholds, by)
     ci$at <- thresholds
     ci$specificity <- cbind(x$lower[sp], centre$specificity, x$upper[sp], deparse.level = 0)
     ci$sensitivity <- cbind(x$lower[se], centre$sensitivity, x$upper[se], deparse.level = 0)
   } else {
+    if (!is.numeric(x$x)) {
+      stop(roc_utils_confint_not_drawable(by, x$x), call. = FALSE)
+    }
     if (length(parm) > 1) {
       warning(sprintf("The confint result has the confidence intervals of several coordinates: only those of the %s are plotted.", parm[1]), call. = FALSE)
     }
@@ -347,6 +348,44 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
     ci$upper <- x$upper[first]
   }
   ci
+}
+
+roc_utils_confint_not_drawable <- function(by, at) {
+  sprintf(
+    "%s() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not '%s'.",
+    by, paste(unique(at), collapse = "', '")
+  )
+}
+
+# The points of the curve that the CIs of the confint.roc 'x' at 'at' are of:
+# the centres of the crosses. Thresholds of the curve (levels on the curve of
+# an ordered predictor, not numbers) are its points. The "best" point is
+# searched as ci.coords searched it: on the curve, or within the partial AUC
+# kept with the result (roc_utils_confint_partial), with its best.method and
+# best.weights. It must be one point: with several best points (best.policy
+# "omit" or "random" of ci.coords) there is no centre.
+roc_utils_confint_centre <- function(x, at, by) {
+  roc <- attr(x, "roc")
+  pair <- c("specificity", "sensitivity")
+  thresholds <- if (roc_utils_is_ordered_roc(roc)) as.character(at) %in% levels(roc$thresholds) else rep(is.numeric(at), length(at))
+  best <- !thresholds & as.character(at) == "best"
+  if (!all(thresholds | best)) {
+    stop(roc_utils_confint_not_drawable(by, at), call. = FALSE)
+  }
+  centre <- data.frame(specificity = rep(NA_real_, length(at)), sensitivity = NA_real_)
+  if (any(thresholds)) {
+    centre[thresholds, ] <- coords(roc, at[thresholds], input = "threshold", ret = pair)
+  }
+  if (any(best)) {
+    source <- if (is.null(attr(x, "auc"))) roc else attr(x, "auc")
+    settings <- attributes(x)[intersect(c("best.method", "best.weights"), names(attributes(x)))]
+    point <- do.call(coords, c(list(source, x = "best", ret = pair), settings))
+    if (nrow(point) != 1) {
+      stop(sprintf("%s() has no point of the curve to centre the cross on: the curve has %d best points.", by, nrow(point)), call. = FALSE)
+    }
+    centre[best, ] <- point[rep(1, sum(best)), ]
+  }
+  centre
 }
 
 # The CI of the area of a confint.roc, as the ci object the labels take: the

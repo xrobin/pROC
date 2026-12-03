@@ -82,7 +82,9 @@ test_that("confint of an auc object takes the parm of its curve", {
     input = "threshold", x = best, parm = c("specificity", "sensitivity"),
     rbind(bounds(expected$specificity), bounds(expected$sensitivity))
   ))
-  expect_identical(record(x), record(expected))
+  # the record of the CI, and the partial AUC the best point is searched in
+  expect_identical(record(x)[names(record(expected))], record(expected))
+  expect_identical(attr(x, "auc"), pauc)
   expect_s3_class(attr(x, "roc"), "roc")
   set.seed(42)
   x <- confint(pauc, "coords", x = "best", ret = c("threshold", "specificity"), boot.n = 10, progress = "none")
@@ -92,7 +94,8 @@ test_that("confint of an auc object takes the parm of its curve", {
     input = "threshold", x = "best", parm = c("threshold", "specificity"),
     rbind(bounds(expected$threshold), bounds(expected$specificity))
   ))
-  expect_identical(record(x), record(expected))
+  expect_identical(record(x)[names(record(expected))], record(expected))
+  expect_identical(attr(x, "auc"), pauc)
   # the AUC does not enter the other intervals: they are those of its curve
   for (area in list(auc(r.s100b), pauc)) {
     set.seed(42)
@@ -100,7 +103,9 @@ test_that("confint of an auc object takes the parm of its curve", {
     set.seed(42)
     expected <- confint(r.s100b, "se", level = 0.9, specificities = c(0.9, 0.95), boot.n = 10, progress = "none")
     expect_frame(x, expected)
-    expect_identical(record(x), record(expected))
+    expect_identical(record(x)[names(record(expected))], record(expected))
+    # only a partial AUC is kept
+    expect_identical(attr(x, "auc"), if (has.partial.auc(area)) area)
     set.seed(42)
     x <- confint(area, "sp", sensitivities = 0.8, boot.n = 10, progress = "none")
     set.seed(42)

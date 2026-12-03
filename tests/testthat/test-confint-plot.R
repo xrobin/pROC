@@ -221,6 +221,129 @@ test_that("the best threshold within a partial AUC is drawn from the confint of 
   expect_identical(arrows(x), x)
 })
 
+# The best point of a curve with its confidence intervals, and the same
+# result as if it had been computed at the threshold of that point: the two
+# hold the same cross
+best_cross <- function(object, curve = object, ...) {
+  set.seed(42)
+  best <- confint(object, "coords", x = "best", boot.n = 50, progress = "none", ...)
+  point <- coords(object, "best", ret = c("threshold", "specificity", "sensitivity"), ...)
+  at.threshold <- confint_rows(best, best$parm != "threshold")
+  at.threshold$x <- point$threshold
+  list(best = best, point = point, at.threshold = at.threshold)
+}
+
+test_that("the best point of a curve is drawn as a cross from a confint result", {
+  pair <- c("specificity", "sensitivity")
+  cross <- best_cross(r.s100b)
+  expect_identical(cross$best$parm, c("threshold", pair))
+  crosses <- pROC:::roc_utils_confint_points(cross$best, "arrows")
+  expect_identical(crosses$kind, "thresholds")
+  # centred on the best point of the curve, between the bounds of the result
+  expect_identical(crosses$specificity, cbind(cross$best$lower[2], cross$point$specificity, cross$best$upper[2]))
+  expect_identical(crosses$sensitivity, cbind(cross$best$lower[3], cross$point$sensitivity, cross$best$upper[3]))
+  # as the cross at the threshold of that point: the threshold itself is not drawn
+  expect_identical(crosses[pair], pROC:::roc_utils_confint_points(cross$at.threshold, "arrows")[pair])
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  expect_no_warning(expect_identical(arrows(cross$best), cross$best))
+  # in any order of the rows
+  expect_identical(pROC:::roc_utils_confint_points(confint_rows(cross$best, 3:1), "arrows"), crosses)
+  # the point that the best.method and best.weights of the result give
+  for (case in list(
+    best_cross(r.ndka, best.method = "closest.topleft"),
+    best_cross(r.s100b, best.weights = c(3, 0.5)),
+    best_cross(r.s100b.percent)
+  )) {
+    crosses <- pROC:::roc_utils_confint_points(case$best, "arrows")
+    expect_identical(crosses$specificity[, 2], case$point$specificity)
+    expect_identical(crosses$sensitivity[, 2], case$point$sensitivity)
+  }
+  default <- coords(r.ndka, "best", ret = pair)
+  expect_false(identical(coords(r.ndka, "best", ret = pair, best.method = "closest.topleft"), default))
+  expect_false(identical(coords(r.s100b, "best", ret = pair, best.weights = c(3, 0.5)), coords(r.s100b, "best", ret = pair)))
+  # other coordinates are not on the axes of the plot
+  set.seed(42)
+  several <- confint(r.s100b, "coords", x = "best", ret = c(pair, "ppv"), boot.n = 50, progress = "none")
+  expect_warning(
+    arrows(several),
+    "The confint result has the confidence intervals of several coordinates: only those of the specificity and sensitivity are plotted.",
+    fixed = TRUE
+  )
+})
+
+test_that("the cross of the best point is that of graphics::arrows at the point of the curve", {
+  skip_if(getRversion() < "4.1")
+  cross <- best_cross(r.s100b)
+  expect_same_figure(
+    function() {
+      plot(r.s100b)
+      arrows(cross$best, col = "red")
+    },
+    function() {
+      plot(r.s100b)
+      flat.arrows(cross$point$specificity, cross$best$lower[3], cross$point$specificity, cross$best$upper[3], col = "red")
+      flat.arrows(cross$best$lower[2], cross$point$sensitivity, cross$best$upper[2], cross$point$sensitivity, col = "red")
+    }
+  )
+})
+
+test_that("the best point is searched where the confidence intervals were computed", {
+  pair <- c("specificity", "sensitivity")
+  # within the partial AUC of an auc object
+  pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
+  expect_false(identical(coords(pauc, "best", ret = pair), coords(r.s100b, "best", ret = pair)))
+  cross <- best_cross(pauc)
+  crosses <- pROC:::roc_utils_confint_points(cross$best, "arrows")
+  expect_identical(crosses$specificity[, 2], cross$point$specificity)
+  expect_identical(crosses$sensitivity[, 2], cross$point$sensitivity)
+  # and of a curve that holds one
+  cross <- best_cross(r.s100b.partial1)
+  expect_identical(pROC:::roc_utils_confint_points(cross$best, "arrows")$specificity[, 2], cross$point$specificity)
+  expect_false(identical(cross$point$specificity, coords(r.s100b, "best", ret = pair)$specificity))
+  # on a smoothed curve, whose points have no threshold
+  s <- smooth(r.s100b)
+  set.seed(42)
+  best <- confint(s, "coords", x = "best", boot.n = 50, progress = "none")
+  expect_identical(unique(best$input), NA_character_)
+  point <- coords(s, "best", ret = pair)
+  crosses <- pROC:::roc_utils_confint_points(best, "arrows")
+  expect_identical(crosses$specificity, cbind(best$lower[1], point$specificity, best$upper[1]))
+  expect_identical(crosses$sensitivity, cbind(best$lower[2], point$sensitivity, best$upper[2]))
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(s)
+  expect_identical(arrows(best), best)
+  # the best point of the curve of an ordered predictor
+  set.seed(42)
+  best <- confint(r.wfns, "coords", x = "best", best.policy = "omit", boot.n = 50, progress = "none")
+  point <- coords(r.wfns, "best", ret = pair)
+  expect_identical(pROC:::roc_utils_confint_points(best, "arrows")$sensitivity[, 2], point$sensitivity)
+})
+
+test_that("a cross needs one best point, with its specificity and its sensitivity", {
+  pair <- c("specificity", "sensitivity")
+  # three best points
+  ties <- roc(c(0, 0, 1, 1, 0, 1), c(1, 2, 2, 3, 3, 4), quiet = TRUE)
+  expect_identical(nrow(coords(ties, "best")), 3L)
+  x <- confint(ties, "coords", x = 2.5, input = "threshold", ret = pair, boot.n = 10, progress = "none")
+  x$x <- "best"
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(ties)
+  expect_error(arrows(x), "arrows() has no point of the curve to centre the cross on: the curve has 3 best points.", fixed = TRUE)
+  best <- confint(r.s100b, "coords", x = "best", boot.n = 10, progress = "none")
+  expect_error(
+    arrows(confint_rows(best, c(2, 2, 3))),
+    "arrows() needs the specificity and the sensitivity of each threshold.",
+    fixed = TRUE
+  )
+  # only the points that coords computes confidence intervals at
+  best$x <- "all"
+  expect_error(arrows(best), "arrows() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'all'.", fixed = TRUE)
+})
+
 test_that("the thresholds of an ordered predictor are drawn from a confint result", {
   set.seed(42)
   x <- confint(r.wfns, "thresholds", boot.n = 10, progress = "none")
@@ -245,8 +368,8 @@ test_that("the thresholds of an ordered predictor are drawn from a confint resul
   x <- confint(r.wfns, "coords", x = c("2", "4"), input = "threshold", ret = c("specificity", "sensitivity"), boot.n = 10, progress = "none")
   expect_identical(arrows(x), x)
   # only at the thresholds of the curve
-  x$x <- rep(c("2", "best"), 2)
-  expect_error(arrows(x), "arrows() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not '2', 'best'.", fixed = TRUE)
+  x$x <- rep(c("2", "none"), 2)
+  expect_error(arrows(x), "arrows() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not '2', 'none'.", fixed = TRUE)
 })
 
 test_that("arrows and polygon return the confint result, and only add to the plot", {
@@ -361,12 +484,18 @@ test_that("the points of a curve are needed to draw a confint result", {
   inputs$input[1] <- "sensitivity"
   expect_error(arrows(inputs), "arrows() draws the confidence intervals of one 'input' at a time.", fixed = TRUE)
   expect_error(arrows(confint_rows(se$confint, 0)), "arrows() has no confidence interval to draw: the confint result has no rows.", fixed = TRUE)
-  best <- confint(r.s100b, "coords", x = "best", best.policy = "random", boot.n = 10, progress = "none")
-  msg <- "arrows() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'."
-  expect_error(arrows(best), msg, fixed = TRUE)
-  expect_error(arrows(confint_rows(best, best$parm != "threshold")), msg, fixed = TRUE)
+  # the bars and the band are at numbers on an axis: a named point has none
+  best <- confint(r.s100b, "coords", x = "best", boot.n = 10, progress = "none")
+  expect_error(
+    arrows(confint_rows(best, best$parm == "sensitivity")),
+    "arrows() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'.",
+    fixed = TRUE
+  )
+  expect_error(polygon(best), "polygon() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'.", fixed = TRUE)
   # no input with the best point of a smoothed curve
   best <- confint(smooth(r.s100b), "coords", x = "best", boot.n = 10, progress = "none")
+  expect_error(polygon(best), "polygon() needs the 'input' of the points, which the confint result does not have (NA).", fixed = TRUE)
+  best$x <- 0.5
   expect_error(arrows(best), "arrows() needs the 'input' of the points, which the confint result does not have (NA).", fixed = TRUE)
   # what each helper draws
   expect_error(polygon(th$confint), "polygon() does not draw the confidence intervals of the specificity and sensitivity at given thresholds.", fixed = TRUE)
@@ -452,6 +581,39 @@ test_that("geom_errorbar_confint draws the crosses of thresholds on the points o
   expect_ggroc_doppelganger("geom-errorbar-ci-confint-thresholds", function() {
     print(ggroc(r.s100b) + geom_errorbar_confint(th$confint) + geom_roc_threshold(r.s100b, thresholds = c(0.1, 0.2)))
   })
+})
+
+test_that("geom_errorbar_confint draws the cross of the best point of a curve", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  cross <- best_cross(r.s100b)
+  p <- ggroc(r.s100b) + geom_errorbar_confint(cross$best)
+  expect_equal(layer_geom_classes(p), c("GeomLine", "GeomErrorbar", "GeomErrorbar"))
+  vertical <- ggplot2::layer_data(p, 2)
+  expect_equal(-vertical$x, cross$point$specificity) # the reversed axis of ggroc
+  expect_equal(vertical[c("ymin", "ymax")], data.frame(ymin = cross$best$lower[3], ymax = cross$best$upper[3]))
+  horizontal <- ggplot2::layer_data(p, 3)
+  expect_equal(horizontal$y, cross$point$sensitivity)
+  expect_equal(data.frame(lower = -horizontal$xmin, upper = -horizontal$xmax), data.frame(lower = cross$best$lower[2], upper = cross$best$upper[2]))
+  # as the cross at the threshold of that point, with the alias too
+  at.threshold <- ggroc(r.s100b) + geom_errorbar_ci(cross$at.threshold)
+  expect_identical(ggplot2::layer_data(at.threshold, 2), vertical)
+  expect_identical(ggplot2::layer_data(at.threshold, 3), horizontal)
+  # within a partial AUC, and on a smoothed curve
+  pauc <- best_cross(auc(r.s100b, partial.auc = c(1, 0.9)))
+  expect_equal(-ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(pauc$best), 2)$x, pauc$point$specificity)
+  s <- smooth(r.s100b)
+  set.seed(42)
+  smoothed <- confint(s, "coords", x = "best", boot.n = 50, progress = "none")
+  expect_equal(
+    ggplot2::layer_data(ggroc(s) + geom_errorbar_confint(smoothed), 3)$y,
+    coords(s, "best", ret = "sensitivity")$sensitivity
+  )
+  # the band is at numbers on an axis
+  expect_error(
+    geom_ribbon_confint(cross$best),
+    "geom_ribbon_confint() only draws the confidence intervals at a numeric 'x' or at thresholds of the curve, not 'best'.",
+    fixed = TRUE
+  )
 })
 
 test_that("geom_text_auc writes the label of a confint result as that of the ci object", {
