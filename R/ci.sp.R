@@ -60,7 +60,7 @@ ci.sp.default <- function(response, predictor, ...) {
 }
 
 ci.sp.smooth.roc <- function(smooth.roc,
-                             sensitivities = seq(0, 1, .1) * ifelse(smooth.roc$percent, 100, 1),
+                             sensitivities = seq(0, 100, 10) / ifelse(smooth.roc$percent, 1, 100),
                              conf.level = 0.95,
                              boot.n = 2000,
                              boot.stratified = TRUE,
@@ -110,7 +110,7 @@ ci.sp.smooth.roc <- function(smooth.roc,
 }
 
 ci.sp.roc <- function(roc,
-                      sensitivities = seq(0, 1, .1) * ifelse(roc$percent, 100, 1),
+                      sensitivities = seq(0, 100, 10) / ifelse(roc$percent, 1, 100),
                       conf.level = 0.95,
                       boot.n = 2000,
                       boot.stratified = TRUE,

@@ -1,5 +1,5 @@
 <p>I let AI agents loose on pROC for several days in October. 
-They found 152 bugs in 1.19.1, plus 78 problems in its documentation and tests.
+They found 153 bugs in 1.19.1, plus 78 problems in its documentation and tests.
 I reviewed and revised everything. 
 Below: how the hunt worked, how I checked it, what might break your code with the next update (1.20), and every fix with its commit.
 
@@ -36,7 +36,7 @@ invalid element of <code>ret</code>, such as a misspelt or ambiguous
 coordinate, instead of silently dropping it.</li>
 </ul>
 <h2 id="results-that-change">Results that change</h2>
-<p>Most fixes change results. Of the 152 bugs fixed, 62 change a
+<p>Most fixes change results. Of the 153 bugs fixed, 63 change a
 returned value (a wrong number, curve, confidence interval, p-value or
 flag becomes right), 43 return a result where 1.19.1 failed with an
 error, 18 fail with an error where 1.19.1 returned a wrong or
@@ -234,7 +234,7 @@ But how do you know what policies are needed beforehand?</li>
 <h2 id="all-the-changes">All the changes</h2>
 <p>Each entry links to its commit, with a reproducible example and the
 output before and after the fix.</p>
-<h3 id="bugs-fixed-129">Bugs fixed (152)</h3>
+<h3 id="bugs-fixed-129">Bugs fixed (153)</h3>
 <table class="smarttable">
 <thead>
 <tr>
