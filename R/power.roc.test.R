@@ -510,7 +510,7 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
   if (alternative == "two.sided") {
     sig.level <- sig.level * 2
   }
-  return(structure(list(ncases = ncases, ncontrols = ncontrols, sig.level = sig.level, power = power, method = power_roc_test_title("obuchowski", two = TRUE, paired = parslist$rn != 0 || parslist$ra != 0)), class = "power.htest"))
+  return(structure(list(ncases = ncases, ncontrols = ncontrols, sig.level = sig.level, power = power, method = power_roc_test_title("obuchowski", two = TRUE, paired = !isTRUE(all(c(parslist$rn, parslist$ra) == 0)))), class = "power.htest"))
 }
 
 
@@ -749,7 +749,7 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
   } else {
     # The method, AUCs and variances of roc.test for a list of curves
     x <- roc_utils_list_rocs(rocs, FALSE, "the power of")
-    if (any(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
+    if (any(vapply(x$curves, roc_utils_is_perfect_curve, logical(1)))) {
       warning("var() of a ROC curve with AUC == 1 is always 0 and can be misleading.")
     }
     method <- roc_utils_list_method(x, method, c("delong", "bootstrap", "ml"))

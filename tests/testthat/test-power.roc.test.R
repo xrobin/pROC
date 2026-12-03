@@ -902,6 +902,12 @@ test_that("power.roc.test of unpaired curves warns about a perfect curve as var 
   expect_warning(res <- power.roc.test(perfect1, perfect2, paired = FALSE), msg, fixed = TRUE)
   expect_identical(res$power, NaN)
   expect_no_warning(power.roc.test(u.s100b, u.ndka, paired = FALSE))
+  # The curve that is tested: a smoothed curve of a perfect one has a variance
+  perfect <- roc(controls = seq(-2, 2, length.out = 15), cases = seq(2.5, 6.5, length.out = 15), quiet = TRUE)
+  expect_no_warning(power.roc.test(
+    smooth(perfect, method = "density"), smooth(u.ndka, method = "density"),
+    boot.n = 10, paired = FALSE
+  ))
 })
 
 test_that("power.roc.test of unpaired curves uses the method of roc.test", {
@@ -1153,4 +1159,7 @@ test_that("power.roc.test names the test of roc.test in its title", {
     power.roc.test(parslist, power = 0.8)$method,
     "Obuchowski's method for two ROC curves power calculation"
   )
+  # A missing correlation gives NA
+  parslist$ra <- NA
+  expect_identical(power.roc.test(parslist, power = 0.8)$ncases, NA_real_)
 })
