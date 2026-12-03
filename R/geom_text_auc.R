@@ -40,14 +40,6 @@ geom_text_auc.aupr <- geom_text_auc.auprg <- function(data, x = NULL, y = NULL, 
   geom_text_auc.auc(data, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
 }
 
-# The label of a confidence interval is that of geom_text_confint
-geom_text_auc.confint.roc <- geom_text_auc.ci <- function(data, ...) {
-  stop(sprintf(
-    "geom_text_auc() draws the label of an area, not an object of class '%s': draw the confidence interval of confint() with geom_text_confint().",
-    class(data)[1]
-  ), call. = FALSE)
-}
-
 geom_text_auc.list <- function(data, pattern = NULL, name = FALSE, ...) {
   roc_utils_stop_if_ci_argument("geom_text_auc", "geom_text_confint", pattern, ...)
   ggroc_text_list(data, geom_text_auc, pattern, name, ...)

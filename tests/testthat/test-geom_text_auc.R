@@ -36,20 +36,19 @@ test_that("geom_text_auc has no 'ci' argument", {
 })
 
 test_that("geom_text_auc does not take confidence intervals: geom_text_confint does", {
-  msg <- "geom_text_auc() draws the label of an area, not an object of class '%s': draw the confidence interval of confint() with geom_text_confint()."
-  expect_error(geom_text_auc(confint(r.s100b)), sprintf(msg, "confint.roc"), fixed = TRUE)
-  expect_error(geom_text_auc(confint(aupr(r.s100b), boot.n = 10, progress = "none")), sprintf(msg, "confint.roc"), fixed = TRUE)
-  expect_error(geom_text_auc(confint(r.s100b), x = 0.4, pattern = "%.2f"), sprintf(msg, "confint.roc"), fixed = TRUE)
-  expect_error(geom_text_auc(ci.auc(r.s100b)), sprintf(msg, "ci.auc"), fixed = TRUE)
+  # it has no method for the results of confint
+  expect_error(geom_text_auc(confint(r.s100b)), "no applicable method")
+  expect_error(geom_text_auc(confint(aupr(r.s100b), boot.n = 10, progress = "none")), "no applicable method")
+  expect_error(geom_text_auc(confint(r.s100b), x = 0.4, pattern = "%.2f"), "no applicable method")
   # nor in a list, alone or beside areas
-  expect_error(geom_text_auc(list(s100b = confint(r.s100b), wfns = confint(r.wfns))), sprintf(msg, "confint.roc"), fixed = TRUE)
-  expect_error(geom_text_auc(list(s100b = r.s100b, wfns = confint(r.wfns))), sprintf(msg, "confint.roc"), fixed = TRUE)
-  expect_error(geom_text_auc(list(s100b = ci.auc(r.s100b), wfns = ci.auc(r.wfns))), sprintf(msg, "ci.auc"), fixed = TRUE)
-  # nor the objects of ci that are lists
+  expect_error(geom_text_auc(list(s100b = confint(r.s100b), wfns = confint(r.wfns))), "no applicable method")
+  expect_error(geom_text_auc(list(s100b = r.s100b, wfns = confint(r.wfns))), "no applicable method")
+  # nor for the objects of ci
+  expect_error(geom_text_auc(ci.auc(r.s100b)), "no applicable method")
+  expect_error(geom_text_auc(list(s100b = ci.auc(r.s100b), wfns = ci.auc(r.wfns))), "no applicable method")
   expect_error(
     geom_text_auc(ci.thresholds(r.s100b, thresholds = 0.2, boot.n = 10, progress = "none")),
-    sprintf(msg, "ci.thresholds"),
-    fixed = TRUE
+    "no applicable method"
   )
 })
 
