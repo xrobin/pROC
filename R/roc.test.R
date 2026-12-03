@@ -336,7 +336,7 @@ roc_test_contrasts <- function(L, theta, W, absW) {
   A <- W %*% t(L)
   absA <- absW %*% t(abs(L))
   absd <- drop(abs(L) %*% abs(theta))
-  tol <- 8 * sum(dim(L)) * .Machine$double.eps
+  tol <- sum(dim(L)) * tolerance_contrasts
   if (nrow(L) == 1) {
     d <- as.vector(L %*% theta)
     sd <- sqrt(sum(A^2))

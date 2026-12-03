@@ -699,7 +699,7 @@ roc_utils_interpolate_partial_auc_boundary <- function(x, y, bound) {
 # Output: boolean, true the curve reaches 100%/100%, false otherwise
 roc_utils_is_perfect_curve <- function(roc) {
   best.point <- max(roc$sensitivities + roc$specificities) / ifelse(roc$percent, 100, 1)
-  return(abs(best.point - 2) < .Machine$double.eps^0.5) # or best.point == 2, with numerical tolerance
+  return(abs(best.point - 2) < tolerance_perfect_curve) # or best.point == 2, with numerical tolerance
 }
 
 # roc() returns NA (NA values with na.rm = FALSE) or NaN (infinite predictor
@@ -1505,6 +1505,9 @@ roc_utils_has_ml <- function(roc, auc = roc$auc) {
 roc_utils_no_delong <- function(what) {
   sprintf("DeLong's method is not supported for %s. Use method=\"bootstrap\" instead.", what)
 }
+
+# The error of Obuchowski's method for smoothed curves
+roc_utils_no_obuchowski_smooth <- "Obuchowski method is not supported for smoothed ROCs. Use method=\"bootstrap\" instead."
 
 roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc) {
   if (!roc_utils_has_ml(roc, auc)) {
