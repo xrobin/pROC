@@ -193,10 +193,13 @@ alternative = c("two.sided", "one.sided"), ...)
   For two unpaired ROC curves (see \code{paired}), the same formula is
   used without the covariance (Obuchowski \emph{et al.}, 2004, p. 1124).
   The variances are those of the unpaired test of
-  \code{\link{roc.test}}, and by default the method it selects. With
-  \code{method="obuchowski"}, the variance under the null hypothesis
-  uses the binormal parameters of \code{roc1} for both curves, as for
-  paired curves.
+  \code{\link{roc.test}}, and by default the method it selects.
+  As for paired curves, with \code{method="delong"}, \code{"bootstrap"}
+  or \code{"ml"} the variance of the AUC difference estimated from the
+  curves is used for both the significance and the power terms, and
+  with \code{method="obuchowski"} the variance under the null
+  hypothesis uses the binormal parameters of \code{roc1} for both
+  curves.
 
   The curves can have different numbers of cases and controls: the power
   and the significance level are those of the test of the curves as
