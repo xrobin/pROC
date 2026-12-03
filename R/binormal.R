@@ -98,7 +98,7 @@ binormal_area <- function(a, b, z) {
   z <- unique(c(z[1], if (z[1] < 0 && z[2] > 0) 0, z[2]))
   area <- 0
   for (i in seq_along(z)[-1]) {
-    area <- area + integrate(function(z) pnorm(a + b * z) * dnorm(z), z[i - 1], z[i], rel.tol = 1e-12, abs.tol = 0)$value
+    area <- area + integrate(function(z) pnorm(a + b * z) * dnorm(z), z[i - 1], z[i], rel.tol = tolerance_integrate, abs.tol = 0)$value
   }
   area
 }
@@ -141,7 +141,7 @@ binormal_fit <- function(k, l, start) {
   z <- vapply(pooled, function(p) {
     uniroot(function(z) (sum(k) * pnorm(z) + sum(l) * pnorm(b * z - a)) / sum(k, l) - p,
       c(-10, 10),
-      extendInt = "upX", tol = 1e-12
+      extendInt = "upX", tol = tolerance_root_cutpoints
     )$root
   }, numeric(1))
   binormal_scoring(c(a, b, z), k, l)
@@ -287,10 +287,10 @@ binormal_scoring <- function(theta, k, l) {
   ll <- binormal_loglik(theta, k, l)
   # slack for the Newton steps, which may lower the log-likelihood by its
   # rounding error near the maximum
-  tolerance <- 1e-10 * max(1, abs(ll))
+  tolerance <- tolerance_loglik * max(1, abs(ll))
   for (iteration in 1:200) {
     st <- binormal_step(theta, k, l, observed = FALSE)
-    if (is.null(st) || st$gain <= 1e-6 * max(1, abs(ll))) {
+    if (is.null(st) || st$gain <= tolerance_scoring_gain * max(1, abs(ll))) {
       break # close to the maximum
     }
     for (halving in 0:30) {
@@ -585,7 +585,7 @@ binormal_information <- function(d) {
 # BFGS steps finish.
 binormal_paired_scoring <- function(theta, data) {
   ll <- binormal_paired_loglik(theta, data)
-  tolerance <- 1e-10 * max(1, abs(ll))
+  tolerance <- tolerance_loglik * max(1, abs(ll))
   # the step information^-1 score and its gain; NULL if it fails
   scoring_step <- function(theta) {
     d <- binormal_paired_derivatives(theta, data)
@@ -619,7 +619,7 @@ binormal_paired_scoring <- function(theta, data) {
   if (is.finite(ll)) {
     bfgs <- optim(theta, function(theta) -binormal_paired_loglik(theta, data),
       function(theta) -binormal_paired_derivatives(theta, data)$score,
-      method = "BFGS", control = list(reltol = 1e-14, maxit = 1000)
+      method = "BFGS", control = list(reltol = tolerance_bfgs_paired, maxit = 1000)
     )
     theta <- bfgs$par
     ll <- -bfgs$value
@@ -947,7 +947,7 @@ proper_binormal_start_v <- function(da, c, k, l) {
     previous <- v[j]
   }
   # Strictly increasing and strictly inside the range of Eq. 35
-  gap <- (upper - lower) * 1e-8
+  gap <- (upper - lower) * tolerance_cutpoint_gap
   v <- lower + gap * seq_len(I - 1) + cummax(v - lower)
   if (c > 0) {
     v <- pmin(v, upper - gap * rev(seq_len(I - 1)))
@@ -1075,7 +1075,7 @@ proper_binormal_isopleth <- function(auc, c) {
     }
     upper <- upper * 2
   }
-  uniroot(function(da) proper_binormal_auc(da, c) - auc, c(0, upper), tol = 1e-10)$root
+  uniroot(function(da) proper_binormal_auc(da, c) - auc, c(0, upper), tol = tolerance_root_isopleth)$root
 }
 
 # Maximum-likelihood fit. P&M p. 819: all the parameters (da, c and the
@@ -1097,7 +1097,7 @@ proper_binormal_fit <- function(k, l, start) {
   fits <- lapply(unique(starts), proper_binormal_fit_from, k = k, l = l)
   loglik <- vapply(fits, `[[`, numeric(1), "logLik")
   reached <- is.finite(loglik)
-  if (sum(reached) > 1 && diff(range(loglik[reached])) > 1e-6 * max(1, abs(max(loglik)))) {
+  if (sum(reached) > 1 && diff(range(loglik[reached])) > tolerance_distinct_maxima * max(1, abs(max(loglik)))) {
     best <- fits[[which.max(loglik)]]
     cs <- vapply(fits[reached], `[[`, numeric(1), "c")
     cs <- seq(min(cs), max(cs), length.out = 7)[2:6]
@@ -1112,7 +1112,7 @@ proper_binormal_fit <- function(k, l, start) {
   # from it, and the search stalls next to it. Its maximum is in closed form
   # (proper_binormal_chance_line): if no fit is better, it is the fit.
   chance <- proper_binormal_chance_line(k, l)
-  if (!isTRUE(best$logLik > chance$logLik + 1e-10 * max(1, abs(chance$logLik)))) {
+  if (!isTRUE(best$logLik > chance$logLik + tolerance_loglik * max(1, abs(chance$logLik)))) {
     best <- chance
   }
   best
@@ -1160,7 +1160,7 @@ proper_binormal_isopleth_starts <- function(k, l) {
   # source covers these data)
   auc <- max(auc, 1 - auc, 0.5 + 1 / (2 * sum(k) * sum(l)))
   # the isopleth reaches da = 0 at +-c.max (the AUC grows with |c| at da = 0)
-  c.max <- uniroot(function(c) proper_binormal_auc(0, c) - auc, c(0, 1), tol = 1e-10)$root
+  c.max <- uniroot(function(c) proper_binormal_auc(0, c) - auc, c(0, 1), tol = tolerance_root_isopleth)$root
   lapply(c(0, -0.9, 0.9) * c.max, function(c) c(da = proper_binormal_isopleth(auc, c), c = c))
 }
 
@@ -1181,7 +1181,7 @@ proper_binormal_fit_from <- function(start, k, l) {
     # next to a rejected point
     g <- -proper_binormal_loglik(par[-(1:2)], abs(par[1]), tanh(par[2]), k, l, gradient = TRUE)
     f <- minus.loglik(par)
-    h <- 1e-6
+    h <- tolerance_difference_step
     numerical <- vapply(1:2, function(i) {
       up <- par
       up[i] <- up[i] + h
@@ -1221,7 +1221,7 @@ proper_binormal_fit_from <- function(start, k, l) {
     }
     value
   }
-  o <- optim(par, objective, gradient, method = "BFGS", control = list(maxit = 5000, reltol = 1e-12))
+  o <- optim(par, objective, gradient, method = "BFGS", control = list(maxit = 5000, reltol = tolerance_bfgs_proper))
   list(
     da = abs(best$par[1]), c = tanh(best$par[2]), logLik = -best$value,
     cutpoints = best$par[-(1:2)], convergence = o$convergence
@@ -1240,7 +1240,7 @@ proper_binormal_invert <- function(rate, p, da, c) {
     } else if (p <= bounds[2]) {
       interval[2]
     } else {
-      uniroot(function(v) rate(v, da, c) - p, interval, tol = 1e-12)$root
+      uniroot(function(v) rate(v, da, c) - p, interval, tol = tolerance_root_cutpoints)$root
     }
   }, numeric(1))
 }
@@ -1376,7 +1376,7 @@ proper_binormal_var_auc <- function(fit) {
   e <- proper_binormal_eigen(fit)
   n <- length(e$values)
   keep <- seq_len(n - e$singular)
-  h <- 1e-6
+  h <- tolerance_difference_step
   gradient <- c(
     proper_binormal_auc(fit$da + h, fit$c) - proper_binormal_auc(fit$da - h, fit$c),
     proper_binormal_auc(fit$da, fit$c + h) - proper_binormal_auc(fit$da, fit$c - h),
@@ -1403,7 +1403,7 @@ proper_binormal_eigen <- function(fit) {
   info <- proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases)
   e <- eigen(info, symmetric = TRUE)
   n <- length(e$values)
-  e$singular <- e$values[n] < 1e-6 * e$values[n - 1]
+  e$singular <- e$values[n] < tolerance_singular * e$values[n - 1]
   e
 }
 

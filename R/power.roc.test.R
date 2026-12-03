@@ -289,7 +289,7 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
     zbeta <- qnorm(power)
 
     tryCatch(
-      root <- uniroot(power_roc_test_optimize_auc_function, interval = c(0.5, 1 - 1e-16), ncontrols = ncontrols, ncases = ncases, zalpha = zalpha, zbeta = zbeta),
+      root <- uniroot(power_roc_test_optimize_auc_function, interval = c(0.5, 1 - tolerance_power_auc), ncontrols = ncontrols, ncases = ncases, zalpha = zalpha, zbeta = zbeta),
       error = function(e) {
         stop(sprintf("AUC could not be solved:\n%s", e))
       }
