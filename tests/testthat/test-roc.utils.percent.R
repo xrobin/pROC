@@ -23,6 +23,31 @@ test_that("roc_utils_unpercent works without AUC", {
   expect_equal_ignore_call(pROC:::roc_utils_unpercent.roc(r.percent), r)
 })
 
+test_that("roc_utils_unpercent gives the curve built with percent = FALSE", {
+  # 100 * k / n divided by 100 is not always k / n: the age curve differs
+  # in the last bit
+  weights <- 1 + (seq_len(113) %% 4) / 2
+  for (args in list(
+    list(aSAH$outcome, aSAH$age),
+    list(aSAH$outcome, aSAH$age, partial.auc = c(0.9, 0.8), partial.auc.correct = TRUE),
+    list(aSAH$outcome, aSAH$age, weights = weights),
+    list(aSAH$outcome, aSAH$wfns)
+  )) {
+    fraction <- do.call(roc, c(args, quiet = TRUE))
+    percent.args <- args
+    if (!is.null(args$partial.auc)) {
+      percent.args$partial.auc <- args$partial.auc * 100
+    }
+    converted <- pROC:::roc_utils_unpercent.roc(do.call(roc, c(percent.args, percent = TRUE, quiet = TRUE)))
+    for (field in c("sensitivities", "specificities", "thresholds")) {
+      expect_identical(converted[[field]], fraction[[field]])
+    }
+    expect_identical(as.numeric(converted$auc), as.numeric(fraction$auc))
+    spec <- c("partial.auc", "partial.auc.focus", "partial.auc.correct", "percent")
+    expect_identical(attributes(converted$auc)[spec], attributes(fraction$auc)[spec])
+  }
+})
+
 test_that("roc_utils_unpercent works with ci .thresholds, .sp, .se", {
   for (of in c("thresholds", "sp", "se")) {
     set.seed(42)

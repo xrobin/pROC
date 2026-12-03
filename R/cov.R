@@ -42,6 +42,7 @@ cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
   chkDots(...)
   roc_utils_pr_method(method)
   x <- roc_utils_pr_pair(roc1, roc2, paired, "cov")
+  roc_utils_pr_warn_percent(list(x$roc1, x$roc2))
   if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
   }

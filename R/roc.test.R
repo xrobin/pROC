@@ -168,12 +168,16 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
       warning("roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
     }
-    boot <- bootstrap.test(x$roc1, x$roc2, x$type, NULL, x$paired, boot.n, boot.stratified, list(),
+    # Test on fractions, as roc.test.roc: the estimates on the scale of their
+    # curve, the CI on the scale of roc1
+    scale <- ifelse(c(x$roc1$percent, x$roc2$percent), 100, 1)
+    boot <- bootstrap.test(roc_test_unpercent(x$roc1), roc_test_unpercent(x$roc2), x$type, NULL, x$paired,
+      boot.n, boot.stratified, list(),
       progress = progress, cl = cl
     )
-    d <- boot$d
-    sig <- boot$sig
-    htest$estimate <- stats::setNames(boot$estimate, paste(labels$area, "of", c("roc1", "roc2")))
+    d <- boot$d * scale[1]
+    sig <- boot$sig * scale[1]
+    htest$estimate <- stats::setNames(boot$estimate * scale, paste(labels$area, "of", c("roc1", "roc2")))
     htest$null.value <- stats::setNames(0, paste("difference in", labels$area))
     htest$method <- sprintf("Bootstrap test for two %s%s curves", if (x$paired) "correlated " else "", labels$curve)
     htest$statistic <- c(D = boot$statistic)
@@ -210,8 +214,15 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     stop("At least 2 ROC curves are required. Use roc.test(roc) to test a single curve.")
   }
   x <- roc_utils_list_rocs(rocs, paired, "the statistic on")
-  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml"))
   rocs <- x$curves
+  estimate <- roc_utils_list_theta(x)
+  # Test on fractions: the curves can have different scales (percent). The
+  # estimates are on the scale of their curve, the CI on the scale of the
+  # first curve.
+  scale <- ifelse(vapply(x$rocs, `[[`, logical(1), "percent"), 100, 1)
+  x$rocs <- lapply(x$rocs, roc_test_unpercent)
+  x$curves <- lapply(x$curves, roc_test_unpercent)
+  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml"))
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
     warning("roc.test() of ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
   }
@@ -227,7 +238,6 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     stop("'contrast' must be a numeric vector with one coefficient per ROC curve, or a matrix with one such row per contrast.")
   }
 
-  estimate <- roc_utils_list_theta(x)
   roc.names <- if (is.null(names(rocs))) rep("", k) else names(rocs)
   roc.names <- ifelse(roc.names == "", paste0("roc", seq_len(k)), roc.names)
   labels <- if (is.null(x$type)) list(area = "AUC", curve = "ROC") else roc_utils_pr_labels(x$type)
@@ -255,8 +265,8 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
   calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
-  if (method == "ml") {
-    htest$estimate[] <- calcs$theta # those of the paired fit if paired
+  if (method == "ml" && x$paired) {
+    htest$estimate[] <- calcs$theta * scale # those of the paired fit
   }
   tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW)
 
@@ -268,7 +278,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     # named as in roc.test.roc
     htest$statistic <- if (method == "ml" || (method == "delong" && x$paired)) c("Z" = stat) else c("D" = stat)
     htest$null.value <- stats::setNames(0, sprintf("contrast of %ss", labels$area))
-    htest$conf.int <- roc_test_ci_normal(d, sig, conf.level, alternative)
+    htest$conf.int <- roc_test_ci_normal(d, sig, conf.level, alternative) * scale[1]
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   } else {
     # Several contrasts, Eq. 5: (L theta)' (L S L')^-1 (L theta) is chi-square
@@ -501,6 +511,15 @@ roc.test.roc <- function(roc1, roc2,
     }
   }
 
+  # Test on fractions: the curves can have different scales (percent). The
+  # estimates are reported on the scale of their curve, the CI of the
+  # difference on the scale of roc1.
+  scale <- ifelse(c(roc1$percent, roc2$percent), 100, 1)
+  reported1 <- roc1
+  reported2 <- roc2
+  roc1 <- roc_test_unpercent(roc1)
+  roc2 <- roc_test_unpercent(roc2)
+
   # check that the same region was requested in auc. Otherwise, issue a warning
   if (!identical(attributes(roc1$auc)[names(attributes(roc1$auc)) != "roc"], attributes(roc2$auc)[names(attributes(roc2$auc)) != "roc"])) {
     warning("Different AUC specifications in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
@@ -580,23 +599,28 @@ roc.test.roc <- function(roc1, roc2,
       if (alternative != "two.sided") {
         stop("Only two-sided tests are available for Metz and Kronman's test.")
       }
+    } else if (method %in% c("sensitivity", "specificity") && scale[1] != scale[2]) {
+      # 'sensitivity' and 'specificity' are on the scale of the curves
+      stop(sprintf("method=\"%s\" requires two ROC curves on the same scale (both with or both without percent = TRUE).", method))
     }
   }
 
   # The curves as tested: the smoothed ones fitted again (to the paired
-  # observations), with the AUC specification of the test
-  curve1 <- roc1
-  if (smooth1) {
-    curve1 <- roc_utils_resmooth_as(roc1, input1, reuse.auc = TRUE)
+  # observations), with the AUC specification of the test. Those on fractions
+  # for the test, and those on the scale of the input curves for the estimates
+  # and the returned curves.
+  as.tested <- function(roc, input, smooth) {
+    if (smooth) roc_utils_resmooth_as(roc, input, reuse.auc = TRUE) else roc
   }
-  curve2 <- roc2
-  if (smooth2) {
-    curve2 <- roc_utils_resmooth_as(roc2, input2, reuse.auc = TRUE)
-  }
+  curve1 <- as.tested(roc1, input1, smooth1)
+  curve2 <- as.tested(roc2, input2, smooth2)
+  # (a smoothed curve on fractions is the one tested: not fitted twice)
+  reported1 <- if (smooth1 && !reported1$percent) curve1 else as.tested(reported1, input1, smooth1)
+  reported2 <- if (smooth2 && !reported2$percent) curve2 else as.tested(reported2, input2, smooth2)
 
   # Prepare the return value htest
-  estimate <- c(curve1$auc, curve2$auc)
-  names(estimate) <- c(roc_test_auc_name(roc1$auc, "roc1", smooth1), roc_test_auc_name(roc2$auc, "roc2", smooth2))
+  estimate <- c(reported1$auc, reported2$auc)
+  names(estimate) <- c(roc_test_auc_name(reported1$auc, "roc1", smooth1), roc_test_auc_name(reported2$auc, "roc2", smooth2))
   null.value <- 0
   names(null.value) <- "difference in AUC"
   htest <- list(
@@ -621,28 +645,25 @@ roc.test.roc <- function(roc1, roc2,
     }
     htest$statistic <- stat
     htest$conf.int <- roc_test_ci_normal(delong.calcs$d, delong.calcs$sig, conf.level, alternative)
-    if (roc1$percent) {
-      # the placements are on the 0-1 scale, the estimates on 0-100
-      htest$conf.int <- htest$conf.int * 100
-    }
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   } else if (method == "ml") {
     roc_test_check_conf_level(conf.level)
-    scale <- ifelse(c(curve1$percent, curve2$percent), 100, 1)
     if (paired) {
       # The AUCs of the bivariate binormal fit to all the observations:
       # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120)
       fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)
-      htest$estimate[] <- estimate[] <- fit$auc * scale
-      variance <- sum(fit$vcov * tcrossprod(scale * c(1, -1)))
+      theta <- fit$auc
+      htest$estimate[] <- fit$auc * scale
+      variance <- sum(fit$vcov * tcrossprod(c(1, -1)))
       htest$method <- "Wald test for two correlated binormal ROC curves"
     } else {
       # The AUCs of independent samples: z = (AUC1 - AUC2) / sqrt(var1 + var2)
       # (the test of D&A p. 494 for two independent estimates)
-      variance <- sum(vapply(list(curve1, curve2), var_roc_ml, numeric(1)) * scale^2)
+      theta <- c(as.numeric(curve1$auc), as.numeric(curve2$auc))
+      variance <- sum(vapply(list(curve1, curve2), var_roc_ml, numeric(1)))
       htest$method <- "Wald test for two binormal ROC curves"
     }
-    d <- estimate[[1]] - estimate[[2]]
+    d <- theta[[1]] - theta[[2]]
     stat <- c(Z = d / sqrt(variance))
     if (d == 0 && variance == 0) {
       stat[] <- 0 # no difference with zero variance (perfect curves), as in roc_test_normal_stat
@@ -695,7 +716,7 @@ roc.test.roc <- function(roc1, roc2,
       if (!is.numeric(specificity) || length(specificity) != 1) {
         stop("Argument 'specificity' must be numeric of length 1 for a specificity test.")
       }
-      boot <- bootstrap.test(roc1, roc2, "sp", specificity, paired, boot.n, boot.stratified, smoothing.args,
+      boot <- bootstrap.test(roc1, roc2, "sp", specificity / scale[1], paired, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl
       )
       if (paired) {
@@ -707,13 +728,13 @@ roc.test.roc <- function(roc1, roc2,
         "difference in sensitivity at %s specificity",
         specificity
       )
-      htest$estimate <- boot$estimate
+      htest$estimate <- boot$estimate * scale
       names(htest$estimate) <- sprintf("sensitivity of roc%d at %s specificity", 1:2, specificity)
     } else if (method == "sensitivity") {
       if (!is.numeric(sensitivity) || length(sensitivity) != 1) {
         stop("Argument 'sensitivity' must be numeric of length 1 for a sensitivity test.")
       }
-      boot <- bootstrap.test(roc1, roc2, "se", sensitivity, paired, boot.n, boot.stratified, smoothing.args,
+      boot <- bootstrap.test(roc1, roc2, "se", sensitivity / scale[1], paired, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl
       )
       if (paired) {
@@ -726,7 +747,7 @@ roc.test.roc <- function(roc1, roc2,
         "difference in specificity at %s sensitivity",
         sensitivity
       )
-      htest$estimate <- boot$estimate
+      htest$estimate <- boot$estimate * scale
       names(htest$estimate) <- sprintf("specificity of roc%d at %s sensitivity", 1:2, sensitivity)
     } else {
       boot <- bootstrap.test(roc1, roc2, "boot", NULL, paired, boot.n, boot.stratified, smoothing.args,
@@ -748,8 +769,11 @@ roc.test.roc <- function(roc1, roc2,
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   }
 
-  htest$roc1 <- curve1
-  htest$roc2 <- curve2
+  if (!is.null(htest$conf.int)) {
+    htest$conf.int <- htest$conf.int * scale[1]
+  }
+  htest$roc1 <- reported1
+  htest$roc2 <- reported2
   # Remove name from p value
   htest$p.value <- unname(htest$p.value)
   return(htest)
@@ -800,6 +824,13 @@ roc_test_ci_normal <- function(d, sig, conf.level, alternative) {
   )
   attr(conf.int, "conf.level") <- conf.level
   conf.int
+}
+
+# A curve on fractions for the tests (roc_utils_unpercent), without its CI,
+# which they do not use
+roc_test_unpercent <- function(roc) {
+  roc$ci <- NULL
+  roc_utils_unpercent(roc)
 }
 
 # The data names of the curves tested, from their expressions

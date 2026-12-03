@@ -1,5 +1,5 @@
 1.19.9999 (development)
-  * 147 bugs fixed and 77 documentation and test problems corrected (https://xavier.robin.info/en/blog/2026/11/02/130-bugs-fixed-in-proc-1.20 and pr #148)
+  * 148 bugs fixed and 77 documentation and test problems corrected (https://xavier.robin.info/en/blog/2026/11/02/130-bugs-fixed-in-proc-1.20 and pr #148)
   * Breaking changes:
     - 'geom_polygon_auc' has no 'legacy.axes' argument
     - The formula methods of 'plot.roc' and 'lines.roc' take 'subset' and 'na.action' after '...'
@@ -33,7 +33,6 @@
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
     - Added 'coef' and 'vcov' methods and 'ci(of = "parameters")' for binormal and proper smoothed curves (issue #190)
     - More accurate AUC of 'logcondens' smoothed curves
-    - 'power.roc.test' accepts smoothed ROC curves (issue #196)
   * Variance, CIs and tests:
     - Added the "ml" method to 'var', 'ci.auc', 'roc.test', 'cov' and 'power.roc.test' for binormal and proper smoothed curves (paired curves: binormal only)
     - The "obuchowski" methods of 'var', 'cov' and 'power.roc.test' use the maximum-likelihood binormal parameters
@@ -41,6 +40,7 @@
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)
     - 'roc.test' and 'cov' take a list of more than two ROC curves (issue #12)
     - 'roc.test' tests a single ROC curve (issue #39)
+    - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, and names the test in its title
     - The 'ci' functions compute one-sided CIs with the new 'sides' argument (issue #107)
     - Added 'confint' methods, returning confidence intervals as data frames (issue #192)
   * Ordered predictors are no longer converted to numeric (issue #63, https://xavier.robin.info/en/blog/2026/10/06/breaking-changes-for-ordered-predictors-in-upcoming-proc-1.20.0).

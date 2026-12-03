@@ -60,6 +60,115 @@ test_that("paired DeLong conf.int is on the percent scale of percent curves", {
   expect_equal(t1p$statistic, t1$statistic)
 })
 
+test_that("roc.test of a percent and a fraction curve tests the difference of their AUCs", {
+  # The estimates are on the scale of their curve, the CI on the scale of roc1.
+  # No warning about the scales: the AUC specifications are compared on fractions
+  expect_same_test <- function(mixed, fraction, scale) {
+    expect_equal(mixed$statistic, fraction$statistic)
+    expect_equal(mixed$p.value, fraction$p.value)
+    expect_equal(unname(mixed$estimate), unname(fraction$estimate) * scale)
+    expect_equal(as.numeric(mixed$conf.int), as.numeric(fraction$conf.int) * scale[1])
+  }
+  for (scale in list(c(100, 1), c(1, 100))) {
+    rocs <- list(r.s100b, r.ndka, r.wfns)
+    mixed.rocs <- list(
+      if (scale[1] == 100) r.s100b.percent else r.s100b,
+      if (scale[2] == 100) r.ndka.percent else r.ndka,
+      r.wfns.percent
+    )
+    smoothed <- lapply(rocs[1:2], smooth)
+    mixed.smoothed <- lapply(mixed.rocs[1:2], smooth)
+    for (paired in c(TRUE, FALSE)) {
+      set.seed(42)
+      fraction <- roc.test(rocs[[1]], rocs[[2]], method = "bootstrap", boot.n = 20, paired = paired)
+      set.seed(42)
+      expect_no_warning(
+        mixed <- roc.test(mixed.rocs[[1]], mixed.rocs[[2]], method = "bootstrap", boot.n = 20, paired = paired)
+      )
+      expect_same_test(mixed, fraction, scale)
+      fraction <- roc.test(smoothed[[1]], smoothed[[2]], method = "ml", paired = paired)
+      expect_no_warning(
+        mixed <- roc.test(mixed.smoothed[[1]], mixed.smoothed[[2]], method = "ml", paired = paired)
+      )
+      expect_same_test(mixed, fraction, scale)
+      expect_no_warning(
+        mixed <- roc.test(mixed.smoothed, method = "ml", paired = paired)
+      )
+      expect_same_test(mixed, roc.test(smoothed, method = "ml", paired = paired), scale)
+      if (!paired) {
+        # Independent curves: their own AUCs
+        expect_identical(unname(mixed$estimate), vapply(mixed.smoothed, function(curve) as.numeric(curve$auc), numeric(1)))
+      }
+      for (method in c("delong", "bootstrap")) {
+        set.seed(42)
+        fraction <- roc.test(rocs, contrast = c(1, -0.5, -0.5), method = method, boot.n = 20, paired = paired)
+        set.seed(42)
+        expect_no_warning(
+          mixed <- roc.test(mixed.rocs, contrast = c(1, -0.5, -0.5), method = method, boot.n = 20, paired = paired)
+        )
+        expect_same_test(mixed, fraction, c(scale, 100))
+      }
+    }
+  }
+  # The partial AUC of each curve, on its own scale
+  partial <- list(r.s100b.partial1, r.ndka.partial1)
+  mixed.partial <- list(r.s100b.percent.partial1, r.ndka.partial1)
+  set.seed(42)
+  fraction <- roc.test(partial[[1]], partial[[2]], boot.n = 20)
+  set.seed(42)
+  expect_no_warning(mixed <- roc.test(mixed.partial[[1]], mixed.partial[[2]], boot.n = 20))
+  expect_same_test(mixed, fraction, c(100, 1))
+  set.seed(42)
+  expect_no_warning(mixed <- roc.test(mixed.partial, boot.n = 20))
+  expect_same_test(mixed, fraction, c(100, 1))
+})
+
+test_that("roc.test of a curve against itself on the other scale finds no difference", {
+  # The percent curve (100 * k / n) is not 100 times the fraction curve in
+  # floating point: the tests convert it from its observations
+  r <- roc(aSAH$outcome, aSAH$age, quiet = TRUE)
+  r.percent <- roc(aSAH$outcome, aSAH$age, percent = TRUE, quiet = TRUE)
+  for (rocs in list(list(r, r.percent), list(r.percent, r))) {
+    for (ht in list(
+      roc.test(rocs[[1]], rocs[[2]], method = "bootstrap", boot.n = 20, paired = TRUE),
+      roc.test(rocs, method = "bootstrap", boot.n = 20, paired = TRUE),
+      roc.test(aupr(rocs[[1]]), aupr(rocs[[2]]), boot.n = 20, paired = TRUE),
+      roc.test(smooth(rocs[[1]], method = "density"), smooth(rocs[[2]], method = "density"), boot.n = 20, paired = TRUE)
+    )) {
+      expect_identical(unname(ht$statistic), 0)
+      expect_identical(ht$p.value, 1)
+    }
+  }
+})
+
+test_that("roc.test of an undefined corrected partial AUC is NA on percent curves too", {
+  for (scale in c(1, 100)) {
+    below <- roc(aSAH$outcome, aSAH$s100b, direction = ">", percent = scale == 100, quiet = TRUE)
+    expect_warning(
+      undefined <- auc(below, partial.auc = c(1, 0.8) * scale, partial.auc.correct = TRUE),
+      "correction not defined"
+    )
+    defined <- auc(r.ndka, partial.auc = c(1, 0.8), partial.auc.correct = TRUE)
+    for (ht in list(roc.test(undefined, defined, boot.n = 10), roc.test(list(undefined, defined), boot.n = 10))) {
+      expect_identical(unname(ht$statistic), NA_real_)
+      expect_identical(ht$p.value, NA_real_)
+      expect_identical(as.numeric(ht$conf.int), c(NA_real_, NA_real_))
+    }
+  }
+})
+
+test_that("roc.test of sensitivity or specificity takes curves on the same scale", {
+  set.seed(42)
+  fraction <- roc.test(r.s100b, r.ndka, method = "specificity", specificity = 0.9, boot.n = 20)
+  set.seed(42)
+  percent <- roc.test(r.s100b.percent, r.ndka.percent, method = "specificity", specificity = 90, boot.n = 20)
+  expect_identical(percent$statistic, fraction$statistic)
+  expect_equal(unname(percent$estimate), unname(fraction$estimate) * 100)
+  expect_equal(as.numeric(percent$conf.int), as.numeric(fraction$conf.int) * 100)
+  expect_error(roc.test(r.s100b, r.ndka.percent, method = "specificity", specificity = 0.9, boot.n = 20), "same scale")
+  expect_error(roc.test(r.s100b.percent, r.ndka, method = "sensitivity", sensitivity = 90, boot.n = 20), "same scale")
+})
+
 test_that("roc.test checks conf.level when the method is selected automatically", {
   expect_error(roc.test(r.wfns, r.s100b, conf.level = 2), "conf.level must be between 0 and 1")
   expect_error(roc.test(r.wfns, r.s100b, conf.level = "0.9"), "conf.level must be numeric")
@@ -879,9 +988,10 @@ test_that("roc.test, cov and power.roc.test take the same 'paired' argument", {
   expect_false(are.paired(r1, r2))
   # Explicit choices are silent
   expect_silent(expect_identical(cov(r1, r2, paired = FALSE), 0))
-  expect_error(power.roc.test(r1, r2, paired = FALSE), "cannot be applied to unpaired ROC curves yet")
   expect_silent(t <- roc.test(r1, r2, paired = FALSE))
   expect_equal(t$p.value, 0.3185433, tolerance = 1e-6)
+  expect_silent(p <- power.roc.test(r1, r2, paired = FALSE))
+  expect_equal(p$power, pnorm(abs(t$statistic[[1]]) - qnorm(0.975)))
   expect_silent(t <- roc.test(r1, r2, paired = TRUE))
   expect_equal(t$p.value, 0.3395865, tolerance = 1e-6)
   expect_silent(expect_equal(cov(r1, r2, paired = TRUE), -0.0005869489, tolerance = 1e-6))
@@ -891,7 +1001,7 @@ test_that("roc.test, cov and power.roc.test take the same 'paired' argument", {
   expect_warning(t <- roc.test(r1, r2), msg, fixed = TRUE)
   expect_equal(t$p.value, 0.3185433, tolerance = 1e-6)
   expect_warning(expect_identical(cov(r1, r2), 0), msg, fixed = TRUE)
-  expect_warning(expect_error(power.roc.test(r1, r2), "cannot be applied to unpaired ROC curves yet"), msg, fixed = TRUE)
+  expect_warning(expect_equal(power.roc.test(r1, r2), p), msg, fixed = TRUE)
   expect_warning(expect_identical(cov(smooth(r1), auc(r2)), 0), msg, fixed = TRUE)
   # The same patients split by class, as with the formula interface
   good <- aSAH$outcome == "Good"
@@ -923,7 +1033,8 @@ test_that("roc.test, cov and power.roc.test take the same 'paired' argument", {
   }
   p1 <- roc(controls = aSAH$s100b[good], cases = aSAH$s100b[!good], percent = TRUE, quiet = TRUE)
   p2 <- roc(controls = aSAH$ndka[good], cases = aSAH$ndka[!good], percent = TRUE, quiet = TRUE)
-  expect_warning(expect_error(power.roc.test(p1, p2), "cannot be applied to unpaired ROC curves yet"), msg, fixed = TRUE)
+  expect_warning(res <- power.roc.test(p1, p2), msg, fixed = TRUE)
+  expect_equal(res$power, pnorm(abs(roc.test(p1, p2, paired = FALSE)$statistic[[1]]) - qnorm(0.975)))
   expect_silent(power.roc.test(p1, p2, paired = TRUE))
   # Curves saved by earlier versions have no mark
   old1 <- s1
@@ -1140,7 +1251,7 @@ test_that("roc.test with a list of curves refuses what it does not support", {
   expect_error(roc.test(list(r.s100b, missing, r.wfns)), "different missing values")
   reversed <- roc(aSAH$outcome, -aSAH$ndka, direction = ">", quiet = TRUE)
   expect_warning(roc.test(list(r.s100b, reversed, r.wfns), method = "delong"), "different direction")
-  expect_warning(roc.test(list(r.s100b.percent, r.ndka, r.wfns)), "Different AUC specifications")
+  expect_warning(roc.test(list(r.s100b.partial, r.ndka, r.wfns), boot.n = 10, progress = FALSE), "Different AUC specifications")
 })
 
 test_that("roc.test with a list of curves takes the explicit defaults and names", {
