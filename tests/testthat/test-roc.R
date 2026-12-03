@@ -595,3 +595,10 @@ test_that("roc.test and multiclass.roc formula methods with subset can plot and 
     as.numeric(multiclass.roc(gos6 ~ s100b, data, quiet = TRUE)$auc)
   )
 })
+
+test_that("roc stops on an invalid 'percent'", {
+  for (percent in list(NA, "yes", c(TRUE, FALSE), NULL)) {
+    expect_error(roc(aSAH$outcome, aSAH$s100b, percent = percent, quiet = TRUE), "'percent' must be TRUE or FALSE", fixed = TRUE)
+  }
+  expect_error(roc(controls = 1:3, cases = 2:5, percent = NA, quiet = TRUE), "'percent' must be TRUE or FALSE", fixed = TRUE)
+})
