@@ -26,7 +26,8 @@ var.default <- function(...) {
 }
 
 var.auc <- function(auc, ...) {
-  var.roc(roc_utils_with_auc(auc), ...)
+  roc <- roc_utils_with_auc(auc)
+  var.roc(roc, ...)
 }
 
 var.aupr <- function(aupr, method = "bootstrap", boot.n = 2000, boot.stratified = TRUE,

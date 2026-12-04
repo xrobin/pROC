@@ -26,7 +26,8 @@ cov.default <- function(...) {
 }
 
 cov.auc <- function(roc1, roc2, ...) {
-  cov.roc(roc_utils_with_auc(roc1), roc2, ...)
+  roc1 <- roc_utils_with_auc(roc1)
+  cov.roc(roc1, roc2, ...)
 }
 
 cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",

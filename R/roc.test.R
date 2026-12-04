@@ -115,7 +115,8 @@ roc.test.default <- function(response, predictor1, predictor2 = NULL, na.rm = TR
 roc.test.auc <- function(roc1, roc2, ...) {
   # First save the names
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
-  testres <- roc.test.roc(roc_utils_with_auc(roc1), roc2, ...)
+  roc1 <- roc_utils_with_auc(roc1)
+  testres <- roc.test.roc(roc1, roc2, ...)
   testres$call <- match.call()
   testres$data.names <- data.names
   testres$data.name <- testres$data.names # the standard htest element

@@ -25,8 +25,9 @@ power.roc.test.auc <- function(roc1, roc2, ...) {
   if (missing(roc1)) { # given as 'auc = ': dispatched here on its class
     stop("An 'auc' object is taken as its ROC curve ('roc1'). Pass as.numeric() of it as 'auc' to use its value as the expected AUC.")
   }
+  roc <- roc_utils_with_auc(roc1, keep.curve = TRUE)
   # Dispatch again: the curve of an auc can be a smoothed curve
-  power.roc.test(roc_utils_with_auc(roc1, keep.curve = TRUE), roc2, ...)
+  power.roc.test(roc, roc2, ...)
 }
 
 power.roc.test.smooth.roc <- function(roc1, roc2, ...) {

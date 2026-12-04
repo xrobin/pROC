@@ -201,7 +201,8 @@ points.basic.roc <- function(x, thresholds = "best", pattern = NULL, pch = 20,
 
 points.basic.auc <- function(x, ...) {
   # The curve, with the (partial) AUC specification of the auc object
-  points(roc_utils_with_auc(x), ...)
+  roc <- roc_utils_with_auc(x)
+  points(roc, ...)
   invisible(x)
 }
 

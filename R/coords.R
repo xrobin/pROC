@@ -52,7 +52,8 @@ coords_special_x <- function(x, roc = NULL, keywords = c("all", "local maximas",
 
 coords.basic.auc <- function(auc,
                              ...) {
-  return(coords(roc_utils_with_auc(auc), ...))
+  roc <- roc_utils_with_auc(auc)
+  return(coords(roc, ...))
 }
 
 coords.basic.roc <- function(smooth.roc,
