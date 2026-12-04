@@ -4,6 +4,7 @@
 \alias{auc.default}
 \alias{auc.formula}
 \alias{auc.roc}
+\alias{auc.basic.roc}
 \alias{auc.smooth.roc}
 \alias{auc.multiclass.roc}
 
@@ -20,9 +21,10 @@
 }
 \usage{
 auc(...)
-\S3method{auc}{roc}(roc, partial.auc=FALSE, partial.auc.focus=c("specificity",
+\S3method{auc}{basic.roc}(roc, partial.auc=FALSE, partial.auc.focus=c("specificity",
 "sensitivity"), partial.auc.correct=FALSE, 
 allow.invalid.partial.auc.correct = FALSE, ...)
+\S3method{auc}{roc}(roc, ...)
 \S3method{auc}{smooth.roc}(smooth.roc, ...)
 \S3method{auc}{multiclass.roc}(multiclass.roc, ..., average=c("macro", "weighted",
 "micro"))
@@ -72,7 +74,8 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 	\code{auc.default} or \code{auc.formula}.
 	Note that the \code{auc}
 	argument of \code{\link{roc}} is not allowed. Unused in
-	\code{auc.roc}. Passed to \code{auc.roc} by \code{auc.smooth.roc}.
+	\code{auc.basic.roc}. Passed to \code{auc.basic.roc} by \code{auc.roc}
+	and \code{auc.smooth.roc}.
   }
 }
 
@@ -168,7 +171,7 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 }
 
 \value{
-  The numeric AUC value, of class \code{c("auc", "numeric")} (or
+  The numeric AUC value, of class \code{c("auc", "basic.auc", "numeric")} (or
   \code{c("multiclass.auc", "numeric")} or \code{c("mv.multiclass.auc", "numeric")}
   if a \dQuote{multiclass.roc} was supplied), in
   fraction of the area or in percent if \code{percent=TRUE}, with the

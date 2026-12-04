@@ -3,7 +3,9 @@
 \alias{has.partial.auc}
 \alias{has.partial.auc.smooth.roc}
 \alias{has.partial.auc.auc}
+\alias{has.partial.auc.basic.auc}
 \alias{has.partial.auc.roc}
+\alias{has.partial.auc.basic.roc}
 
 \title{
   Does the ROC curve have a partial AUC?
@@ -13,9 +15,8 @@
 }
 \usage{
 has.partial.auc(roc)
-\S3method{has.partial.auc}{auc}(roc)
-\S3method{has.partial.auc}{smooth.roc}(roc)
-\S3method{has.partial.auc}{roc}(roc)
+\S3method{has.partial.auc}{basic.auc}(roc)
+\S3method{has.partial.auc}{basic.roc}(roc)
 }
 		   
 \arguments{

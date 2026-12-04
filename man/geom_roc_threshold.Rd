@@ -2,8 +2,10 @@
 \name{geom_roc_threshold}
 \alias{geom_roc_threshold}
 \alias{geom_roc_threshold.roc}
+\alias{geom_roc_threshold.basic.roc}
 \alias{geom_roc_threshold.smooth.roc}
 \alias{geom_roc_threshold.auc}
+\alias{geom_roc_threshold.basic.auc}
 \alias{geom_roc_threshold.list}
 
 \title{
@@ -15,15 +17,11 @@
 }
 \usage{
 geom_roc_threshold(data, ...)
-\S3method{geom_roc_threshold}{roc}(data, thresholds = "best", pattern = NULL,
+\S3method{geom_roc_threshold}{basic.roc}(data, thresholds = "best", pattern = NULL,
       hjust = -0.05, vjust = 1.25, size = 2,
       best.method = c("youden", "closest.topleft"), best.weights = c(1, 0.5),
       mapping = NULL, ...)
-\S3method{geom_roc_threshold}{smooth.roc}(data, thresholds = "best", pattern = NULL,
-      hjust = -0.05, vjust = 1.25, size = 2,
-      best.method = c("youden", "closest.topleft"), best.weights = c(1, 0.5),
-      mapping = NULL, ...)
-\S3method{geom_roc_threshold}{auc}(data, ...)
+\S3method{geom_roc_threshold}{basic.auc}(data, ...)
 \S3method{geom_roc_threshold}{list}(data, ...)
 }
 
@@ -58,8 +56,8 @@ geom_roc_threshold(data, ...)
     \code{\link{ggroc}}.
   }
   \item{\dots}{additional aesthetics for the point and text layers.
-    For \code{geom_roc_threshold.auc}, the arguments of
-    \code{geom_roc_threshold.roc}.
+    For \code{geom_roc_threshold.basic.auc}, the arguments of
+    \code{geom_roc_threshold.basic.roc}.
   }
 }
 

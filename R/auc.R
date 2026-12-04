@@ -51,8 +51,17 @@ auc.default <- function(response, predictor, ...) {
   roc$auc
 }
 
+# The area of a curve with observations is an 'auc', which has a variance,
+# confidence intervals and tests. That of any other curve is a 'basic.auc'.
+auc.roc <- function(roc, ...) {
+  auc <- auc.basic.roc(roc, ...)
+  class(auc) <- c("auc", class(auc))
+  auc
+}
+
+# callers pass the curve as auc(smooth.roc = )
 auc.smooth.roc <- function(smooth.roc, ...) {
-  auc.roc(smooth.roc, ...) # force usage of auc.roc: compatible
+  auc.roc(smooth.roc, ...)
 }
 
 auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weighted", "micro")) {
@@ -67,7 +76,7 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
   if (average == "weighted") {
     unit.weights <- vapply(units, function(unit) sum(curves$weights[curves$unit == unit]), numeric(1))
     auc <- sum(unit.weights * unit.aucs)
-  } else if (inherits(multiclass.roc, "mv.multiclass.roc") && multiclass_versus(multiclass.roc) == "one") {
+  } else if (inherits(multiclass.roc, "mv.multiclass.roc") && multiclass.roc$versus == "one") {
     # Hand & Till formula, as written in pROC <= 1.19 (same floating point result)
     count <- length(multiclass.roc$levels)
     auc <- 2 / (count * (count - 1)) * sum(unit.aucs)
@@ -80,7 +89,7 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
   attr(auc, "percent") <- multiclass.roc$percent
   attr(auc, "roc") <- roc_utils_bare_curve(multiclass.roc)
   attr(auc, "average") <- average
-  attr(auc, "versus") <- multiclass_versus(multiclass.roc)
+  attr(auc, "versus") <- multiclass.roc$versus
   if (average != "micro") {
     attr(auc, "aucs") <- unit.aucs
   }
@@ -97,13 +106,13 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
 
 auc.mv.multiclass.roc <- auc.multiclass.roc
 
-auc.roc <- function(roc,
-                    # Partial auc definition
-                    partial.auc = FALSE, # false (consider total area) or numeric length 2: boundaries of the AUC to consider, between 0 and 1, or 0 and 100 if percent is TRUE
-                    partial.auc.focus = c("specificity", "sensitivity"), # if partial.auc is not FALSE: do the boundaries
-                    partial.auc.correct = FALSE,
-                    allow.invalid.partial.auc.correct = FALSE,
-                    ... # unused required to allow roc passing arguments to plot or ci.
+auc.basic.roc <- function(roc,
+                          # Partial auc definition
+                          partial.auc = FALSE, # false (consider total area) or numeric length 2: boundaries of the AUC to consider, between 0 and 1, or 0 and 100 if percent is TRUE
+                          partial.auc.focus = c("specificity", "sensitivity"), # if partial.auc is not FALSE: do the boundaries
+                          partial.auc.correct = FALSE,
+                          allow.invalid.partial.auc.correct = FALSE,
+                          ... # unused required to allow roc passing arguments to plot or ci.
 ) {
   if (!identical(partial.auc, FALSE)) {
     partial.auc.focus <- match.arg(partial.auc.focus)
@@ -136,8 +145,7 @@ auc.roc <- function(roc,
   # Full area if partial.auc is FALSE
   if (identical(partial.auc, FALSE)) {
     if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
-      params <- smooth_roc_binormal_params(roc)
-      auc <- unname(pnorm(params[["a"]] / sqrt(1 + params[["b"]]^2)) * ifelse(percent, 100^2, 1))
+      auc <- pnorm(roc$binormal$a / sqrt(1 + roc$binormal$b^2)) * ifelse(percent, 100^2, 1)
     } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
       auc <- proper_binormal_auc(roc$proper$da, roc$proper$c) * ifelse(percent, 100^2, 1)
     } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) &&
@@ -161,8 +169,7 @@ auc.roc <- function(roc,
   }
   # Partial area of a fitted binormal or proper binormal curve
   else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
-    params <- smooth_roc_binormal_params(roc)
-    auc <- binormal_partial_auc(params[["a"]], params[["b"]], partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
+    auc <- binormal_partial_auc(roc$binormal$a, roc$binormal$b, partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
   } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
     auc <- proper_binormal_partial_auc(roc$proper$da, roc$proper$c, partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
   }
@@ -221,6 +228,6 @@ auc.roc <- function(roc,
     attr(auc, "partial.auc.focus") <- partial.auc.focus
     attr(auc, "partial.auc.correct") <- partial.auc.correct
   }
-  class(auc) <- c("auc", class(auc))
+  class(auc) <- c("basic.auc", class(auc))
   return(auc)
 }

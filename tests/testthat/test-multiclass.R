@@ -527,20 +527,6 @@ test_that("one-vs-rest and averages ignore missing values", {
   }
 })
 
-test_that("multiclass curves built by pROC 1.19.1 still work", {
-  old <- mc.uv.ovo
-  old$versus <- NULL
-  names(old$rocs) <- NULL
-  expect_equal(as.numeric(auc(old)), as.numeric(auc(mc.uv.ovo)))
-  expect_equal(attr(auc(old), "aucs"), attr(mc.uv.ovo$auc, "aucs"))
-  expect_equal(as.numeric(auc(old, average = "weighted")), as.numeric(auc(mc.uv.ovo, average = "weighted")))
-  attr(old$auc, "aucs") <- attr(old$auc, "average") <- NULL
-  expect_output(print(old), "Multi-class area under the curve: 0.7989", fixed = TRUE)
-  old.mv <- mc.ovo
-  old.mv$versus <- NULL
-  expect_equal(as.numeric(auc(old.mv, average = "weighted")), as.numeric(auc(mc.ovo, average = "weighted")))
-})
-
 test_that("has.partial.auc works on multiclass curves", {
   expect_false(has.partial.auc(mc.ovo))
   expect_false(has.partial.auc(mc.uv.ovr))

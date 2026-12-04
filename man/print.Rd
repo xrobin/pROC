@@ -14,6 +14,7 @@
 \alias{print.ci.sp}
 \alias{print.confint.roc}
 \alias{print.auc}
+\alias{print.basic.auc}
 \alias{print.aupr}
 \alias{print.auprg}
 \alias{print.multiclass.auc}
@@ -32,7 +33,7 @@
   3), call=TRUE, ...) 
 \S3method{print}{smooth.roc}(x, digits=max(3, getOption("digits") - 3),
 call=TRUE, ...)
-\S3method{print}{auc}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{basic.auc}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{multiclass.auc}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{aupr}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{auprg}(x, digits=max(3, getOption("digits") - 3), ...)
@@ -58,10 +59,10 @@ call=TRUE, ...)
     \link{signif} for more details.
   }
   \item{\dots}{further arguments passed to or from other methods. In
-    particular, \code{print.roc} calls \code{print.auc} and the
+    particular, \code{print.roc} calls \code{print.basic.auc} and the
     \code{print.ci} variants internally, and a \code{digits} argument is
-    propagated. Not used in the print.auc, print.aupr, print.auprg and print.ci
-    variants.
+    propagated. Not used in the print.basic.auc, print.aupr, print.auprg and
+    print.ci variants.
   }
 }
 

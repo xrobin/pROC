@@ -115,6 +115,7 @@ cov.roc <- function(roc1, roc2,
     roc2 <- roc_utils_curve_of_area(roc2)
     roc2$auc <- auc2
   }
+  roc_utils_stop_if_not_curve(roc2, "roc2")
 
   if (roc_utils_is_perfect_curve(roc1) && roc_utils_is_perfect_curve(roc2)) {
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")

@@ -2,7 +2,7 @@ geom_polygon_max_auc <- function(data, ...) {
   UseMethod("geom_polygon_max_auc")
 }
 
-geom_polygon_max_auc.auc <- function(data, fill = NULL, colour = NA, mapping = NULL, ...) {
+geom_polygon_max_auc.basic.auc <- function(data, fill = NULL, colour = NA, mapping = NULL, ...) {
   load.ggplot2()
   extras <- size.to.linewidth(list(...))
   names(extras) <- sub("color", "colour", names(extras))
@@ -50,12 +50,10 @@ geom_polygon_max_auc.auc <- function(data, fill = NULL, colour = NA, mapping = N
   )
 }
 
-geom_polygon_max_auc.roc <- function(data, ...) {
+geom_polygon_max_auc.basic.roc <- function(data, ...) {
   roc_utils_stop_if_no_auc(data, "data")
   geom_polygon_max_auc(data$auc, ...)
 }
-
-geom_polygon_max_auc.smooth.roc <- geom_polygon_max_auc.roc
 
 geom_polygon_max_auc.list <- function(data, ...) {
   ggroc_layer_list(data, geom_polygon_max_auc, ...)

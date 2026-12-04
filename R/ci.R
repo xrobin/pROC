@@ -102,18 +102,13 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
 # these names, an exact match first, as by match.arg. "auc" and the
 # parameters have one row each and can be combined; the other 'of' have one
 # row per point.
-# The parameters of a curve that have a CI: those of a stored ML fit (not of
-# the binormal curves smoothed by pROC 1.19)
-roc_utils_confint_parameters <- function(curve) {
-  if (!is.null(curve$binormal) || !is.null(curve$proper)) names(coef(curve))
-}
-
 confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
+  parameters <- names(coef(object))
   if (missing(parm)) {
-    parm <- c("auc", roc_utils_confint_parameters(object))
+    parm <- c("auc", parameters)
   }
   ofs <- eval(formals(if (inherits(object, "smooth.roc")) ci.smooth.roc else ci.roc)$of)
-  roc_utils_confint_partial(roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = names(coef(object))), object$auc)
+  roc_utils_confint_partial(roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = parameters), object$auc)
 }
 
 confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...) {
@@ -159,7 +154,7 @@ roc_utils_partial_points <- function(auc, of, ...) {
   focus <- c(se = "specificity", sp = "sensitivity")[[of]]
   named <- if (is.null(names(args))) logical(length(args)) else nzchar(names(args))
   given <- !all(named) || any(!is.na(pmatch(names(args)[named], at)))
-  if (isTRUE(has.partial.auc.auc(auc)) && identical(attr(auc, "partial.auc.focus"), focus) && !given) {
+  if (isTRUE(has.partial.auc.basic.auc(auc)) && identical(attr(auc, "partial.auc.focus"), focus) && !given) {
     range <- range(attr(auc, "partial.auc"))
     args[[at]] <- seq(range[1], range[2], length.out = 11)
   }
@@ -171,7 +166,7 @@ roc_utils_partial_points <- function(auc, of, ...) {
 # is kept with them too, for the helpers that draw that point
 # (roc_utils_confint_centre)
 roc_utils_confint_partial <- function(x, auc) {
-  if ("input" %in% names(x) && isTRUE(has.partial.auc.auc(auc))) {
+  if ("input" %in% names(x) && isTRUE(has.partial.auc.basic.auc(auc))) {
     attr(x, "auc") <- auc
   }
   x

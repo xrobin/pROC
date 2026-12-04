@@ -113,17 +113,11 @@ multiclass_rocs_rest <- function(response, predictor, levels, percent, direction
   rocs
 }
 
-# One-vs-one ("one") or one-vs-rest ("rest"): curves built by pROC < 1.20
-# have no 'versus' and are one-vs-one
-multiclass_versus <- function(mc) {
-  if (is.null(mc$versus)) "one" else mc$versus
-}
-
 # The micro-average curve of one-vs-rest curves with one column per class:
 # one curve on all the (observation, class) pairs, which are cases for the
 # class of the observation
 multiclass_micro_roc <- function(mc) {
-  if (multiclass_versus(mc) != "rest") {
+  if (mc$versus != "rest") {
     stop("The micro-average is only available for one-vs-rest curves ('versus = \"rest\"').", call. = FALSE)
   }
   if (!inherits(mc, "mv.multiclass.roc")) {
@@ -156,7 +150,7 @@ multiclass_curves <- function(mc, average = "macro") {
     return(list(rocs = list(micro = multiclass_micro_roc(mc)), weights = 1, unit = 1L, unit.names = "micro"))
   }
   rocs <- mc$rocs
-  rest <- multiclass_versus(mc) == "rest"
+  rest <- mc$versus == "rest"
   if (!rest && inherits(mc, "mv.multiclass.roc")) {
     unit.names <- names(rocs)
     unit <- rep(seq_along(rocs), each = 2)
@@ -165,9 +159,6 @@ multiclass_curves <- function(mc, average = "macro") {
       c(paste(pair, collapse = "/"), paste(rev(pair), collapse = "/"))
     }, simplify = FALSE))
   } else {
-    if (is.null(names(rocs))) { # univariate curve of pROC < 1.20
-      names(rocs) <- multiclass_pair_names(mc$levels)
-    }
     unit.names <- names(rocs)
     unit <- seq_along(rocs)
   }
@@ -363,7 +354,7 @@ plot.multiclass.roc <- function(x, ..., col = NULL, lty = 1:2, lwd = 2, micro = 
   col <- rep_len(if (is.null(col)) hcl.colors(units, "Dark 3") else col, units)
   lty <- rep_len(lty, 2)
   for (i in seq_along(curves$rocs)) {
-    plot.roc.roc(curves$rocs[[i]],
+    plot.roc.basic.roc(curves$rocs[[i]],
       add = add || i > 1,
       col = col[curves$unit[i]], lty = lty[1 + curves$second[i]], lwd = lwd, ...
     )
@@ -425,12 +416,6 @@ multiclass_from_auc <- function(x) {
   mc
 }
 
-# The average of a multiclass AUC: those of pROC < 1.20 have none and are
-# macro-averages
-multiclass_average <- function(auc) {
-  if (is.null(attr(auc, "average"))) "macro" else attr(auc, "average")
-}
-
 # The rows of the data that are in the curves: the observations of the
 # levels, with a predictor
 multiclass_rows <- function(mc) {
@@ -490,7 +475,7 @@ multiclass_resample <- function(mc, idx) {
     roc
   }
   levels <- mc$levels
-  if (multiclass_versus(mc) == "rest") {
+  if (mc$versus == "rest") {
     # the class is the cases: the controls are the other levels
     rocs <- lapply(seq_along(levels), function(i) rebuild(mc$rocs[[i]], levels[-i], levels[i], levels[i]))
   } else {
@@ -508,7 +493,7 @@ multiclass_resample <- function(mc, idx) {
       }
     })
   }
-  if (any(vapply(if (multivariate && multiclass_versus(mc) != "rest") unlist(rocs, recursive = FALSE) else rocs, is.null, logical(1)))) {
+  if (any(vapply(if (multivariate && mc$versus != "rest") unlist(rocs, recursive = FALSE) else rocs, is.null, logical(1)))) {
     return(NULL)
   }
   names(rocs) <- names(mc$rocs)
@@ -529,7 +514,7 @@ multiclass_resampled_auc <- function(mc, idx) {
   as.numeric(do.call(auc, c(
     list(resampled),
     bootstrap.auc.args(mc$auc),
-    list(average = multiclass_average(mc$auc), allow.invalid.partial.auc.correct = TRUE)
+    list(average = attr(mc$auc, "average"), allow.invalid.partial.auc.correct = TRUE)
   )))
 }
 
@@ -564,8 +549,8 @@ bootstrap.multiclass <- function(mcs, boot.n, boot.stratified, paired = FALSE, p
 # one column per class), without observation weights, with every observation
 # in all the curves of its class (no missing value)
 multiclass_has_delong <- function(mc) {
-  inherits(mc, "mv.multiclass.roc") && multiclass_versus(mc) == "one" &&
-    multiclass_average(mc$auc) == "macro" && !has.partial.auc(mc) && is.null(mc$weights) &&
+  inherits(mc, "mv.multiclass.roc") && mc$versus == "one" &&
+    attr(mc$auc, "average") == "macro" && !has.partial.auc(mc) && is.null(mc$weights) &&
     !anyNA(mc$predictor[multiclass_rows(mc), as.character(mc$levels)])
 }
 
@@ -709,7 +694,7 @@ is_multiclass <- function(x) {
 
 # Whether every curve in the AUC of a multiclass curve is perfect: no variance
 multiclass_is_perfect <- function(mc) {
-  curves <- multiclass_curves(mc, multiclass_average(mc$auc))$rocs
+  curves <- multiclass_curves(mc, attr(mc$auc, "average"))$rocs
   all(vapply(curves, roc_utils_is_perfect_curve, logical(1)))
 }
 
@@ -732,7 +717,7 @@ multiclass_pair <- function(mc1, mc2) {
   paired <- lapply(list(mc1, mc2), function(mc) {
     shared <- multiclass_resample(mc, rows)
     if (!is.null(shared)) {
-      shared$auc <- do.call(auc, c(list(shared), bootstrap.auc.args(mc$auc), list(average = multiclass_average(mc$auc))))
+      shared$auc <- do.call(auc, c(list(shared), bootstrap.auc.args(mc$auc), list(average = attr(mc$auc, "average"))))
     }
     shared
   })
@@ -771,7 +756,7 @@ multiclass_warn_different_auc <- function(mc1, mc2) {
   specification <- function(mc) {
     c(
       attributes(mc$auc)[c("partial.auc", "partial.auc.focus", "partial.auc.correct", "percent")],
-      list(multiclass_average(mc$auc), multiclass_versus(mc))
+      list(attr(mc$auc, "average"), mc$versus)
     )
   }
   if (!identical(specification(mc1), specification(mc2))) {

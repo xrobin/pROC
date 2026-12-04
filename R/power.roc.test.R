@@ -180,7 +180,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       roc2$auc[] <- covvar$auc[2]
       return(structure(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = power_roc_test_title(covvar$method, two = TRUE, paired = rocs.are.paired)), class = "power.htest"))
     } else {
-      stop("'roc2' must be an object of class 'roc' or 'smooth.roc'.")
+      roc_utils_stop_if_not_curve(roc2, "roc2")
     }
   } else {
     if (isTRUE(paired)) {
@@ -309,13 +309,14 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
     stop("'sig.level' must be a single number ranging from 0 to 1")
   }
   roc_utils_stop_if_pr_area(auc, "power.roc.test")
-  if (!is.null(auc) && inherits(auc, "auc")) {
+  if (!is.null(auc) && inherits(auc, "basic.auc")) {
     # The one ROC curve formula (Obuchowski et al., 2004) is for the full AUC
     if (has.partial.auc(auc)) {
       stop("Power calculation for one ROC curve is only available for the full AUC.")
     }
-    # The auc of a percent curve is on the 0-100 scale
-    auc <- roc_utils_unpercent(auc)
+    # The auc of a percent curve is on the 0-100 scale. That of an average
+    # curve is only its value.
+    auc <- if (inherits(auc, "auc")) roc_utils_unpercent(auc) else as.numeric(auc) / ifelse(attr(auc, "percent"), 100, 1)
   }
 
   # Complete ncontrols and ncases with kappa

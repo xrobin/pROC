@@ -3,12 +3,16 @@
 \alias{polygon}
 \alias{polygon.default}
 \alias{polygon.auc}
+\alias{polygon.basic.auc}
 \alias{polygon.roc}
+\alias{polygon.basic.roc}
 \alias{polygon.smooth.roc}
 \alias{polygon.confint.roc}
 \alias{max_polygon}
 \alias{max_polygon.auc}
+\alias{max_polygon.basic.auc}
 \alias{max_polygon.roc}
+\alias{max_polygon.basic.roc}
 \alias{max_polygon.smooth.roc}
 
 \title{
@@ -25,17 +29,15 @@
 }
 \usage{
 polygon(x, ...)
-\S3method{polygon}{auc}(x, col = "gainsboro", lty = par("lty"), density = NULL,
+\S3method{polygon}{basic.auc}(x, col = "gainsboro", lty = par("lty"), density = NULL,
         angle = 45, border = NULL, ...)
-\S3method{polygon}{roc}(x, ...)
-\S3method{polygon}{smooth.roc}(x, ...)
+\S3method{polygon}{basic.roc}(x, ...)
 \S3method{polygon}{confint.roc}(x, col = "gainsboro", ...)
 \S3method{polygon}{default}(x, ...)
 
 max_polygon(x, ...)
-\S3method{max_polygon}{auc}(x, col = "#EEEEEE", ...)
-\S3method{max_polygon}{roc}(x, ...)
-\S3method{max_polygon}{smooth.roc}(x, ...)
+\S3method{max_polygon}{basic.auc}(x, col = "#EEEEEE", ...)
+\S3method{max_polygon}{basic.roc}(x, ...)
 }
 
 \arguments{

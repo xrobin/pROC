@@ -91,19 +91,12 @@ test_that("ci of the parameters of a binormal fit is the Wald interval of D&A pp
 })
 
 test_that("the parameters are refused for curves without a binormal or proper fit", {
-  msg <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later."
+  msg <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
   s.density <- smooth(r.s100b, method = "density")
   # NULL as coef.default
   expect_null(coef(s.density))
   expect_error(vcov(s.density), msg, fixed = TRUE)
   expect_error(ci(s.density, of = "parameters"), msg, fixed = TRUE)
-  # curves smoothed by pROC 1.19 hold the least-squares a and b, without their variance
-  s.legacy <- s.s100b
-  s.legacy$binormal <- NULL
-  s.legacy$model <- lm(sp ~ se, data.frame(sp = c(1, 0.5, -0.2), se = c(-1, 0.3, 1)))
-  expect_identical(coef(s.legacy), pROC:::binormal_ls_params(s.legacy$model))
-  expect_error(vcov(s.legacy), msg, fixed = TRUE)
-  expect_error(ci(s.legacy, of = "parameters"), msg, fixed = TRUE)
   expect_error(ci(s.s100b, of = "parameters", method = "bootstrap"), "The CI of the parameters is only available with method=\"ml\".", fixed = TRUE)
   expect_identical(ci(s.s100b, of = "parameters", method = "m")[, ], ci(s.s100b, of = "parameters")[, ])
   # curves of densities have no parameters
@@ -192,24 +185,6 @@ test_that("the ML method is refused where it does not apply", {
   expect_error(var(s.density, method = "ml"), msg, fixed = TRUE)
   expect_error(ci.auc(s.density, method = "ml"), msg, fixed = TRUE)
   expect_identical(attr(ci.auc(s.density, boot.n = 2, progress = "none"), "method"), "bootstrap")
-})
-
-test_that("binormal curves smoothed by pROC 1.19 keep the bootstrap", {
-  # they hold the least-squares model, not the fit
-  legacy <- function(s) {
-    s$binormal <- NULL
-    s$model <- lm(sp ~ se, data.frame(sp = c(1, 0.5, -0.2), se = c(-1, 0.3, 1)))
-    s
-  }
-  s <- legacy(s.s100b)
-  expect_identical(attr(ci.auc(s, boot.n = 2, progress = "none"), "method"), "bootstrap")
-  expect_error(var(s, method = "ml"), "The ML method is only supported", fixed = TRUE)
-  male <- aSAH$gender == "Male"
-  s1 <- legacy(smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE)))
-  s2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE))
-  expect_identical(roc.test(s1, s2, boot.n = 2, progress = "none")$method, "Bootstrap test for two ROC curves")
-  expect_error(roc.test(s1, s2, method = "ml"), "The ML method is only supported", fixed = TRUE)
-  expect_error(roc.test(s1, s2, method = "metz.kronman"), "Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\".", fixed = TRUE)
 })
 
 test_that("unpaired roc.test of binormal fits defaults to the ML method", {

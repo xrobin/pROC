@@ -45,14 +45,6 @@ roc_utils_is_ordered_roc <- function(roc) {
     is.ordered(roc$original.predictor)
 }
 
-# A curve of an ordered predictor built by pROC 1.19 or earlier stores numeric
-# thresholds (the level codes): its thresholds can't be read as levels
-roc_utils_check_legacy_ordered <- function(roc) {
-  if (is.ordered(roc$original.predictor) && is.numeric(roc$thresholds)) {
-    stop(simpleError("This ROC curve of an ordered predictor was built by pROC 1.19 or earlier. Rebuild it with roc(), e.g. roc(x$original.response, x$original.predictor).", sys.call(-1)))
-  }
-}
-
 # Concatenate ordered predictors. On R >= 4.1, c() of ordered inputs
 # stays ordered only when the level sets are identical; mismatched
 # levels become an unordered factor with the union of the labels.
@@ -151,6 +143,14 @@ roc_utils_class_sizes <- function(roc) {
 # a curve are whole numbers, that round() recovers exactly from se and sp
 roc_utils_has_counts <- function(roc) {
   is.null(roc$weights) || all(roc$weights == round(roc$weights))
+}
+
+# The variance, covariance and tests need a curve with observations. Only the
+# first curve is dispatched on: 'arg' is the argument of another one.
+roc_utils_stop_if_not_curve <- function(roc, arg) {
+  if (!inherits(roc, c("roc", "smooth.roc"))) {
+    stop(sprintf("'%s' must be an object of class 'roc' or 'smooth.roc'.", arg), call. = FALSE)
+  }
 }
 
 # What has no weighted version
@@ -751,9 +751,12 @@ load.suggested.package <- function(pkg) {
 # counts are not integers. Every other coordinate is then computed from the
 # counts, with one rounding.
 roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE) {
-  sizes <- roc_utils_class_sizes(if (inherits(roc, "smooth.roc")) attr(roc, "roc") else roc)
-  ncases <- sizes[["cases"]]
-  ncontrols <- sizes[["controls"]]
+  sizes <- roc_utils_class_sizes(if (inherits(roc, "roc")) roc else attr(roc, "roc"))
+  # A curve built from densities, or an average curve, has no observations
+  # to count: what depends on the class sizes is NA
+  observed <- sum(sizes) > 0
+  ncases <- if (observed) sizes[["cases"]] else NA_real_
+  ncontrols <- if (observed) sizes[["controls"]] else NA_real_
   substr.percent <- ifelse(roc$percent, 100, 1)
 
   exact <- rep_len(exact & roc_utils_has_counts(roc), length(se))
@@ -778,9 +781,8 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   fdr <- substr.percent * fp / (tp + fp)
   lr_pos <- tp * ncontrols / (fp * ncases)
   lr_neg <- fn * ncontrols / (tn * ncases)
-  if (ncases + ncontrols == 0) {
-    # A curve built from densities has no observations to count: the rates
-    # that do not depend on the prevalence come from se and sp
+  if (!observed) {
+    # the rates that do not depend on the prevalence come from se and sp
     fpr <- substr.percent - sp
     fnr <- substr.percent - se
     lr_pos <- se / fpr
@@ -958,7 +960,7 @@ roc_utils_in_partial_auc <- function(roc, ignore = FALSE) {
 # roc_utils_optim_crit as before.
 roc_utils_optim_crit_counts <- function(roc, weights, method) {
   r <- (1 - weights[2]) / (weights[1] * weights[2])
-  if (!isTRUE(r == 1) || inherits(roc, "smooth.roc") || !roc_utils_has_counts(roc)) {
+  if (!isTRUE(r == 1) || !inherits(roc, "roc") || !roc_utils_has_counts(roc)) {
     return(NULL)
   }
   n1 <- roc_utils_class_sizes(roc)[["cases"]]
@@ -1118,7 +1120,7 @@ coord.class <- c(
 # midpoint the same way, with one rounding, so that a typed midpoint matches
 # it exactly. Counts are exact already.
 roc_utils_input_midpoint <- function(roc, input, below, above) {
-  if (coord.upper.limit[[input]] == "rate" && !inherits(roc, "smooth.roc") && roc_utils_has_counts(roc)) {
+  if (coord.upper.limit[[input]] == "rate" && inherits(roc, "roc") && roc_utils_has_counts(roc)) {
     n <- roc_utils_class_sizes(roc)[[coord.class[[input]]]]
     scale <- if (roc$percent) 100 else 1
     return(scale * (round(below * n / scale) + round(above * n / scale)) / (2 * n))
@@ -1129,7 +1131,7 @@ roc_utils_input_midpoint <- function(roc, input, below, above) {
 # The sensitivity at a recall gain v (see roc_utils_calc_coords), solved
 # for se: n1 / (n1 + n0 * (1 - v)), on the scale of the curve
 roc_utils_recall_gain_se <- function(roc, v) {
-  sizes <- roc_utils_class_sizes(if (inherits(roc, "smooth.roc")) attr(roc, "roc") else roc)
+  sizes <- roc_utils_class_sizes(if (inherits(roc, "roc")) roc else attr(roc, "roc"))
   scale <- if (roc$percent) 100 else 1
   scale * sizes[["cases"]] / (sizes[["cases"]] + sizes[["controls"]] * (1 - v / scale))
 }
@@ -1298,17 +1300,10 @@ roc_utils_warn_deprecated_coords <- function(drop, as.matrix, transpose, as.list
 
 # The curve to store in attr(, "roc") of an object built from it: without its
 # AUC and CI, which would hold further copies of the curve (all written out by
-# serialize()), nor those of the curve a smoothed curve keeps (as smoothed
-# curves saved by pROC < 1.20 do). NULL (no curve) as is.
+# serialize()).
 roc_utils_bare_curve <- function(roc) {
-  if (is.null(roc)) {
-    return(NULL)
-  }
   roc$auc <- NULL
   roc$ci <- NULL
-  if (!is.null(attr(roc, "roc"))) {
-    attr(roc, "roc") <- roc_utils_bare_curve(attr(roc, "roc"))
-  }
   roc
 }
 
@@ -1335,7 +1330,7 @@ roc_utils_curve_of_area <- function(area) {
 # specification of the smoothed curve (partial.auc etc.) rather than the one
 # of the empirical curve, so that the smoothed curve can be rebuilt as it was.
 roc_utils_unsmooth <- function(smooth.roc) {
-  roc <- roc_utils_bare_curve(attr(smooth.roc, "roc"))
+  roc <- attr(smooth.roc, "roc")
   if (!is.null(smooth.roc$auc)) {
     # Only the specification matters: the (corrected) partial AUC of the
     # empirical curve may not be defined, and is never reported
@@ -1356,8 +1351,7 @@ roc_utils_unsmooth <- function(smooth.roc) {
 #   object such as roc(..., plot = TRUE, main = quote(italic(x))) stored is
 #   not evaluated again.
 # - The AUC specification is not a smoothing argument (smooth(r, partial.auc =
-#   ...) and older versions of roc(smooth = TRUE) stored it): it is kept in
-#   the auc of the curve.
+#   ...) stores it): it is kept in the auc of the curve.
 # - The CI of 'roc' is dropped: smooth.roc(reuse.ci = TRUE) would bootstrap it
 #   again. So is its AUC, unless reuse.auc is TRUE: the callers that only need
 #   the curve (bootstrap replicates) should not compute it.
@@ -1469,10 +1463,10 @@ roc_utils_set_call_names <- function(roc, call, predictor.name = NULL, response.
 # Only real thresholds are marked: with a partial AUC, coords(curve, "all")
 # also returns the interpolated limits of the window, with an NA threshold.
 roc_utils_marked_thresholds <- function(curve, thresholds, best.method, best.weights) {
-  smoothed <- inherits(curve, "smooth.roc")
-  # A smoothed curve has no thresholds: only "best" can be marked
+  smoothed <- !inherits(curve, "roc")
+  # Only an empirical curve has thresholds: only "best" can be marked on the others
   if (smoothed && !identical(coords_special_x(thresholds, roc = curve), "best")) {
-    stop("Only 'best' 'thresholds' can be marked on a smoothed ROC curve: it has no thresholds.", call. = FALSE)
+    stop("Only 'best' 'thresholds' can be marked on a smoothed or average ROC curve.", call. = FALSE)
   }
   co <- coords(curve, thresholds, best.method = best.method, best.weights = best.weights)
   if (!smoothed && !is.null(co) && is.null(co$threshold)) {
@@ -1509,10 +1503,8 @@ roc_utils_threshold_labels <- function(pattern, threshold, specificity, sensitiv
 
 # The ML method (var_roc_ml) applies to the full AUC ('auc', that of the
 # curve by default) of curves smoothed with method = "binormal" or "proper"
-# by pROC 1.20 or later, which keep the fit (smooth_roc_binormal_params:
-# curves of pROC 1.19 hold a least-squares model instead)
 roc_utils_has_ml <- function(roc, auc = roc$auc) {
-  inherits(roc, "smooth.roc") && !isTRUE(has.partial.auc.auc(auc)) && (!is.null(roc$binormal) || !is.null(roc$proper))
+  inherits(roc, "smooth.roc") && !isTRUE(has.partial.auc.basic.auc(auc)) && (!is.null(roc$binormal) || !is.null(roc$proper))
 }
 
 # The error of DeLong's method for 'what' it does not support
@@ -1538,9 +1530,9 @@ roc_utils_stop_if_paired_proper <- function(curves) {
   }
 }
 
-# Whether both curves were smoothed with method = "binormal" (by pROC 1.20 or
-# later): the ML method of paired curves (binormal_paired_fit) and Metz and
-# Kronman's test apply to them
+# Whether both curves were smoothed with method = "binormal": the ML method
+# of paired curves (binormal_paired_fit) and Metz and Kronman's test apply to
+# them
 roc_utils_has_binormal_fits <- function(roc1, roc2) {
   !is.null(roc1$binormal) && !is.null(roc2$binormal)
 }
@@ -1685,13 +1677,11 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
   for (i in seq_along(rocs)) {
     roc <- rocs[[i]]
     if (inherits(roc, "auc")) {
-      # take the roc but keep the auc specifications. An auc has no CI; the
-      # curve of an auc saved by pROC < 1.20 may hold one
+      # take the roc but keep the auc specifications
       auc <- roc
       roc <- roc_utils_curve_of_area(auc)
       attr(auc, "roc") <- NULL
       roc$auc <- auc
-      roc$ci <- NULL
     }
     smoothed <- inherits(roc, "smooth.roc")
     has.ml[i] <- roc_utils_has_ml(roc)

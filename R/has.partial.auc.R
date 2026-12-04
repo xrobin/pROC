@@ -21,7 +21,7 @@ has.partial.auc <- function(roc) {
   UseMethod("has.partial.auc")
 }
 
-has.partial.auc.auc <- function(roc) {
+has.partial.auc.basic.auc <- function(roc) {
   if (is.null(roc)) {
     return(NULL)
   }
@@ -29,15 +29,11 @@ has.partial.auc.auc <- function(roc) {
   is.numeric(attr(roc, "partial.auc")) && length(attr(roc, "partial.auc")) == 2
 }
 
-has.partial.auc.smooth.roc <- function(roc) {
-  return(has.partial.auc.roc(roc))
+has.partial.auc.basic.roc <- function(roc) {
+  return(has.partial.auc.basic.auc(roc$auc))
 }
 
-has.partial.auc.roc <- function(roc) {
-  return(has.partial.auc.auc(roc$auc))
-}
-
-has.partial.auc.multiclass.auc <- has.partial.auc.auc
-has.partial.auc.mv.multiclass.auc <- has.partial.auc.auc
-has.partial.auc.multiclass.roc <- has.partial.auc.roc
-has.partial.auc.mv.multiclass.roc <- has.partial.auc.roc
+has.partial.auc.multiclass.auc <- has.partial.auc.basic.auc
+has.partial.auc.mv.multiclass.auc <- has.partial.auc.basic.auc
+has.partial.auc.multiclass.roc <- has.partial.auc.basic.roc
+has.partial.auc.mv.multiclass.roc <- has.partial.auc.basic.roc

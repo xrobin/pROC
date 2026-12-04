@@ -415,7 +415,7 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
 roc_utils_confint_corners <- function(x, kind, percent) {
   auc <- attr(x, "auc")
   focus <- c(se = "specificity", sp = "sensitivity")[[kind]]
-  if (!isTRUE(has.partial.auc.auc(auc)) || !identical(attr(auc, "partial.auc.focus"), focus)) {
+  if (!isTRUE(has.partial.auc.basic.auc(auc)) || !identical(attr(auc, "partial.auc.focus"), focus)) {
     return(c(TRUE, TRUE))
   }
   range(attr(auc, "partial.auc")) == c(0, if (percent) 100 else 1)
@@ -438,10 +438,12 @@ roc_utils_confint_not_drawable <- function(by, at) {
 roc_utils_confint_centre <- function(x, at, by) {
   roc <- attr(x, "roc")
   pair <- c("specificity", "sensitivity")
+  if (inherits(roc, "average.roc")) {
+    return(as.data.frame(lapply(unclass(roc)[c("specificities", "sensitivities")], `[`, average_roc_threshold_points(roc, at)), col.names = pair))
+  }
   thresholds <- if (roc_utils_is_ordered_roc(roc)) as.character(at) %in% levels(roc$thresholds) else rep(is.numeric(at), length(at))
   best <- !thresholds & as.character(at) == "best"
   if (!all(thresholds | best)) {
-    roc_utils_check_legacy_ordered(roc)
     stop(roc_utils_confint_not_drawable(by, at), call. = FALSE)
   }
   centre <- data.frame(specificity = rep(NA_real_, length(at)), sensitivity = NA_real_)

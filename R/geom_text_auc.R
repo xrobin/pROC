@@ -2,7 +2,7 @@ geom_text_auc <- function(data, ...) {
   UseMethod("geom_text_auc")
 }
 
-geom_text_auc.auc <- function(data, x = NULL, y = NULL, pattern = NULL, hjust = 0, vjust = 1, mapping = NULL, ...) {
+geom_text_auc.basic.auc <- function(data, x = NULL, y = NULL, pattern = NULL, hjust = 0, vjust = 1, mapping = NULL, ...) {
   roc_utils_stop_if_ci_argument("geom_text_auc", "geom_text_confint", x, ...)
   ggroc_text_area(data, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
 }
@@ -27,17 +27,15 @@ ggroc_text_area <- function(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
   ggroc_text_layer(data.frame(x = x, y = y, label = label, vjust = vjust), hjust, extras, mapping)
 }
 
-geom_text_auc.roc <- function(data, ...) {
+geom_text_auc.basic.roc <- function(data, ...) {
   roc_utils_stop_if_no_auc(data, "data")
   geom_text_auc(data$auc, ...)
 }
 
-geom_text_auc.smooth.roc <- geom_text_auc.roc
-
 # (the label ends at x, as in text.aupr)
 geom_text_auc.aupr <- geom_text_auc.auprg <- function(data, x = NULL, y = NULL, pattern = NULL,
                                                       hjust = 1, vjust = 1, mapping = NULL, ...) {
-  geom_text_auc.auc(data, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
+  geom_text_auc.basic.auc(data, x = x, y = y, pattern = pattern, hjust = hjust, vjust = vjust, mapping = mapping, ...)
 }
 
 geom_text_auc.list <- function(data, pattern = NULL, name = FALSE, ...) {

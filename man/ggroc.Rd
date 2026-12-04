@@ -1,6 +1,7 @@
 \encoding{UTF-8}
 \name{ggroc.roc}
 \alias{ggroc.roc}
+\alias{ggroc.basic.roc}
 \alias{ggroc.smooth.roc}
 \alias{ggroc.list}
 \alias{ggroc}
@@ -13,8 +14,7 @@
 }
 \usage{
 ggroc(data, ...)
-\S3method{ggroc}{roc}(data, legacy.axes = FALSE, ...)
-\S3method{ggroc}{smooth.roc}(data, legacy.axes = FALSE, ...)
+\S3method{ggroc}{basic.roc}(data, legacy.axes = FALSE, ...)
 \S3method{ggroc}{list}(data, aes = c("colour", "alpha", "linetype", "linewidth", "group"),
       legacy.axes = FALSE, ...)
 }

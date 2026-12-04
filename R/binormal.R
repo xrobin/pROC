@@ -61,23 +61,8 @@ smooth_roc_binormal <- function(roc, n) {
 # in qnorm(TPF) = a + b * qnorm(FPF) are a = -c0 / c1 and b = -1 / c1.
 # The points of a ROC curve go down, so b > 0 unless they are degenerate.
 binormal_ls <- function(df) {
-  binormal_ls_params(lm(sp ~ se, df))
-}
-binormal_ls_params <- function(model) {
-  co <- unname(coefficients(model))
+  co <- unname(coefficients(lm(sp ~ se, df)))
   c(a = -co[1] / co[2], b = -1 / co[2])
-}
-
-# a and b of a curve smoothed with method = "binormal". Curves saved by
-# pROC 1.19 and earlier hold the least-squares model instead of the fit.
-# The $model branch exists only for them: drop it, with the test "binormal
-# curves smoothed by pROC 1.19 keep their least-squares fit" in
-# test-smooth.R, once they no longer need to be read.
-smooth_roc_binormal_params <- function(smooth.roc) {
-  if (is.null(smooth.roc$binormal)) {
-    return(binormal_ls_params(smooth.roc$model))
-  }
-  c(a = smooth.roc$binormal$a, b = smooth.roc$binormal$b)
 }
 
 # Integral of Phi(a + b z) dPhi(z) for z between z[1] <= z[2]: the area
@@ -85,14 +70,14 @@ smooth_roc_binormal_params <- function(smooth.roc) {
 # pnorm(z), by numerical integration (McClish 1989, p. 191, Eq. 3' with the
 # bounds of Eq. 4).
 # integrate() needs a smooth integrand that it cannot miss:
-# - a steep curve (|b| > 1) is integrated by parts, along a + b z;
+# - a steep curve (b > 1) is integrated by parts, along a + b z;
 # - the integral is split at 0, the mode of dnorm;
 # - beyond |z| = 39 dnorm vanishes in double precision: the bound is
 #   infinite.
 binormal_area <- function(a, b, z) {
-  if (abs(b) > 1) {
+  if (b > 1) {
     u <- a + b * z
-    return(diff(pnorm(u) * pnorm(z)) - sign(b) * binormal_area(-a / b, 1 / b, sort(u)))
+    return(diff(pnorm(u) * pnorm(z)) - binormal_area(-a / b, 1 / b, u))
   }
   z[abs(z) > 39] <- sign(z[abs(z) > 39]) * Inf
   z <- unique(c(z[1], if (z[1] < 0 && z[2] > 0) 0, z[2]))
@@ -1292,8 +1277,7 @@ binormal_vcov <- function(fit) {
 
 # The parameters of a curve smoothed by maximum likelihood, for vcov and
 # ci(of = "parameters"): their estimates, the limits of their range, and
-# their variance-covariance matrix. Curves saved by pROC 1.19 and earlier
-# hold the least-squares model instead (smooth_roc_binormal_params).
+# their variance-covariance matrix.
 ml_parameters <- function(smooth.roc) {
   if (!is.null(smooth.roc$binormal)) {
     fit <- smooth.roc$binormal
@@ -1304,7 +1288,7 @@ ml_parameters <- function(smooth.roc) {
     # da >= 0 and |c| < 1 (proper_binormal_range)
     list(estimate = c(da = fit$da, c = fit$c), low = c(0, -1), high = c(Inf, 1), vcov = proper_binormal_vcov(fit))
   } else {
-    stop("Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later.", call. = FALSE)
+    stop("Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\".", call. = FALSE)
   }
 }
 
@@ -1312,7 +1296,7 @@ ml_parameters <- function(smooth.roc) {
 coef.smooth.roc <- function(object, ...) {
   method <- object$smoothing.args$method
   if (identical(method, "binormal")) {
-    return(smooth_roc_binormal_params(object))
+    return(c(a = object$binormal$a, b = object$binormal$b))
   } else if (identical(method, "proper")) {
     return(c(da = object$proper$da, c = object$proper$c))
   }

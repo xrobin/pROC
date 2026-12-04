@@ -2,6 +2,7 @@
 \name{geom_roc_identity}
 \alias{geom_roc_identity}
 \alias{geom_roc_identity.roc}
+\alias{geom_roc_identity.basic.roc}
 \alias{geom_roc_identity.smooth.roc}
 
 \title{
@@ -13,8 +14,7 @@
 }
 \usage{
 geom_roc_identity(data, ...)
-\S3method{geom_roc_identity}{roc}(data, colour = NULL, mapping = NULL, ...)
-\S3method{geom_roc_identity}{smooth.roc}(data, colour = NULL, mapping = NULL, ...)
+\S3method{geom_roc_identity}{basic.roc}(data, colour = NULL, mapping = NULL, ...)
 }
 
 \arguments{

@@ -2,7 +2,9 @@
 \name{plot.roc}
 \alias{plot}
 \alias{plot.roc}
+\alias{plot.basic.roc}
 \alias{plot.roc.roc}
+\alias{plot.roc.basic.roc}
 \alias{plot.smooth.roc}
 \alias{plot.roc.smooth.roc}
 \alias{plot.roc.default}
@@ -18,9 +20,8 @@
   formula (response~predictor) as in the \code{\link{roc}} function. 
 }
 \usage{
-\S3method{plot}{roc}(x, ...)
-\S3method{plot}{smooth.roc}(x, ...)
-\S3method{plot.roc}{roc}(x, add=FALSE, reuse.auc=TRUE,
+\S3method{plot}{basic.roc}(x, ...)
+\S3method{plot.roc}{basic.roc}(x, add=FALSE, reuse.auc=TRUE,
 axes=TRUE, legacy.axes=FALSE,
 # Generic arguments for par:
 xlim=if(x$percent){c(100, 0)} else{c(1, 0)},
@@ -97,14 +98,13 @@ panel.last=NULL,
 ...)
 \S3method{plot.roc}{formula}(x, data, ..., subset, na.action)
 \S3method{plot.roc}{default}(x, predictor, ...)
-\S3method{plot.roc}{smooth.roc}(x, ...)
 
 }
 		   
 \arguments{
-  \item{x}{a roc object from the \link{roc} function (for plot.roc.roc),
-    a smooth.roc object from the \link[=smooth.roc]{smooth} function (for
-    plot.roc.smooth.roc), a formula (for plot.roc.formula) or a response
+  \item{x}{a roc object from the \link{roc} function or a smooth.roc
+    object from the \link[=smooth.roc]{smooth} function (for
+    plot.roc.basic.roc), a formula (for plot.roc.formula) or a response
     vector (for plot.roc.default).
   }
   \item{predictor, data}{arguments for the \link{roc} function.
@@ -267,7 +267,7 @@ panel.last=NULL,
     \code{\link[=text.auc]{text}(auc1)}.
   }
   \item{\dots}{further arguments passed to or from other methods,
-    especially arguments for \code{\link{roc}} and \code{plot.roc.roc} when calling
+    especially arguments for \code{\link{roc}} and \code{plot.roc.basic.roc} when calling
     \code{plot.roc.default} or \code{plot.roc.formula}. Note that the
     \code{plot} argument for \code{\link{roc}} is not allowed, and that
     the \code{x} argument of \code{\link{ci.coords}} cannot be passed
@@ -285,13 +285,13 @@ panel.last=NULL,
 
 \details{
   This function is called on a ROC curve built with \code{\link{roc}}
-  (\code{plot.roc.roc}) or smoothed with \code{\link[=smooth.roc]{smooth}}
-  (\code{plot.roc.smooth.roc}). \code{roc(\dots, plot=TRUE)} is a shortcut
+  or smoothed with \code{\link[=smooth.roc]{smooth}}
+  (\code{plot.roc.basic.roc}). \code{roc(\dots, plot=TRUE)} is a shortcut
   that calls it after building the curve, and \code{plot.roc.formula} and
   \code{plot.roc.default} are convenience methods
   that build the ROC curve (with the \code{\link{roc}} function) before
-  calling \code{plot.roc.roc}. You can pass them arguments for both
-  \code{\link{roc}} and \code{plot.roc.roc}, with the limits described in
+  calling \code{plot.roc.basic.roc}. You can pass them arguments for both
+  \code{\link{roc}} and \code{plot.roc.basic.roc}, with the limits described in
   the \dQuote{Shortcuts} section of \code{\link{roc}}. Simply use
   \code{plot.roc} that will dispatch to the correct method.
 

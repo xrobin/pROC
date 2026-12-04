@@ -1,7 +1,9 @@
 \encoding{UTF-8}
 \name{lines.roc}
 \alias{lines.roc}
+\alias{lines.basic.roc}
 \alias{lines.roc.roc}
+\alias{lines.roc.basic.roc}
 \alias{lines.smooth.roc}
 \alias{lines.roc.smooth.roc}
 \alias{lines.roc.default}
@@ -14,19 +16,17 @@
   This convenience function adds a ROC line to a ROC curve.
 }
 \usage{
-\S3method{lines}{roc}(x, ...)
-\S3method{lines}{smooth.roc}(x, ...)
-\S3method{lines.roc}{roc}(x, lwd=2, ...)
+\S3method{lines}{basic.roc}(x, ...)
+\S3method{lines.roc}{basic.roc}(x, lwd=2, ...)
 \S3method{lines.roc}{formula}(x, data, ..., subset, na.action)
 \S3method{lines.roc}{default}(x, predictor, ...)
-\S3method{lines.roc}{smooth.roc}(x, ...)
 
 }
 		   
 \arguments{
-  \item{x}{a roc object from the \link{roc} function (for lines.roc.roc),
-    a smooth.roc object from the \link[=smooth.roc]{smooth} function (for
-    lines.roc.smooth.roc), a formula (for lines.roc.formula) or a response
+  \item{x}{a roc object from the \link{roc} function or a smooth.roc
+    object from the \link[=smooth.roc]{smooth} function (for
+    lines.roc.basic.roc), a formula (for lines.roc.formula) or a response
     vector (for lines.roc.default).
   }
   \item{predictor, data}{arguments for the \link{roc} function.

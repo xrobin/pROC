@@ -2,7 +2,9 @@
 \name{geom_text_auc}
 \alias{geom_text_auc}
 \alias{geom_text_auc.auc}
+\alias{geom_text_auc.basic.auc}
 \alias{geom_text_auc.roc}
+\alias{geom_text_auc.basic.roc}
 \alias{geom_text_auc.smooth.roc}
 \alias{geom_text_auc.list}
 \alias{geom_text_confint}
@@ -22,10 +24,9 @@
 }
 \usage{
 geom_text_auc(data, ...)
-\S3method{geom_text_auc}{auc}(data, x = NULL, y = NULL, pattern = NULL,
+\S3method{geom_text_auc}{basic.auc}(data, x = NULL, y = NULL, pattern = NULL,
       hjust = 0, vjust = 1, mapping = NULL, ...)
-\S3method{geom_text_auc}{roc}(data, ...)
-\S3method{geom_text_auc}{smooth.roc}(data, ...)
+\S3method{geom_text_auc}{basic.roc}(data, ...)
 \S3method{geom_text_auc}{list}(data, pattern = NULL, name = FALSE, ...)
 geom_text_confint(data, ...)
 geom_text_ci(data, ...)

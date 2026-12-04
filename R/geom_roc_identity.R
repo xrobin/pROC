@@ -2,7 +2,7 @@ geom_roc_identity <- function(data, ...) {
   UseMethod("geom_roc_identity")
 }
 
-geom_roc_identity.roc <- function(data, colour = NULL, mapping = NULL, ...) {
+geom_roc_identity.basic.roc <- function(data, colour = NULL, mapping = NULL, ...) {
   load.ggplot2()
   percent <- data$percent
   ggroc_identity_layer(function(plot) {
@@ -47,5 +47,3 @@ ggroc_identity_layer <- function(segment, colour, mapping, ...) {
     }
   )
 }
-
-geom_roc_identity.smooth.roc <- geom_roc_identity.roc
