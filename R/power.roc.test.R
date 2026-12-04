@@ -61,6 +61,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
   power_roc_test_stop_if_numeric_density(roc1)
   # Basic sanity checks
+  paired <- roc_utils_check_paired(paired)
   if (!is.null(power) && (!roc_utils_is_single_number(power) || power < 0 || power > 1)) {
     stop("'power' must be a single number ranging from 0 to 1")
   }

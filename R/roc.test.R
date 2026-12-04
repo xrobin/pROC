@@ -141,6 +141,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
   chkDots(...)
   roc_utils_pr_method(method)
   alternative <- match.arg(alternative)
+  paired <- roc_utils_check_paired(paired)
   roc_test_check_conf_level(conf.level)
   boot.n <- roc_utils_check_boot_n(boot.n)
   progress <- roc_utils_normalise_progress(progress)
@@ -395,6 +396,7 @@ roc.test.roc <- function(roc1, roc2,
                          cl = NULL,
                          ...) {
   alternative <- match.arg(alternative)
+  paired <- roc_utils_check_paired(paired)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
   if (!missing(roc2) && is_multiclass(roc2)) {
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)

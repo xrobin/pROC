@@ -102,6 +102,7 @@ cov.roc <- function(roc1, roc2,
   if (method.given) {
     method <- match.arg(method)
   }
+  paired <- roc_utils_check_paired(paired)
   if (is_multiclass(roc2)) {
     # never paired with a multiclass curve
     return(0)
