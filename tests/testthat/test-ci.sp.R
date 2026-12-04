@@ -93,3 +93,11 @@ test_that("ci.sp is one-sided with sides", {
   }
   expect_output(print(lower), "95% one-sided CI (20 stratified bootstrap replicates):", fixed = TRUE)
 })
+
+test_that("the default points of ci.sp and ci.se are exact tenths", {
+  tenths <- c(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1)
+  expect_identical(attr(ci.sp(r.s100b, boot.n = 2, progress = "none"), "sensitivities"), tenths)
+  expect_identical(attr(ci.se(r.s100b, boot.n = 2, progress = "none"), "specificities"), tenths)
+  expect_identical(attr(ci.sp(r.s100b.percent, boot.n = 2, progress = "none"), "sensitivities"), tenths * 100)
+  expect_identical(attr(ci.se(smooth(r.s100b.percent), boot.n = 2, progress = "none"), "specificities"), tenths * 100)
+})

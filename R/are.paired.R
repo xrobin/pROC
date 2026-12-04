@@ -218,6 +218,7 @@ roc_utils_not_paired_automatically <- paste(
 # Returns TRUE with the re-paired curves in attributes "roc1" and "roc2", or
 # FALSE.
 roc_utils_paired <- function(roc1, roc2, paired) {
+  paired <- roc_utils_check_paired(paired)
   if (!is.null(paired) && !paired) {
     return(FALSE)
   }
@@ -246,10 +247,19 @@ roc_utils_paired <- function(roc1, roc2, paired) {
   can.pair
 }
 
+# 'paired' as TRUE, FALSE or NULL
+roc_utils_check_paired <- function(paired) {
+  if (!is.null(paired) && (length(paired) != 1 || is.na(as.logical(paired)))) {
+    stop("'paired' must be TRUE, FALSE or NULL.", call. = FALSE)
+  }
+  if (!is.null(paired)) as.logical(paired)
+}
+
 # The same decision for a list of curves (roc.test.list, cov.list), which are
 # paired if every two of them are. Curves of which only some can be paired
 # are unpaired, with a warning. Returns TRUE or FALSE.
 roc_utils_paired_list <- function(rocs, paired) {
+  paired <- roc_utils_check_paired(paired)
   if (!is.null(paired) && !paired) {
     return(FALSE)
   }

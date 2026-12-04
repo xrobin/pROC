@@ -1,12 +1,12 @@
 1.19.9999 (development)
-  * 148 bugs fixed and 77 documentation and test problems corrected (https://xavier.robin.info/en/blog/2026/11/02/130-bugs-fixed-in-proc-1.20 and pr #148)
+  * 156 bugs fixed and 78 documentation and test problems corrected (https://xavier.robin.info/en/blog/2026/11/02/130-bugs-fixed-in-proc-1.20 and pr #148)
   * Breaking changes:
     - 'geom_polygon_auc' has no 'legacy.axes' argument
     - The formula methods of 'plot.roc' and 'lines.roc' take 'subset' and 'na.action' after '...'
     - The unpaired DeLong test of 'roc.test' no longer  returns a 'parameter'
     - 'power.roc.test' takes an 'auc' object as its curve: pass 'as.numeric(auc)' for an expected AUC
     - Binormal smoothed curves hold 'binormal' (a, b) instead of the 'lm' 'model'
-    - 'are.paired', 'roc.test', 'cov' and 'power.roc.test' no longer pair curves built from 'controls' and 'cases' automatically (pass 'paired = TRUE')
+    - Curves built from 'controls' and 'cases' are no longer paired automatically in 'are.paired', 'roc.test', 'cov' and 'power.roc.test' (pass 'paired = TRUE')
     - 'power.roc.test' with a single ROC curve gives the power of 'roc.test'
     - 'coords' and 'ci.coords' stop on any invalid or ambiguous 'ret' element instead of dropping it
     - The curves kept in 'auc', 'smooth.roc' and CI objects have no 'auc' or 'ci'
@@ -40,7 +40,7 @@
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)
     - 'roc.test' and 'cov' take a list of more than two ROC curves (issue #12)
     - 'roc.test' tests a single ROC curve (issue #39)
-    - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, and names the test in its title
+    - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, takes 'ncases' and 'ncontrols' with ROC curves, and names the test in its title
     - The 'ci' functions compute one-sided CIs with the new 'sides' argument (issue #107)
     - Added 'confint' methods, returning confidence intervals as data frames (issue #192)
   * Ordered predictors are no longer converted to numeric (issue #63, https://xavier.robin.info/en/blog/2026/10/06/breaking-changes-for-ordered-predictors-in-upcoming-proc-1.20.0).

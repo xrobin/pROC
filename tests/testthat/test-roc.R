@@ -175,6 +175,11 @@ test_that("roc.formula behaves", {
   )
   # na.fail should fail
   expect_error(roc(outcome ~ ndka, data = aSAH.missing, na.action = na.fail))
+  # na.pass and na.fail with their namespace do not warn
+  expect_no_warning(roc3 <- roc(outcome ~ ndka, data = aSAH.missing, na.action = stats::na.pass, quiet = TRUE))
+  expect_identical(roc3[roc.check.only.items], roc2[roc.check.only.items])
+  expect_no_warning(expect_error(roc(outcome ~ ndka, data = aSAH.missing, na.action = stats::na.fail)))
+  expect_warning(roc(outcome ~ ndka, data = aSAH.missing, na.action = stats::na.omit, quiet = TRUE), "stats::na.omit", fixed = TRUE)
   # invalid formula should fail
   expect_error(roc(~ndka, data = aSAH))
 
@@ -594,4 +599,40 @@ test_that("roc.test and multiclass.roc formula methods with subset can plot and 
     as.numeric(multiclass.roc(gos6 ~ s100b, data, plot = TRUE, sub = "All patients", quiet = TRUE)$auc),
     as.numeric(multiclass.roc(gos6 ~ s100b, data, quiet = TRUE)$auc)
   )
+})
+
+test_that("roc stops on an invalid 'percent'", {
+  for (percent in list(NA, "yes", c(TRUE, FALSE), NULL)) {
+    expect_error(roc(aSAH$outcome, aSAH$s100b, percent = percent, quiet = TRUE), "'percent' must be TRUE or FALSE", fixed = TRUE)
+  }
+  expect_error(roc(controls = 1:3, cases = 2:5, percent = NA, quiet = TRUE), "'percent' must be TRUE or FALSE", fixed = TRUE)
+})
+
+test_that("coords of a curve built from densities has the rates that need no counts", {
+  controls <- density(aSAH$s100b[aSAH$outcome == "Good"], from = 0, to = 2.1, n = 200)$y
+  cases <- density(aSAH$s100b[aSAH$outcome == "Poor"], from = 0, to = 2.1, n = 200)$y
+  for (percent in c(FALSE, TRUE)) {
+    scale <- if (percent) 100 else 1
+    r <- roc(density.controls = controls, density.cases = cases, percent = percent)
+    co <- coords(r, c(0.5, 0.9) * scale, input = "specificity", ret = c("se", "sp", "fpr", "fnr", "1-specificity", "1-sensitivity", "lr_pos", "lr_neg"))
+    expect_equal(co$fpr, scale - co$specificity)
+    expect_equal(co$fnr, scale - co$sensitivity)
+    expect_equal(co[["1-specificity"]], co$fpr)
+    expect_equal(co[["1-sensitivity"]], co$fnr)
+    expect_equal(co$lr_pos, co$sensitivity / co$fpr)
+    expect_equal(co$lr_neg, co$fnr / co$specificity)
+    expect_equal(coords(r, 0.1 * scale, input = "fpr", ret = "specificity")$specificity, 0.9 * scale)
+    expect_equal(coords(r, 0.3 * scale, input = "fnr", ret = "sensitivity")$sensitivity, 0.7 * scale)
+  }
+})
+
+test_that("a formula in a variable is not replaced by another one of its name within with()", {
+  assign("pROC.test.formula", outcome ~ s100b, envir = globalenv())
+  on.exit(rm("pROC.test.formula", envir = globalenv()))
+  f <- function(data) {
+    pROC.test.formula <- outcome ~ ndka
+    with(data, roc(pROC.test.formula, quiet = TRUE))
+  }
+  expect_equal(as.numeric(f(aSAH)$auc), as.numeric(r.ndka$auc))
+  expect_equal(as.numeric(with(aSAH, auc(outcome ~ wfns, quiet = TRUE))), as.numeric(r.wfns$auc))
 })

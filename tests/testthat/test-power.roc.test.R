@@ -1163,3 +1163,58 @@ test_that("power.roc.test names the test of roc.test in its title", {
   parslist$ra <- NA
   expect_identical(power.roc.test(parslist, power = 0.8)$ncases, NA_real_)
 })
+
+test_that("power.roc.test of ROC curves takes planned ncases and ncontrols", {
+  # The power at the computed sample size is the requested power
+  for (method in c("delong", "obuchowski")) {
+    n <- power.roc.test(r.s100b, r.ndka, power = 0.8, kappa = 3, method = method, paired = TRUE)
+    res <- power.roc.test(r.s100b, r.ndka, ncases = n$ncases, ncontrols = n$ncontrols, method = method, paired = TRUE)
+    expect_equal(res$power, 0.8)
+    expect_equal(c(res$ncases, res$ncontrols), c(n$ncases, n$ncontrols))
+    expect_equal(power.roc.test(r.s100b, r.ndka, ncases = n$ncases, ncontrols = n$ncontrols, method = method, paired = TRUE, power = 0.8, sig.level = NULL)$sig.level, 0.05)
+    # curves of different sizes
+    n <- power.roc.test(u.s100b, u.ndka, power = 0.8, kappa = 0.5, method = method, paired = FALSE)
+    expect_equal(power.roc.test(u.s100b, u.ndka, ncases = n$ncases, ncontrols = n$ncontrols, method = method, paired = FALSE)$power, 0.8)
+    n <- power.roc.test(r.s100b, power = 0.9, kappa = 2, method = method)
+    expect_equal(power.roc.test(r.s100b, ncases = n$ncases, ncontrols = n$ncontrols, method = method)$power, 0.9)
+  }
+  # The numbers of the curves give the power of the curves. Not for unpaired
+  # curves of different sizes: the planned numbers are those of each curve.
+  expect_equal(power.roc.test(r.s100b, r.ndka, ncases = 41, ncontrols = 72, paired = TRUE)$power, power.roc.test(r.s100b, r.ndka, paired = TRUE)$power)
+  expect_equal(power.roc.test(r.s100b, r.ndka, ncases = 41, ncontrols = 72, paired = FALSE)$power, power.roc.test(r.s100b, r.ndka, paired = FALSE)$power)
+  expect_equal(power.roc.test(r.s100b, ncases = 41, ncontrols = 72)$power, power.roc.test(r.s100b)$power)
+  # One of them is deduced from the other with kappa, by default that of roc1
+  both <- power.roc.test(r.s100b, r.ndka, ncases = 82, ncontrols = 144, paired = TRUE)
+  expect_equal(power.roc.test(r.s100b, r.ndka, ncases = 82, paired = TRUE)[c("ncases", "ncontrols", "power")], both[c("ncases", "ncontrols", "power")])
+  expect_equal(power.roc.test(r.s100b, r.ndka, ncontrols = 144, paired = TRUE)[c("ncases", "ncontrols", "power")], both[c("ncases", "ncontrols", "power")])
+  expect_equal(power.roc.test(u.s100b, u.ndka, ncases = 82, paired = FALSE)$ncontrols, 164)
+  expect_equal(power.roc.test(r.s100b, ncases = 82)$ncontrols, 144)
+  expect_equal(power.roc.test(r.s100b, ncases = 82, kappa = 2)$power, power.roc.test(r.s100b, ncases = 82, ncontrols = 164)$power)
+})
+
+test_that("power.roc.test of ROC curves checks the planned ncases and ncontrols", {
+  expect_error(power.roc.test(r.s100b, r.ndka, ncases = 82, ncontrols = 144, kappa = 2), "'kappa' cannot be given with both 'ncontrols' and 'ncases'", fixed = TRUE)
+  expect_error(power.roc.test(r.s100b, r.ndka, ncases = 82, power = 0.8), "'power' or 'sig.level' must be NULL with 'ncases' or 'ncontrols'", fixed = TRUE)
+  expect_error(power.roc.test(r.s100b, ncontrols = 82, power = 0.8), "'power' or 'sig.level' must be NULL with 'ncases' or 'ncontrols'", fixed = TRUE)
+  for (n in list(-1, 0, 1:2, "a", NA)) {
+    expect_error(power.roc.test(r.s100b, ncases = n), "'ncases' must be a single positive number", fixed = TRUE)
+    expect_error(power.roc.test(r.s100b, r.ndka, ncontrols = n), "'ncontrols' must be a single positive number", fixed = TRUE)
+  }
+  # The bootstrap and ML variances cannot be computed for another ratio
+  expect_warning(
+    power.roc.test(r.s100b, ncases = 200, ncontrols = 400, method = "bootstrap", boot.n = 10),
+    "'kappa' cannot be taken into account in the variance"
+  )
+  expect_warning(
+    power.roc.test(smooth(r.s100b, method = "binormal"), ncases = 200, ncontrols = 400),
+    "'kappa' cannot be taken into account in the variance"
+  )
+})
+
+test_that("a power too low for any sample size gives NaN", {
+  expect_identical(power.roc.test(auc = 0.75, power = 0.001)$ncases, NaN)
+  expect_identical(power.roc.test(r.s100b, r.ndka, power = 1e-6)$ncases, NaN)
+  expect_identical(power.roc.test(r.s100b, power = 1e-6)$ncases, NaN)
+  # the lowest powers that have one are unchanged
+  expect_equal(power.roc.test(auc = 0.75, ncases = power.roc.test(auc = 0.75, power = 0.03)$ncases, kappa = 1)$power, 0.03)
+})

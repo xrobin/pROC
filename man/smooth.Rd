@@ -116,9 +116,9 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   \code{\link{optim}}'s BFGS method.
   Its full AUC is computed with Metz and Pan's Eq. 36. It
   can smooth curves that binormal smoothing cannot, such as degenerate
-  data, but it is much slower: from a fraction of a second to tens of
-  seconds per curve, growing with the number of categories, which matters
-  with bootstrap confidence intervals.
+  data, but it is much slower: the time of a fit grows about with the
+  square of the number of categories, which increases with the number
+  of observations and with the overlap of the controls and the cases.
 
   With \code{method="density"}, the \code{\link{density}}
   function is employed to generate a smooth kernel

@@ -310,3 +310,24 @@ test_that("cov with a list of unpaired curves has no covariance", {
   expect_equal(S[row(S) != col(S)], rep(0, 6))
   expect_error(cov(rocs, paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
 })
+
+test_that("cov of a percent and a fraction curve is on the scale of both", {
+  expected <- 100 * cov(r.s100b, r.wfns)
+  expect_warning(expect_equal(cov(r.s100b.percent, r.wfns), expected), "Different AUC specifications")
+  expect_warning(expect_equal(cov(r.s100b, r.wfns.percent), expected), "Different AUC specifications")
+  expected <- 100 * cov(r.s100b, r.wfns, method = "obuchowski")
+  expect_warning(expect_equal(cov(r.s100b.percent, r.wfns, method = "obuchowski"), expected), "Different AUC specifications")
+  expect_warning(expect_equal(cov(r.s100b, r.wfns.percent, method = "obuchowski"), expected), "Different AUC specifications")
+  # lists: each curve on its own scale, as var() of it
+  expect_warning(S <- suppressMessages(cov(list(r.s100b, r.wfns.percent, r.ndka))), "Different AUC specifications")
+  expect_equal(unname(diag(S)), c(var(r.s100b), var(r.wfns.percent), var(r.ndka)))
+  expect_equal(S[1, 2], 100 * cov(r.s100b, r.wfns))
+  expect_warning(S <- cov(list(r.s100b.percent, r.wfns), paired = FALSE), "Different AUC specifications")
+  expect_equal(unname(diag(S)), c(var(r.s100b.percent), var(r.wfns)))
+})
+
+test_that("cov checks 'method' before returning 0 for unpaired curves", {
+  unpaired <- roc(aSAH$outcome[1:50], aSAH$ndka[1:50], quiet = TRUE)
+  expect_error(cov(r.s100b, unpaired, method = "foo", paired = FALSE), "'arg' should be one of")
+  expect_equal(cov(r.s100b, unpaired, method = "delong", paired = FALSE), 0)
+})

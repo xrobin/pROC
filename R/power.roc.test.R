@@ -56,11 +56,12 @@ power_roc_test_warn_kappa <- function(method) {
 power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa = NULL,
                                alternative = c("two.sided", "one.sided"),
                                reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
-                               paired = NULL,
+                               paired = NULL, ncontrols = NULL, ncases = NULL,
                                ...) {
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
   power_roc_test_stop_if_numeric_density(roc1)
   # Basic sanity checks
+  paired <- roc_utils_check_paired(paired)
   if (!is.null(power) && (!roc_utils_is_single_number(power) || power < 0 || power > 1)) {
     stop("'power' must be a single number ranging from 0 to 1")
   }
@@ -69,6 +70,23 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   }
   if (!is.null(kappa) && (!roc_utils_is_single_number(kappa) || kappa < 0)) {
     stop("'kappa' must be a single positive number")
+  }
+  if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases <= 0)) {
+    stop("'ncases' must be a single positive number")
+  }
+  if (!is.null(ncontrols) && (!roc_utils_is_single_number(ncontrols) || ncontrols <= 0)) {
+    stop("'ncontrols' must be a single positive number")
+  }
+  # A planned study with 'ncases' and 'ncontrols' for each curve
+  planned <- !is.null(ncases) || !is.null(ncontrols)
+  if (planned && !is.null(power) && !is.null(sig.level)) {
+    stop("'power' or 'sig.level' must be NULL with 'ncases' or 'ncontrols'.")
+  }
+  if (!is.null(ncases) && !is.null(ncontrols)) {
+    if (!is.null(kappa)) {
+      stop("'kappa' cannot be given with both 'ncontrols' and 'ncases'.")
+    }
+    kappa <- ncontrols / ncases
   }
   # Let cov and var choose the method if missing (ie bootstrap for partial AUC)
   if (missing(method) || is.null(method)) {
@@ -117,8 +135,8 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       }
       # Formula 2 of Obuchowski and McClish (1997), with the AUCs and their
       # variances and covariance of 'method'. 'kappa' applies to the sample
-      # size only.
-      size <- !is.null(power) && !is.null(sig.level)
+      # size only, and to planned numbers of cases and controls.
+      size <- planned || (!is.null(power) && !is.null(sig.level))
       if (rocs.are.paired) {
         input1 <- roc1
         input2 <- roc2
@@ -130,10 +148,16 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       }
       # Unpaired curves of different sizes have two numbers: the variances
       # are for those of roc1
-      ncontrols <- covvar$n[["controls"]]
-      ncases <- covvar$n[["cases"]]
       if (is.null(kappa)) {
-        kappa <- ncontrols[1] / ncases[1]
+        kappa <- covvar$n[["controls"]][1] / covvar$n[["cases"]][1]
+      }
+      if (!planned) {
+        ncontrols <- covvar$n[["controls"]]
+        ncases <- covvar$n[["cases"]]
+      } else if (is.null(ncases)) {
+        ncases <- ncontrols / kappa
+      } else if (is.null(ncontrols)) {
+        ncontrols <- kappa * ncases
       }
       v0 <- var0.delta.covvar(covvar)
       va <- var_delta_covvar(covvar)
@@ -163,8 +187,17 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       stop("'roc2' is missing for paired test")
     }
     observed <- power_roc_test_observed(roc1)
-    ncontrols <- length(observed$controls)
-    ncases <- length(observed$cases)
+    if (planned && is.null(kappa)) {
+      kappa <- length(observed$controls) / length(observed$cases)
+    }
+    if (!planned) {
+      ncontrols <- length(observed$controls)
+      ncases <- length(observed$cases)
+    } else if (is.null(ncases)) {
+      ncases <- ncontrols / kappa
+    } else if (is.null(ncontrols)) {
+      ncontrols <- kappa * ncases
+    }
     if (identical(method, "obuchowski")) {
       if (inherits(roc1, "smooth.roc")) {
         stop(roc_utils_no_obuchowski_smooth)
@@ -194,10 +227,10 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       if (is.null(sig.level)) {
         stop("'sig.level' or 'power' must be provided.")
       }
-      variance <- var_per_case(roc1, method, ...)
+      variance <- var_per_case(roc1, method, kappa = if (planned) kappa, ...)
       power <- pnorm(solve_zbeta(nd = ncases, zalpha = qnorm(1 - sig.level), v0 = variance$v, va = variance$v, delta = delta))
     } else if (is.null(sig.level)) {
-      variance <- var_per_case(roc1, method, ...)
+      variance <- var_per_case(roc1, method, kappa = if (planned) kappa, ...)
       sig.level <- 1 - pnorm(solve_zalpha(nd = ncases, zbeta = qnorm(power), v0 = variance$v, va = variance$v, delta = delta))
     } else {
       variance <- var_per_case(roc1, method, kappa = kappa, ...)
@@ -625,7 +658,10 @@ solve_nd <- function(zalpha, zbeta, v0, va, delta) {
   # @param v0 the null variance associated with z_alpha
   # @param va: the alternative variance associated with z_beta
   # @param delta: the difference in AUC
-  return((zalpha * sqrt(v0) + zbeta * sqrt(va))^2 / delta^2)
+  root <- zalpha * sqrt(v0) + zbeta * sqrt(va)
+  # A negative root (a power below about half the level) has no sample size
+  root[which(root < 0)] <- NaN
+  return(root^2 / delta^2)
 }
 
 solve_zalpha <- function(nd, zbeta, v0, va, delta) {
@@ -641,6 +677,9 @@ solve_zalpha <- function(nd, zbeta, v0, va, delta) {
   # @param v0 the null variance associated with z_alpha
   # @param va: the alternative variance associated with z_beta
   # @param delta: the difference in AUC
+  # Not a bug: a power the sample exceeds at any level gives a one-sided
+  # level above 0.5, so a two-sided 'sig.level' above 1, as power.t.test does
+  # (power.t.test(n = 5, delta = 0.01, power = 0.99, sig.level = NULL): 1.98)
   return((sqrt(nd * delta^2) - zbeta * sqrt(va)) / sqrt(v0))
 }
 

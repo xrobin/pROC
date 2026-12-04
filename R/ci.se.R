@@ -44,6 +44,7 @@ ci.se.formula <- function(formula, data, ..., subset, na.action) {
 }
 
 ci.se.default <- function(response, predictor, ...) {
+  roc_utils_stop_if_pr_area(response, "ci.se")
   if (inherits(response, c("multiclass.roc", "multiclass.auc", "mv.multiclass.roc", "mv.multiclass.auc"))) {
     stop("'ci.se' not available for multiclass ROC curves.")
   }
@@ -59,7 +60,7 @@ ci.se.default <- function(response, predictor, ...) {
 }
 
 ci.se.smooth.roc <- function(smooth.roc,
-                             specificities = seq(0, 1, .1) * ifelse(smooth.roc$percent, 100, 1),
+                             specificities = seq(0, 100, 10) / ifelse(smooth.roc$percent, 1, 100),
                              conf.level = 0.95,
                              boot.n = 2000,
                              boot.stratified = TRUE,
@@ -109,7 +110,7 @@ ci.se.smooth.roc <- function(smooth.roc,
 }
 
 ci.se.roc <- function(roc,
-                      specificities = seq(0, 1, .1) * ifelse(roc$percent, 100, 1),
+                      specificities = seq(0, 100, 10) / ifelse(roc$percent, 1, 100),
                       conf.level = 0.95,
                       boot.n = 2000,
                       boot.stratified = TRUE,

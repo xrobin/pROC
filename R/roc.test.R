@@ -141,6 +141,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
   chkDots(...)
   roc_utils_pr_method(method)
   alternative <- match.arg(alternative)
+  paired <- roc_utils_check_paired(paired)
   roc_test_check_conf_level(conf.level)
   boot.n <- roc_utils_check_boot_n(boot.n)
   progress <- roc_utils_normalise_progress(progress)
@@ -395,6 +396,7 @@ roc.test.roc <- function(roc1, roc2,
                          cl = NULL,
                          ...) {
   alternative <- match.arg(alternative)
+  paired <- roc_utils_check_paired(paired)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
   if (!missing(roc2) && is_multiclass(roc2)) {
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)
@@ -713,7 +715,7 @@ roc.test.roc <- function(roc1, roc2,
     roc_test_check_conf_level(conf.level)
     boot.n <- roc_utils_check_boot_n(boot.n)
     if (method == "specificity") {
-      if (!is.numeric(specificity) || length(specificity) != 1) {
+      if (!is.numeric(specificity) || length(specificity) != 1 || is.na(specificity)) {
         stop("Argument 'specificity' must be numeric of length 1 for a specificity test.")
       }
       boot <- bootstrap.test(roc1, roc2, "sp", specificity / scale[1], paired, boot.n, boot.stratified, smoothing.args,
@@ -731,7 +733,7 @@ roc.test.roc <- function(roc1, roc2,
       htest$estimate <- boot$estimate * scale
       names(htest$estimate) <- sprintf("sensitivity of roc%d at %s specificity", 1:2, specificity)
     } else if (method == "sensitivity") {
-      if (!is.numeric(sensitivity) || length(sensitivity) != 1) {
+      if (!is.numeric(sensitivity) || length(sensitivity) != 1 || is.na(sensitivity)) {
         stop("Argument 'sensitivity' must be numeric of length 1 for a sensitivity test.")
       }
       boot <- bootstrap.test(roc1, roc2, "se", sensitivity / scale[1], paired, boot.n, boot.stratified, smoothing.args,

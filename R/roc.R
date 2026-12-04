@@ -172,6 +172,9 @@ roc.default <- function(response, predictor,
                         ...) {
   # Check arguments
   direction <- match.arg(direction)
+  if (length(percent) != 1 || is.na(as.logical(percent))) {
+    stop("'percent' must be TRUE or FALSE.")
+  }
   weights.controls <- weights.cases <- NULL
   if (!is.null(weights) && (missing(response) || is.null(response) || missing(predictor) || is.null(predictor))) {
     stop("'weights' need a 'response' and a 'predictor'.")

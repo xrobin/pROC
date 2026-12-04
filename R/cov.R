@@ -97,6 +97,12 @@ cov.roc <- function(roc1, roc2,
                     paired = NULL,
                     cl = NULL,
                     ...) {
+  # NULL: chosen below
+  method.given <- !missing(method) && !is.null(method)
+  if (method.given) {
+    method <- match.arg(method)
+  }
+  paired <- roc_utils_check_paired(paired)
   if (is_multiclass(roc2)) {
     # never paired with a multiclass curve
     return(0)
@@ -174,7 +180,7 @@ cov.roc <- function(roc1, roc2,
   }
 
   # Check the method
-  if (missing(method) | is.null(method)) {
+  if (!method.given) {
     # determine method if missing
     roc_utils_stop_if_paired_proper(list(input1, input2))
     if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
@@ -195,7 +201,6 @@ cov.roc <- function(roc1, roc2,
       method <- "delong"
     }
   } else {
-    method <- match.arg(method)
     if (method == "delong") {
       # delong NA to pAUC: warn + change
       if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
@@ -227,22 +232,15 @@ cov.roc <- function(roc1, roc2,
     }
   }
 
+  # computed in fractions, on the scale of each curve
+  scale <- ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
   if (method == "delong") {
-    cov <- delong.cov(list(roc1, roc2))$S[1, 2]
-
-    if (roc1$percent) {
-      cov <- cov * (100^2)
-    }
+    cov <- delong.cov(list(roc1, roc2))$S[1, 2] * scale
   } else if (method == "obuchowski") {
-    # the computations are done in fraction, re-transformed in percent below
-    cov <- cov_roc_obuchowski(roc_utils_unpercent(roc1), roc_utils_unpercent(roc2)) / length(roc1$cases)
-
-    if (roc1$percent) {
-      cov <- cov * (100^2)
-    }
+    cov <- cov_roc_obuchowski(roc_utils_unpercent(roc1), roc_utils_unpercent(roc2)) / length(roc1$cases) * scale
   } else if (method == "ml") {
     # the fit to all the observations of the curves, paired or not
-    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)$vcov[1, 2] * ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
+    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)$vcov[1, 2] * scale
   } else { # method == "bootstrap"
     cov <- bootstrap.cov(roc1, roc2, boot.n, boot.stratified, boot.return, smoothing.args,
       progress = progress, cl = cl

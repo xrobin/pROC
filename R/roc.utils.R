@@ -757,10 +757,12 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   substr.percent <- ifelse(roc$percent, 100, 1)
 
   exact <- rep_len(exact & roc_utils_has_counts(roc), length(se))
-  tp <- se * ncases / substr.percent
+  # divided first: the ends of the curve, at 0 and 'substr.percent', give
+  # exactly 0 and all the cases or controls
+  tp <- se / substr.percent * ncases
   tp[exact] <- round(tp[exact])
   fn <- ncases - tp
-  tn <- sp * ncontrols / substr.percent
+  tn <- sp / substr.percent * ncontrols
   tn[exact] <- round(tn[exact])
   fp <- ncontrols - tn
   npv <- substr.percent * tn / (tn + fn)
@@ -774,6 +776,16 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   tnr <- sp
   fnr <- substr.percent * fn / ncases
   fdr <- substr.percent * fp / (tp + fp)
+  lr_pos <- tp * ncontrols / (fp * ncases)
+  lr_neg <- fn * ncontrols / (tn * ncases)
+  if (ncases + ncontrols == 0) {
+    # A curve built from densities has no observations to count: the rates
+    # that do not depend on the prevalence come from se and sp
+    fpr <- substr.percent - sp
+    fnr <- substr.percent - se
+    lr_pos <- se / fpr
+    lr_neg <- fnr / sp
+  }
   # Flach and Kull (2015), eq. 4: 1 - pi / (1 - pi) * fp / tp and
   # 1 - pi / (1 - pi) * fn / tp, with pi / (1 - pi) = ncases / ncontrols
   precision.gain <- substr.percent * (tp * ncontrols - fp * ncases) / (tp * ncontrols)
@@ -804,8 +816,8 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
     "1-ppv" = fdr,
     precision = precision,
     recall = recall,
-    "lr_pos" = tp * ncontrols / (fp * ncases),
-    "lr_neg" = fn * ncontrols / (tn * ncases),
+    "lr_pos" = lr_pos,
+    "lr_neg" = lr_neg,
     youden = youden,
     closest.topleft = closest.topleft,
     precision.gain = precision.gain,
@@ -1156,7 +1168,7 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
   # Only na.pass and na.fail should be used
   if (indx[5] != 0) {
     na.action.value <- as.character(call[indx[5]])
-    if (!na.action.value %in% c("na.pass", "na.fail")) {
+    if (!na.action.value %in% c("na.pass", "na.fail", "stats::na.pass", "stats::na.fail")) {
       warning(paste0(
         sprintf("Value %s of na.action is not supported ", na.action.value),
         "and will break pairing in roc.test and are.paired. ",
@@ -1180,7 +1192,9 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
         # a few frames up. 7 and 5 look like magic numbers here...
         # but they will change depending on the context and if the
         # roc function was wrapped. So we start with 7 and walk down
-        # the frames until we find the data we want
+        # the frames until we find the data we want. Only the data: the
+        # formula is the one given, not a variable of its name in a frame
+        temp$formula <- formula
         frames <- sys.frames()
         for (frame in frames[(length(frames) - 7):1]) {
           temp$data <- frame
@@ -1810,8 +1824,9 @@ roc_utils_cov_factor <- function(x, centre = TRUE) {
 # (S = W'W), on the scale of the curves. With the bootstrap, S is the
 # covariance matrix of the resampled AUCs, returned as resampled.values.
 roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, cl) {
+  # ML and DeLong compute in fractions: the scale of each curve
+  scale <- vapply(x$curves, function(curve) ifelse(curve$percent, 100, 1), numeric(1))
   if (method == "ml") {
-    scale <- vapply(x$curves, function(curve) ifelse(curve$percent, 100, 1), numeric(1))
     if (x$paired) {
       # Two paired curves: the AUCs and the covariance matrix of their paired fit
       fit <- binormal_paired_fit(x$rocs[[1]], x$rocs[[2]], x$curves[[1]]$binormal, x$curves[[2]]$binormal)
@@ -1843,8 +1858,7 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
       calcs <- list(theta = vapply(each, `[[`, numeric(1), "theta"), S = S, W = W, absW = absW)
     }
     # the placements are on the 0-1 scale
-    scale <- if (x$rocs[[1]]$percent) 100 else 1
-    return(list(theta = calcs$theta * scale, S = calcs$S * scale^2, W = calcs$W * scale, absW = calcs$absW * scale))
+    return(list(theta = calcs$theta * scale, S = calcs$S * tcrossprod(scale), W = t(t(calcs$W) * scale), absW = t(t(calcs$absW) * scale)))
   }
   resampled.values <- bootstrap.list(x$rocs, x$smoothing.args, x$paired, boot.n, boot.stratified,
     progress = roc_utils_normalise_progress(progress), cl = cl, type = x$type

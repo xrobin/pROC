@@ -51,10 +51,6 @@ multiclass_roc_univariate <- function(response, predictor,
                                       versus = "one",
                                       weights = NULL,
                                       ...) {
-  # A duplicated level would compare a class with itself
-  if (anyDuplicated(as.character(levels))) {
-    stop("'levels' must not contain duplicated values.")
-  }
   multiclass.roc <- list(
     response = response,
     predictor = predictor,
@@ -291,6 +287,10 @@ multiclass.roc.default <- function(response, predictor,
   # A data.frame (e.g. one selected column) would fail in as.factor() for the levels
   if (is.list(response)) {
     stop("'response' must be a vector or factor, not a data.frame or list.")
+  }
+  # A duplicated level would compare a class with itself
+  if (anyDuplicated(as.character(levels))) {
+    stop("'levels' must not contain duplicated values.")
   }
   # smooth = TRUE would smooth the pairwise curves, whose AUCs then fail.
   # Look only at 'smooth': other arguments in ... (e.g. subset) must not be evaluated here
@@ -749,6 +749,7 @@ are.paired.multiclass.roc <- function(roc1, roc2, ...) {
 # pairing is decided as in roc_utils_paired(): detected and told if 'paired'
 # is NULL. Returns the curves, with paired = TRUE or FALSE.
 multiclass_two_curves <- function(roc1, roc2, paired) {
+  paired <- roc_utils_check_paired(paired)
   mcs <- list(multiclass_from_auc(roc1), multiclass_from_auc(roc2))
   can.pair <- if (isFALSE(paired)) NULL else multiclass_pair(mcs[[1]], mcs[[2]])
   # curves that only their observation weights prevent from pairing
@@ -787,6 +788,10 @@ cov.multiclass.roc <- function(roc1, roc2,
                                ...) {
   multiclass_stop_if_dots(...)
   roc_utils_stop_if_pr_area(roc2, "cov")
+  paired <- roc_utils_check_paired(paired)
+  if (!missing(method) && !is.null(method)) {
+    method <- match.arg(method)
+  }
   if (!is_multiclass(roc2)) {
     # never paired with a ROC curve, as in cov.roc
     return(0)

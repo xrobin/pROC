@@ -17,12 +17,12 @@
 
 \usage{
 # ci.se(...)
-\S3method{ci.se}{roc}(roc, specificities = seq(0, 1, .1) * ifelse(roc$percent,
-100, 1), conf.level=0.95, boot.n=2000, boot.stratified=TRUE,
+\S3method{ci.se}{roc}(roc, specificities = seq(0, 100, 10) / ifelse(roc$percent,
+1, 100), conf.level=0.95, boot.n=2000, boot.stratified=TRUE,
 progress = getOption("pROCProgress", interactive()), parallel=FALSE, cl = NULL,
 sides = c("two.sided", "lower", "upper"), ...) 
-\S3method{ci.se}{smooth.roc}(smooth.roc, specificities = seq(0, 1, .1) *
-ifelse(smooth.roc$percent, 100, 1), conf.level=0.95, boot.n=2000,
+\S3method{ci.se}{smooth.roc}(smooth.roc, specificities = seq(0, 100, 10) /
+ifelse(smooth.roc$percent, 1, 100), conf.level=0.95, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
 parallel=FALSE, cl = NULL,
 sides = c("two.sided", "lower", "upper"), ...)
