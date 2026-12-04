@@ -153,6 +153,15 @@ confint(average)
 confint(average, specificities = c(0.9, 0.8), k = 41)
 plot(average)
 arrows(confint(average))
+
+# With ggplot2: the curves of the folds, their average and its intervals
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  names(rocs) <- paste("Fold", 1:5)
+  ggroc(c(rocs, list(Average = average)), aes = c("colour", "linewidth")) +
+    ggplot2::scale_colour_manual(values = c(rep("grey60", 5), "black")) +
+    ggplot2::scale_linewidth_manual(values = c(rep(0.4, 5), 1.2)) +
+    geom_errorbar_confint(confint(average))
+}
 }
 
 \keyword{univar}
