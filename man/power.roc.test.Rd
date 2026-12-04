@@ -19,7 +19,7 @@ power.roc.test(...)
 \S3method{power.roc.test}{roc}(roc1, roc2, sig.level = 0.05, 
 power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided"),
 reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
-paired = NULL, ...)
+paired = NULL, ncontrols = NULL, ncases = NULL, ...)
 \S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{power.roc.test}{auc}(roc1, roc2, ...)
 # One ROC curve with a given AUC:
@@ -66,7 +66,10 @@ alternative = c("two.sided", "one.sided"), ...)
     }
   }
   \item{ncontrols, ncases}{
-    number of controls and case observations available.
+    number of controls and case observations available. With ROC
+    curves, the numbers of a planned study, for each curve (default:
+    those of the curves); one can be deduced from the other with
+    \code{kappa}.
   }
   \item{sig.level}{expected significance level (probability of type I
     error).
@@ -77,7 +80,8 @@ alternative = c("two.sided", "one.sided"), ...)
   \item{kappa}{
     expected balance between control and case observations. Must be
     positive. Only for sample size determination, that is to determine
-    \code{ncontrols} and \code{ncases}. The bootstrap and ML variances
+    \code{ncontrols} and \code{ncases}, or one of them from the other.
+    The bootstrap and ML variances
     are those of the balance of the curves, with a warning if
     \code{kappa} differs.
   }
@@ -123,9 +127,9 @@ alternative = c("two.sided", "one.sided"), ...)
   the curve is used for both the significance and the power terms, as in
   Jung (2024) for two curves. DeLong's method is used by default for the
   full AUC and the bootstrap for partial AUCs; smoothed curves use the
-  method that \code{\link{var}} selects for them. The AUC and the
-  numbers of cases and controls are those of the curve (for a smoothed
-  curve, the numbers of the curve it was smoothed from).
+  method that \code{\link{var}} selects for them. The AUC and, by
+  default, the numbers of cases and controls are those of the curve (for
+  a smoothed curve, the numbers of the curve it was smoothed from).
 
   Without a ROC curve, or with \code{method="obuchowski"}, the formula
   by Obuchowski \emph{et al.}, 2004 (formulas 2 and 3, p. 1123) is used.
@@ -210,8 +214,9 @@ alternative = c("two.sided", "one.sided"), ...)
   is then computed from the binormal parameters of \code{roc1} with the
   numbers of cases and controls of each curve.
 
-  The sample size is for a study with the same \code{ncases} and
-  \code{ncontrols} for each of the two curves. The variance of each
+  The sample size, and the power or significance level of given
+  \code{ncases} and \code{ncontrols}, are for a study with the same
+  \code{ncases} and \code{ncontrols} for each of the two curves. The variance of each
   curve is scaled with its own number of cases, and \code{kappa}
   defaults to the ratio of controls to cases of \code{roc1}.
 
