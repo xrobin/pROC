@@ -788,6 +788,10 @@ cov.multiclass.roc <- function(roc1, roc2,
                                ...) {
   multiclass_stop_if_dots(...)
   roc_utils_stop_if_pr_area(roc2, "cov")
+  paired <- roc_utils_check_paired(paired)
+  if (!missing(method) && !is.null(method)) {
+    method <- match.arg(method)
+  }
   if (!is_multiclass(roc2)) {
     # never paired with a ROC curve, as in cov.roc
     return(0)

@@ -1566,7 +1566,9 @@ test_that("an invalid 'paired' stops in every two-curve function", {
     expect_error(roc.test(aupr(r.s100b), paired = paired), msg, fixed = TRUE)
     expect_error(power.roc.test(r.s100b, paired = paired), msg, fixed = TRUE)
     expect_error(cov(r.s100b, mc.uv.ovo, paired = paired), msg, fixed = TRUE)
+    expect_error(cov(mc.uv.ovo, r.s100b, paired = paired), msg, fixed = TRUE)
   }
+  expect_error(cov(mc.uv.ovo, r.s100b, method = "nonsense"), "'arg' should be one of")
   expect_equal(cov(r.s100b, r.wfns, paired = 1), cov(r.s100b, r.wfns, paired = TRUE))
   expect_error(roc.test(r.s100b, paired = 1), "'roc2' is missing for paired test", fixed = TRUE)
   expect_error(power.roc.test(r.s100b, paired = 1), "'roc2' is missing for paired test", fixed = TRUE)
