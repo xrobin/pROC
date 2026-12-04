@@ -620,3 +620,14 @@ test_that("coords of a curve built from densities has the rates that need no cou
     expect_equal(coords(r, 0.3 * scale, input = "fnr", ret = "sensitivity")$sensitivity, 0.7 * scale)
   }
 })
+
+test_that("a formula in a variable is not replaced by another one of its name within with()", {
+  assign("pROC.test.formula", outcome ~ s100b, envir = globalenv())
+  on.exit(rm("pROC.test.formula", envir = globalenv()))
+  f <- function(data) {
+    pROC.test.formula <- outcome ~ ndka
+    with(data, roc(pROC.test.formula, quiet = TRUE))
+  }
+  expect_equal(as.numeric(f(aSAH)$auc), as.numeric(r.ndka$auc))
+  expect_equal(as.numeric(with(aSAH, auc(outcome ~ wfns, quiet = TRUE))), as.numeric(r.wfns$auc))
+})

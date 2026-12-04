@@ -1192,7 +1192,9 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
         # a few frames up. 7 and 5 look like magic numbers here...
         # but they will change depending on the context and if the
         # roc function was wrapped. So we start with 7 and walk down
-        # the frames until we find the data we want
+        # the frames until we find the data we want. Only the data: the
+        # formula is the one given, not a variable of its name in a frame
+        temp$formula <- formula
         frames <- sys.frames()
         for (frame in frames[(length(frames) - 7):1]) {
           temp$data <- frame
