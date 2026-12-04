@@ -175,6 +175,11 @@ test_that("roc.formula behaves", {
   )
   # na.fail should fail
   expect_error(roc(outcome ~ ndka, data = aSAH.missing, na.action = na.fail))
+  # na.pass and na.fail with their namespace do not warn
+  expect_no_warning(roc3 <- roc(outcome ~ ndka, data = aSAH.missing, na.action = stats::na.pass, quiet = TRUE))
+  expect_identical(roc3[roc.check.only.items], roc2[roc.check.only.items])
+  expect_no_warning(expect_error(roc(outcome ~ ndka, data = aSAH.missing, na.action = stats::na.fail)))
+  expect_warning(roc(outcome ~ ndka, data = aSAH.missing, na.action = stats::na.omit, quiet = TRUE), "stats::na.omit", fixed = TRUE)
   # invalid formula should fail
   expect_error(roc(~ndka, data = aSAH))
 

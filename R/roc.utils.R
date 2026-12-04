@@ -1168,7 +1168,7 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
   # Only na.pass and na.fail should be used
   if (indx[5] != 0) {
     na.action.value <- as.character(call[indx[5]])
-    if (!na.action.value %in% c("na.pass", "na.fail")) {
+    if (!na.action.value %in% c("na.pass", "na.fail", "stats::na.pass", "stats::na.fail")) {
       warning(paste0(
         sprintf("Value %s of na.action is not supported ", na.action.value),
         "and will break pairing in roc.test and are.paired. ",
