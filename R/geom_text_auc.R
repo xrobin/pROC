@@ -29,7 +29,7 @@ ggroc_text_area <- function(data, ci = NULL, x = NULL, y = NULL, pattern = NULL,
 
 geom_text_auc.basic.roc <- function(data, ...) {
   roc_utils_stop_if_no_auc(data, "data")
-  geom_text_auc(data$auc, ...)
+  geom_text_auc(roc_utils_auc_of(data), ...)
 }
 
 # (the label ends at x, as in text.aupr)

@@ -26,13 +26,7 @@ cov.default <- function(...) {
 }
 
 cov.auc <- function(roc1, roc2, ...) {
-  # Change roc1 from an auc to a roc object but keep the auc specifications
-  auc1 <- roc1
-  attr(auc1, "roc") <- NULL
-  roc1 <- roc_utils_curve_of_area(roc1)
-  roc1$auc <- auc1
-  # Pass to cov.roc
-  return(cov.roc(roc1, roc2, ...))
+  cov.roc(roc1, roc2, ...)
 }
 
 cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
@@ -108,14 +102,13 @@ cov.roc <- function(roc1, roc2,
     return(0)
   }
   roc_utils_stop_if_pr_area(roc2, "cov")
-  # If roc2 is an auc, take the roc but keep the auc specifications
-  if (inherits(roc2, "auc")) {
-    auc2 <- roc2
-    attr(auc2, "roc") <- NULL
-    roc2 <- roc_utils_curve_of_area(roc2)
-    roc2$auc <- auc2
+  if (!inherits(roc2, "auc")) {
+    roc_utils_stop_if_not_curve(roc2, "roc2")
   }
-  roc_utils_stop_if_not_curve(roc2, "roc2")
+  # The AUCs are computed on the curves as given: the pairing below applies
+  # their specification to the re-paired curves
+  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
+  roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
 
   if (roc_utils_is_perfect_curve(roc1) && roc_utils_is_perfect_curve(roc2)) {
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
@@ -153,22 +146,6 @@ cov.roc <- function(roc1, roc2,
   }
   if (smooth2) {
     roc2 <- roc_utils_unsmooth(roc2)
-  }
-
-  # check that the AUC was computed, or do it now
-  if (is.null(roc1$auc) | !reuse.auc) {
-    if (smooth1) {
-      roc1$auc <- auc(smooth.roc = roc_utils_resmooth(roc1, smoothing.args$roc1), ...)
-    } else {
-      roc1$auc <- auc(roc1, ...)
-    }
-  }
-  if (is.null(roc2$auc) | !reuse.auc) {
-    if (smooth2) {
-      roc2$auc <- auc(smooth.roc = roc_utils_resmooth(roc2, smoothing.args$roc2), ...)
-    } else {
-      roc2$auc <- auc(roc2, ...)
-    }
   }
 
   # check that the same region was requested in auc. Otherwise, issue a warning

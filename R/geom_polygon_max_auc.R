@@ -52,7 +52,7 @@ geom_polygon_max_auc.basic.auc <- function(data, fill = NULL, colour = NA, mappi
 
 geom_polygon_max_auc.basic.roc <- function(data, ...) {
   roc_utils_stop_if_no_auc(data, "data")
-  geom_polygon_max_auc(data$auc, ...)
+  geom_polygon_max_auc(roc_utils_auc_of(data), ...)
 }
 
 geom_polygon_max_auc.list <- function(data, ...) {

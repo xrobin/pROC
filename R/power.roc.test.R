@@ -25,11 +25,7 @@ power.roc.test.auc <- function(roc1, roc2, ...) {
   if (missing(roc1)) { # given as 'auc = ': dispatched here on its class
     stop("An 'auc' object is taken as its ROC curve ('roc1'). Pass as.numeric() of it as 'auc' to use its value as the expected AUC.")
   }
-  # Change roc1 from an auc to a roc object but keep the auc specifications
-  roc <- roc_utils_curve_of_area(roc1)
-  roc$auc <- roc1
-  # Dispatch again: the curve of an auc can be a smoothed curve
-  power.roc.test(roc, roc2, ...)
+  power.roc.test.roc(roc1, roc2, ...)
 }
 
 power.roc.test.smooth.roc <- function(roc1, roc2, ...) {
@@ -58,6 +54,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
                                reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
                                paired = NULL, ncontrols = NULL, ncases = NULL,
                                ...) {
+  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ..., keep.curve = TRUE)
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
   power_roc_test_stop_if_numeric_density(roc1)
   # Basic sanity checks
@@ -95,10 +92,6 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     method <- match.arg(method)
   }
 
-  # check that the AUC of roc1 was computed, or do it now
-  if (is.null(roc1$auc) | !reuse.auc) {
-    roc1$auc <- auc(roc1, ...)
-  }
   if (!is.null(attr(roc1$auc, "partial.auc.correct")) && attr(roc1$auc, "partial.auc.correct")) {
     stop("Cannot compute power with corrected partial AUCs")
   }
@@ -110,19 +103,10 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       sig.level <- sig.level / 2
     }
 
-    # If roc2 is an auc, take the roc but keep the auc specifications
-    if (inherits(roc2, "auc")) {
-      auc2 <- roc2
-      roc2 <- roc_utils_curve_of_area(roc2)
-      roc2$auc <- auc2
-    }
-    if (inherits(roc2, c("roc", "smooth.roc"))) {
+    if (inherits(roc2, c("auc", "roc", "smooth.roc"))) {
+      roc2 <- roc_utils_with_auc(roc2, reuse.auc, ..., keep.curve = TRUE)
       roc_utils_stop_if_weighted(roc2, "power.roc.test")
       power_roc_test_stop_if_numeric_density(roc2)
-      # check that the AUC of roc2 was computed, or do it now
-      if (is.null(roc2$auc) | !reuse.auc) {
-        roc2$auc <- auc(roc2, ...)
-      }
       if (!is.null(attr(roc2$auc, "partial.auc.correct")) && attr(roc2$auc, "partial.auc.correct")) {
         stop("Cannot compute power with corrected partial AUCs")
       }
