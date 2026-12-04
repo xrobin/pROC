@@ -459,6 +459,7 @@ roc.test.roc <- function(roc1, roc2,
     roc2$auc <- auc2
     roc2$ci <- NULL
   }
+  roc_utils_stop_if_not_curve(roc2, "roc2")
 
   if (roc_utils_is_perfect_curve(roc1) && roc_utils_is_perfect_curve(roc2)) {
     warning("roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")

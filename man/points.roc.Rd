@@ -1,8 +1,10 @@
 \encoding{UTF-8}
 \name{points.roc}
 \alias{points.roc}
+\alias{points.basic.roc}
 \alias{points.smooth.roc}
 \alias{points.auc}
+\alias{points.basic.auc}
 
 \title{
   Mark thresholds on a ROC plot
@@ -16,15 +18,11 @@
   \code{\link{geom_roc_threshold}}.
 }
 \usage{
-\S3method{points}{roc}(x, thresholds = "best", pattern = NULL, pch = 20,
+\S3method{points}{basic.roc}(x, thresholds = "best", pattern = NULL, pch = 20,
        adj = c(-.05, 1.25), col = "black", cex = par("cex"),
        pattern.cex = cex, best.method = c("youden", "closest.topleft"),
        best.weights = c(1, 0.5), ...)
-\S3method{points}{smooth.roc}(x, thresholds = "best", pattern = NULL, pch = 20,
-       adj = c(-.05, 1.25), col = "black", cex = par("cex"),
-       pattern.cex = cex, best.method = c("youden", "closest.topleft"),
-       best.weights = c(1, 0.5), ...)
-\S3method{points}{auc}(x, ...)
+\S3method{points}{basic.auc}(x, ...)
 }
 
 \arguments{

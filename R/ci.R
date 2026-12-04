@@ -159,7 +159,7 @@ roc_utils_partial_points <- function(auc, of, ...) {
   focus <- c(se = "specificity", sp = "sensitivity")[[of]]
   named <- if (is.null(names(args))) logical(length(args)) else nzchar(names(args))
   given <- !all(named) || any(!is.na(pmatch(names(args)[named], at)))
-  if (isTRUE(has.partial.auc.auc(auc)) && identical(attr(auc, "partial.auc.focus"), focus) && !given) {
+  if (isTRUE(has.partial.auc.basic.auc(auc)) && identical(attr(auc, "partial.auc.focus"), focus) && !given) {
     range <- range(attr(auc, "partial.auc"))
     args[[at]] <- seq(range[1], range[2], length.out = 11)
   }
@@ -171,7 +171,7 @@ roc_utils_partial_points <- function(auc, of, ...) {
 # is kept with them too, for the helpers that draw that point
 # (roc_utils_confint_centre)
 roc_utils_confint_partial <- function(x, auc) {
-  if ("input" %in% names(x) && isTRUE(has.partial.auc.auc(auc))) {
+  if ("input" %in% names(x) && isTRUE(has.partial.auc.basic.auc(auc))) {
     attr(x, "auc") <- auc
   }
   x

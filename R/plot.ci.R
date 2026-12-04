@@ -415,7 +415,7 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
 roc_utils_confint_corners <- function(x, kind, percent) {
   auc <- attr(x, "auc")
   focus <- c(se = "specificity", sp = "sensitivity")[[kind]]
-  if (!isTRUE(has.partial.auc.auc(auc)) || !identical(attr(auc, "partial.auc.focus"), focus)) {
+  if (!isTRUE(has.partial.auc.basic.auc(auc)) || !identical(attr(auc, "partial.auc.focus"), focus)) {
     return(c(TRUE, TRUE))
   }
   range(attr(auc, "partial.auc")) == c(0, if (percent) 100 else 1)

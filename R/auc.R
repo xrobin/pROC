@@ -51,8 +51,19 @@ auc.default <- function(response, predictor, ...) {
   roc$auc
 }
 
+# The area of a curve with observations is an 'auc', which has a variance,
+# confidence intervals and tests. That of any other curve is a 'basic.auc'.
+auc.roc <- function(roc, ...) {
+  roc_utils_as_auc(auc.basic.roc(roc, ...))
+}
+
 auc.smooth.roc <- function(smooth.roc, ...) {
-  auc.roc(smooth.roc, ...) # force usage of auc.roc: compatible
+  roc_utils_as_auc(auc.basic.roc(smooth.roc, ...))
+}
+
+roc_utils_as_auc <- function(auc) {
+  class(auc) <- c("auc", class(auc))
+  auc
 }
 
 auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weighted", "micro")) {
@@ -97,8 +108,8 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
 
 auc.mv.multiclass.roc <- auc.multiclass.roc
 
-auc.roc <- function(roc,
-                    # Partial auc definition
+auc.basic.roc <- function(roc,
+                          # Partial auc definition
                     partial.auc = FALSE, # false (consider total area) or numeric length 2: boundaries of the AUC to consider, between 0 and 1, or 0 and 100 if percent is TRUE
                     partial.auc.focus = c("specificity", "sensitivity"), # if partial.auc is not FALSE: do the boundaries
                     partial.auc.correct = FALSE,
@@ -221,6 +232,6 @@ auc.roc <- function(roc,
     attr(auc, "partial.auc.focus") <- partial.auc.focus
     attr(auc, "partial.auc.correct") <- partial.auc.correct
   }
-  class(auc) <- c("auc", class(auc))
+  class(auc) <- c("basic.auc", class(auc))
   return(auc)
 }

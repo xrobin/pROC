@@ -72,7 +72,7 @@ ggroc <- function(data, ...) {
   UseMethod("ggroc")
 }
 
-ggroc.roc <- function(data, legacy.axes = FALSE, ...) {
+ggroc.basic.roc <- function(data, legacy.axes = FALSE, ...) {
   load.ggplot2()
   # Get the roc data with coords
   df <- get.coords.for.ggplot(data, ignore.partial.auc = TRUE)
@@ -88,8 +88,6 @@ ggroc.roc <- function(data, legacy.axes = FALSE, ...) {
     ggroc_axis_labs(data, legacy.axes) +
     ggplot2::coord_fixed()
 }
-
-ggroc.smooth.roc <- ggroc.roc
 
 # Name the curves of a list as ggroc.list does: unnamed elements are named by
 # index, and names must be unique. The layers' list methods use the same names
@@ -121,7 +119,7 @@ ggroc.list <- function(data, aes = c("colour", "alpha", "linetype", "linewidth",
   geom_args <- size.to.linewidth(list(...))
 
   # Make sure data is a list and every element is a roc object
-  if (!all(sapply(data, methods::is, "roc") | sapply(data, methods::is, "smooth.roc"))) {
+  if (!all(vapply(data, inherits, logical(1), "basic.roc"))) {
     stop("All elements in 'data' must be 'roc' objects.")
   }
 

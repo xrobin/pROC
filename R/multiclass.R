@@ -363,7 +363,7 @@ plot.multiclass.roc <- function(x, ..., col = NULL, lty = 1:2, lwd = 2, micro = 
   col <- rep_len(if (is.null(col)) hcl.colors(units, "Dark 3") else col, units)
   lty <- rep_len(lty, 2)
   for (i in seq_along(curves$rocs)) {
-    plot.roc.roc(curves$rocs[[i]],
+    plot.roc.basic.roc(curves$rocs[[i]],
       add = add || i > 1,
       col = col[curves$unit[i]], lty = lty[1 + curves$second[i]], lwd = lwd, ...
     )

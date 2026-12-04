@@ -50,14 +50,14 @@ coords_special_x <- function(x, roc = NULL, keywords = c("all", "local maximas",
 }
 
 
-coords.auc <- function(auc,
-                       ...) {
+coords.basic.auc <- function(auc,
+                             ...) {
   roc <- roc_utils_curve_of_area(auc)
   roc$auc <- auc
   return(coords(roc, ...))
 }
 
-coords.smooth.roc <- function(smooth.roc,
+coords.basic.roc <- function(smooth.roc,
                               x,
                               input,
                               ret = c("specificity", "sensitivity"),
@@ -379,7 +379,7 @@ coords.roc <- function(roc,
     # However any non monotone coordinate in ret will be inaccurate
     # when interpolated. Therefore it is safer to only interpolate
     # se and sp and re-calculate the remaining coords later.
-    if (inherits(roc, "smooth.roc")) {
+    if (!inherits(roc, "roc")) {
       thr_template <- NA_real_
     } else {
       thr_template <- roc$thresholds
@@ -391,7 +391,7 @@ coords.roc <- function(roc,
       # Shortcut slow roc_utils_calc_coords
       se <- roc$sensitivities
       sp <- roc$specificities
-      if (inherits(roc, "smooth.roc")) {
+      if (!inherits(roc, "roc")) {
         thr <- roc_utils_na_thresholds(length(roc$sensitivities), NA_real_)
       } else {
         thr <- roc$thresholds
@@ -402,13 +402,13 @@ coords.roc <- function(roc,
         input_values <- sp
       }
     } else {
-      if (inherits(roc, "smooth.roc")) {
+      if (!inherits(roc, "roc")) {
         all_thr <- roc_utils_na_thresholds(length(roc$sensitivities), thr_template)
       } else {
         all_thr <- roc$thresholds
       }
       all_coords <- roc_utils_calc_coords(roc, all_thr, roc$sensitivities, roc$specificities, best.weights,
-        exact = !inherits(roc, "smooth.roc")
+        exact = inherits(roc, "roc")
       )
       input_values <- all_coords[, input]
       se <- all_coords[, "sensitivity"]
@@ -482,7 +482,7 @@ coords.roc <- function(roc,
     res.rownames <- if (.row_names_info(res) > 0) rownames(res)
     # The rows with a threshold are points of the empirical curve
     res <- roc_utils_calc_coords(roc, res[, "threshold"], res[, "sensitivity"], res[, "specificity"], best.weights,
-      exact = !inherits(roc, "smooth.roc") & !is.na(res[, "threshold"])
+      exact = inherits(roc, "roc") & !is.na(res[, "threshold"])
     )
     if (!is.null(res.rownames)) {
       rownames(res) <- res.rownames

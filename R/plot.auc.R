@@ -1,4 +1,4 @@
-# Internal drawing helpers shared by plot.roc.roc (R/plot.roc.R) and the
+# Internal drawing helpers shared by plot.roc.basic.roc (R/plot.roc.R) and the
 # exported add-on functions below, so both produce identical output by
 # construction: plot.roc(auc.polygon=TRUE, max.auc.polygon=TRUE, print.auc=TRUE)
 # and max_polygon()/polygon()/text() draw exactly the same shapes.
@@ -137,7 +137,7 @@ arrows.default <- function(x0, ...) {
 # polygon() of an area: the AUC (or partial AUC) area, matching
 # plot.roc(auc.polygon = TRUE).
 
-polygon.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
+polygon.basic.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
                         angle = 45, border = NULL, ...) {
   roc_utils_stop_if_no_device("polygon")
   roc <- roc_utils_curve_of_area(x)
@@ -145,13 +145,11 @@ polygon.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
   invisible(x)
 }
 
-polygon.roc <- function(x, ...) {
+polygon.basic.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
   polygon(roc_utils_auc_with_curve(x), ...)
   invisible(x)
 }
-
-polygon.smooth.roc <- polygon.roc
 
 polygon.multiclass.auc <- function(x, ...) {
   stop("polygon() does not support 'multiclass.auc' objects.")
@@ -166,19 +164,17 @@ max_polygon <- function(x, ...) {
   UseMethod("max_polygon")
 }
 
-max_polygon.auc <- function(x, col = "#EEEEEE", ...) {
+max_polygon.basic.auc <- function(x, col = "#EEEEEE", ...) {
   roc_utils_stop_if_no_device("max_polygon")
   roc_utils_draw_max_auc_polygon(x, col = col, ...)
   invisible(x)
 }
 
-max_polygon.roc <- function(x, ...) {
+max_polygon.basic.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
   max_polygon(x$auc, ...)
   invisible(x)
 }
-
-max_polygon.smooth.roc <- max_polygon.roc
 
 max_polygon.multiclass.auc <- function(x, ...) {
   stop("max_polygon() does not support 'multiclass.auc' objects.")
@@ -189,7 +185,7 @@ max_polygon.mv.multiclass.auc <- max_polygon.multiclass.auc
 # points() methods: the thresholds, matching plot.roc(print.thres = ...).
 # The base graphics twin of geom_roc_threshold().
 
-points.roc <- function(x, thresholds = "best", pattern = NULL, pch = 20,
+points.basic.roc <- function(x, thresholds = "best", pattern = NULL, pch = 20,
                        adj = c(-.05, 1.25), col = "black", cex = par("cex"),
                        pattern.cex = cex, best.method = c("youden", "closest.topleft"),
                        best.weights = c(1, 0.5), ...) {
@@ -203,9 +199,7 @@ points.roc <- function(x, thresholds = "best", pattern = NULL, pch = 20,
   invisible(x)
 }
 
-points.smooth.roc <- points.roc
-
-points.auc <- function(x, ...) {
+points.basic.auc <- function(x, ...) {
   # The curve, with the (partial) AUC specification of the auc object
   roc <- roc_utils_curve_of_area(x)
   roc$auc <- x
@@ -218,15 +212,15 @@ points.auc <- function(x, ...) {
 # label with the interval: one object, so that the area and the interval
 # cannot be those of two curves.
 
-text.auc <- function(x, pattern = NULL, xy = NULL, adj = c(0, 1),
+text.basic.auc <- function(x, pattern = NULL, xy = NULL, adj = c(0, 1),
                      col = par("col"), cex = par("cex"), ...) {
   roc_utils_stop_if_ci_argument("text", "text", pattern, ...)
   roc_utils_text_area(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
 }
 
-text.roc <- function(x, ...) {
+text.basic.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
-  text.auc(x$auc, ...)
+  text.basic.auc(x$auc, ...)
 }
 
 # The label of the area 'x' with its CI 'ci'. The label of a PR area ends at
@@ -247,8 +241,6 @@ roc_utils_stop_if_ci_argument <- function(fun, takes, second, ...) {
     stop(sprintf("%s() has no 'ci' argument: give the result of confint() by itself, as in %s(confint(x)).", fun, takes), call. = FALSE)
   }
 }
-
-text.smooth.roc <- text.roc
 
 text.multiclass.auc <- function(x, ...) {
   stop("text() does not support 'multiclass.auc' objects.")

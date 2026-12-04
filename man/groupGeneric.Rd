@@ -8,7 +8,9 @@
 \alias{Ops}
 \alias{Math}
 \alias{Ops.auc}
+\alias{Ops.basic.auc}
 \alias{Math.auc}
+\alias{Math.basic.auc}
 \alias{Ops.aupr}
 \alias{Math.aupr}
 \alias{Ops.auprg}

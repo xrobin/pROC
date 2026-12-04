@@ -66,7 +66,7 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
     ))
   }
 
-  class(sesp) <- "smooth.roc"
+  class(sesp) <- c("smooth.roc", "basic.roc")
   sesp <- sort_smooth_roc(sesp) # sort se and sp
   # anchor SE/SP at 0/100
   sesp$specificities <- c(0, as.vector(sesp$specificities), ifelse(roc$percent, 100, 1))

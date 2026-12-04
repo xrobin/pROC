@@ -256,13 +256,13 @@ test_that("polygon() of a confint result never redraws the curve, unlike plot.ci
   confint_se <- confint(r.s100b, "se", specificities = seq(0, 1, .05), boot.n = 20)
 
   assign(".test_call_count", 0L, envir = globalenv())
-  trace(pROC:::plot.roc.roc,
+  trace(pROC:::plot.roc.basic.roc,
     tracer = quote(assign(".test_call_count", get(".test_call_count", envir = globalenv()) + 1L, envir = globalenv())),
     print = FALSE
   )
   on.exit(
     {
-      suppressMessages(try(untrace(pROC:::plot.roc.roc), silent = TRUE))
+      suppressMessages(try(untrace(pROC:::plot.roc.basic.roc), silent = TRUE))
       rm(".test_call_count", envir = globalenv())
     },
     add = TRUE

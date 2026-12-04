@@ -2,7 +2,7 @@ geom_roc_threshold <- function(data, ...) {
   UseMethod("geom_roc_threshold")
 }
 
-geom_roc_threshold.roc <- function(data,
+geom_roc_threshold.basic.roc <- function(data,
                                    thresholds = "best",
                                    pattern = NULL,
                                    hjust = -0.05,
@@ -56,9 +56,7 @@ geom_roc_threshold.roc <- function(data,
   )
 }
 
-geom_roc_threshold.smooth.roc <- geom_roc_threshold.roc
-
-geom_roc_threshold.auc <- function(data, ...) {
+geom_roc_threshold.basic.auc <- function(data, ...) {
   # The curve, with the (partial) AUC specification of the auc object
   roc <- roc_utils_curve_of_area(data)
   roc$auc <- data

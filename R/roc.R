@@ -350,7 +350,7 @@ roc.default <- function(response, predictor,
       dir <- direction
     }
     smooth.roc <- smooth_roc_density(density.controls = density.controls, density.cases = density.cases, percent = percent, direction = dir)
-    class(smooth.roc) <- "smooth.roc"
+    class(smooth.roc) <- c("smooth.roc", "basic.roc")
     smooth.roc <- sort_smooth_roc(smooth.roc) # sort se and sp
     # anchor SE/SP at 0/100
     smooth.roc$specificities <- c(0, as.vector(smooth.roc$specificities), ifelse(percent, 100, 1))
@@ -463,7 +463,7 @@ roc_cc_nochecks <- function(controls, cases, percent, direction, smooth, smooth.
                             weights.controls = NULL, weights.cases = NULL) {
   # create the roc object
   roc <- list()
-  class(roc) <- "roc"
+  class(roc) <- c("roc", "basic.roc")
   roc$percent <- percent
 
   # compute SE / SP

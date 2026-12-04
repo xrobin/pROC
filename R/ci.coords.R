@@ -92,7 +92,7 @@ ci.coords.smooth.roc <- function(smooth.roc,
 
   # A smoothed curve has no thresholds, hence threshold = FALSE, and no
   # default input: it is only matched (and required) with a non-character
-  # x, as in coords.smooth.roc().
+  # x, as in coords.basic.roc().
   input <- if (!is.character(x)) roc_utils_match_coords_input_args(input, threshold = FALSE)
   ret <- roc_utils_match_coords_ret_args(ret, threshold = FALSE)
   best.policy <- match.arg(best.policy)

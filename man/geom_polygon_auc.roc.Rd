@@ -1,7 +1,9 @@
 \encoding{UTF-8}
 \name{geom_polygon_auc}
 \alias{geom_polygon_auc.auc}
+\alias{geom_polygon_auc.basic.auc}
 \alias{geom_polygon_auc.roc}
+\alias{geom_polygon_auc.basic.roc}
 \alias{geom_polygon_auc.smooth.roc}
 \alias{geom_polygon_auc.list}
 \alias{geom_polygon_auc}
@@ -15,9 +17,8 @@
 }
 \usage{
 geom_polygon_auc(data, ...)
-\S3method{geom_polygon_auc}{auc}(data, fill = NULL, colour = NA, mapping = NULL, ...)
-\S3method{geom_polygon_auc}{roc}(data, ...)
-\S3method{geom_polygon_auc}{smooth.roc}(data, ...)
+\S3method{geom_polygon_auc}{basic.auc}(data, fill = NULL, colour = NA, mapping = NULL, ...)
+\S3method{geom_polygon_auc}{basic.roc}(data, ...)
 \S3method{geom_polygon_auc}{list}(data, ...)
 }
 

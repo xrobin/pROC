@@ -12,7 +12,7 @@ ggroc_auc_polygon_close <- function(df, specificity, sensitivity, one) {
   rbind(df, extra)
 }
 
-geom_polygon_auc.auc <- function(data, fill = NULL, colour = NA, mapping = NULL, ...) {
+geom_polygon_auc.basic.auc <- function(data, fill = NULL, colour = NA, mapping = NULL, ...) {
   load.ggplot2()
   extras <- size.to.linewidth(list(...))
   names(extras) <- sub("color", "colour", names(extras))
@@ -50,12 +50,10 @@ geom_polygon_auc.auc <- function(data, fill = NULL, colour = NA, mapping = NULL,
   )
 }
 
-geom_polygon_auc.roc <- function(data, ...) {
+geom_polygon_auc.basic.roc <- function(data, ...) {
   roc_utils_stop_if_no_auc(data, "data")
   geom_polygon_auc(roc_utils_auc_with_curve(data), ...)
 }
-
-geom_polygon_auc.smooth.roc <- geom_polygon_auc.roc
 
 geom_polygon_auc.list <- function(data, ...) {
   ggroc_layer_list(data, geom_polygon_auc, ...)

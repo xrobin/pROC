@@ -2,7 +2,9 @@
 \name{geom_polygon_max_auc}
 \alias{geom_polygon_max_auc}
 \alias{geom_polygon_max_auc.auc}
+\alias{geom_polygon_max_auc.basic.auc}
 \alias{geom_polygon_max_auc.roc}
+\alias{geom_polygon_max_auc.basic.roc}
 \alias{geom_polygon_max_auc.smooth.roc}
 \alias{geom_polygon_max_auc.list}
 
@@ -15,9 +17,8 @@
 }
 \usage{
 geom_polygon_max_auc(data, ...)
-\S3method{geom_polygon_max_auc}{auc}(data, fill = NULL, colour = NA, mapping = NULL, ...)
-\S3method{geom_polygon_max_auc}{roc}(data, ...)
-\S3method{geom_polygon_max_auc}{smooth.roc}(data, ...)
+\S3method{geom_polygon_max_auc}{basic.auc}(data, fill = NULL, colour = NA, mapping = NULL, ...)
+\S3method{geom_polygon_max_auc}{basic.roc}(data, ...)
 \S3method{geom_polygon_max_auc}{list}(data, ...)
 }
 

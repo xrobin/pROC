@@ -167,7 +167,7 @@ print.roc <- function(x, digits = max(3, getOption("digits") - 3), call = TRUE, 
   invisible(x)
 }
 
-print.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+print.basic.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   if (identical(attr(x, "partial.auc"), FALSE)) {
     cat("Area under the curve: ", signif(x, digits = digits), ifelse(attr(x, "percent"), "%", ""), "\n", sep = "")
   } else {

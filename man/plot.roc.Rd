@@ -2,7 +2,9 @@
 \name{plot.roc}
 \alias{plot}
 \alias{plot.roc}
+\alias{plot.basic.roc}
 \alias{plot.roc.roc}
+\alias{plot.roc.basic.roc}
 \alias{plot.smooth.roc}
 \alias{plot.roc.smooth.roc}
 \alias{plot.roc.default}
@@ -18,9 +20,8 @@
   formula (response~predictor) as in the \code{\link{roc}} function. 
 }
 \usage{
-\S3method{plot}{roc}(x, ...)
-\S3method{plot}{smooth.roc}(x, ...)
-\S3method{plot.roc}{roc}(x, add=FALSE, reuse.auc=TRUE,
+\S3method{plot}{basic.roc}(x, ...)
+\S3method{plot.roc}{basic.roc}(x, add=FALSE, reuse.auc=TRUE,
 axes=TRUE, legacy.axes=FALSE,
 # Generic arguments for par:
 xlim=if(x$percent){c(100, 0)} else{c(1, 0)},
@@ -97,7 +98,6 @@ panel.last=NULL,
 ...)
 \S3method{plot.roc}{formula}(x, data, ..., subset, na.action)
 \S3method{plot.roc}{default}(x, predictor, ...)
-\S3method{plot.roc}{smooth.roc}(x, ...)
 
 }
 		   

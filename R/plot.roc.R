@@ -51,11 +51,11 @@ plot.roc.default <- function(x, predictor, ...) {
   invisible(roc)
 }
 
-plot.roc.smooth.roc <- plot.smooth.roc <- function(x, ...) {
-  invisible(plot.roc.roc(x, ...)) # force usage of plot.roc.roc: only print.thres not working
+plot.basic.roc <- function(x, ...) {
+  plot.roc(x, ...)
 }
 
-plot.roc.roc <- function(x,
+plot.roc.basic.roc <- function(x,
                          add = FALSE,
                          reuse.auc = TRUE,
                          axes = TRUE,
@@ -246,7 +246,7 @@ plot.roc.roc <- function(x,
     )
   }
   draw.thres <- function(..., thresholds, pattern, pch, adj, cex, pattern.cex, best.method, best.weights, labels) {
-    points.roc(x, print.thres,
+    points.basic.roc(x, print.thres,
       pattern = print.thres.pattern, pch = print.thres.pch,
       adj = print.thres.adj, col = print.thres.col, cex = print.thres.cex,
       pattern.cex = print.thres.pattern.cex, best.method = print.thres.best.method,

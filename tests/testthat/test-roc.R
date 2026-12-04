@@ -636,3 +636,18 @@ test_that("a formula in a variable is not replaced by another one of its name wi
   expect_equal(as.numeric(f(aSAH)$auc), as.numeric(r.ndka$auc))
   expect_equal(as.numeric(with(aSAH, auc(outcome ~ wfns, quiet = TRUE))), as.numeric(r.wfns$auc))
 })
+
+test_that("curves and their AUC have the basic classes", {
+  expect_s3_class(r.s100b, c("roc", "basic.roc"), exact = TRUE)
+  expect_s3_class(smooth(r.s100b), c("smooth.roc", "basic.roc"), exact = TRUE)
+  expect_s3_class(auc(r.s100b), c("auc", "basic.auc", "numeric"), exact = TRUE)
+  expect_s3_class(r.s100b$auc, c("auc", "basic.auc", "numeric"), exact = TRUE)
+  expect_s3_class(auc(smooth(r.s100b)), c("auc", "basic.auc", "numeric"), exact = TRUE)
+  expect_s3_class(auc(r.s100b, partial.auc = c(1, 0.9)), c("auc", "basic.auc", "numeric"), exact = TRUE)
+})
+
+test_that("cov and roc.test stop on a second curve that is not a ROC curve", {
+  not.a.curve <- structure(list(sensitivities = c(1, 0), specificities = c(0, 1)), class = "foo")
+  expect_error(cov(r.s100b, not.a.curve), "'roc2' must be an object of class 'roc' or 'smooth.roc'.", fixed = TRUE)
+  expect_error(roc.test(r.s100b, not.a.curve), "'roc2' must be an object of class 'roc' or 'smooth.roc'.", fixed = TRUE)
+})

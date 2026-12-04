@@ -153,6 +153,14 @@ roc_utils_has_counts <- function(roc) {
   is.null(roc$weights) || all(roc$weights == round(roc$weights))
 }
 
+# The variance, covariance and tests need a curve with observations. Only the
+# first curve is dispatched on: 'arg' is the argument of another one.
+roc_utils_stop_if_not_curve <- function(roc, arg) {
+  if (!inherits(roc, c("roc", "smooth.roc"))) {
+    stop(sprintf("'%s' must be an object of class 'roc' or 'smooth.roc'.", arg), call. = FALSE)
+  }
+}
+
 # What has no weighted version
 roc_utils_stop_if_weighted <- function(roc, what) {
   if (!is.null(roc$weights)) {
@@ -751,7 +759,7 @@ load.suggested.package <- function(pkg) {
 # counts are not integers. Every other coordinate is then computed from the
 # counts, with one rounding.
 roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE) {
-  sizes <- roc_utils_class_sizes(if (inherits(roc, "smooth.roc")) attr(roc, "roc") else roc)
+  sizes <- roc_utils_class_sizes(if (inherits(roc, "roc")) roc else attr(roc, "roc"))
   ncases <- sizes[["cases"]]
   ncontrols <- sizes[["controls"]]
   substr.percent <- ifelse(roc$percent, 100, 1)
@@ -958,7 +966,7 @@ roc_utils_in_partial_auc <- function(roc, ignore = FALSE) {
 # roc_utils_optim_crit as before.
 roc_utils_optim_crit_counts <- function(roc, weights, method) {
   r <- (1 - weights[2]) / (weights[1] * weights[2])
-  if (!isTRUE(r == 1) || inherits(roc, "smooth.roc") || !roc_utils_has_counts(roc)) {
+  if (!isTRUE(r == 1) || !inherits(roc, "roc") || !roc_utils_has_counts(roc)) {
     return(NULL)
   }
   n1 <- roc_utils_class_sizes(roc)[["cases"]]
@@ -1118,7 +1126,7 @@ coord.class <- c(
 # midpoint the same way, with one rounding, so that a typed midpoint matches
 # it exactly. Counts are exact already.
 roc_utils_input_midpoint <- function(roc, input, below, above) {
-  if (coord.upper.limit[[input]] == "rate" && !inherits(roc, "smooth.roc") && roc_utils_has_counts(roc)) {
+  if (coord.upper.limit[[input]] == "rate" && inherits(roc, "roc") && roc_utils_has_counts(roc)) {
     n <- roc_utils_class_sizes(roc)[[coord.class[[input]]]]
     scale <- if (roc$percent) 100 else 1
     return(scale * (round(below * n / scale) + round(above * n / scale)) / (2 * n))
@@ -1129,7 +1137,7 @@ roc_utils_input_midpoint <- function(roc, input, below, above) {
 # The sensitivity at a recall gain v (see roc_utils_calc_coords), solved
 # for se: n1 / (n1 + n0 * (1 - v)), on the scale of the curve
 roc_utils_recall_gain_se <- function(roc, v) {
-  sizes <- roc_utils_class_sizes(if (inherits(roc, "smooth.roc")) attr(roc, "roc") else roc)
+  sizes <- roc_utils_class_sizes(if (inherits(roc, "roc")) roc else attr(roc, "roc"))
   scale <- if (roc$percent) 100 else 1
   scale * sizes[["cases"]] / (sizes[["cases"]] + sizes[["controls"]] * (1 - v / scale))
 }
@@ -1469,8 +1477,8 @@ roc_utils_set_call_names <- function(roc, call, predictor.name = NULL, response.
 # Only real thresholds are marked: with a partial AUC, coords(curve, "all")
 # also returns the interpolated limits of the window, with an NA threshold.
 roc_utils_marked_thresholds <- function(curve, thresholds, best.method, best.weights) {
-  smoothed <- inherits(curve, "smooth.roc")
-  # A smoothed curve has no thresholds: only "best" can be marked
+  smoothed <- !inherits(curve, "roc")
+  # Only an empirical curve has thresholds: only "best" can be marked on the others
   if (smoothed && !identical(coords_special_x(thresholds, roc = curve), "best")) {
     stop("Only 'best' 'thresholds' can be marked on a smoothed ROC curve: it has no thresholds.", call. = FALSE)
   }
@@ -1512,7 +1520,7 @@ roc_utils_threshold_labels <- function(pattern, threshold, specificity, sensitiv
 # by pROC 1.20 or later, which keep the fit (smooth_roc_binormal_params:
 # curves of pROC 1.19 hold a least-squares model instead)
 roc_utils_has_ml <- function(roc, auc = roc$auc) {
-  inherits(roc, "smooth.roc") && !isTRUE(has.partial.auc.auc(auc)) && (!is.null(roc$binormal) || !is.null(roc$proper))
+  inherits(roc, "smooth.roc") && !isTRUE(has.partial.auc.basic.auc(auc)) && (!is.null(roc$binormal) || !is.null(roc$proper))
 }
 
 # The error of DeLong's method for 'what' it does not support

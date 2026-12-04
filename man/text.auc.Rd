@@ -1,8 +1,10 @@
 \encoding{UTF-8}
 \name{text.auc}
 \alias{text.auc}
+\alias{text.basic.auc}
 \alias{text.confint.roc}
 \alias{text.roc}
+\alias{text.basic.roc}
 \alias{text.smooth.roc}
 
 \title{
@@ -18,11 +20,10 @@
   \code{\link[=confint.roc]{confint}}.
 }
 \usage{
-\S3method{text}{auc}(x, pattern = NULL, xy = NULL, adj = c(0, 1),
+\S3method{text}{basic.auc}(x, pattern = NULL, xy = NULL, adj = c(0, 1),
      col = par("col"), cex = par("cex"), ...)
 \S3method{text}{confint.roc}(x, pattern = NULL, ...)
-\S3method{text}{roc}(x, ...)
-\S3method{text}{smooth.roc}(x, ...)
+\S3method{text}{basic.roc}(x, ...)
 }
 
 \arguments{

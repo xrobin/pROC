@@ -39,7 +39,7 @@ lines.roc.formula <- function(x, data, ..., subset, na.action) {
   if (!roc_utils_is_curve(roc, plot = TRUE)) {
     return(invisible(roc))
   }
-  lines.roc.roc(roc, ...)
+  lines.roc.basic.roc(roc, ...)
   invisible(roc_utils_set_call_names(roc, match.call(), roc.data$predictor.names, roc.data$response.name))
 }
 
@@ -48,15 +48,15 @@ lines.roc.default <- function(x, predictor, ...) {
   if (!roc_utils_is_curve(roc, plot = TRUE)) {
     return(invisible(roc))
   }
-  lines.roc.roc(roc, ...)
+  lines.roc.basic.roc(roc, ...)
   invisible(roc_utils_set_call_names(roc, match.call()))
 }
 
-lines.roc.smooth.roc <- lines.smooth.roc <- function(x, ...) {
-  lines.roc.roc(x, ...) # force usage of lines.roc.roc
+lines.basic.roc <- function(x, ...) {
+  lines.roc(x, ...)
 }
 
-lines.roc.roc <- function(x, lwd = 2, ...) {
+lines.roc.basic.roc <- function(x, lwd = 2, ...) {
   suppressWarnings(lines(x$specificities, x$sensitivities, lwd = lwd, ...))
   invisible(x)
 }

@@ -2,8 +2,10 @@
 \name{coords}
 \alias{coords}
 \alias{coords.auc}
+\alias{coords.basic.auc}
 \alias{coords.roc}
 \alias{coords.smooth.roc}
+\alias{coords.basic.roc}
 
 \title{
   Coordinates of a ROC curve
@@ -14,13 +16,13 @@
 }
 \usage{
 coords(...)
-\S3method{coords}{auc}(auc, ...)
+\S3method{coords}{basic.auc}(auc, ...)
 \S3method{coords}{roc}(roc, x, input="threshold", ret=c("threshold",
 "specificity", "sensitivity"),  ignore.partial.auc=FALSE,
 as.list=FALSE, drop=TRUE, best.method=c("youden", "closest.topleft"),
 best.weights=c(1, 0.5), transpose = FALSE, as.matrix=FALSE,
 interpolate=c("linear", "conservative", "nearest"), ...)
-\S3method{coords}{smooth.roc}(smooth.roc, x, input, ret=c("specificity",
+\S3method{coords}{basic.roc}(smooth.roc, x, input, ret=c("specificity",
 "sensitivity"), ignore.partial.auc=FALSE, as.list=FALSE, drop=TRUE, 
 best.method=c("youden", "closest.topleft"), best.weights=c(1, 0.5), 
 transpose = FALSE, as.matrix=FALSE,

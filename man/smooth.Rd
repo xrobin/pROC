@@ -200,7 +200,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
 }
 
 \value{
-  A list of class \dQuote{smooth.roc} with the following fields:
+  A list of class \code{c("smooth.roc", "basic.roc")} with the following fields:
   \item{sensitivities}{the smoothed sensitivities defining the ROC curve.}
   \item{specificities}{the smoothed specificities defining the ROC curve.}
   \item{percent}{if the sensitivities, specificities and AUC are

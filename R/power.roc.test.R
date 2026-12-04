@@ -180,7 +180,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       roc2$auc[] <- covvar$auc[2]
       return(structure(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = power_roc_test_title(covvar$method, two = TRUE, paired = rocs.are.paired)), class = "power.htest"))
     } else {
-      stop("'roc2' must be an object of class 'roc' or 'smooth.roc'.")
+      roc_utils_stop_if_not_curve(roc2, "roc2")
     }
   } else {
     if (isTRUE(paired)) {

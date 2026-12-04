@@ -125,7 +125,7 @@ max_polygon.aupr <- max_polygon.auprg <- function(x, col = "#EEEEEE", ...) {
 # ROC curve leaves it free on the other side, where the label of an AUC starts
 text.aupr <- text.auprg <- function(x, pattern = NULL, xy = NULL, adj = c(1, 1),
                                     col = par("col"), cex = par("cex"), ...) {
-  text.auc(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
+  text.basic.auc(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
 }
 
 ##########  ggplot2  ##########
