@@ -347,6 +347,13 @@ test_that("curves of ordered predictors saved by pROC 1.19 ask to be rebuilt whe
   expect_error(coords(old, 2.5), "built by pROC 1.19 or earlier", fixed = TRUE)
   expect_error(coords(old, "3"), "built by pROC 1.19 or earlier", fixed = TRUE)
   expect_error(ci.thresholds(old, thresholds = 2.5), "built by pROC 1.19 or earlier", fixed = TRUE)
+  ci <- confint(old, "thresholds", boot.n = 2, progress = "none")
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  plot(old)
+  expect_error(arrows(ci), "built by pROC 1.19 or earlier", fixed = TRUE)
+  # the best point does not read the thresholds
+  expect_silent(arrows(confint(old, "coords", x = "best", ret = c("specificity", "sensitivity"), boot.n = 2, progress = "none")))
 
   # What doesn't read the thresholds as values still works
   expect_equal(as.numeric(ci.auc(old)), as.numeric(ci.auc(r.wfns)))
