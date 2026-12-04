@@ -16,13 +16,14 @@ expect_ggroc_doppelganger <- function(title, fig, ...) {
 
 # Evaluate 'code', typically a skip_*() call. If it skips, announce the vdiffr
 # snapshots of the running test first: testthat deletes the snapshots a full
-# run doesn't announce, and vdiffr announces a snapshot only when it compares.
+# run doesn't announce, and vdiffr announces one only when expect_doppelganger()
+# is reached.
 announce_on_skip <- function(code) {
   withCallingHandlers(code, skip = function(cnd) {
     local_edition(3) # announce_snapshot_file() needs it; reverts on exit
-    for (call in sys.calls()) {
-      if (identical(call[[1]], quote(test_that))) {
-        for (title in doppelganger_titles(call)) {
+    for (frame_call in sys.calls()) {
+      if (identical(frame_call[[1]], quote(test_that))) {
+        for (title in doppelganger_titles(frame_call)) {
           announce_snapshot_file(name = paste0(snapshot_name(title), ".svg"))
         }
       }
@@ -30,17 +31,16 @@ announce_on_skip <- function(code) {
   })
 }
 
-# Titles of the expect_doppelganger() calls in 'expr'
+# Literal titles of the expect_doppelganger() calls in 'expr'
 doppelganger_titles <- function(expr) {
   titles <- character()
   if (is.call(expr)) {
     if (identical(expr[[1]], quote(expect_doppelganger)) ||
       identical(expr[[1]], quote(expect_ggroc_doppelganger))) {
       title <- match.call(expect_doppelganger, expr)$title
-      if (!is.character(title)) {
-        stop("Snapshot titles must be literal strings: ", deparse(expr)[1])
+      if (is.character(title)) {
+        titles <- title
       }
-      titles <- title
     }
     for (arg in as.list(expr)) {
       if (!missing(arg)) {
