@@ -102,6 +102,70 @@ average_roc_thresholds <- function(rocs) {
   ))
 }
 
+# The binomial confidence intervals of an average curve, as a "confint.roc"
+# (see confint.roc): mean +- z sqrt(mean (1 - mean) / k), where k is the number
+# of curves (Macskassy & Provost 2004, section 3.2). What was averaged has an
+# interval: the sensitivity at 'specificities' (vertical), the specificity at
+# 'sensitivities' (horizontal), or both at 'thresholds' of the average curve
+# (threshold): '...' holds these points.
+confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curves) {
+  of <- c(vertical = "se", horizontal = "sp", threshold = "thresholds")[[object$method]]
+  if (!missing(parm) && !identical(parm, of)) {
+    stop(sprintf("'parm' must be \"%s\" for a curve averaged with method = \"%s\".", of, object$method))
+  }
+  if (!roc_utils_is_single_number(level) || level > 1 || level < 0) {
+    stop("'level' must be a single number within the interval [0,1].")
+  }
+  if (!is.numeric(k) || length(k) != 1 || is.na(k) || k <= 0) {
+    stop("'k' must be a single positive number.")
+  }
+  at.name <- c(se = "specificities", sp = "sensitivities", thresholds = "thresholds")[[of]]
+  at <- list(...)
+  if (length(at) && !identical(names(at), at.name)) {
+    stop(sprintf(
+      "confint() of a curve averaged with method = \"%s\" takes '%s', and no other argument in '...'.",
+      object$method, at.name
+    ))
+  }
+  one <- if (object$percent) 100 else 1
+  if (of == "thresholds") {
+    # 11 of them by default, as the specificities and sensitivities
+    at <- if (length(at)) at[[1]] else object$thresholds[unique(round(seq(1, length(object$thresholds), length.out = 11)))]
+    point <- match(at, object$thresholds)
+    if (anyNA(point)) {
+      stop("'thresholds' must be thresholds of the average curve.")
+    }
+    input <- "threshold"
+    means <- list(specificity = object$specificities[point], sensitivity = object$sensitivities[point])
+  } else {
+    at <- if (length(at)) at[[1]] else seq(0, 1, 0.1) * one
+    if (!is.numeric(at) || anyNA(at) || any(at < 0 | at > one)) {
+      stop(sprintf("'%s' must be numbers between 0 and %d.", at.name, one))
+    }
+    input <- c(se = "specificity", sp = "sensitivity")[[of]]
+    means <- as.list(coords(object, at, input = input, ret = c(se = "sensitivity", sp = "specificity")[[of]]))
+  }
+  bounds <- lapply(means, function(mean) average_roc_binomial_ci(mean / one, k, level) * one)
+  frame <- data.frame(
+    input = input, x = rep(at, length(means)), parm = rep(names(means), each = length(at)),
+    lower = unlist(lapply(bounds, `[`, 1, ), use.names = FALSE),
+    upper = unlist(lapply(bounds, `[`, 3, ), use.names = FALSE)
+  )
+  attr(frame, "sides") <- "two.sided"
+  attr(frame, "method") <- "binomial"
+  attr(frame, "k") <- k
+  attr(frame, "roc") <- roc_utils_bare_curve(object)
+  roc_utils_confint_frame(frame, level, list())
+}
+
+# The normal interval of each proportion 'mean' out of 'k', as (lower, mean,
+# upper) in rows
+average_roc_binomial_ci <- function(mean, k, level) {
+  vapply(mean, function(mean) {
+    roc_utils_normal_ci(mean, sqrt(mean * (1 - mean) / k), level, "two.sided")
+  }, numeric(3))
+}
+
 print.average.roc <- function(x, digits = max(3, getOption("digits") - 3), call = TRUE, ...) {
   if (call) {
     cat("\nCall:\n", deparse(x$call), "\n\n", sep = "")

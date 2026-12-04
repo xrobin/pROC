@@ -11,6 +11,7 @@ S3method("are.paired", "mv.multiclass.auc")
 
 export(average.roc)
 S3method("print", "average.roc")
+S3method("confint", "average.roc")
 
 export(auc)
 S3method("auc", "roc")

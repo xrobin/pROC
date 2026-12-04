@@ -263,6 +263,8 @@ print_ci_method <- function(x) {
     paste0("DeLong", logit)
   } else if (identical(attr(x, "method"), "ml")) {
     paste0("maximum likelihood", logit)
+  } else if (identical(attr(x, "method"), "binomial")) {
+    paste0("binomial, k = ", attr(x, "k"))
   } else {
     paste0(attr(x, "boot.n"), " ", ifelse(attr(x, "boot.stratified"), "stratified", "non-stratified"), " bootstrap replicates")
   }

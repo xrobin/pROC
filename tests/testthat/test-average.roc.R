@@ -156,7 +156,7 @@ test_that("an average curve is plotted like other curves", {
   expect_s3_class(ggroc(averaged) + geom_polygon_auc(averaged) + geom_text_auc(averaged), "ggplot")
 })
 
-test_that("an average curve has no variance, confidence interval or test", {
+test_that("an average curve has no variance, bootstrap or test", {
   averaged <- average.roc(fold.rocs)
   r <- fold.rocs[[1]]
   second <- "'roc2' must be an object of class 'roc' or 'smooth.roc'."
@@ -164,7 +164,103 @@ test_that("an average curve has no variance, confidence interval or test", {
   expect_error(cov(r, auc(averaged)), second, fixed = TRUE)
   expect_error(roc.test(r, averaged), second, fixed = TRUE)
   expect_error(power.roc.test(r, averaged), second, fixed = TRUE)
-  for (generic in c("confint", "ci", "var", "roc.test", "power.roc.test", "smooth", "are.paired")) {
+  for (generic in c("ci", "var", "roc.test", "power.roc.test", "smooth", "are.paired")) {
     expect_error(do.call(generic, list(averaged)))
+  }
+})
+
+test_that("confint of an average curve is the binomial interval of binom.confint", {
+  # Macskassy & Provost (2004), section 3.2: mean +- z sqrt(mean (1 - mean) / k).
+  # Expected values from binom::binom.confint(mean * k, k, methods = "asymptotic")
+  # (binom 1.1.2), which does not bound them to [0, 1]
+  averaged <- average.roc(fold.rocs)
+  sp <- c(0.9, 0.7, 0.5, 0.1)
+  ci <- confint(averaged, specificities = sp)
+  expect_s3_class(ci, c("confint.roc", "data.frame"), exact = TRUE)
+  expect_identical(ci$input, rep("specificity", 4))
+  expect_identical(ci$x, sp)
+  expect_identical(ci$parm, rep("sensitivity", 4))
+  expect_equal(ci$lower, c(0.0404351523406475, 0.3307126925928051, 0.3863881568026946, 0.8381529622137042))
+  expect_equal(ci$upper, c(0.916130504225009, 1, 1, 1)) # 1.115, 1.135 and 1.112
+  expect_identical(attr(ci, "conf.level"), 0.95)
+  expect_identical(attr(ci, "k"), 5L)
+
+  # 'k' is the number of curves unless it is given
+  ci <- confint(averaged, specificities = sp, level = 0.9, k = 41)
+  expect_equal(ci$lower, c(0.349962551283564, 0.608017845714907, 0.650844539746078, 0.934894157808468))
+  expect_equal(ci$upper, c(0.606603105282092, 0.837941750244689, 0.870115056213518, 1)) # 1.015
+  expect_identical(attr(ci, "k"), 41)
+
+  # Horizontal: the specificity at sensitivities
+  ci <- confint(average.roc(fold.rocs, "horizontal"), sensitivities = c(0.5, 0.9))
+  expect_identical(ci$input, rep("sensitivity", 2))
+  expect_identical(ci$parm, rep("specificity", 2))
+  expect_equal(ci$lower, c(0.700373981056834, 0)) # -0.142
+  expect_equal(ci$upper, c(1, 0.587123547882841)) # 1.155
+})
+
+test_that("confint of an average curve is that of what was averaged", {
+  vertical <- average.roc(fold.rocs)
+  ci <- confint(vertical)
+  expect_identical(ci$x, seq(0, 1, 0.1))
+  expect_identical(confint(vertical, "se"), ci)
+  # an interval holds its mean, and is the point where the mean is 0 or 1
+  mean <- coords(vertical, ci$x, input = "specificity", ret = "sensitivity")$sensitivity
+  expect_true(all(ci$lower <= mean & mean <= ci$upper))
+  expect_identical(c(ci$lower[1], ci$upper[1]), c(1, 1))
+
+  # Thresholds: both coordinates at thresholds of the curve
+  threshold <- average.roc(fold.rocs, "threshold")
+  ci <- confint(threshold)
+  expect_identical(ci$parm, rep(c("specificity", "sensitivity"), each = 11))
+  expect_equal(ci$x, rep(c(-Inf, 0.075, 0.125, 0.175, 0.245, 0.31, 0.395, 0.465, 0.54, 0.755, Inf), 2))
+  at <- threshold$thresholds[c(10, 20)]
+  ci <- confint(threshold, thresholds = at, k = 20)
+  half <- function(mean) qnorm(0.975) * sqrt(mean * (1 - mean) / 20)
+  sp <- threshold$specificities[c(10, 20)]
+  se <- threshold$sensitivities[c(10, 20)]
+  expect_equal(ci$lower, pmax(c(sp - half(sp), se - half(se)), 0))
+  expect_equal(ci$upper, pmin(c(sp + half(sp), se + half(se)), 1))
+
+  # Percent
+  percent <- average.roc(lapply(fold.rocs, function(r) {
+    roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
+  }))
+  ci <- confint(vertical)
+  ci.percent <- confint(percent)
+  expect_equal(ci.percent$x, ci$x * 100)
+  expect_equal(ci.percent$lower, ci$lower * 100)
+  expect_equal(ci.percent$upper, ci$upper * 100)
+
+  expect_output(print(confint(vertical, k = 41)), "95% CI (binomial, k = 41):", fixed = TRUE)
+})
+
+test_that("confint of an average curve checks its arguments", {
+  vertical <- average.roc(fold.rocs)
+  threshold <- average.roc(fold.rocs, "threshold")
+  expect_error(confint(vertical, "sp"), "'parm' must be \"se\" for a curve averaged with method = \"vertical\".", fixed = TRUE)
+  expect_error(confint(threshold, "se"), "'parm' must be \"thresholds\"", fixed = TRUE)
+  expect_error(confint(vertical, level = 95), "'level' must be a single number within the interval [0,1].", fixed = TRUE)
+  expect_error(confint(vertical, k = 0), "'k' must be a single positive number.", fixed = TRUE)
+  expect_error(confint(vertical, k = c(5, 10)), "'k' must be a single positive number.", fixed = TRUE)
+  expect_error(confint(vertical, sensitivities = 0.5), "takes 'specificities', and no other argument", fixed = TRUE)
+  expect_error(confint(vertical, boot.n = 10), "takes 'specificities', and no other argument", fixed = TRUE)
+  expect_error(confint(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
+  expect_error(confint(threshold, thresholds = 0.123456), "'thresholds' must be thresholds of the average curve.", fixed = TRUE)
+})
+
+test_that("the confidence intervals of an average curve can be drawn", {
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  for (method in c("vertical", "horizontal", "threshold")) {
+    averaged <- average.roc(fold.rocs, method = method)
+    plot(averaged)
+    expect_silent(arrows(confint(averaged)))
+  }
+  expect_silent(polygon(confint(average.roc(fold.rocs), specificities = seq(0, 1, 0.05))))
+  skip_if_not_installed("ggplot2")
+  for (method in c("vertical", "horizontal", "threshold")) {
+    averaged <- average.roc(fold.rocs, method = method)
+    expect_s3_class(ggroc(averaged) + geom_errorbar_confint(confint(averaged)), "ggplot")
   }
 })

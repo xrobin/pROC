@@ -438,6 +438,10 @@ roc_utils_confint_not_drawable <- function(by, at) {
 roc_utils_confint_centre <- function(x, at, by) {
   roc <- attr(x, "roc")
   pair <- c("specificity", "sensitivity")
+  if (inherits(roc, "average.roc")) {
+    # (the thresholds of confint.average.roc are those of the curve)
+    return(as.data.frame(lapply(unclass(roc)[c("specificities", "sensitivities")], `[`, match(at, roc$thresholds)), col.names = pair))
+  }
   thresholds <- if (roc_utils_is_ordered_roc(roc)) as.character(at) %in% levels(roc$thresholds) else rep(is.numeric(at), length(at))
   best <- !thresholds & as.character(at) == "best"
   if (!all(thresholds | best)) {

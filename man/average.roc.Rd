@@ -2,16 +2,20 @@
 \name{average.roc}
 \alias{average.roc}
 \alias{print.average.roc}
+\alias{confint.average.roc}
 
 \title{
   Average ROC curves
 }
 \description{
   This function averages several ROC curves, for instance those of the
-  folds of a cross-validation, into one curve.
+  folds of a cross-validation, into one curve. \code{confint} computes
+  the binomial confidence intervals of the average.
 }
 \usage{
 average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
+\S3method{confint}{average.roc}(object, parm, level = 0.95, ...,
+  k = object$curves)
 }
 
 \arguments{
@@ -21,6 +25,23 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   \item{method}{how the curves are averaged, see the Details section.
     \code{"threshold"} needs \dQuote{roc} objects with the same
     \code{direction}.
+  }
+  \item{object}{an average curve from \code{average.roc}.}
+  \item{parm}{what the confidence intervals are of: what was averaged,
+    that is \dQuote{se} (\code{method = "vertical"}), \dQuote{sp}
+    (\dQuote{horizontal}) or \dQuote{thresholds} (\dQuote{threshold}).
+    It can be left out.
+  }
+  \item{level}{the confidence level.}
+  \item{\dots}{where to compute the intervals: \code{specificities}
+    (\code{method = "vertical"}) or \code{sensitivities}
+    (\dQuote{horizontal}), by default from 0 to 1 (or 100 with
+    \code{percent}) by 0.1 (or 10), or \code{thresholds}
+    (\dQuote{threshold}) among those of the average curve, by default 11
+    of them at regular intervals of their ranks.
+  }
+  \item{k}{the number of observations of the binomial distribution: by
+    default, the number of curves that were averaged.
   }
 }
 
@@ -46,6 +67,16 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   averages is the mean of the areas under the curves.
 
   The curves have the same weight, whatever their number of observations.
+
+  \code{confint} assumes that each averaged sensitivity or specificity
+  is a binomial proportion \eqn{\mu}{mu} observed on \code{k} trials
+  (Macskassy and Provost, 2004, section 3.2): its interval is
+  \deqn{\mu \pm z \sqrt{\mu (1 - \mu) / k}}{mu +- z * sqrt(mu * (1 - mu) / k)}
+  with \eqn{z} the normal quantile of \code{level}, bounded to the
+  interval from 0 to 1 (or 100). With \code{method = "threshold"}, both
+  the specificity and the sensitivity of each threshold have an interval.
+  The intervals only depend on the average and on \code{k}, not on how
+  much the curves differ.
 }
 
 \value{
@@ -68,18 +99,30 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   The average curve has coordinates (\code{\link{coords}}), an area
   (\code{\link{auc}}) and can be plotted (\code{\link[=plot.roc]{plot}},
   \code{\link[=lines.roc]{lines}}, \code{\link{ggroc}}) like a smoothed
-  curve. It holds no observations: no variance, confidence interval or
-  test is available.
+  curve. It holds no observations: no variance, bootstrap or test is
+  available.
+
+  \code{confint} returns a data frame of class \dQuote{confint.roc}
+  with one row per interval, as described in
+  \code{\link[=confint.roc]{confint}}, which
+  \code{\link[=arrows.confint.roc]{arrows}},
+  \code{\link[=polygon.confint.roc]{polygon}} and
+  \code{\link{geom_errorbar_confint}} draw.
 }
 
 \references{
   Tom Fawcett (2006) ``An introduction to ROC analysis''. \emph{Pattern
     Recognition Letters} \bold{27}, 861--874. DOI:
   \doi{10.1016/j.patrec.2005.10.010}.
+
+  Sofus A. Macskassy and Foster Provost (2004) ``Confidence bands for ROC
+    curves: methods and an empirical study''. \emph{Proceedings of the
+    First Workshop on ROC Analysis in AI (ROCAI-2004)}.
 }
 
 \seealso{
-  \code{\link{roc}}, \code{\link{auc}}, \code{\link{coords}}
+  \code{\link{roc}}, \code{\link{auc}}, \code{\link{coords}},
+  \code{\link[=confint.roc]{confint}}
 }
 
 \examples{
@@ -104,6 +147,12 @@ for (r in rocs) lines(r, col = "grey", lwd = 1)
 # Other methods
 lines(average.roc(rocs, method = "horizontal"), col = "blue")
 lines(average.roc(rocs, method = "threshold"), col = "red")
+
+# Binomial confidence intervals
+confint(average)
+confint(average, specificities = c(0.9, 0.8), k = 41)
+plot(average)
+arrows(confint(average))
 }
 
 \keyword{univar}
