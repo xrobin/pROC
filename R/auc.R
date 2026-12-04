@@ -54,16 +54,14 @@ auc.default <- function(response, predictor, ...) {
 # The area of a curve with observations is an 'auc', which has a variance,
 # confidence intervals and tests. That of any other curve is a 'basic.auc'.
 auc.roc <- function(roc, ...) {
-  roc_utils_as_auc(auc.basic.roc(roc, ...))
-}
-
-auc.smooth.roc <- function(smooth.roc, ...) {
-  roc_utils_as_auc(auc.basic.roc(smooth.roc, ...))
-}
-
-roc_utils_as_auc <- function(auc) {
+  auc <- auc.basic.roc(roc, ...)
   class(auc) <- c("auc", class(auc))
   auc
+}
+
+# callers pass the curve as auc(smooth.roc = )
+auc.smooth.roc <- function(smooth.roc, ...) {
+  auc.roc(smooth.roc, ...)
 }
 
 auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weighted", "micro")) {
