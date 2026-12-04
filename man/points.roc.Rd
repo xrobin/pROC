@@ -54,8 +54,8 @@
     \code{best.method} and \code{best.weights} for details.
   }
   \item{\dots}{additional arguments passed to \code{\link{points}} and
-    \code{\link{text}}. For \code{points.auc}, the arguments of
-    \code{points.roc}.
+    \code{\link{text}}. For \code{points.basic.auc}, the arguments of
+    \code{points.basic.roc}.
   }
 }
 

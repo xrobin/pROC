@@ -56,8 +56,8 @@ geom_roc_threshold(data, ...)
     \code{\link{ggroc}}.
   }
   \item{\dots}{additional aesthetics for the point and text layers.
-    For \code{geom_roc_threshold.auc}, the arguments of
-    \code{geom_roc_threshold.roc}.
+    For \code{geom_roc_threshold.basic.auc}, the arguments of
+    \code{geom_roc_threshold.basic.roc}.
   }
 }
 

@@ -127,17 +127,19 @@ confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curv
   one <- if (object$percent) 100 else 1
   # 11 points by default
   where <- switch(of,
-    se = function(specificities = seq(0, 1, 0.1) * one) specificities,
-    sp = function(sensitivities = seq(0, 1, 0.1) * one) sensitivities,
+    se = function(specificities = seq(0, 100, 10) / (100 / one)) specificities,
+    sp = function(sensitivities = seq(0, 100, 10) / (100 / one)) sensitivities,
     thresholds = function(thresholds = object$thresholds[unique(round(seq(1, length(object$thresholds), length.out = 11)))]) thresholds
   )
   at <- where(...)
   if (of == "thresholds") {
-    if (is.numeric(at) && is.ordered(object$thresholds)) {
+    ordered <- is.ordered(object$thresholds)
+    if (is.numeric(at) && ordered) {
       stop("Numeric 'thresholds' is not supported for ordered ROC curves. Pass level labels as character or ordered.")
     }
     point <- match(at, object$thresholds)
-    if (length(at) == 0 || anyNA(point)) {
+    # (numbers only on the curve of a numeric predictor: match() also takes them as text)
+    if (length(at) == 0 || anyNA(point) || (!ordered && !is.numeric(at))) {
       stop("'thresholds' must be thresholds of the average curve.")
     }
     input <- "threshold"

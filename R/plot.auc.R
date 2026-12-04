@@ -228,7 +228,7 @@ text.basic.roc <- function(x, ...) {
 roc_utils_text_area <- function(x, ci = NULL, pattern = NULL, xy = NULL,
                                 adj = if (inherits(x, c("aupr", "auprg"))) c(1, 1) else c(0, 1),
                                 col = par("col"), cex = par("cex"), ...) {
-  roc_utils_stop_if_no_device("text.auc")
+  roc_utils_stop_if_no_device("text")
   invisible(roc_utils_draw_auc_text(x, ci = ci, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...))
 }
 

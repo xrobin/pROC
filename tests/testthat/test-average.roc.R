@@ -178,6 +178,21 @@ test_that("an average curve has no variance, bootstrap or test", {
   expect_error(power.roc.test(r, averaged), second, fixed = TRUE)
 })
 
+test_that("power.roc.test takes the AUC of an average curve as its value", {
+  averaged <- average.roc(fold.rocs)
+  expected <- power.roc.test(auc = as.numeric(auc(averaged)), ncontrols = 50, ncases = 50)
+  expect_equal(power.roc.test(auc = auc(averaged), ncontrols = 50, ncases = 50)$power, expected$power)
+  percent <- average.roc(lapply(fold.rocs, function(r) {
+    roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
+  }))
+  expect_equal(power.roc.test(auc = auc(percent), ncontrols = 50, ncases = 50)$power, expected$power)
+  expect_error(
+    power.roc.test(auc = auc(averaged, partial.auc = c(1, 0.9)), ncontrols = 50, ncases = 50),
+    "Power calculation for one ROC curve is only available for the full AUC.",
+    fixed = TRUE
+  )
+})
+
 test_that("coords of a curve without observations has no counts", {
   averaged <- average.roc(fold.rocs)
   co <- coords(averaged, 0.9, input = "specificity", ret = c("sensitivity", "tp", "fp", "ppv", "accuracy", "fpr", "lr_pos"))
@@ -229,11 +244,11 @@ test_that("confint of an average curve is the binomial interval of binom.confint
 test_that("confint of an average curve is that of what was averaged", {
   vertical <- average.roc(fold.rocs)
   ci <- confint(vertical)
-  expect_identical(ci$x, seq(0, 1, 0.1))
+  expect_identical(ci$x, c(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1)) # as in confint.roc
   expect_identical(confint(vertical, "se"), ci)
   # matched as in confint.roc
   expect_identical(confint(vertical, "s"), ci)
-  expect_identical(confint(vertical, spec = seq(0, 1, 0.1)), ci)
+  expect_identical(confint(vertical, spec = ci$x), ci)
   # an interval holds its mean, and is the point where the mean is 0 or 1
   mean <- coords(vertical, ci$x, input = "specificity", ret = "sensitivity")$sensitivity
   expect_true(all(ci$lower <= mean & mean <= ci$upper))
@@ -280,6 +295,7 @@ test_that("confint of an average curve checks its arguments", {
   expect_error(confint(vertical, specificities = numeric(0)), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(confint(threshold, thresholds = 0.123456), "'thresholds' must be thresholds of the average curve.", fixed = TRUE)
   expect_error(confint(threshold, thresholds = numeric(0)), "'thresholds' must be thresholds of the average curve.", fixed = TRUE)
+  expect_error(confint(threshold, thresholds = "0.075"), "'thresholds' must be thresholds of the average curve.", fixed = TRUE)
   # an ordered predictor has levels, not numbers, as in confint.roc
   ordered <- average.roc(lapply(1:5, function(k) {
     roc(aSAH$outcome[fold == k], aSAH$wfns[fold == k], levels = c("Good", "Poor"), direction = "<")
