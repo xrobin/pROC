@@ -307,6 +307,9 @@ ci_coords_check_count_input <- function(curve, x, input) {
 # Replace non-numeric columns (ie. ordered thresholds) with NA, as they
 # cannot be summarized into a CI.
 ci_coords_numeric_columns <- function(df) {
+  if (all(vapply(df, is.numeric, logical(1)))) {
+    return(df) # nothing to replace: skip the slow `[<-.data.frame`
+  }
   df[] <- lapply(df, function(col) {
     if (is.numeric(col)) {
       col

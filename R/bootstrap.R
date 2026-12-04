@@ -106,7 +106,9 @@ bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified,
 # being repeated at two dozen call sites.
 #
 # FUN.VALUE is the NA replicate of the caller: a vector, or a matrix (a
-# replicate that is a data frame, such as ci.coords', is taken as a matrix).
+# replicate that is a data frame of numeric columns, such as ci.coords', is
+# taken column by column, as a matrix; unlist() is much faster than
+# as.matrix()).
 # Every replicate must have its length and type: vapply() makes a wrong shape
 # an error instead of values shifted or recycled between replicates. The
 # replicates are assembled as vapply() does, one column (or one slice of the
@@ -136,7 +138,7 @@ bootstrap.replicates <- function(boot.n, FUN, ..., FUN.VALUE,
     replicates <- lapply(seq_len(boot.n), FUN, ...)
   }
   values <- vapply(replicates, function(value) {
-    if (is.data.frame(value)) as.matrix(value) else value
+    if (is.data.frame(value)) unlist(value, use.names = FALSE) else value
   }, FUN.VALUE)
   if (simplify == "rows") {
     t(matrix(values, nrow = length(FUN.VALUE)))
