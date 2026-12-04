@@ -26,7 +26,7 @@ cov.default <- function(...) {
 }
 
 cov.auc <- function(roc1, roc2, ...) {
-  cov.roc(roc1, roc2, ...)
+  cov.roc(roc_utils_with_auc(roc1), roc2, ...)
 }
 
 cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
@@ -102,13 +102,10 @@ cov.roc <- function(roc1, roc2,
     return(0)
   }
   roc_utils_stop_if_pr_area(roc2, "cov")
-  if (!inherits(roc2, "auc")) {
-    roc_utils_stop_if_not_curve(roc2, "roc2")
+  if (inherits(roc2, "auc")) {
+    roc2 <- roc_utils_with_auc(roc2)
   }
-  # The AUCs are computed on the curves as given: the pairing below applies
-  # their specification to the re-paired curves
-  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
-  roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
+  roc_utils_stop_if_not_curve(roc2, "roc2")
 
   if (roc_utils_is_perfect_curve(roc1) && roc_utils_is_perfect_curve(roc2)) {
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
@@ -139,6 +136,9 @@ cov.roc <- function(roc1, roc2,
   # use the curves without the observations missing in either of them
   roc1 <- attr(rocs.are.paired, "roc1")
   roc2 <- attr(rocs.are.paired, "roc2")
+  # The AUCs of the curves as paired, before they are unsmoothed
+  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
+  roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
   # Unsmooth after the pairing, which re-pairs smoothed curves with their
   # smoothed AUC
   if (smooth1) {

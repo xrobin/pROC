@@ -217,7 +217,7 @@ test_that("ci.auc.auc works with a partial AUC from a roc with full AUC", {
 # Uses a very small number of iterations for speed
 # Doesn't test whether the results are correct.
 for (stratified in c(TRUE, FALSE)) {
-  for (test.roc in list(r.s100b, smooth(r.s100b), auc(r.s100b), r.s100b.partial1, r.s100b.partial2$auc)) {
+  for (test.roc in list(r.s100b, smooth(r.s100b), auc(r.s100b), r.s100b.partial1, auc(r.s100b, partial.auc = c(.9, .99), partial.auc.focus = "se"))) {
     test_that("ci.auc with bootstrap works", {
       n <- round(runif(1, 3, 9)) # keep boot.n small
       test.ci <- ci.auc(test.roc, method = "bootstrap", boot.n = n, conf.level = .91, boot.stratified = stratified)

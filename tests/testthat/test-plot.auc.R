@@ -92,7 +92,7 @@ test_that("polygon/max_polygon/text work on 'auc', 'roc' and 'smooth.roc'", {
   pdf(NULL)
   on.exit(dev.off())
 
-  aucobj <- r.s100b$auc
+  aucobj <- auc(r.s100b)
   plot(r.s100b)
   expect_identical(polygon(aucobj), aucobj)
   expect_identical(max_polygon(aucobj), aucobj)

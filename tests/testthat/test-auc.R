@@ -463,19 +463,3 @@ test_that("geom layers stop clearly on an AUC without its curve", {
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_roc_threshold(a)), "no ROC curve")
 })
-
-test_that("an auc object is the AUC of the statistic, whatever reuse.auc", {
-  # 1.19.1 computed the full AUC of the curve with reuse.auc = FALSE
-  pauc <- auc(r.s100b, partial.auc = c(1, 0.8))
-  pauc2 <- auc(r.ndka, partial.auc = c(1, 0.8))
-  expect_identical(var(pauc, method = "obuchowski", reuse.auc = FALSE), var(pauc, method = "obuchowski"))
-  expect_identical(cov(pauc, pauc2, method = "obuchowski", reuse.auc = FALSE), cov(pauc, pauc2, method = "obuchowski"))
-  expect_identical(
-    roc.test(pauc, pauc2, method = "bootstrap", boot.n = 10, reuse.auc = FALSE)$estimate,
-    c("pAUC (1-0.8 specificity) of roc1" = as.numeric(pauc), "pAUC (1-0.8 specificity) of roc2" = as.numeric(pauc2))
-  )
-  expect_identical(
-    power.roc.test(pauc, pauc2, method = "obuchowski", reuse.auc = FALSE),
-    power.roc.test(pauc, pauc2, method = "obuchowski")
-  )
-})

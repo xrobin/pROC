@@ -147,7 +147,7 @@ polygon.basic.auc <- function(x, col = "gainsboro", lty = par("lty"), density = 
 
 polygon.basic.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
-  polygon(roc_utils_auc_of(x), ...)
+  polygon(roc_utils_auc_with_curve(x), ...)
   invisible(x)
 }
 
@@ -172,7 +172,7 @@ max_polygon.basic.auc <- function(x, col = "#EEEEEE", ...) {
 
 max_polygon.basic.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
-  max_polygon(roc_utils_auc_of(x), ...)
+  max_polygon(x$auc, ...)
   invisible(x)
 }
 
@@ -218,7 +218,7 @@ text.basic.auc <- function(x, pattern = NULL, xy = NULL, adj = c(0, 1),
 
 text.basic.roc <- function(x, ...) {
   roc_utils_stop_if_no_auc(x)
-  text.basic.auc(roc_utils_auc_of(x), ...)
+  text.basic.auc(x$auc, ...)
 }
 
 # The label of the area 'x' with its CI 'ci'. The label of a PR area ends at

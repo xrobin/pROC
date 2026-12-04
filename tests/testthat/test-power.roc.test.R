@@ -446,7 +446,7 @@ test_that("power.roc.test with binormal parameters refuses different FPR ranges"
 })
 
 test_that("power.roc.test bootstraps a partial AUC with one ROC curve", {
-  for (curve in list(r.s100b.partial, r.s100b.percent.partial1, r.s100b.partial$auc)) {
+  for (curve in list(r.s100b.partial, r.s100b.percent.partial1, auc(r.s100b, partial.auc = c(1, 0.9)))) {
     res <- power.roc.test(curve, boot.n = 10)
     expect_true(res$power >= 0 && res$power <= 1)
   }

@@ -25,7 +25,8 @@ power.roc.test.auc <- function(roc1, roc2, ...) {
   if (missing(roc1)) { # given as 'auc = ': dispatched here on its class
     stop("An 'auc' object is taken as its ROC curve ('roc1'). Pass as.numeric() of it as 'auc' to use its value as the expected AUC.")
   }
-  power.roc.test.roc(roc1, roc2, ...)
+  # Dispatch again: the curve of an auc can be a smoothed curve
+  power.roc.test(roc_utils_with_auc(roc1, keep.curve = TRUE), roc2, ...)
 }
 
 power.roc.test.smooth.roc <- function(roc1, roc2, ...) {
@@ -54,7 +55,6 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
                                reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
                                paired = NULL, ncontrols = NULL, ncases = NULL,
                                ...) {
-  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ..., keep.curve = TRUE)
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
   power_roc_test_stop_if_numeric_density(roc1)
   # Basic sanity checks
@@ -92,6 +92,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     method <- match.arg(method)
   }
 
+  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
   if (!is.null(attr(roc1$auc, "partial.auc.correct")) && attr(roc1$auc, "partial.auc.correct")) {
     stop("Cannot compute power with corrected partial AUCs")
   }
@@ -103,10 +104,13 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       sig.level <- sig.level / 2
     }
 
-    if (inherits(roc2, c("auc", "roc", "smooth.roc"))) {
-      roc2 <- roc_utils_with_auc(roc2, reuse.auc, ..., keep.curve = TRUE)
+    if (inherits(roc2, "auc")) {
+      roc2 <- roc_utils_with_auc(roc2, keep.curve = TRUE)
+    }
+    if (inherits(roc2, c("roc", "smooth.roc"))) {
       roc_utils_stop_if_weighted(roc2, "power.roc.test")
       power_roc_test_stop_if_numeric_density(roc2)
+      roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
       if (!is.null(attr(roc2$auc, "partial.auc.correct")) && attr(roc2$auc, "partial.auc.correct")) {
         stop("Cannot compute power with corrected partial AUCs")
       }

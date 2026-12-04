@@ -115,7 +115,7 @@ roc.test.default <- function(response, predictor1, predictor2 = NULL, na.rm = TR
 roc.test.auc <- function(roc1, roc2, ...) {
   # First save the names
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
-  testres <- roc.test.roc(roc1, roc2, ...)
+  testres <- roc.test.roc(roc_utils_with_auc(roc1), roc2, ...)
   testres$call <- match.call()
   testres$data.names <- data.names
   testres$data.name <- testres$data.names # the standard htest element
@@ -396,9 +396,6 @@ roc.test.roc <- function(roc1, roc2,
   if (!missing(roc2)) {
     roc_utils_stop_if_pr_area(roc2, "roc.test")
   }
-  # The AUC is computed on the curve as given: the pairing below applies its
-  # specification to the re-paired curve
-  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
   if (missing(roc2)) {
     # Test of one curve
     if (isTRUE(paired)) {
@@ -409,6 +406,7 @@ roc.test.roc <- function(roc1, roc2,
     if (smooth) {
       roc_utils_stop_if_numeric_density(roc1, "the statistic on")
     }
+    roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
     if (missing(method) || is.null(method)) {
       # As var()
       method <- if (roc_utils_has_ml(roc1)) {
@@ -438,10 +436,10 @@ roc.test.roc <- function(roc1, roc2,
       data.names = data.names
     ))
   }
-  if (!inherits(roc2, "auc")) {
-    roc_utils_stop_if_not_curve(roc2, "roc2")
+  if (inherits(roc2, "auc")) {
+    roc2 <- roc_utils_with_auc(roc2)
   }
-  roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
+  roc_utils_stop_if_not_curve(roc2, "roc2")
 
   if (roc_utils_is_perfect_curve(roc1) && roc_utils_is_perfect_curve(roc2)) {
     warning("roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
@@ -471,6 +469,9 @@ roc.test.roc <- function(roc1, roc2,
     roc1 <- attr(rocs.are.paired, "roc1")
     roc2 <- attr(rocs.are.paired, "roc2")
   }
+  # The AUCs of the curves as paired, before they are unsmoothed
+  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
+  roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
   # Unsmooth after the pairing, which re-pairs smoothed curves with their
   # smoothed AUC
   if (smooth1) {

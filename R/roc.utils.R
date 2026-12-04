@@ -1328,13 +1328,14 @@ roc_utils_auc_with_curve <- function(roc) {
   auc
 }
 
-# The curve of 'x' with the AUC that a statistic is computed on in $auc:
-# - an area (auc or basic.auc object), on its curve, without the curve in
-#   the area unless 'keep.curve' (the AUC of the curves returned by roc.test
-#   has none, and that returned by power.roc.test has it, as in pROC 1.19.1);
-# - a curve: the AUC stored in it with reuse.auc = TRUE, otherwise auc()
-#   with the partial AUC arguments in '...'. Both are superseded (see
-#   ?all_in_one_calls), and this is the only place where they are applied.
+# The curve of 'x' with the AUC that var, cov, roc.test and power.roc.test
+# compute on in $auc:
+# - an area (auc or basic.auc object): its curve, with the area without its
+#   curve unless 'keep.curve' (the AUC of the curves returned by roc.test has
+#   none, and that returned by power.roc.test has it, as for a curve);
+# - with reuse.auc = TRUE, the AUC already in $auc (stored in the curve, or
+#   from the area), otherwise auc() with the partial AUC arguments in '...'.
+#   Both are superseded (see ?all_in_one_calls).
 # Named smooth.roc: smooth = TRUE in '...' (default methods) would match it.
 roc_utils_with_auc <- function(x, reuse.auc = TRUE, ..., keep.curve = FALSE) {
   if (inherits(x, "basic.auc")) {
@@ -1343,17 +1344,12 @@ roc_utils_with_auc <- function(x, reuse.auc = TRUE, ..., keep.curve = FALSE) {
       attr(x, "roc") <- NULL
     }
     roc$auc <- x
-    return(roc)
+    x <- roc
   }
   if (is.null(x$auc) || !reuse.auc) {
     x$auc <- if (inherits(x, "smooth.roc")) auc(smooth.roc = x, ...) else auc(x, ...)
   }
   x
-}
-
-# The AUC of 'x' (roc_utils_with_auc), with its curve
-roc_utils_auc_of <- function(x, ...) {
-  if (inherits(x, "basic.auc")) x else roc_utils_auc_with_curve(roc_utils_with_auc(x, ...))
 }
 
 # The curve of an area (auc, aupr or auprg). The AUC of the curves returned

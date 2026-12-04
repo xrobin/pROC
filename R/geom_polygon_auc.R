@@ -51,7 +51,7 @@ geom_polygon_auc.basic.auc <- function(data, fill = NULL, colour = NA, mapping =
 
 geom_polygon_auc.basic.roc <- function(data, ...) {
   roc_utils_stop_if_no_auc(data, "data")
-  geom_polygon_auc(roc_utils_auc_of(data), ...)
+  geom_polygon_auc(roc_utils_auc_with_curve(data), ...)
 }
 
 geom_polygon_auc.list <- function(data, ...) {
