@@ -530,7 +530,7 @@ test_that("one-vs-rest and averages ignore missing values", {
 test_that("has.partial.auc works on multiclass curves", {
   expect_false(has.partial.auc(mc.ovo))
   expect_false(has.partial.auc(mc.uv.ovr))
-  expect_false(has.partial.auc(mc.ovo$auc))
+  expect_false(has.partial.auc(auc(mc.ovo)))
   expect_true(has.partial.auc(auc(mc.ovr, partial.auc = c(1, .9))))
   expect_true(has.partial.auc(auc(mc.uv.ovo, partial.auc = c(1, .9))))
   expect_true(has.partial.auc(multiclass.roc(mc.response, mc.scores, partial.auc = c(1, .9))))

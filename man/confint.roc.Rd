@@ -15,9 +15,9 @@
   Confidence intervals of a ROC curve as a data frame
 }
 \description{
-  The bounds of the confidence intervals computed by \code{\link{ci}},
+  Confidence intervals of a ROC curve, of its area or of its points,
   as a data frame with one row per interval. \code{confint} supersedes
-  \code{ci} and the specific \code{ci} functions.
+  \code{\link{ci}} and the specific \code{ci} functions.
 }
 \usage{
 \S3method{confint}{roc}(object, parm, level = 0.95, ...)
@@ -40,9 +40,9 @@
     \code{\link{multiclass.roc}}.
   }
   \item{parm}{what to compute the confidence interval of, partially
-    matched: an \code{of} of \code{\link{ci}} for the curve
-    (\dQuote{auc}, \dQuote{se}, \dQuote{sp}, \dQuote{coords},
-    \dQuote{thresholds} or \dQuote{parameters}), or a single parameter of
+    matched: \dQuote{auc}, \dQuote{se}, \dQuote{sp},
+    \dQuote{coords}, \dQuote{thresholds} (empirical curves) or
+    \dQuote{parameters} (smoothed curves), or a single parameter of
     a curve smoothed by maximum likelihood (\dQuote{a} or \dQuote{b} with
     \code{method="binormal"}, \dQuote{da} or \dQuote{c} with
     \code{method="proper"}, see \code{\link{coef.smooth.roc}}).
@@ -54,18 +54,19 @@
     that area. For multiclass curves and AUCs, the \code{of} of
     \code{\link{ci.auc.multiclass.roc}}.
   }
-  \item{level}{the confidence level: the \code{conf.level} of
-    \code{\link{ci}}.
+  \item{level}{the confidence level.
   }
-  \item{\dots}{further arguments passed to \code{\link{ci}}, such as
-    \code{method}, \code{boot.n}, \code{sides}, \code{specificities} or
-    \code{x}.
+  \item{\dots}{further arguments of the confidence intervals of
+    \code{parm}, such as \code{method}, \code{boot.n}, \code{sides},
+    \code{specificities} or \code{x}, as described in
+    \code{\link{ci.auc}}, \code{\link{ci.se}}, \code{\link{ci.sp}},
+    \code{\link{ci.coords}}, \code{\link{ci.thresholds}},
+    \code{\link{ci.aupr}} and \code{\link{ci.auc.multiclass.roc}}.
   }
 }
 
 \details{
-  The interval of \dQuote{auc} is computed with \code{ci(of = "auc")},
-  and those of the parameters with \code{ci(of = "parameters")}, both
+  The intervals of \dQuote{auc} and of the parameters are computed
   with the same arguments in \code{\dots}. The intervals of the
   parameters only have \code{method="ml"}: to use another \code{method},
   \code{parm} must not include them. An argument in \code{\dots} only
@@ -77,8 +78,8 @@
 
   For an \dQuote{auc} object, \dQuote{auc} is the interval of that
   (partial) AUC, and \dQuote{coords} and \dQuote{thresholds} are
-  computed by \code{\link{ci.coords}} and \code{\link{ci.thresholds}}
-  on it: the \dQuote{best} point is searched within the partial AUC.
+  computed on it: the \dQuote{best} point is searched within the
+  partial AUC.
   The other intervals are those of its curve. By default, \dQuote{se}
   is computed at 11 specificities across the range of an AUC that is
   partial in specificity, and \dQuote{sp} at 11 sensitivities across

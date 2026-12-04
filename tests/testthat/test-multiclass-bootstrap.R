@@ -194,7 +194,7 @@ test_that("the AUC of a multiclass curve is not specified in ci, var, cov and ro
 test_that("are.paired detects multiclass curves of the same response", {
   expect_true(are.paired(mc.ovo, mc.ovr))
   expect_true(are.paired(mc.ovo, mc.uv.ovo))
-  expect_true(are.paired(mc.ovo$auc, mc.uv.ovr$auc))
+  expect_true(are.paired(auc(mc.ovo), auc(mc.uv.ovr)))
   # an observation missing in one of them
   marker <- mc.marker
   marker[3] <- NA
@@ -257,7 +257,7 @@ test_that("roc.test compares two multiclass curves", {
   partial <- roc.test(auc(mc.ovo, partial.auc = c(1, .8)), auc(mc.uv.ovo, partial.auc = c(1, .8)), boot.n = 20, paired = TRUE)
   expect_named(partial$estimate, c("pAUC (1-0.8 specificity) of roc1", "pAUC (1-0.8 specificity) of roc2"))
 
-  expect_silent(ht <- roc.test(mc.ovo$auc, mc.uv.ovo$auc, boot.n = 20, paired = FALSE, alternative = "greater", conf.level = 0.9))
+  expect_silent(ht <- roc.test(auc(mc.ovo), auc(mc.uv.ovo), boot.n = 20, paired = FALSE, alternative = "greater", conf.level = 0.9))
   expect_equal(ht$method, "Bootstrap test for two multiclass ROC curves")
   expect_equal(ht$alternative, "greater")
   expect_equal(ht$conf.int[2], Inf)
@@ -308,16 +308,16 @@ test_that("a multiclass curve is not compared with a ROC curve", {
   message <- "'roc.test' cannot compare a ROC curve with a multiclass ROC curve."
   expect_error(roc.test(binary, mc.ovo), message, fixed = TRUE)
   expect_error(roc.test(mc.ovo, binary), message, fixed = TRUE)
-  expect_error(roc.test(binary$auc, mc.ovo$auc), message, fixed = TRUE)
+  expect_error(roc.test(auc(binary), auc(mc.ovo)), message, fixed = TRUE)
   expect_error(roc.test(smooth(binary), mc.uv.ovr), message, fixed = TRUE)
   # never paired, without covariance: as in pROC 1.19.1
   expect_false(are.paired(binary, mc.ovo))
   expect_false(are.paired(mc.ovo, binary))
-  expect_false(are.paired(binary$auc, mc.uv.ovr$auc))
+  expect_false(are.paired(auc(binary), auc(mc.uv.ovr)))
   expect_identical(cov(mc.ovo, binary), 0)
   expect_identical(cov(binary, mc.ovo), 0)
-  expect_identical(cov(binary$auc, mc.uv.ovr$auc), 0)
-  expect_identical(cov(mc.uv.ovr$auc, binary$auc), 0)
+  expect_identical(cov(auc(binary), auc(mc.uv.ovr)), 0)
+  expect_identical(cov(auc(mc.uv.ovr), auc(binary)), 0)
 })
 
 test_that("the bootstrap of a multiclass curve runs on a cluster", {

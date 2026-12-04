@@ -9,7 +9,7 @@ test_that("geom_roc_identity is inserted behind the ROC curve", {
 test_that("geom_roc_identity sits in front of the AUC polygon", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   p <- ggroc(r.s100b) +
-    geom_polygon_auc(r.s100b$auc) +
+    geom_polygon_auc(auc(r.s100b)) +
     geom_roc_identity(r.s100b)
   expect_equal(
     layer_geom_classes(p),

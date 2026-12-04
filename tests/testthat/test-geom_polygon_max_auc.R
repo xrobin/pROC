@@ -2,15 +2,15 @@ context("geom_polygon_max_auc")
 
 test_that("geom_polygon_max_auc is inserted behind the ROC curve", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  p <- ggroc(r.s100b) + geom_polygon_max_auc(r.s100b$auc)
+  p <- ggroc(r.s100b) + geom_polygon_max_auc(auc(r.s100b))
   expect_equal(layer_geom_classes(p), c("GeomPolygon", "GeomLine"))
 })
 
 test_that("geom_polygon_max_auc sits behind geom_polygon_auc", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   p <- ggroc(r.s100b) +
-    geom_polygon_max_auc(r.s100b$auc) +
-    geom_polygon_auc(r.s100b$auc)
+    geom_polygon_max_auc(auc(r.s100b)) +
+    geom_polygon_auc(auc(r.s100b))
   expect_equal(
     layer_geom_classes(p),
     c("GeomPolygon", "GeomPolygon", "GeomLine")
@@ -29,7 +29,7 @@ test_that("geom_polygon_max_auc fill defaults to the theme's ink and paper", {
 test_that("geom_polygon_max_auc screenshot looks normal", {
   announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
-    print(ggroc(r.s100b) + geom_polygon_max_auc(r.s100b$auc) + geom_polygon_auc(r.s100b$auc))
+    print(ggroc(r.s100b) + geom_polygon_max_auc(auc(r.s100b)) + geom_polygon_auc(auc(r.s100b)))
   }
   expect_ggroc_doppelganger("geom_polygon_max_auc.screenshot", test_screenshot)
 })
