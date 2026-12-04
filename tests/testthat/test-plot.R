@@ -7,8 +7,8 @@ context("plot")
 # > manage_cases()
 
 test_that("plot draws correctly", {
-  skip_if_not_installed("vdiffr")
-  skip_on_old_r("4.1", snapshots = c("basic-s100b", "basic-ndka", "basic-wfns"))
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   test_basic_plot <- function() plot(r)
   # S100b
   r <- r.s100b
@@ -22,16 +22,16 @@ test_that("plot draws correctly", {
 })
 
 test_that("legacy.axis works correctly", {
-  skip_if_not_installed("vdiffr")
-  skip_on_old_r("4.1", snapshots = "legacy-axes")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   r <- r.s100b
   test_legacy.axis_plot <- function() plot(r, legacy.axes = TRUE)
   expect_doppelganger("legacy.axes", test_legacy.axis_plot)
 })
 
 test_that("Advanced screenshot 1 works correctly", {
-  skip_if_not_installed("vdiffr")
-  skip_on_old_r("4.1", snapshots = "advanced-screenshot-1")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   test_advanced_screenshot_1 <- function() {
     # Two partial-AUC regions (focus sp and focus se) on the same curve, built
     # from separate auc() objects and drawn via panel.first instead of the old
@@ -71,9 +71,9 @@ test_that("Advanced screenshot 1 works correctly", {
 
 
 test_that("Advanced screenshot 2 works correctly", {
-  skip_if_not_installed("vdiffr")
-  skip_slow(snapshots = "advanced-screenshot-2")
-  skip_on_old_r("4.1", snapshots = "advanced-screenshot-2")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  skip_slow()
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   test_advanced_screenshot_2 <- function() {
     RNGkind(sample.kind = "Rejection")
     set.seed(42) # For reproducible CI
@@ -95,8 +95,8 @@ test_that("Advanced screenshot 2 works correctly", {
 
 
 test_that("Advanced screenshot 3 works correctly", {
-  skip_if_not_installed("vdiffr")
-  skip_on_old_r("4.4.0", snapshots = "advanced-screenshot-3")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  announce_on_skip(skip_if(getRversion() < "4.4.0"))
   test_advanced_screenshot_3 <- function() {
     plot(r.s100b.percent, main = "Smoothing")
 
@@ -123,9 +123,9 @@ test_that("Advanced screenshot 3 works correctly", {
 
 
 test_that("Advanced screenshot 4 works correctly", {
-  skip_if_not_installed("vdiffr")
-  skip_slow(snapshots = "advanced-screenshot-4")
-  skip_on_old_r("4.1", snapshots = "advanced-screenshot-4")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  skip_slow()
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   test_advanced_screenshot_4 <- function() {
     RNGkind(sample.kind = "Rejection")
     set.seed(42) # For reproducible CI
@@ -145,9 +145,9 @@ test_that("Advanced screenshot 4 works correctly", {
 
 
 test_that("Advanced screenshot 5 works correctly", {
-  skip_if_not_installed("vdiffr")
-  skip_slow(snapshots = "advanced-screenshot-5")
-  skip_on_old_r("4.1", snapshots = "advanced-screenshot-5")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  skip_slow()
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   test_advanced_screenshot_5 <- function() {
     RNGkind(sample.kind = "Rejection")
     set.seed(42) # For reproducible CI
@@ -163,8 +163,8 @@ test_that("Advanced screenshot 5 works correctly", {
 
 
 test_that("Advanced screenshot 6 works correctly", {
-  skip_if_not_installed("vdiffr")
-  skip_on_old_r("4.1", snapshots = "advanced-screenshot-6")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   test_advanced_screenshot_6 <- function() {
     plot(r.s100b.percent, main = "Statistical comparison", col = "#1c61b6")
     lines(r.ndka.percent, col = "#008600")
@@ -177,8 +177,8 @@ test_that("Advanced screenshot 6 works correctly", {
 
 
 test_that("plot and lines work with formula and subset", {
-  skip_if_not_installed("vdiffr")
-  skip_on_old_r("4.1", snapshots = "plot-formula")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   test_plot_formula <- function() {
     suppressMessages(plot.roc(outcome ~ ndka, data = aSAH, subset = gender == "Female", col = "red"))
     suppressMessages(lines.roc(outcome ~ ndka, data = aSAH))
@@ -189,9 +189,9 @@ test_that("plot and lines work with formula and subset", {
 
 
 test_that("PR curve with CI works", {
-  skip_if_not_installed("vdiffr")
-  skip_slow(snapshots = "plot-pr")
-  skip_on_old_r("4.1", snapshots = "plot-pr")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  skip_slow()
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   test_plot_pr <- function() {
     RNGkind(sample.kind = "Rejection")
     set.seed(42) # For reproducible CI
@@ -217,7 +217,7 @@ test_that("plot.roc and lines.roc formula methods keep the variable names", {
 })
 
 test_that("plot.ci.coords draws visible ticks for a single x", {
-  skip_on_old_r("4.1", snapshots = "plot-ci-coords-single-x")
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   set.seed(42)
   ci <- ci.coords(r.s100b, x = 0.5, input = "specificity", ret = "sensitivity", boot.n = 10, progress = "none")
   expect_doppelganger("plot-ci-coords-single-x", function() {
@@ -284,14 +284,14 @@ test_that("default print.thres labels show the threshold as R prints it", {
 })
 
 test_that("percent print.thres labels show the threshold as non-percent ones", {
-  skip_on_old_r("4.1", snapshots = c("plot-percent-print-thres-best", "plot-percent-print-thres-local-maximas"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   r.percent <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE, quiet = TRUE)
   expect_doppelganger("plot-percent-print-thres-best", function() plot(r.percent, print.thres = "best"))
   expect_doppelganger("plot-percent-print-thres-local-maximas", function() plot(r.percent, print.thres = "local maximas"))
 })
 
 test_that("CI shapes are drawn in increasing order whatever order the CI was computed in", {
-  skip_on_old_r("4.1", snapshots = c("plot-ci-sp-shape-unordered-sensitivities", "plot-ci-se-shape-unordered-specificities", "plot-ci-coords-shape-unordered-x"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   set.seed(42)
   ci_sp <- ci.sp(r.s100b, sensitivities = c(0.75, 0.25, 0.5), boot.n = 10, progress = "none")
   ci_se <- ci.se(r.s100b, specificities = c(0.75, 0.25, 0.5), boot.n = 10, progress = "none")
@@ -365,7 +365,7 @@ test_that("plot.roc applies the AUC specification of ... to print.thres", {
     plot(s, print.thres = "best", partial.auc = c(1, 0.9), reuse.auc = FALSE, print.auc = TRUE)$auc
   )
   # Same threshold as roc(y, x, partial.auc = c(1, 0.9)): 6.5, the best inside the window
-  skip_on_old_r("4.1", snapshots = c("plot-print-thres-best-reuse-auc-false-partial-auc", "plot-smooth-print-thres-best-reuse-auc-false-partial-auc"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   expect_doppelganger("plot-print-thres-best-reuse-auc-false-partial-auc", function() {
     plot(r, print.thres = "best", partial.auc = c(1, 0.9), reuse.auc = FALSE)
   })
@@ -408,7 +408,7 @@ test_that("print.thres = 'all' marks only real thresholds on a partial AUC curve
   co <- coords(r, "all")
   expect_true(anyNA(co$threshold)) # interpolated window limit
   r2 <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, 0.9), partial.auc.focus = "se", quiet = TRUE)
-  skip_on_old_r("4.1", snapshots = c("plot-print-thres-all-partial-auc-sp", "plot-print-thres-all-partial-auc-se"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   expect_doppelganger("plot-print-thres-all-partial-auc-sp", function() plot(r, print.thres = "all"))
   expect_doppelganger("plot-print-thres-all-partial-auc-se", function() plot(r2, print.thres = "all"))
 })
@@ -421,7 +421,7 @@ test_that("the lab graphical parameter sets the number of ticks", {
   expect_equal(par("yaxp")[3], 10)
   r <- roc(aSAH$outcome, aSAH$s100b, plot = TRUE, lab = c(10, 10, 7), quiet = TRUE)
   expect_equal(par("xaxp")[3], 10)
-  skip_on_old_r("4.1", snapshots = "plot-lab-with-print-thres-print-auc")
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   expect_doppelganger("plot-lab-with-print-thres-print-auc", function() {
     plot(r.s100b, lab = c(10, 10, 7), print.thres = 0.205, print.auc = TRUE)
   })
@@ -434,7 +434,7 @@ test_that("graphical parameters in ... don't clash with the print.thres, print.a
   expect_s3_class(plot(r.s100b, print.thres = 0.205, cex = 0.8, pch = 3, adj = 0), "roc")
   expect_s3_class(roc(aSAH$outcome, aSAH$s100b, plot = TRUE, print.auc = TRUE, cex = 1.2, quiet = TRUE), "roc")
   expect_s3_class(plot(smooth(r.s100b), print.auc = TRUE, cex = 0.8), "smooth.roc")
-  skip_on_old_r("4.1", snapshots = c("plot-print-thres-print-auc-with-pch-cex-adj", "plot-auc-polygons-with-border-density-angle"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   # The dedicated print.thres.pch and print.auc.cex take precedence over pch and cex
   expect_doppelganger("plot-print-thres-print-auc-with-pch-cex-adj", function() {
     plot(r.s100b, print.thres = 0.205, print.thres.pch = 4, print.auc = TRUE, print.auc.cex = 2, cex = 0.8, pch = 3, adj = 0)
@@ -445,7 +445,7 @@ test_that("graphical parameters in ... don't clash with the print.thres, print.a
 })
 
 test_that("print.auc does not print the CI of another AUC specification", {
-  skip_on_old_r("4.1", snapshots = c("plot-print-auc-partial-auc-without-stored-ci", "plot-print-auc-reuse-auc-false-with-stored-ci", "plot-print-auc-with-stored-ci"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   r.ci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)
   expect_doppelganger("plot-print-auc-partial-auc-without-stored-ci", function() {
     plot(r.ci, print.auc = TRUE, reuse.auc = FALSE, partial.auc = c(1, 0.8))
@@ -458,14 +458,14 @@ test_that("print.auc does not print the CI of another AUC specification", {
 })
 
 test_that("legacy.axes labels are not padded", {
-  skip_on_old_r("4.1", snapshots = "plot-legacy-axes-percent")
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   r.percent <- roc(c(0, 0, 1, 1), c(1, 2, 3, 4), percent = TRUE, quiet = TRUE)
   expect_doppelganger("plot-legacy-axes-percent", function() plot(r.percent, legacy.axes = TRUE))
   # Same number of decimals on all labels: see the "legacy.axes" snapshot
 })
 
 test_that("plot.roc draws the sensitivity of a ci.coords with plot.ci.coords", {
-  skip_on_old_r("4.1", snapshots = c("plot-roc-ci-coords-sensitivity", "plot-roc-ci-coords-sensitivity-not-precision"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   set.seed(42)
   r <- r.s100b
   r$ci <- ci.coords(r.s100b, x = c(0.5, 0.9), input = "specificity", ret = "sensitivity", boot.n = 10, progress = "none")
@@ -495,7 +495,7 @@ test_that("plot.roc skips with a warning a ci.coords that does not map onto the 
   r$ci <- expect_warning(ci.coords(r, x = "best", boot.n = 10, progress = "none"), "AUC == 1")
   expect_warning(expect_identical(plot(r), r), "with input 'threshold'")
   # Nothing is drawn
-  skip_on_old_r("4.1", snapshots = "plot-roc-ci-coords-threshold-skipped")
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   r <- r.s100b
   r$ci <- ci.coords(r.s100b, x = 0.2, boot.n = 10, progress = "none")
   expect_warning(
@@ -520,7 +520,7 @@ test_that("panel.first and panel.last are drawn on smoothed curves from roc() an
   expect_s3_class(s, "smooth.roc")
   expect_null(s$smoothing.args$panel.first)
   expect_null(s$smoothing.args$panel.last)
-  skip_on_old_r("4.1", snapshots = c("roc-smooth-plot-panel-first-panel-last", "plot-roc-default-smooth-panel-last"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   expect_doppelganger("roc-smooth-plot-panel-first-panel-last", function() {
     roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, plot = TRUE, quiet = TRUE, panel.first = abline(h = 0.5), panel.last = text(0.5, 0.5, "last"))
   })

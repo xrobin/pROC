@@ -69,7 +69,7 @@ test_that("geom_errorbar_confint draws an interval without length as the tick of
 })
 
 test_that("geom_errorbar_confint se screenshot has the caps at the limits of the axis", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
     set.seed(42)
     ci_se <- confint(r.s100b, "se", specificities = seq(0, 1, 0.1), boot.n = 20)
@@ -79,7 +79,7 @@ test_that("geom_errorbar_confint se screenshot has the caps at the limits of the
 })
 
 test_that("geom_errorbar_confint sp screenshot looks normal", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
     set.seed(42)
     ci_sp <- confint(r.s100b, "sp", sensitivities = seq(0, 1, 0.1), boot.n = 20)
@@ -89,7 +89,7 @@ test_that("geom_errorbar_confint sp screenshot looks normal", {
 })
 
 test_that("geom_errorbar_confint thresholds screenshot looks normal", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
     set.seed(42)
     ci_th <- confint(r.s100b, "thresholds", thresholds = "best", boot.n = 20)

@@ -219,7 +219,7 @@ test_that("geom_ribbon_confint validates the confint of coords", {
 })
 
 test_that("ggroc draws aupr and auprg objects", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   expect_ggroc_doppelganger(
     "ggroc-aupr",
     ggroc(pr.wfns) + geom_polygon_max_auc(pr.wfns) + geom_polygon_auc(pr.wfns) + geom_pr_identity(pr.wfns) +

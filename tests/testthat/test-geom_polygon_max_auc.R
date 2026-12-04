@@ -27,7 +27,7 @@ test_that("geom_polygon_max_auc fill defaults to the theme's ink and paper", {
 })
 
 test_that("geom_polygon_max_auc screenshot looks normal", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
     print(ggroc(r.s100b) + geom_polygon_max_auc(r.s100b$auc) + geom_polygon_auc(r.s100b$auc))
   }
@@ -35,7 +35,7 @@ test_that("geom_polygon_max_auc screenshot looks normal", {
 })
 
 test_that("geom_polygon_max_auc works with partial AUC", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
     auc_sp <- auc(r.s100b, partial.auc = c(0.9, 1))
     print(ggroc(r.s100b) + geom_polygon_max_auc(auc_sp) + geom_polygon_auc(auc_sp))
