@@ -269,7 +269,7 @@ plot.roc.roc <- function(x,
   if (ci && !inherits(x$ci, c("ci.auc", "ci.parameters"))) {
     ci.type <- match.arg(ci.type)
     if (ci.type == "shape") {
-      if (methods::is(x$ci, "ci.coords")) {
+      if (inherits(x$ci, "ci.coords")) {
         roc_utils_plot_ci_coords_on_roc(x$ci, type = "shape", col = ci.col, ...)
       } else {
         plot(x$ci, type = "shape", col = ci.col, no.roc = TRUE, ...)
@@ -287,7 +287,7 @@ plot.roc.roc <- function(x,
   # Plot the ci bars
   if (ci && !inherits(x$ci, c("ci.auc", "ci.parameters"))) {
     if (ci.type == "bars") {
-      if (methods::is(x$ci, "ci.coords")) {
+      if (inherits(x$ci, "ci.coords")) {
         roc_utils_plot_ci_coords_on_roc(x$ci, type = "bars", col = ci.col, ...)
       } else {
         plot(x$ci, type = "bars", col = ci.col, ...)
@@ -300,7 +300,7 @@ plot.roc.roc <- function(x,
 
   # Print the AUC on the plot
   if (print.auc) {
-    ci.auc.obj <- if (ci && methods::is(x$ci, "ci.auc")) x$ci else NULL
+    ci.auc.obj <- if (ci && inherits(x$ci, "ci.auc")) x$ci else NULL
     # The AUC may have been recomputed with another specification
     # (reuse.auc = FALSE): don't print a CI that belongs to a different AUC
     auc.spec <- function(a) attributes(a)[c("partial.auc", "partial.auc.focus", "partial.auc.correct")]

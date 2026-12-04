@@ -109,7 +109,7 @@ cov.roc <- function(roc1, roc2,
   }
   roc_utils_stop_if_pr_area(roc2, "cov")
   # If roc2 is an auc, take the roc but keep the auc specifications
-  if (methods::is(roc2, "auc")) {
+  if (inherits(roc2, "auc")) {
     auc2 <- roc2
     attr(auc2, "roc") <- NULL
     roc2 <- roc_utils_curve_of_area(roc2)
@@ -126,12 +126,12 @@ cov.roc <- function(roc1, roc2,
   input1 <- roc1
   input2 <- roc2
   smoothing.args <- list()
-  smooth1 <- methods::is(roc1, "smooth.roc")
+  smooth1 <- inherits(roc1, "smooth.roc")
   if (smooth1) {
     roc_utils_stop_if_numeric_density(roc1, "the covariance of")
     smoothing.args$roc1 <- roc1$smoothing.args
   }
-  smooth2 <- methods::is(roc2, "smooth.roc")
+  smooth2 <- inherits(roc2, "smooth.roc")
   if (smooth2) {
     roc_utils_stop_if_numeric_density(roc2, "the covariance of")
     smoothing.args$roc2 <- roc2$smoothing.args

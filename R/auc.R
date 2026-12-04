@@ -135,12 +135,12 @@ auc.roc <- function(roc,
 
   # Full area if partial.auc is FALSE
   if (identical(partial.auc, FALSE)) {
-    if (methods::is(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
+    if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
       params <- smooth_roc_binormal_params(roc)
       auc <- unname(pnorm(params[["a"]] / sqrt(1 + params[["b"]]^2)) * ifelse(percent, 100^2, 1))
-    } else if (methods::is(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
+    } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
       auc <- proper_binormal_auc(roc$proper$da, roc$proper$c) * ifelse(percent, 100^2, 1)
-    } else if (methods::is(roc, "smooth.roc") && !is.null(roc$smoothing.args) &&
+    } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) &&
       roc$smoothing.args$method %in% c("logcondens", "logcondens.smooth") && !is.null(roc$logcondens)) {
       # logConROC integrates its curve for direction "<" (Rufibach 2012, section 10);
       # the ">" curve is its point reflection, with area 1 - auc
@@ -160,10 +160,10 @@ auc.roc <- function(roc,
     auc <- NA_real_
   }
   # Partial area of a fitted binormal or proper binormal curve
-  else if (methods::is(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
+  else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
     params <- smooth_roc_binormal_params(roc)
     auc <- binormal_partial_auc(params[["a"]], params[["b"]], partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
-  } else if (methods::is(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
+  } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
     auc <- proper_binormal_partial_auc(roc$proper$da, roc$proper$c, partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
   }
   # Partial area

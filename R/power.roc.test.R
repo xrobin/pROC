@@ -111,7 +111,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     }
 
     # If roc2 is an auc, take the roc but keep the auc specifications
-    if (methods::is(roc2, "auc")) {
+    if (inherits(roc2, "auc")) {
       auc2 <- roc2
       roc2 <- roc_utils_curve_of_area(roc2)
       roc2$auc <- auc2
@@ -309,7 +309,7 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
     stop("'sig.level' must be a single number ranging from 0 to 1")
   }
   roc_utils_stop_if_pr_area(auc, "power.roc.test")
-  if (!is.null(auc) && methods::is(auc, "auc")) {
+  if (!is.null(auc) && inherits(auc, "auc")) {
     # The one ROC curve formula (Obuchowski et al., 2004) is for the full AUC
     if (has.partial.auc(auc)) {
       stop("Power calculation for one ROC curve is only available for the full AUC.")

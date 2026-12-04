@@ -532,7 +532,7 @@ bootstrap.coords <- function(curve, x, input, ret, best.method, best.weights,
   }
   if (is.numeric(x) && input %in% c("tn", "fp", "tp", "fn")) {
     # A count above the class size of this resample: NA, as coords() gives for an NA x
-    empirical <- if (methods::is(curve, "smooth.roc")) attr(curve, "roc") else curve
+    empirical <- if (inherits(curve, "smooth.roc")) attr(curve, "roc") else curve
     x[x > roc_utils_class_sizes(empirical)[[if (input %in% c("tn", "fp")) "controls" else "cases"]]] <- NA
   }
   res <- coords(curve,

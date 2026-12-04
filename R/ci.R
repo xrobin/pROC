@@ -36,7 +36,7 @@ ci.formula <- function(formula, data, ..., subset, na.action) {
   if (!roc_utils_is_curve(roc)) {
     return(roc) # NA or NaN from roc(): propagate it
   }
-  if (methods::is(roc, "smooth.roc")) {
+  if (inherits(roc, "smooth.roc")) {
     return(ci(smooth.roc = roc, ...))
   } else {
     return(ci(roc = roc, ...))
@@ -48,7 +48,7 @@ ci.default <- function(response, predictor, ...) {
   if (!roc_utils_is_curve(roc)) {
     return(roc) # NA or NaN from roc(): propagate it
   }
-  if (methods::is(roc, "smooth.roc")) {
+  if (inherits(roc, "smooth.roc")) {
     return(ci.smooth.roc(smooth.roc = roc, ...))
   } else {
     return(ci.roc(roc = roc, ...))
