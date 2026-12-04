@@ -37,8 +37,8 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
     (\code{method = "vertical"}) or \code{sensitivities}
     (\dQuote{horizontal}), by default from 0 to 1 (or 100 with
     \code{percent}) by 0.1 (or 10), or \code{thresholds}
-    (\dQuote{threshold}) among those of the average curve, by default 11
-    of them at regular intervals of their ranks.
+    (\dQuote{threshold}), by default 11 of those of the average curve at
+    regular intervals of their ranks.
   }
   \item{k}{the number of observations of the binomial distribution: by
     default, the number of curves that were averaged.
@@ -88,6 +88,9 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
     at which the curves were averaged.}
   \item{direction}{with \code{method = "threshold"} only, the direction of
     the curves.}
+  \item{predictor.values}{with \code{method = "threshold"} and numeric
+    predictors only, the distinct values of the predictors of all the
+    curves, sorted.}
   \item{percent}{the \code{percent} of the curves.}
   \item{method}{the averaging method.}
   \item{curves}{the number of curves that were averaged.}

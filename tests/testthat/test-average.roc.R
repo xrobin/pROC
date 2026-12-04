@@ -280,6 +280,47 @@ test_that("confint of an average curve is that of what was averaged", {
   expect_output(print(confint(vertical, k = 41)), "95% CI (binomial, k = 41):", fixed = TRUE)
 })
 
+test_that("confint of a threshold average takes any threshold, as confint of a curve", {
+  # The specificity and sensitivity of the folds at a threshold, from the observations
+  rates <- function(rocs, t, direction) {
+    negative <- if (direction == "<") function(x) x < t else function(x) x > t
+    c(
+      mean(vapply(rocs, function(r) mean(negative(r$controls)), numeric(1))),
+      mean(vapply(rocs, function(r) mean(!negative(r$cases)), numeric(1)))
+    )
+  }
+  # CIs without width, at the points themselves
+  points <- function(averaged, t) confint(averaged, thresholds = t, level = 0)
+  reversed.rocs <- lapply(1:5, function(k) {
+    roc(aSAH$outcome[fold == k], -aSAH$s100b[fold == k], levels = c("Good", "Poor"), direction = ">")
+  })
+  for (rocs in list(fold.rocs, reversed.rocs)) {
+    averaged <- average.roc(rocs, "threshold")
+    direction <- averaged$direction
+    # a typed threshold, one between two values, values of the predictor
+    # themselves, and thresholds beyond all values
+    value <- averaged$predictor.values[10]
+    for (t in c(sign(value) * 0.075, sign(value) * 0.0751, value, averaged$predictor.values[c(1, 50)], -10, 10, -Inf, Inf)) {
+      ci <- points(averaged, t)
+      expect_identical(ci$x, c(t, t))
+      expect_equal(ci$lower, rates(rocs, t, direction), info = paste(direction, t))
+      expect_identical(ci$upper, ci$lower)
+    }
+    # the thresholds of the curve are its points
+    ci <- points(averaged, averaged$thresholds)
+    expect_identical(ci$lower, c(averaged$specificities, averaged$sensitivities))
+  }
+  expect_identical(average.roc(fold.rocs, "threshold")$predictor.values, sort(unique(aSAH$s100b)))
+  expect_null(average.roc(fold.rocs)$predictor.values)
+
+  # drawn at the point of the curve
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  averaged <- average.roc(fold.rocs, "threshold")
+  plot(averaged)
+  expect_silent(arrows(confint(averaged, thresholds = c(0.075, 0.2))))
+})
+
 test_that("confint of an average curve checks its arguments", {
   vertical <- average.roc(fold.rocs)
   threshold <- average.roc(fold.rocs, "threshold")
@@ -293,15 +334,17 @@ test_that("confint of an average curve checks its arguments", {
   expect_error(confint(vertical, boot.n = 10), "unused argument (boot.n = 10)", fixed = TRUE)
   expect_error(confint(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(confint(vertical, specificities = numeric(0)), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
-  expect_error(confint(threshold, thresholds = 0.123456), "'thresholds' must be thresholds of the average curve.", fixed = TRUE)
-  expect_error(confint(threshold, thresholds = numeric(0)), "'thresholds' must be thresholds of the average curve.", fixed = TRUE)
-  expect_error(confint(threshold, thresholds = "0.075"), "'thresholds' must be thresholds of the average curve.", fixed = TRUE)
+  expect_error(confint(threshold, thresholds = numeric(0)), "'thresholds' must be numbers.", fixed = TRUE)
+  expect_error(confint(threshold, thresholds = c(0.1, NA)), "'thresholds' must be numbers.", fixed = TRUE)
+  expect_error(confint(threshold, thresholds = "0.075"), "'thresholds' must be numbers.", fixed = TRUE)
   # an ordered predictor has levels, not numbers, as in confint.roc
   ordered <- average.roc(lapply(1:5, function(k) {
     roc(aSAH$outcome[fold == k], aSAH$wfns[fold == k], levels = c("Good", "Poor"), direction = "<")
   }), "threshold")
   expect_error(confint(ordered, thresholds = 3), "Numeric 'thresholds' is not supported for ordered ROC curves.", fixed = TRUE)
   expect_identical(confint(ordered, thresholds = "3")$x, c("3", "3"))
+  expect_error(confint(ordered, thresholds = "6"), "'thresholds' must be levels of the predictor of the average curve.", fixed = TRUE)
+  expect_error(confint(ordered, thresholds = character(0)), "'thresholds' must be levels of the predictor of the average curve.", fixed = TRUE)
 })
 
 test_that("the confidence intervals of an average curve can be drawn", {

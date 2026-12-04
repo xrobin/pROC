@@ -102,8 +102,24 @@ average_roc_thresholds <- function(rocs) {
   }
   sort_roc(list(
     sensitivities = mean_of("sensitivity"), specificities = mean_of("specificity"),
-    thresholds = thresholds, direction = direction
+    thresholds = thresholds, direction = direction,
+    # (levels are their own thresholds)
+    predictor.values = if (!is.ordered(predictor)) sort(unique(predictor))
   ))
+}
+
+# The points of a threshold average at 'thresholds' (NA if none). A number is
+# the threshold of the point that splits the values of the predictors as it
+# does, as on a ROC curve; levels are matched as they are.
+average_roc_threshold_points <- function(roc, thresholds) {
+  if (is.ordered(roc$thresholds)) {
+    return(match(thresholds, roc$thresholds))
+  }
+  # How many values the threshold leaves below it: a value equal to the
+  # threshold is positive, hence above it with direction "<" and below it
+  # with ">" (roc_utils_perfs)
+  below <- function(threshold) findInterval(threshold, roc$predictor.values, left.open = roc$direction == "<")
+  match(below(thresholds), below(roc$thresholds))
 }
 
 # The binomial confidence intervals of an average curve, as a "confint.roc"
@@ -133,15 +149,17 @@ confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curv
   )
   at <- where(...)
   if (of == "thresholds") {
-    ordered <- is.ordered(object$thresholds)
-    if (is.numeric(at) && ordered) {
-      stop("Numeric 'thresholds' is not supported for ordered ROC curves. Pass level labels as character or ordered.")
+    if (is.ordered(object$thresholds)) {
+      if (is.numeric(at)) {
+        stop("Numeric 'thresholds' is not supported for ordered ROC curves. Pass level labels as character or ordered.")
+      }
+      if (length(at) == 0 || anyNA(match(at, object$thresholds))) {
+        stop("'thresholds' must be levels of the predictor of the average curve.")
+      }
+    } else if (!is.numeric(at) || length(at) == 0 || anyNA(at)) {
+      stop("'thresholds' must be numbers.")
     }
-    point <- match(at, object$thresholds)
-    # (numbers only on the curve of a numeric predictor: match() also takes them as text)
-    if (length(at) == 0 || anyNA(point) || (!ordered && !is.numeric(at))) {
-      stop("'thresholds' must be thresholds of the average curve.")
-    }
+    point <- average_roc_threshold_points(object, at)
     input <- "threshold"
     means <- list(specificity = object$specificities[point], sensitivity = object$sensitivities[point])
   } else {
