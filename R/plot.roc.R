@@ -56,102 +56,102 @@ plot.basic.roc <- function(x, ...) {
 }
 
 plot.roc.basic.roc <- function(x,
-                         add = FALSE,
-                         reuse.auc = TRUE,
-                         axes = TRUE,
-                         legacy.axes = FALSE,
-                         xlim = if (x$percent) {
-                           c(100, 0)
-                         } else {
-                           c(1, 0)
-                         },
-                         ylim = if (x$percent) {
-                           c(0, 100)
-                         } else {
-                           c(0, 1)
-                         },
-                         xlab = ifelse(x$percent, ifelse(legacy.axes, "100 - Specificity (%)", "Specificity (%)"), ifelse(legacy.axes, "1 - Specificity", "Specificity")),
-                         ylab = ifelse(x$percent, "Sensitivity (%)", "Sensitivity"),
-                         asp = 1,
-                         mar = c(4, 4, 2, 2) + .1,
-                         mgp = c(2.5, 1, 0),
-                         # col, lty and lwd for the ROC line only
-                         col = par("col"),
-                         lty = par("lty"),
-                         lwd = 2,
-                         type = "l",
-                         # Identity line
-                         identity = !add,
-                         identity.col = "darkgrey",
-                         identity.lty = 1,
-                         identity.lwd = 1,
-                         # Print the thresholds on the plot
-                         print.thres = FALSE,
-                         print.thres.pch = 20,
-                         print.thres.adj = c(-.05, 1.25),
-                         print.thres.col = "black",
-                         print.thres.pattern = NULL,
-                         print.thres.cex = par("cex"),
-                         print.thres.pattern.cex = print.thres.cex,
-                         print.thres.best.method = NULL,
-                         print.thres.best.weights = c(1, 0.5),
-                         # Print the AUC on the plot
-                         print.auc = FALSE,
-                         print.auc.pattern = NULL,
-                         print.auc.x = ifelse(x$percent, 50, .5),
-                         print.auc.y = ifelse(x$percent, 50, .5),
-                         print.auc.adj = c(0, 1),
-                         print.auc.col = col,
-                         print.auc.cex = par("cex"),
-                         # Grid
-                         grid = FALSE,
-                         grid.v = {
-                           if (is.logical(grid) && grid[1] == TRUE) {
-                             seq(0, 1, 0.1) * ifelse(x$percent, 100, 1)
-                           } else if (is.numeric(grid)) {
-                             seq(0, ifelse(x$percent, 100, 1), grid[1])
-                           } else {
-                             NULL
-                           }
-                         },
-                         grid.h = {
-                           if (length(grid) == 1) {
-                             grid.v
-                           } else if (is.logical(grid) && grid[2] == TRUE) {
-                             seq(0, 1, 0.1) * ifelse(x$percent, 100, 1)
-                           } else if (is.numeric(grid)) {
-                             seq(0, ifelse(x$percent, 100, 1), grid[2])
-                           } else {
-                             NULL
-                           }
-                         },
-                         # for grid.lty, grid.lwd and grid.col, a length 2 value specifies both values for vertical (1) and horizontal (2) grid
-                         grid.lty = 3,
-                         grid.lwd = 1,
-                         grid.col = "#DDDDDD",
-                         # Polygon for the auc
-                         auc.polygon = FALSE,
-                         auc.polygon.col = "gainsboro", # Other arguments can be passed to polygon() using "..." (for these two we cannot)
-                         auc.polygon.lty = par("lty"),
-                         auc.polygon.density = NULL,
-                         auc.polygon.angle = 45,
-                         auc.polygon.border = NULL,
-                         # Should we show the maximum possible area as another polygon?
-                         max.auc.polygon = FALSE,
-                         max.auc.polygon.col = "#EEEEEE", # Other arguments can be passed to polygon() using "..." (for these two we cannot)
-                         max.auc.polygon.lty = par("lty"),
-                         max.auc.polygon.density = NULL,
-                         max.auc.polygon.angle = 45,
-                         max.auc.polygon.border = NULL,
-                         # Confidence interval
-                         ci = !is.null(x$ci),
-                         ci.type = c("bars", "shape", "no"),
-                         ci.col = ifelse(ci.type == "bars", par("fg"), "gainsboro"),
-                         # Hooks to draw add-ons underneath (panel.first) or
-                         # on top of (panel.last) everything plot.roc draws
-                         panel.first = NULL,
-                         panel.last = NULL,
-                         ...) {
+                               add = FALSE,
+                               reuse.auc = TRUE,
+                               axes = TRUE,
+                               legacy.axes = FALSE,
+                               xlim = if (x$percent) {
+                                 c(100, 0)
+                               } else {
+                                 c(1, 0)
+                               },
+                               ylim = if (x$percent) {
+                                 c(0, 100)
+                               } else {
+                                 c(0, 1)
+                               },
+                               xlab = ifelse(x$percent, ifelse(legacy.axes, "100 - Specificity (%)", "Specificity (%)"), ifelse(legacy.axes, "1 - Specificity", "Specificity")),
+                               ylab = ifelse(x$percent, "Sensitivity (%)", "Sensitivity"),
+                               asp = 1,
+                               mar = c(4, 4, 2, 2) + .1,
+                               mgp = c(2.5, 1, 0),
+                               # col, lty and lwd for the ROC line only
+                               col = par("col"),
+                               lty = par("lty"),
+                               lwd = 2,
+                               type = "l",
+                               # Identity line
+                               identity = !add,
+                               identity.col = "darkgrey",
+                               identity.lty = 1,
+                               identity.lwd = 1,
+                               # Print the thresholds on the plot
+                               print.thres = FALSE,
+                               print.thres.pch = 20,
+                               print.thres.adj = c(-.05, 1.25),
+                               print.thres.col = "black",
+                               print.thres.pattern = NULL,
+                               print.thres.cex = par("cex"),
+                               print.thres.pattern.cex = print.thres.cex,
+                               print.thres.best.method = NULL,
+                               print.thres.best.weights = c(1, 0.5),
+                               # Print the AUC on the plot
+                               print.auc = FALSE,
+                               print.auc.pattern = NULL,
+                               print.auc.x = ifelse(x$percent, 50, .5),
+                               print.auc.y = ifelse(x$percent, 50, .5),
+                               print.auc.adj = c(0, 1),
+                               print.auc.col = col,
+                               print.auc.cex = par("cex"),
+                               # Grid
+                               grid = FALSE,
+                               grid.v = {
+                                 if (is.logical(grid) && grid[1] == TRUE) {
+                                   seq(0, 1, 0.1) * ifelse(x$percent, 100, 1)
+                                 } else if (is.numeric(grid)) {
+                                   seq(0, ifelse(x$percent, 100, 1), grid[1])
+                                 } else {
+                                   NULL
+                                 }
+                               },
+                               grid.h = {
+                                 if (length(grid) == 1) {
+                                   grid.v
+                                 } else if (is.logical(grid) && grid[2] == TRUE) {
+                                   seq(0, 1, 0.1) * ifelse(x$percent, 100, 1)
+                                 } else if (is.numeric(grid)) {
+                                   seq(0, ifelse(x$percent, 100, 1), grid[2])
+                                 } else {
+                                   NULL
+                                 }
+                               },
+                               # for grid.lty, grid.lwd and grid.col, a length 2 value specifies both values for vertical (1) and horizontal (2) grid
+                               grid.lty = 3,
+                               grid.lwd = 1,
+                               grid.col = "#DDDDDD",
+                               # Polygon for the auc
+                               auc.polygon = FALSE,
+                               auc.polygon.col = "gainsboro", # Other arguments can be passed to polygon() using "..." (for these two we cannot)
+                               auc.polygon.lty = par("lty"),
+                               auc.polygon.density = NULL,
+                               auc.polygon.angle = 45,
+                               auc.polygon.border = NULL,
+                               # Should we show the maximum possible area as another polygon?
+                               max.auc.polygon = FALSE,
+                               max.auc.polygon.col = "#EEEEEE", # Other arguments can be passed to polygon() using "..." (for these two we cannot)
+                               max.auc.polygon.lty = par("lty"),
+                               max.auc.polygon.density = NULL,
+                               max.auc.polygon.angle = 45,
+                               max.auc.polygon.border = NULL,
+                               # Confidence interval
+                               ci = !is.null(x$ci),
+                               ci.type = c("bars", "shape", "no"),
+                               ci.col = ifelse(ci.type == "bars", par("fg"), "gainsboro"),
+                               # Hooks to draw add-ons underneath (panel.first) or
+                               # on top of (panel.last) everything plot.roc draws
+                               panel.first = NULL,
+                               panel.last = NULL,
+                               ...) {
   percent <- x$percent
   if (ci && is.null(x$ci) && match.arg(ci.type) != "no") {
     stop("'x' has no confidence interval; compute it with ci() first (or roc(..., ci = TRUE)), or set ci = FALSE.")

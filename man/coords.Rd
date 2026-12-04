@@ -58,7 +58,7 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   	Can be shortened like \code{ret}. Defaults to \dQuote{threshold} for
   	\code{roc} curves. Smoothed curves have no thresholds and no default:
   	\code{input} is required with a numeric \code{x}. Note
-  	that \dQuote{threshold} is not allowed in \code{coords.smooth.roc} and that
+  	that \dQuote{threshold} is not allowed on smoothed curves and that
   	the argument is ignored when \code{x} is a character.
   }
   \item{ret}{The coordinates to return. See \dQuote{Available coordinates}
@@ -122,8 +122,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
     curve, with its threshold (\code{NA} on smoothed curves).
   }
   \item{\dots}{further arguments passed from other methods. For
-    \code{coords.auc}, the arguments of \code{coords.roc} or
-    \code{coords.smooth.roc}, passed on with the curve of the \code{auc}.
+    \code{coords.basic.auc}, the arguments of \code{coords.roc} or
+    \code{coords.basic.roc}, passed on with the curve of the \code{auc}.
     Ignored otherwise.}
 }
 
@@ -324,7 +324,10 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 			\tab - \tab Yes \cr
 	}
 	
-	The value \dQuote{threshold} is not allowed in \code{coords.smooth.roc}.
+	The value \dQuote{threshold} is not allowed on smoothed curves.
+	The counts, and the coordinates that depend on the numbers of cases
+	and controls, are \code{NA} on a curve without observations (built
+	from densities, or an \code{\link[=average.roc]{average}}).
 	
 	Values can be shortened as long as they are not ambiguous (for example
 	to \dQuote{thr}, \dQuote{sens} and \dQuote{spec}, or even to

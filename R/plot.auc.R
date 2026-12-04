@@ -138,7 +138,7 @@ arrows.default <- function(x0, ...) {
 # plot.roc(auc.polygon = TRUE).
 
 polygon.basic.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
-                        angle = 45, border = NULL, ...) {
+                              angle = 45, border = NULL, ...) {
   roc_utils_stop_if_no_device("polygon")
   roc <- roc_utils_curve_of_area(x)
   roc_utils_draw_auc_polygon(roc, x, col = col, lty = lty, density = density, angle = angle, border = border, ...)
@@ -186,9 +186,9 @@ max_polygon.mv.multiclass.auc <- max_polygon.multiclass.auc
 # The base graphics twin of geom_roc_threshold().
 
 points.basic.roc <- function(x, thresholds = "best", pattern = NULL, pch = 20,
-                       adj = c(-.05, 1.25), col = "black", cex = par("cex"),
-                       pattern.cex = cex, best.method = c("youden", "closest.topleft"),
-                       best.weights = c(1, 0.5), ...) {
+                             adj = c(-.05, 1.25), col = "black", cex = par("cex"),
+                             pattern.cex = cex, best.method = c("youden", "closest.topleft"),
+                             best.weights = c(1, 0.5), ...) {
   roc_utils_stop_if_no_device("points")
   co <- roc_utils_marked_thresholds(x, thresholds, best.method, best.weights)
   if (nrow(co) > 0) {
@@ -213,7 +213,7 @@ points.basic.auc <- function(x, ...) {
 # cannot be those of two curves.
 
 text.basic.auc <- function(x, pattern = NULL, xy = NULL, adj = c(0, 1),
-                     col = par("col"), cex = par("cex"), ...) {
+                           col = par("col"), cex = par("cex"), ...) {
   roc_utils_stop_if_ci_argument("text", "text", pattern, ...)
   roc_utils_text_area(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
 }

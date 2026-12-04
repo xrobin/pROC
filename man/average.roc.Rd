@@ -105,9 +105,10 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   \code{confint} returns a data frame of class \dQuote{confint.roc}
   with one row per interval, as described in
   \code{\link[=confint.roc]{confint}}, which
-  \code{\link[=arrows.confint.roc]{arrows}},
-  \code{\link[=polygon.confint.roc]{polygon}} and
-  \code{\link{geom_errorbar_confint}} draw.
+  \code{\link[=arrows.confint.roc]{arrows}} and
+  \code{\link{geom_errorbar_confint}} draw as bars, and
+  \code{\link[=polygon.confint.roc]{polygon}} as a band (not with
+  \code{method = "threshold"}).
 }
 
 \references{

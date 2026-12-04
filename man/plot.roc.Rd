@@ -102,9 +102,9 @@ panel.last=NULL,
 }
 		   
 \arguments{
-  \item{x}{a roc object from the \link{roc} function (for plot.roc.roc),
-    a smooth.roc object from the \link[=smooth.roc]{smooth} function (for
-    plot.roc.smooth.roc), a formula (for plot.roc.formula) or a response
+  \item{x}{a roc object from the \link{roc} function or a smooth.roc
+    object from the \link[=smooth.roc]{smooth} function (for
+    plot.roc.basic.roc), a formula (for plot.roc.formula) or a response
     vector (for plot.roc.default).
   }
   \item{predictor, data}{arguments for the \link{roc} function.
@@ -267,7 +267,7 @@ panel.last=NULL,
     \code{\link[=text.auc]{text}(auc1)}.
   }
   \item{\dots}{further arguments passed to or from other methods,
-    especially arguments for \code{\link{roc}} and \code{plot.roc.roc} when calling
+    especially arguments for \code{\link{roc}} and \code{plot.roc.basic.roc} when calling
     \code{plot.roc.default} or \code{plot.roc.formula}. Note that the
     \code{plot} argument for \code{\link{roc}} is not allowed, and that
     the \code{x} argument of \code{\link{ci.coords}} cannot be passed
@@ -285,13 +285,13 @@ panel.last=NULL,
 
 \details{
   This function is called on a ROC curve built with \code{\link{roc}}
-  (\code{plot.roc.roc}) or smoothed with \code{\link[=smooth.roc]{smooth}}
-  (\code{plot.roc.smooth.roc}). \code{roc(\dots, plot=TRUE)} is a shortcut
+  or smoothed with \code{\link[=smooth.roc]{smooth}}
+  (\code{plot.roc.basic.roc}). \code{roc(\dots, plot=TRUE)} is a shortcut
   that calls it after building the curve, and \code{plot.roc.formula} and
   \code{plot.roc.default} are convenience methods
   that build the ROC curve (with the \code{\link{roc}} function) before
-  calling \code{plot.roc.roc}. You can pass them arguments for both
-  \code{\link{roc}} and \code{plot.roc.roc}, with the limits described in
+  calling \code{plot.roc.basic.roc}. You can pass them arguments for both
+  \code{\link{roc}} and \code{plot.roc.basic.roc}, with the limits described in
   the \dQuote{Shortcuts} section of \code{\link{roc}}. Simply use
   \code{plot.roc} that will dispatch to the correct method.
 

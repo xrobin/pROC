@@ -24,9 +24,9 @@
 }
 		   
 \arguments{
-  \item{x}{a roc object from the \link{roc} function (for lines.roc.roc),
-    a smooth.roc object from the \link[=smooth.roc]{smooth} function (for
-    lines.roc.smooth.roc), a formula (for lines.roc.formula) or a response
+  \item{x}{a roc object from the \link{roc} function or a smooth.roc
+    object from the \link[=smooth.roc]{smooth} function (for
+    lines.roc.basic.roc), a formula (for lines.roc.formula) or a response
     vector (for lines.roc.default).
   }
   \item{predictor, data}{arguments for the \link{roc} function.

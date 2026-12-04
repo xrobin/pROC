@@ -74,7 +74,8 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 	\code{auc.default} or \code{auc.formula}.
 	Note that the \code{auc}
 	argument of \code{\link{roc}} is not allowed. Unused in
-	\code{auc.roc}. Passed to \code{auc.roc} by \code{auc.smooth.roc}.
+	\code{auc.basic.roc}. Passed to \code{auc.basic.roc} by \code{auc.roc}
+	and \code{auc.smooth.roc}.
   }
 }
 

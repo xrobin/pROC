@@ -110,11 +110,11 @@ auc.mv.multiclass.roc <- auc.multiclass.roc
 
 auc.basic.roc <- function(roc,
                           # Partial auc definition
-                    partial.auc = FALSE, # false (consider total area) or numeric length 2: boundaries of the AUC to consider, between 0 and 1, or 0 and 100 if percent is TRUE
-                    partial.auc.focus = c("specificity", "sensitivity"), # if partial.auc is not FALSE: do the boundaries
-                    partial.auc.correct = FALSE,
-                    allow.invalid.partial.auc.correct = FALSE,
-                    ... # unused required to allow roc passing arguments to plot or ci.
+                          partial.auc = FALSE, # false (consider total area) or numeric length 2: boundaries of the AUC to consider, between 0 and 1, or 0 and 100 if percent is TRUE
+                          partial.auc.focus = c("specificity", "sensitivity"), # if partial.auc is not FALSE: do the boundaries
+                          partial.auc.correct = FALSE,
+                          allow.invalid.partial.auc.correct = FALSE,
+                          ... # unused required to allow roc passing arguments to plot or ci.
 ) {
   if (!identical(partial.auc, FALSE)) {
     partial.auc.focus <- match.arg(partial.auc.focus)

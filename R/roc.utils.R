@@ -760,8 +760,11 @@ load.suggested.package <- function(pkg) {
 # counts, with one rounding.
 roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE) {
   sizes <- roc_utils_class_sizes(if (inherits(roc, "roc")) roc else attr(roc, "roc"))
-  ncases <- sizes[["cases"]]
-  ncontrols <- sizes[["controls"]]
+  # A curve built from densities, or an average curve, has no observations
+  # to count: what depends on the class sizes is NA
+  observed <- sum(sizes) > 0
+  ncases <- if (observed) sizes[["cases"]] else NA_real_
+  ncontrols <- if (observed) sizes[["controls"]] else NA_real_
   substr.percent <- ifelse(roc$percent, 100, 1)
 
   exact <- rep_len(exact & roc_utils_has_counts(roc), length(se))
@@ -786,9 +789,8 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   fdr <- substr.percent * fp / (tp + fp)
   lr_pos <- tp * ncontrols / (fp * ncases)
   lr_neg <- fn * ncontrols / (tn * ncases)
-  if (ncases + ncontrols == 0) {
-    # A curve built from densities has no observations to count: the rates
-    # that do not depend on the prevalence come from se and sp
+  if (!observed) {
+    # the rates that do not depend on the prevalence come from se and sp
     fpr <- substr.percent - sp
     fnr <- substr.percent - se
     lr_pos <- se / fpr
@@ -1480,7 +1482,7 @@ roc_utils_marked_thresholds <- function(curve, thresholds, best.method, best.wei
   smoothed <- !inherits(curve, "roc")
   # Only an empirical curve has thresholds: only "best" can be marked on the others
   if (smoothed && !identical(coords_special_x(thresholds, roc = curve), "best")) {
-    stop("Only 'best' 'thresholds' can be marked on a smoothed ROC curve: it has no thresholds.", call. = FALSE)
+    stop("Only 'best' 'thresholds' can be marked on a smoothed or average ROC curve.", call. = FALSE)
   }
   co <- coords(curve, thresholds, best.method = best.method, best.weights = best.weights)
   if (!smoothed && !is.null(co) && is.null(co$threshold)) {

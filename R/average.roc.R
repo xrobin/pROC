@@ -87,6 +87,10 @@ average_roc_thresholds <- function(rocs) {
   if (!all(vapply(rocs, function(roc) identical(roc$direction, direction), logical(1)))) {
     stop("All the ROC curves of 'rocs' must have the same 'direction' with method = \"threshold\".")
   }
+  levels <- lapply(rocs, function(roc) levels(roc$thresholds))
+  if (!all(vapply(levels, identical, logical(1), levels[[1]]))) {
+    stop("All the ROC curves of 'rocs' must have numeric predictors, or ordered predictors with the same levels, with method = \"threshold\".")
+  }
   predictor <- do.call(
     roc_utils_combine_predictor,
     unlist(lapply(rocs, function(roc) list(roc$controls, roc$cases)), recursive = FALSE)
@@ -107,10 +111,11 @@ average_roc_thresholds <- function(rocs) {
 # of curves (Macskassy & Provost 2004, section 3.2). What was averaged has an
 # interval: the sensitivity at 'specificities' (vertical), the specificity at
 # 'sensitivities' (horizontal), or both at 'thresholds' of the average curve
-# (threshold): '...' holds these points.
+# (threshold): '...' holds these points, matched as the argument of a function
+# is. 'parm' is matched partially, as in confint.roc.
 confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curves) {
   of <- c(vertical = "se", horizontal = "sp", threshold = "thresholds")[[object$method]]
-  if (!missing(parm) && !identical(parm, of)) {
+  if (!missing(parm) && !(is.character(parm) && length(parm) == 1 && identical(pmatch(parm, of), 1L))) {
     stop(sprintf("'parm' must be \"%s\" for a curve averaged with method = \"%s\".", of, object$method))
   }
   if (!roc_utils_is_single_number(level) || level > 1 || level < 0) {
@@ -119,28 +124,27 @@ confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curv
   if (!is.numeric(k) || length(k) != 1 || is.na(k) || k <= 0) {
     stop("'k' must be a single positive number.")
   }
-  at.name <- c(se = "specificities", sp = "sensitivities", thresholds = "thresholds")[[of]]
-  at <- list(...)
-  if (length(at) && !identical(names(at), at.name)) {
-    stop(sprintf(
-      "confint() of a curve averaged with method = \"%s\" takes '%s', and no other argument in '...'.",
-      object$method, at.name
-    ))
-  }
   one <- if (object$percent) 100 else 1
+  # 11 points by default
+  where <- switch(of,
+    se = function(specificities = seq(0, 1, 0.1) * one) specificities,
+    sp = function(sensitivities = seq(0, 1, 0.1) * one) sensitivities,
+    thresholds = function(thresholds = object$thresholds[unique(round(seq(1, length(object$thresholds), length.out = 11)))]) thresholds
+  )
+  at <- where(...)
   if (of == "thresholds") {
-    # 11 of them by default, as the specificities and sensitivities
-    at <- if (length(at)) at[[1]] else object$thresholds[unique(round(seq(1, length(object$thresholds), length.out = 11)))]
+    if (is.numeric(at) && is.ordered(object$thresholds)) {
+      stop("Numeric 'thresholds' is not supported for ordered ROC curves. Pass level labels as character or ordered.")
+    }
     point <- match(at, object$thresholds)
-    if (anyNA(point)) {
+    if (length(at) == 0 || anyNA(point)) {
       stop("'thresholds' must be thresholds of the average curve.")
     }
     input <- "threshold"
     means <- list(specificity = object$specificities[point], sensitivity = object$sensitivities[point])
   } else {
-    at <- if (length(at)) at[[1]] else seq(0, 1, 0.1) * one
-    if (!is.numeric(at) || anyNA(at) || any(at < 0 | at > one)) {
-      stop(sprintf("'%s' must be numbers between 0 and %d.", at.name, one))
+    if (!is.numeric(at) || length(at) == 0 || anyNA(at) || any(at < 0 | at > one)) {
+      stop(sprintf("'%s' must be numbers between 0 and %d.", c(se = "specificities", sp = "sensitivities")[[of]], one))
     }
     input <- c(se = "specificity", sp = "sensitivity")[[of]]
     means <- as.list(coords(object, at, input = input, ret = c(se = "sensitivity", sp = "specificity")[[of]]))

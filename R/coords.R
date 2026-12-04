@@ -58,18 +58,18 @@ coords.basic.auc <- function(auc,
 }
 
 coords.basic.roc <- function(smooth.roc,
-                              x,
-                              input,
-                              ret = c("specificity", "sensitivity"),
-                              ignore.partial.auc = FALSE,
-                              as.list = FALSE,
-                              drop = TRUE,
-                              best.method = c("youden", "closest.topleft"),
-                              best.weights = c(1, 0.5),
-                              transpose = FALSE,
-                              as.matrix = FALSE,
-                              interpolate = c("linear", "conservative", "nearest"),
-                              ...) {
+                             x,
+                             input,
+                             ret = c("specificity", "sensitivity"),
+                             ignore.partial.auc = FALSE,
+                             as.list = FALSE,
+                             drop = TRUE,
+                             best.method = c("youden", "closest.topleft"),
+                             best.weights = c(1, 0.5),
+                             transpose = FALSE,
+                             as.matrix = FALSE,
+                             interpolate = c("linear", "conservative", "nearest"),
+                             ...) {
   # make sure x was provided
   if (missing(x) || is.null(x) || (length(x) == 0 && !is.numeric(x))) {
     x <- "all"
@@ -419,6 +419,9 @@ coords.roc <- function(roc,
       value <- x[i]
       if (is.na(value)) {
         next # Missing value: keep the NA row
+      }
+      if (all(is.na(input_values))) {
+        stop(sprintf("Input %s is not available on a ROC curve without observations.", input))
       }
       if (value < min(input_values) || value > max(input_values)) {
         stop(sprintf(

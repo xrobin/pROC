@@ -495,7 +495,7 @@ test_that("points() returns its argument invisibly, and needs an open plot", {
   expect_identical(points(r.s100b.partial$auc), r.s100b.partial$auc)
   sm <- smooth(r.s100b)
   expect_identical(points(sm), sm)
-  msg <- "Only 'best' 'thresholds' can be marked on a smoothed ROC curve: it has no thresholds."
+  msg <- "Only 'best' 'thresholds' can be marked on a smoothed or average ROC curve."
   for (thresholds in list("all", "local maximas", 0.5)) {
     expect_error(points(sm, thresholds), msg, fixed = TRUE)
   }

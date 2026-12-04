@@ -3,15 +3,15 @@ geom_roc_threshold <- function(data, ...) {
 }
 
 geom_roc_threshold.basic.roc <- function(data,
-                                   thresholds = "best",
-                                   pattern = NULL,
-                                   hjust = -0.05,
-                                   vjust = 1.25,
-                                   size = 2,
-                                   best.method = c("youden", "closest.topleft"),
-                                   best.weights = c(1, 0.5),
-                                   mapping = NULL,
-                                   ...) {
+                                         thresholds = "best",
+                                         pattern = NULL,
+                                         hjust = -0.05,
+                                         vjust = 1.25,
+                                         size = 2,
+                                         best.method = c("youden", "closest.topleft"),
+                                         best.weights = c(1, 0.5),
+                                         mapping = NULL,
+                                         ...) {
   load.ggplot2()
   extras <- list(...)
   names(extras) <- sub("color", "colour", names(extras))
