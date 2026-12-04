@@ -572,7 +572,7 @@ test_that("average is not an argument of multiclass.roc", {
 })
 
 test_that("plot draws the curves of a multiclass curve", {
-  skip_if(getRversion() < "4.1")
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   expect_doppelganger("multiclass-rest-micro", function() plot(mc.ovr, micro = TRUE))
   expect_doppelganger("multiclass-one-multivariate", function() plot(mc.ovo))
   expect_doppelganger("multiclass-one-univariate", function() plot(mc.uv.ovo, legacy.axes = TRUE, col = c("red", "blue", "darkgreen")))
@@ -596,7 +596,7 @@ test_that("plot and lines of a multiclass curve return it invisibly", {
 })
 
 test_that("ggroc draws the curves of a multiclass curve", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   expect_ggroc_doppelganger("ggroc-multiclass-rest-micro", function() print(ggroc(mc.ovr, micro = TRUE)))
   expect_ggroc_doppelganger("ggroc-multiclass-one-multivariate", function() print(ggroc(mc.ovo, legacy.axes = TRUE)))
   # one line per curve
@@ -621,10 +621,10 @@ test_that("multiclass plots handle many classes and classes named as curves", {
   colnames(scores) <- levels
   mc <- multiclass.roc(response, scores, versus = "rest")
   expect_equal(names(multiclass_plot_curves(mc, micro = TRUE)$rocs), c(levels, "micro.1"))
-  skip_if(getRversion() < "4.1")
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   expect_doppelganger("multiclass-many-pairs", function() plot(multiclass.roc(response, scores[, 1], quiet = TRUE)))
   expect_doppelganger("multiclass-class-named-micro", function() plot(mc, micro = TRUE))
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   expect_equal(levels(ggroc(mc, micro = TRUE)$data$name), c(levels, "micro.1"))
   expect_equal(nlevels(ggroc(multiclass.roc(response, scores))$data$name), 30)
 })

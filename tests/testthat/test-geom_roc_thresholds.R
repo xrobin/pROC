@@ -27,7 +27,7 @@ test_that("geom_roc_threshold numeric labels still use midpoint format", {
 })
 
 test_that("geom_roc_threshold screenshot looks normal", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
     print(ggroc(r.s100b) + geom_roc_threshold(r.s100b, thresholds = "best"))
   }

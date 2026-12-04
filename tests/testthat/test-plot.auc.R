@@ -227,9 +227,9 @@ test_that("plot.roc(auc.polygon=TRUE, max.auc.polygon=TRUE, print.auc=TRUE) matc
 })
 
 test_that("the target documentation example renders without error", {
-  skip_if_not_installed("vdiffr")
-  skip_if(getRversion() < "4.1")
-  skip_slow(snapshots = "plot-auc-target-example")
+  announce_on_skip(skip_if_not_installed("vdiffr"))
+  announce_on_skip(skip_if(getRversion() < "4.1"))
+  skip_slow()
 
   test_target_example <- function() {
     roc4 <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE, quiet = TRUE)

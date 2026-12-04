@@ -1,7 +1,7 @@
 context("geom_text_auc")
 
 test_that("geom_text_auc screenshot looks normal", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
     print(ggroc(r.s100b) + geom_text_auc(r.s100b))
   }

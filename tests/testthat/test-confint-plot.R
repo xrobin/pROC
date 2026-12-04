@@ -306,7 +306,7 @@ test_that("the band of a partial AUC ends at the edge of its range", {
 })
 
 test_that("arrows draws the crosses of thresholds on the points of the curve", {
-  skip_if(getRversion() < "4.1")
+  announce_on_skip(skip_if(getRversion() < "4.1"))
   specificity <- th$confint[th$confint$parm == "specificity", ]
   sensitivity <- th$confint[th$confint$parm == "sensitivity", ]
   expect_same_figure(
@@ -852,7 +852,7 @@ test_that("the ribbon of a partial AUC ends at the edge of its range", {
 })
 
 test_that("geom_errorbar_confint draws the crosses of thresholds on the points of the curve", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   crosses <- ggplot2::layer_data(ggroc(r.s100b) + geom_errorbar_confint(th$confint), 2)
   expect_equal(-crosses$x, th.point$specificity) # the reversed axis of ggroc
   expect_equal(crosses$ymin, unname(th$ci$sensitivity[, 1]))

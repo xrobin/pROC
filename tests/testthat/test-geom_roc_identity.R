@@ -36,7 +36,7 @@ test_that("geom_roc_identity adds a mapping to its own", {
 })
 
 test_that("geom_roc_identity screenshot looks normal", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
     print(ggroc(r.s100b) + geom_roc_identity(r.s100b))
   }
@@ -44,7 +44,7 @@ test_that("geom_roc_identity screenshot looks normal", {
 })
 
 test_that("geom_roc_identity works with percent and legacy.axes", {
-  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))
   test_screenshot <- function() {
     print(
       ggroc(r.s100b.percent, legacy.axes = TRUE) +
