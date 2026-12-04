@@ -429,8 +429,8 @@ test_that("one-vs-rest builds one curve per class", {
   expect_equal(mc.ovr$versus, "rest")
   expect_named(mc.ovr$rocs, c("a", "b", "c"))
   for (level in c("a", "b", "c")) {
-    expect_equal_roc_formula(mc.ovr$rocs[[level]], roc(mc.response == level, mc.scores[, level], levels = c(FALSE, TRUE), direction = "<", auc = FALSE))
-    expect_equal_roc_formula(mc.uv.ovr$rocs[[level]], roc(mc.response == level, mc.marker, levels = c(FALSE, TRUE), auc = FALSE, quiet = TRUE))
+    expect_equal_roc_formula(mc.ovr$rocs[[level]], roc(mc.response == level, mc.scores[, level], levels = c(FALSE, TRUE), direction = "<"))
+    expect_equal_roc_formula(mc.uv.ovr$rocs[[level]], roc(mc.response == level, mc.marker, levels = c(FALSE, TRUE), quiet = TRUE))
   }
   expect_equal(sapply(mc.uv.ovr$rocs, "[[", "direction"), c(a = ">", b = "<", c = "<"))
   expect_error(multiclass.roc(mc.response, mc.scores, versus = "all"), "'arg' should be one of")

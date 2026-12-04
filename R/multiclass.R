@@ -74,7 +74,7 @@ multiclass_roc_univariate <- function(response, predictor,
   } else {
     # auc and ci in ... (see multiclass.roc.default) are not passed again
     rocs <- utils::combn(levels, 2, function(X, response, predictor, percent, ..., auc, ci) {
-      roc(response, predictor, levels = X, percent = percent, auc = FALSE, ci = FALSE, ...)
+      roc(response, predictor, levels = X, percent = percent, ...)
     }, simplify = FALSE, response = response, predictor = predictor, percent = percent, direction = direction, weights = weights, ...)
     names(rocs) <- multiclass_pair_names(levels)
   }
@@ -107,7 +107,7 @@ multiclass_rocs_rest <- function(response, predictor, levels, percent, direction
   rocs <- lapply(levels, function(level) {
     response <- response[keep] %in% level
     predictor <- if (multivariate) predictor[keep, level, drop = TRUE] else predictor[keep]
-    roc(response, predictor, levels = c(FALSE, TRUE), percent = percent, direction = direction, auc = FALSE, ci = FALSE, weights = weights[keep], ...)
+    roc(response, predictor, levels = c(FALSE, TRUE), percent = percent, direction = direction, weights = weights[keep], ...)
   })
   names(rocs) <- levels
   rocs
@@ -129,7 +129,7 @@ multiclass_micro_roc <- function(mc) {
   is.class <- outer(as.character(mc$response[keep]), levels, "==")
   roc(as.vector(is.class), as.vector(scores),
     levels = c(FALSE, TRUE), percent = mc$percent,
-    direction = mc$rocs[[1]]$direction, auc = FALSE,
+    direction = mc$rocs[[1]]$direction,
     # an observation has its weight with every class
     weights = rep(mc$weights[keep], length(levels))
   )
@@ -188,7 +188,7 @@ compute.pair.AUC <- function(pred.matrix, i, j, ref.outcome, levels, percent, di
   levels <- unique(classes)
   predictor <- c(pred.i, pred.j)
   auc <- roc(classes, predictor,
-    levels = levels, percent = percent, auc = FALSE, ci = FALSE, direction = direction,
+    levels = levels, percent = percent, direction = direction,
     weights = c(weights[rows.i], weights[rows.j]), ...
   )
   return(auc)
