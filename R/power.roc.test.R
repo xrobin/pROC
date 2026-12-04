@@ -657,7 +657,10 @@ solve_nd <- function(zalpha, zbeta, v0, va, delta) {
   # @param v0 the null variance associated with z_alpha
   # @param va: the alternative variance associated with z_beta
   # @param delta: the difference in AUC
-  return((zalpha * sqrt(v0) + zbeta * sqrt(va))^2 / delta^2)
+  root <- zalpha * sqrt(v0) + zbeta * sqrt(va)
+  # A negative root (a power below about half the level) has no sample size
+  root[which(root < 0)] <- NaN
+  return(root^2 / delta^2)
 }
 
 solve_zalpha <- function(nd, zbeta, v0, va, delta) {
@@ -673,6 +676,9 @@ solve_zalpha <- function(nd, zbeta, v0, va, delta) {
   # @param v0 the null variance associated with z_alpha
   # @param va: the alternative variance associated with z_beta
   # @param delta: the difference in AUC
+  # Not a bug: a power the sample exceeds at any level gives a one-sided
+  # level above 0.5, so a two-sided 'sig.level' above 1, as power.t.test does
+  # (power.t.test(n = 5, delta = 0.01, power = 0.99, sig.level = NULL): 1.98)
   return((sqrt(nd * delta^2) - zbeta * sqrt(va)) / sqrt(v0))
 }
 

@@ -1210,3 +1210,11 @@ test_that("power.roc.test of ROC curves checks the planned ncases and ncontrols"
     "'kappa' cannot be taken into account in the variance"
   )
 })
+
+test_that("a power too low for any sample size gives NaN", {
+  expect_identical(power.roc.test(auc = 0.75, power = 0.001)$ncases, NaN)
+  expect_identical(power.roc.test(r.s100b, r.ndka, power = 1e-6)$ncases, NaN)
+  expect_identical(power.roc.test(r.s100b, power = 1e-6)$ncases, NaN)
+  # the lowest powers that have one are unchanged
+  expect_equal(power.roc.test(auc = 0.75, ncases = power.roc.test(auc = 0.75, power = 0.03)$ncases, kappa = 1)$power, 0.03)
+})
