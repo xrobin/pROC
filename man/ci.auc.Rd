@@ -14,6 +14,9 @@
 \description{
   This function computes the confidence interval (CI) of an area under
   the curve (AUC).
+
+  Superseded by \code{\link[=confint.roc]{confint}(x)} (see
+  \link{ci_to_confint}).
 }
 
 \usage{

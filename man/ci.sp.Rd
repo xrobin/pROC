@@ -13,6 +13,9 @@
 \description{
   This function computes the confidence interval (CI) of the specificity
   at the given sensitivity points.
+
+  Superseded by \code{\link[=confint.roc]{confint}(x, "sp")} (see
+  \link{ci_to_confint}).
 }
 
 \usage{

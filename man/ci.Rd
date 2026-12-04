@@ -12,6 +12,13 @@
 \description{
   This function computes the confidence interval (CI) of a ROC curve. The
   \code{of} argument controls the type of CI that will be computed.
+
+  \code{ci} and the specific \code{ci} functions (\code{\link{ci.auc}},
+  \code{\link{ci.se}}, \code{\link{ci.sp}}, \code{\link{ci.coords}},
+  \code{\link{ci.thresholds}}, \code{\link{ci.aupr}} and
+  \code{\link{ci.auc.multiclass.roc}}) are superseded by
+  \code{\link[=confint.roc]{confint}}, which computes the same intervals
+  and returns them as a data frame. See \link{ci_to_confint}.
 }
 \usage{
 ci(...)

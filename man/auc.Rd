@@ -223,7 +223,7 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 }
 
 \seealso{
-  \code{\link{roc}}, \code{\link{ci.auc}}, \code{\link{plot.roc}},
+  \code{\link{roc}}, \code{\link[=confint.roc]{confint}}, \code{\link{plot.roc}},
   \code{\link[=polygon.auc]{polygon}}, \code{\link[=text.auc]{text}}
 }
 \examples{

@@ -107,7 +107,7 @@ weights = NULL)
 	\code{roc} object (\dQuote{roc}). As it has the same name, the \code{ret}
 	argument of \code{\link{ci.coords}} cannot be passed through
 	\code{roc.data.frame} and \code{roc_}: call
-	\code{\link{ci.coords}(roc1, ret=\dots)} on the curve returned by
+	\code{\link[=confint.roc]{confint}(roc1, "coords", ret=\dots)} on the curve returned by
 	\code{roc} instead.}
   \item{quiet}{set to \code{TRUE} to turn off \code{\link{message}}s
 	 when \code{direction} and \code{levels} are auto-detected.
@@ -123,7 +123,7 @@ weights = NULL)
   }
   \item{ci}{compute the confidence interval (CI)? If set to \code{TRUE}, 
     additional arguments can be passed to \code{\link{ci}}. Superseded by
-    calling \code{\link{ci}} on the curve or on its \code{auc} (see
+    calling \code{\link[=confint.roc]{confint}} on the curve or on its \code{auc} (see
     \link{all_in_one_calls}).
   }
   \item{plot}{plot the ROC curve? If \code{TRUE}, additional
@@ -133,7 +133,7 @@ weights = NULL)
   }
   \item{smooth.method, smooth.n, ci.method}{with the shortcuts only.
 	Superseded by \code{\link[=smooth.roc]{smooth}(roc1, method=\dots, n=\dots)} and
-	\code{\link{ci.auc}(roc1, method=\dots)} on the curve returned by
+	\code{\link[=confint.roc]{confint}(roc1, method=\dots)} on the curve returned by
 	\code{roc} (see \link{all_in_one_calls}). In \code{roc.formula} and \code{roc.default}, the
 	\code{method} and \code{n} arguments to
 	\code{\link[=smooth.roc]{smooth}} (if \code{smooth=TRUE}) and the
@@ -255,7 +255,7 @@ weights = NULL)
   With \code{weights}, each observation counts as its weight in the
   sensitivities and specificities, and in everything derived from them
   (AUC, \code{\link{coords}}, plots). The confidence intervals, variances, covariances
-  and tests are computed with the bootstrap (see \code{\link{ci}},
+  and tests are computed with the bootstrap (see \code{\link[=confint.roc]{confint}},
   \code{\link{var}}, \code{\link{cov}} and \code{\link{roc.test}}),
   where each observation is resampled together with its weight. This
   treats the weights as importance weights, known properties of
@@ -293,7 +293,7 @@ weights = NULL)
     roc1 <- roc(aSAH$outcome, aSAH$s100b)
     smoothed <- smooth(roc1, method = "density", adjust = 2)
     pauc <- auc(smoothed, partial.auc = c(1, 0.8))
-    ci(pauc, boot.n = 100)
+    confint(pauc, boot.n = 100)
     plot(smoothed, main = "S100b")
   }
 
@@ -434,7 +434,7 @@ aSAH  \%>\%
 }
 
 \seealso{
- \code{\link{auc}}, \code{\link{ci}}, \code{\link{plot.roc}}, \code{\link{print.roc}}, \code{\link{roc.test}}
+ \code{\link{auc}}, \code{\link[=confint.roc]{confint}}, \code{\link{plot.roc}}, \code{\link{print.roc}}, \code{\link{roc.test}}
 }
 
 \examples{
@@ -494,7 +494,7 @@ roc(aSAH, outcome, s100b, weights = w)
 coords(rocobj, "best", ret = c("threshold", "specificity", "sensitivity"))
 # Confidence intervals and tests use the bootstrap
 \dontrun{
-ci(rocobj)
+confint(rocobj)
 }
 
 

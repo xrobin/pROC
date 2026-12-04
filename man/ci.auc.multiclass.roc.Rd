@@ -33,6 +33,9 @@
   the AUC of a \code{\link{multiclass.roc}} curve, and the covariance
   and the test of the difference between the AUCs of two of them, with
   the bootstrap or a generalisation of the method of DeLong.
+
+  The confidence interval is superseded by
+  \code{\link[=confint.roc]{confint}(x)} (see \link{ci_to_confint}).
 }
 \usage{
 \S3method{ci}{multiclass.roc}(multiclass.roc, of = c("auc", "thresholds", "sp", "se",

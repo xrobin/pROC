@@ -14,6 +14,9 @@
 \description{
   This function computes the confidence interval (CI) of the coordinates
   of a ROC curves with the \code{\link{coords}} function.
+
+  Superseded by \code{\link[=confint.roc]{confint}(x, "coords")} (see
+  \link{ci_to_confint}).
 }
 
 \usage{

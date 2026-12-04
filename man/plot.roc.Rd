@@ -241,8 +241,8 @@ panel.last=NULL,
     \code{\link{plot.ci.coords}} only for the sensitivity at given
     specificities (\code{input="specificity"}, \code{ret="sensitivity"}),
     the only coordinates that map onto the ROC axes; other coordinates are
-    skipped with a warning. Superseded by \code{\link[=plot.ci]{plot}}
-    on the CI, or \code{\link[=polygon.confint.roc]{polygon}},
+    skipped with a warning. Superseded by
+    \code{\link[=polygon.confint.roc]{polygon}},
     \code{\link[=arrows.confint.roc]{arrows}} and
     \code{\link[=text.auc]{text}} on the confidence
     intervals of \code{\link[=confint.roc]{confint}} (see
@@ -272,8 +272,10 @@ panel.last=NULL,
     \code{plot} argument for \code{\link{roc}} is not allowed, and that
     the \code{x} argument of \code{\link{ci.coords}} cannot be passed
     this way, as it would be matched to \code{x}: build the curve with
-    \code{\link{roc}}, plot it, and draw the CI of
-    \code{\link{ci.coords}(roc1, x=\dots)} on it with \code{plot()}.
+    \code{\link{roc}}, plot it, and draw the confidence intervals of
+    \code{\link[=confint.roc]{confint}(roc1, "coords", x=\dots)} on it with
+    \code{\link[=polygon.confint.roc]{polygon}} or
+    \code{\link[=arrows.confint.roc]{arrows}}.
     Arguments for \code{\link{auc}} and graphical functions
     \code{\link{plot}}, \code{\link{abline}}, \code{\link[graphics]{polygon}},
     \code{\link{points}}, \code{\link{text}} and \code{\link{plot.ci}}
@@ -313,8 +315,9 @@ panel.last=NULL,
 
   \code{auc.polygon}, \code{max.auc.polygon} and \code{print.auc} are a
   convenience for the common case. The same polygons and label can be
-  drawn from separately-built \code{\link{roc}}, \code{\link{auc}} and
-  \code{\link{ci.auc}} objects with \code{\link[=polygon.auc]{polygon}},
+  drawn from separately-built \code{\link{roc}} and \code{\link{auc}}
+  objects and the confidence intervals of
+  \code{\link[=confint.roc]{confint}} with \code{\link[=polygon.auc]{polygon}},
   \code{\link{max_polygon}} and \code{\link[=text.auc]{text}}, using
   \code{panel.first} to keep them underneath the curve. See
   \sQuote{Examples}.
@@ -348,7 +351,7 @@ or \dQuote{smooth.roc} for a smoothed curve. See \code{\link{roc}} and
 }
 
 \seealso{
-\code{\link{roc}}, \code{\link{auc}}, \code{\link{ci}},
+\code{\link{roc}}, \code{\link{auc}}, \code{\link[=confint.roc]{confint}},
 \code{\link[=polygon.auc]{polygon}}, \code{\link[=arrows.confint.roc]{arrows}}, \code{\link[=text.auc]{text}}
 }
 \examples{

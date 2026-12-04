@@ -14,6 +14,9 @@
 \description{
   This function computes the confidence interval (CI) of the sensitivity
   and specificity of the thresholds given in argument.
+
+  Superseded by \code{\link[=confint.roc]{confint}(x, "thresholds")} (see
+  \link{ci_to_confint}).
 }
 
 \usage{

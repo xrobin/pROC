@@ -16,7 +16,8 @@
 }
 \description{
   The bounds of the confidence intervals computed by \code{\link{ci}},
-  as a data frame with one row per interval.
+  as a data frame with one row per interval. \code{confint} supersedes
+  \code{ci} and the specific \code{ci} functions.
 }
 \usage{
 \S3method{confint}{roc}(object, parm, level = 0.95, ...)

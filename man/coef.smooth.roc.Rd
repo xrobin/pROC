@@ -50,8 +50,8 @@
   reliable than that of the AUC.
 
   The category boundaries are not included.
-  \code{ci(smooth.roc, of = "parameters")} gives the confidence intervals
-  of the parameters (see \code{\link{ci}}).
+  \code{confint(smooth.roc, "parameters")} gives the confidence intervals
+  of the parameters (see \code{\link[=confint.roc]{confint}}).
 }
 
 \value{
@@ -81,7 +81,7 @@
 }
 
 \seealso{
-  \code{\link[=smooth.roc]{smooth}}, \code{\link{ci}}, \code{\link{var}}
+  \code{\link[=smooth.roc]{smooth}}, \code{\link[=confint.roc]{confint}}, \code{\link{var}}
 }
 
 \examples{
@@ -92,14 +92,14 @@ vcov(smooth1)
 # Standard errors
 sqrt(diag(vcov(smooth1)))
 # Confidence intervals
-ci(smooth1, of = "parameters")
+confint(smooth1, "parameters")
 
 # Proper binormal curve (needs the mvtnorm package)
 if (requireNamespace("mvtnorm", quietly = TRUE)) {
   smooth2 <- smooth(roc(aSAH$outcome, aSAH$wfns), method = "proper")
   print(coef(smooth2))
   print(vcov(smooth2))
-  print(ci(smooth2, of = "parameters"))
+  print(confint(smooth2, "parameters"))
 }
 }
 

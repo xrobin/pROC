@@ -78,7 +78,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
     \dQuote{auc} or \dQuote{ci} fields. It is currently not possible to
     redefine \code{\link{auc}} and \code{\link{ci}} options directly: you need to call \code{\link{auc}} or
     \code{\link{ci}} later for that. Superseded by calling \code{\link{auc}}
-    and \code{\link{ci}} on the smoothed curve (see \link{all_in_one_calls}).
+    and \code{\link[=confint.roc]{confint}} on the smoothed curve (see \link{all_in_one_calls}).
   }
   \item{\dots}{further arguments passed to or from other methods, and
     especially to \code{\link{density}} (only \code{cut}, \code{adjust},

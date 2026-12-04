@@ -16,6 +16,9 @@
   These functions compute the bootstrap confidence interval (CI) of an
   area under the precision-recall curve (\code{\link{aupr}}) or under
   the precision-recall-gain curve (\code{\link{auprg}}).
+
+  Superseded by \code{\link[=confint.roc]{confint}(aupr)} (see
+  \link{ci_to_confint}).
 }
 
 \usage{
