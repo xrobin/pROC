@@ -155,12 +155,12 @@ test_that("a perfect multiclass curve has no variance, with a warning", {
     multiclass.roc(response, outer(response, c(a = "a", b = "b", c = "c"), "==") + 0, versus = "rest")
   )
   for (mc in perfect) {
-    expect_warning(ci.mc <- ci(mc, method = "bootstrap", boot.n = 20), "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
+    expect_warning(ci.mc <- ci(mc, method = "bootstrap", boot.n = 20), "The confidence interval of the area of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
     expect_equal(as.numeric(ci.mc), c(1, 1, 1))
     expect_warning(expect_equal(var(mc, method = "bootstrap", boot.n = 20), 0), "var() of a ROC curve with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)
   }
   # DeLong
-  expect_warning(ci.mc <- ci(perfect[[2]]), "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
+  expect_warning(ci.mc <- ci(perfect[[2]]), "The confidence interval of the area of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
   expect_equal(as.numeric(ci.mc), c(1, 1, 1))
   expect_warning(expect_equal(var(perfect[[2]]), 0), "var() of a ROC curve with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)
   expect_warning(expect_equal(cov(perfect[[1]], perfect[[2]], boot.n = 20, paired = TRUE), 0), "cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)

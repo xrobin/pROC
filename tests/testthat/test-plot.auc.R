@@ -375,7 +375,7 @@ test_that("text does not take the objects of ci", {
   plot(r.s100b)
   expect_error(
     text(ci.auc(r.s100b)),
-    "text() draws the confidence intervals of confint(), not an object of class 'ci.auc': compute them with confint(), or print the one stored in a curve with plot(print.auc = TRUE).",
+    "text() draws the confidence intervals of confint(), not an object of class 'ci.auc': compute them with confint().",
     fixed = TRUE
   )
   # the other CIs have no label

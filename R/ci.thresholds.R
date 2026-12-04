@@ -78,7 +78,7 @@ ci.thresholds.roc <- function(roc,
   sides <- match.arg(sides)
 
   if (roc_utils_is_perfect_curve(roc)) {
-    warning("ci.thresholds() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
+    roc_utils_warn_perfect_ci(area = FALSE)
   }
   progress <- roc_utils_normalise_progress(progress)
   roc_utils_warn_deprecated_parallel(parallel)

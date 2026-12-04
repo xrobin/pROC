@@ -84,7 +84,7 @@ ci.auc.smooth.roc <- function(smooth.roc,
   sides <- match.arg(sides)
 
   if (roc_utils_is_perfect_curve(smooth.roc)) {
-    warning("ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.")
+    roc_utils_warn_perfect_ci(area = TRUE)
   }
 
   progress <- roc_utils_normalise_progress(progress)
@@ -179,7 +179,7 @@ ci.auc.roc <- function(roc,
   sides <- match.arg(sides)
 
   if (roc_utils_is_perfect_curve(roc)) {
-    warning("ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.")
+    roc_utils_warn_perfect_ci(area = TRUE)
   }
   progress <- roc_utils_normalise_progress(progress)
   roc_utils_warn_deprecated_parallel(parallel)

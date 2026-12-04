@@ -1257,9 +1257,21 @@ roc_utils_stop_if_no_device <- function(fun.name) {
   }
 }
 
+# The warning of the confidence intervals of a curve with AUC == 1: that of
+# its area (area = TRUE) or those of points of the curve. The call is that of
+# the caller.
+roc_utils_warn_perfect_ci <- function(area) {
+  msg <- if (area) {
+    "The confidence interval of the area of a ROC curve with AUC == 1 is always 1-1 and can be misleading."
+  } else {
+    "The confidence intervals of the points of a ROC curve with AUC == 1 are always null intervals and can be misleading."
+  }
+  warning(warningCondition(msg, call = sys.call(-1)))
+}
+
 roc_utils_stop_if_no_auc <- function(x, arg = "x") {
   if (is.null(x$auc)) {
-    stop(sprintf("'%s' has no 'auc'; call auc() on it (or roc(..., auc = TRUE)) first.", arg))
+    stop(sprintf("'%s' has no 'auc': pass auc() of it instead.", arg))
   }
 }
 

@@ -292,7 +292,7 @@ multiclass.roc.default <- function(response, predictor,
   # ci = TRUE would be passed to the curves. The AUC is always computed: auc = TRUE/FALSE is ignored
   ci.requested <- function(..., ci = FALSE) isTRUE(ci)
   if (ci.requested(...)) {
-    stop("'ci = TRUE' is not available in 'multiclass.roc': call ci() on the multiclass ROC curve.")
+    stop("'ci = TRUE' is not available in 'multiclass.roc': call confint() on the multiclass ROC curve.")
   }
 
   # The AUC is the macro-average: other averages are computed by auc()
@@ -626,7 +626,7 @@ ci.auc.multiclass.roc <- function(multiclass.roc,
   method <- multiclass_method(if (!missing(method)) method, list(multiclass.roc))
   roc_utils_warn_scale_bootstrap(method, scale.given)
   if (multiclass_is_perfect(multiclass.roc)) {
-    warning("ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.")
+    roc_utils_warn_perfect_ci(area = TRUE)
   }
   percent <- ifelse(multiclass.roc$percent, 100, 1)
   if (method == "delong") {

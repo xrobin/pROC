@@ -276,19 +276,15 @@ arrows.ci <- function(x0, ...) {
   roc_utils_stop_not_confint("arrows", x0)
 }
 
-# The CI of an AUC is printed by plot.roc(print.auc = TRUE) from the curve
-# that stores it; the CIs of the other areas have no label of their own.
 text.ci <- function(x, ...) {
-  released <- if (inherits(x, "ci.auc")) "print the one stored in a curve with plot(print.auc = TRUE)"
-  roc_utils_stop_not_confint("text", x, released)
+  roc_utils_stop_not_confint("text", x)
 }
 
-# 'released' is how an object of ci() is drawn, if it is.
-roc_utils_stop_not_confint <- function(by, x, released = "draw this one with plot()") {
+roc_utils_stop_not_confint <- function(by, x) {
   stop(sprintf(
     "%s() draws the confidence intervals of confint(), not an object of class '%s'%s.", by, class(x)[1],
     if (inherits(x, "ci")) {
-      paste0(": compute them with confint()", if (!is.null(released)) paste0(", or ", released))
+      ": compute them with confint()"
     } else if (is.data.frame(x)) {
       ": a subset or rbind() of a result of confint() is a plain data frame"
     } else {

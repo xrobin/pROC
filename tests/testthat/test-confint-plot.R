@@ -643,17 +643,17 @@ test_that("the objects of ci are not drawn by the helpers of confint results", {
   plot(r.s100b)
   expect_error(
     polygon(se$ci),
-    "polygon() draws the confidence intervals of confint(), not an object of class 'ci.se': compute them with confint(), or draw this one with plot().",
+    "polygon() draws the confidence intervals of confint(), not an object of class 'ci.se': compute them with confint().",
     fixed = TRUE
   )
   expect_error(
     arrows(th$ci),
-    "arrows() draws the confidence intervals of confint(), not an object of class 'ci.thresholds': compute them with confint(), or draw this one with plot().",
+    "arrows() draws the confidence intervals of confint(), not an object of class 'ci.thresholds': compute them with confint().",
     fixed = TRUE
   )
   expect_error(
     polygon(ci(r.s100b)),
-    "polygon() draws the confidence intervals of confint(), not an object of class 'ci.auc': compute them with confint(), or draw this one with plot().",
+    "polygon() draws the confidence intervals of confint(), not an object of class 'ci.auc': compute them with confint().",
     fixed = TRUE
   )
   # they keep their own plot
