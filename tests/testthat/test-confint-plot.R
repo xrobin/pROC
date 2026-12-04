@@ -306,7 +306,7 @@ test_that("the band of a partial AUC ends at the edge of its range", {
 })
 
 test_that("arrows draws the crosses of thresholds on the points of the curve", {
-  skip_if(getRversion() < "4.1")
+  skip_on_old_r("4.1", snapshots = "plot-confint-thresholds")
   specificity <- th$confint[th$confint$parm == "specificity", ]
   sensitivity <- th$confint[th$confint$parm == "sensitivity", ]
   expect_same_figure(

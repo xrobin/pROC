@@ -586,7 +586,7 @@ test_that("average is not an argument of multiclass.roc", {
 })
 
 test_that("plot draws the curves of a multiclass curve", {
-  skip_if(getRversion() < "4.1")
+  skip_on_old_r("4.1", snapshots = c("multiclass-rest-micro", "multiclass-one-multivariate", "multiclass-one-univariate", "multiclass-lines"))
   expect_doppelganger("multiclass-rest-micro", function() plot(mc.ovr, micro = TRUE))
   expect_doppelganger("multiclass-one-multivariate", function() plot(mc.ovo))
   expect_doppelganger("multiclass-one-univariate", function() plot(mc.uv.ovo, legacy.axes = TRUE, col = c("red", "blue", "darkgreen")))
@@ -635,7 +635,7 @@ test_that("multiclass plots handle many classes and classes named as curves", {
   colnames(scores) <- levels
   mc <- multiclass.roc(response, scores, versus = "rest")
   expect_equal(names(multiclass_plot_curves(mc, micro = TRUE)$rocs), c(levels, "micro.1"))
-  skip_if(getRversion() < "4.1")
+  skip_on_old_r("4.1", snapshots = c("multiclass-many-pairs", "multiclass-class-named-micro"))
   expect_doppelganger("multiclass-many-pairs", function() plot(multiclass.roc(response, scores[, 1], quiet = TRUE)))
   expect_doppelganger("multiclass-class-named-micro", function() plot(mc, micro = TRUE))
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
