@@ -109,12 +109,11 @@ roc_utils_confint_parameters <- function(curve) {
 }
 
 confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
-  parameters <- roc_utils_confint_parameters(object)
   if (missing(parm)) {
-    parm <- c("auc", parameters)
+    parm <- c("auc", roc_utils_confint_parameters(object))
   }
   ofs <- eval(formals(if (inherits(object, "smooth.roc")) ci.smooth.roc else ci.roc)$of)
-  roc_utils_confint_partial(roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = parameters), object$auc)
+  roc_utils_confint_partial(roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = names(coef(object))), object$auc)
 }
 
 confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...) {
@@ -142,7 +141,7 @@ confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
     )
   }
   roc_utils_confint_partial(
-    roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = roc_utils_confint_parameters(curve), compute = compute),
+    roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = names(coef(curve)), compute = compute),
     object
   )
 }

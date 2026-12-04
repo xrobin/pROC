@@ -324,6 +324,9 @@ test_that("binormal curves smoothed by pROC 1.19 keep their least-squares fit", 
   # no CI of the parameters without the fit
   expect_identical(confint(s, boot.n = 10, progress = "none")$parm, "auc")
   expect_error(confint(s, "parameters"), "Parameters are only available", fixed = TRUE)
+  # a parameter by name is not matched to "auc"
+  expect_error(confint(s, "a"), "Parameters are only available", fixed = TRUE)
+  expect_error(confint(auc(s), "b"), "Parameters are only available", fixed = TRUE)
 })
 
 test_that("binormal smoothing of ordered predictors does not depend on unused levels", {
