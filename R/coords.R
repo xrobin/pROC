@@ -514,17 +514,8 @@ coords.roc <- function(roc,
     rownames(res) <- NULL
     return(t(res[, ret, drop = FALSE])[, , drop = drop])
   } else {
-    # HACK:
-    # We need an exception for r4lineups that will keep the old drop = TRUE
-    # behavior, until r4lineups gets updated. This is an ugly hack but allows
-    # us to switch to a better drop = FALSE for everyone else
-    # (identical() rather than deparse(): this runs on every call)
     if (missing(drop)) {
-      drop <- sys.nframe() > 2 &&
-        identical(sys.call(-2), quote(make_rocdata(df_confacc))) && (
-        identical(sys.call(-1), quote(coords(rocobj, "all", ret = c("tp")))) ||
-          identical(sys.call(-1), quote(coords(rocobj, "all", ret = "fp")))
-      )
+      drop <- FALSE
     }
     if (as.matrix) {
       res <- as.matrix(res[, ret, drop = FALSE])
