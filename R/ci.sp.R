@@ -77,36 +77,8 @@ ci.sp.smooth.roc <- function(smooth.roc,
   if (roc_utils_is_perfect_curve(smooth.roc)) {
     warning("ci.sp() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
-  progress <- roc_utils_normalise_progress(progress)
   roc_utils_warn_deprecated_parallel(parallel)
-
-  roc_utils_stop_if_numeric_density(smooth.roc, "CI of")
-
-  # Get the non smoothed roc.
-  roc <- attr(smooth.roc, "roc")
-
-  # One NA per requested value for a replicate that cannot be computed
-  na <- rep(NA_real_, length(sensitivities))
-  boot.n <- roc_utils_check_boot_n(boot.n)
-  perfs <- bootstrap.replicates(boot.n, bootstrap.replicate,
-    roc = roc, stratified = boot.stratified,
-    statistic = bootstrap.sp, se = sensitivities, na = na, smoothing.args = smooth.roc$smoothing.args,
-    FUN.VALUE = na, simplify = "rows", progress = progress, cl = cl
-  )
-
-  perfs <- roc_utils_drop_na_replicates(perfs, margin = 1L, ignore = is.na(sensitivities))
-
-  ci <- t(apply(perfs, 2, roc_utils_ci_quantile, conf.level = conf.level, sides = sides, range = c(0, ifelse(roc$percent, 100, 1))))
-  rownames(ci) <- paste(sensitivities, ifelse(roc$percent, "%", ""), sep = "")
-
-  class(ci) <- c("ci.sp", "ci", class(ci))
-  attr(ci, "conf.level") <- conf.level
-  attr(ci, "sides") <- sides
-  attr(ci, "boot.n") <- boot.n
-  attr(ci, "boot.stratified") <- boot.stratified
-  attr(ci, "sensitivities") <- sensitivities
-  attr(ci, "roc") <- roc_utils_bare_curve(smooth.roc)
-  return(ci)
+  ci_rates(smooth.roc, "sp", sensitivities, conf.level, boot.n, boot.stratified, sides, progress, cl)
 }
 
 ci.sp.roc <- function(roc,
@@ -127,29 +99,6 @@ ci.sp.roc <- function(roc,
   if (roc_utils_is_perfect_curve(roc)) {
     warning("ci.sp() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
-  progress <- roc_utils_normalise_progress(progress)
   roc_utils_warn_deprecated_parallel(parallel)
-
-  # One NA per requested value for a replicate that cannot be computed
-  na <- rep(NA_real_, length(sensitivities))
-  boot.n <- roc_utils_check_boot_n(boot.n)
-  perfs <- bootstrap.replicates(boot.n, bootstrap.replicate,
-    roc = roc, stratified = boot.stratified,
-    statistic = bootstrap.sp, se = sensitivities, na = na,
-    FUN.VALUE = na, simplify = "rows", progress = progress, cl = cl
-  )
-
-  perfs <- roc_utils_drop_na_replicates(perfs, margin = 1L, ignore = is.na(sensitivities))
-
-  ci <- t(apply(perfs, 2, roc_utils_ci_quantile, conf.level = conf.level, sides = sides, range = c(0, ifelse(roc$percent, 100, 1))))
-  rownames(ci) <- paste(sensitivities, ifelse(roc$percent, "%", ""), sep = "")
-
-  class(ci) <- c("ci.sp", "ci", class(ci))
-  attr(ci, "conf.level") <- conf.level
-  attr(ci, "sides") <- sides
-  attr(ci, "boot.n") <- boot.n
-  attr(ci, "boot.stratified") <- boot.stratified
-  attr(ci, "sensitivities") <- sensitivities
-  attr(ci, "roc") <- roc_utils_bare_curve(roc)
-  return(ci)
+  ci_rates(roc, "sp", sensitivities, conf.level, boot.n, boot.stratified, sides, progress, cl)
 }

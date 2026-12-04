@@ -593,7 +593,8 @@ roc_utils_is_sensitivity <- function(x) {
 
 # Arguments which can be returned by coords
 # @param threshold: FALSE for smooth.roc where threshold isn't valid
-roc_utils_match_coords_ret_args <- function(x, threshold = TRUE) {
+# @param call: the call of the error, by default that of the caller
+roc_utils_match_coords_ret_args <- function(x, threshold = TRUE, call = sys.call(-1)) {
   valid.ret.args <- roc.utils.valid.coords
   if (threshold) {
     valid.ret.args <- c("threshold", valid.ret.args)
@@ -615,7 +616,7 @@ roc_utils_match_coords_ret_args <- function(x, threshold = TRUE) {
   unknown <- x[is.na(pmatch(x, valid.ret.args, duplicates.ok = TRUE))]
   if (length(unknown) > 0) {
     quoted <- paste0("'", unknown, "'", collapse = ", ")
-    stop(simpleError(sprintf("Invalid or ambiguous coordinate(s) in 'ret': %s.", quoted), sys.call(-1)))
+    stop(simpleError(sprintf("Invalid or ambiguous coordinate(s) in 'ret': %s.", quoted), call))
   }
   matched <- match.arg(x, valid.ret.args, several.ok = TRUE)
   return(matched)

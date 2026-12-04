@@ -80,8 +80,26 @@ ci.thresholds.roc <- function(roc,
   if (roc_utils_is_perfect_curve(roc)) {
     warning("ci.thresholds() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
-  progress <- roc_utils_normalise_progress(progress)
   roc_utils_warn_deprecated_parallel(parallel)
+  ci_thresholds_curve(roc, roc$auc, thresholds, conf.level, boot.n, boot.stratified, sides, progress, cl, ...)
+}
+
+# The CI of the specificities and sensitivities at 'thresholds' of an
+# empirical curve, for ci.thresholds and confint. 'auc' is the AUC whose
+# partial range the special thresholds ("best", ...) are searched in, or NULL
+# for the whole curve, and '...' further arguments of coords() to find them.
+# 'none' is the error when none of them is in that range. Errors name 'call',
+# the call of the caller. 'conf.level' and 'sides' are checked by the callers.
+ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.stratified, sides, progress, cl, ...,
+                                none = "No threshold of the ROC curve in the partial AUC range. Use 'ignore.partial.auc = TRUE' to consider all thresholds.",
+                                call = sys.call(-1)) {
+  force(call)
+  progress <- roc_utils_normalise_progress(progress)
+  # The range of the special thresholds (coords)
+  roc$auc <- auc
+  if (!is.null(auc)) {
+    attr(roc$auc, "roc") <- NULL
+  }
 
   # Check and prepare thresholds
   special <- coords_special_x(thresholds, roc = roc, keywords = c("all", "best", "local maximas"))
@@ -92,7 +110,7 @@ ci.thresholds.roc <- function(roc,
     # limits of the window, with an NA threshold: they are not thresholds
     thresholds.num <- thresholds.num[!is.na(thresholds.num)]
     if (length(thresholds.num) == 0) {
-      stop("No threshold of the ROC curve in the partial AUC range. Use 'ignore.partial.auc = TRUE' to consider all thresholds.")
+      stop(simpleError(none, call))
     }
     attr(thresholds.num, "coords") <- thresholds
   } else if (is.logical(thresholds)) {
@@ -101,13 +119,13 @@ ci.thresholds.roc <- function(roc,
   } else if (is.numeric(thresholds) || is.ordered(thresholds) || is.character(thresholds)) {
     ordered_roc <- roc_utils_is_ordered_roc(roc)
     if (is.numeric(thresholds) && ordered_roc) {
-      stop("Numeric 'thresholds' is not supported for ordered ROC curves. Pass level labels as character or ordered.")
+      stop(simpleError("Numeric 'thresholds' is not supported for ordered ROC curves. Pass level labels as character or ordered.", call))
     }
     if ((is.character(thresholds) || is.ordered(thresholds)) && !ordered_roc) {
       if (is.character(thresholds) && length(thresholds) != 1) {
-        stop("'thresholds' of class character must be of length 1.")
+        stop(simpleError("'thresholds' of class character must be of length 1.", call))
       }
-      stop("'thresholds' must be a numeric or one of \"all\", \"local maximas\", \"best\".")
+      stop(simpleError("'thresholds' must be a numeric or one of \"all\", \"local maximas\", \"best\".", call))
     }
     thresholds.num <- thresholds
     if (ordered_roc) {
@@ -117,7 +135,7 @@ ci.thresholds.roc <- function(roc,
       thresholds.num <- roc$thresholds[thr_idx]
     }
   } else {
-    stop("'thresholds' is not character, logical, ordered or numeric.")
+    stop(simpleError("'thresholds' is not character, logical, ordered or numeric.", call))
   }
 
   # One 2 x length(thresholds) matrix per replicate, stacked into a
