@@ -9,6 +9,8 @@ S3method("are.paired", "mv.multiclass.roc")
 S3method("are.paired", "multiclass.auc")
 S3method("are.paired", "mv.multiclass.auc")
 
+export(average.roc)
+S3method("print", "average.roc")
 
 export(auc)
 S3method("auc", "roc")

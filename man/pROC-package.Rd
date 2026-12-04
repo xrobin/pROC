@@ -72,6 +72,7 @@
     \code{\link{roc}} \tab Build a ROC curve\cr
     \code{\link{are.paired}} \tab Determine if two ROC curves are paired \cr
     \code{\link{auc}} \tab Compute the area under the ROC curve \cr
+    \code{\link{average.roc}} \tab Average ROC curves \cr
     \code{\link{aupr}} \tab Compute the area under the precision-recall curve \cr
     \code{\link{auprg}} \tab Compute the area under the precision-recall-gain curve \cr
     \code{\link{ci}} \tab Superseded by \code{confint} \cr
