@@ -45,14 +45,6 @@ roc_utils_is_ordered_roc <- function(roc) {
     is.ordered(roc$original.predictor)
 }
 
-# A curve of an ordered predictor built by pROC 1.19 or earlier stores numeric
-# thresholds (the level codes): its thresholds can't be read as levels
-roc_utils_check_legacy_ordered <- function(roc) {
-  if (is.ordered(roc$original.predictor) && is.numeric(roc$thresholds)) {
-    stop(simpleError("This ROC curve of an ordered predictor was built by pROC 1.19 or earlier. Rebuild it with roc(), e.g. roc(x$original.response, x$original.predictor).", sys.call(-1)))
-  }
-}
-
 # Concatenate ordered predictors. On R >= 4.1, c() of ordered inputs
 # stays ordered only when the level sets are identical; mismatched
 # levels become an unordered factor with the union of the labels.
@@ -1308,17 +1300,10 @@ roc_utils_warn_deprecated_coords <- function(drop, as.matrix, transpose, as.list
 
 # The curve to store in attr(, "roc") of an object built from it: without its
 # AUC and CI, which would hold further copies of the curve (all written out by
-# serialize()), nor those of the curve a smoothed curve keeps (as smoothed
-# curves saved by pROC < 1.20 do). NULL (no curve) as is.
+# serialize()).
 roc_utils_bare_curve <- function(roc) {
-  if (is.null(roc)) {
-    return(NULL)
-  }
   roc$auc <- NULL
   roc$ci <- NULL
-  if (!is.null(attr(roc, "roc"))) {
-    attr(roc, "roc") <- roc_utils_bare_curve(attr(roc, "roc"))
-  }
   roc
 }
 
@@ -1345,7 +1330,7 @@ roc_utils_curve_of_area <- function(area) {
 # specification of the smoothed curve (partial.auc etc.) rather than the one
 # of the empirical curve, so that the smoothed curve can be rebuilt as it was.
 roc_utils_unsmooth <- function(smooth.roc) {
-  roc <- roc_utils_bare_curve(attr(smooth.roc, "roc"))
+  roc <- attr(smooth.roc, "roc")
   if (!is.null(smooth.roc$auc)) {
     # Only the specification matters: the (corrected) partial AUC of the
     # empirical curve may not be defined, and is never reported
@@ -1366,8 +1351,7 @@ roc_utils_unsmooth <- function(smooth.roc) {
 #   object such as roc(..., plot = TRUE, main = quote(italic(x))) stored is
 #   not evaluated again.
 # - The AUC specification is not a smoothing argument (smooth(r, partial.auc =
-#   ...) and older versions of roc(smooth = TRUE) stored it): it is kept in
-#   the auc of the curve.
+#   ...) stores it): it is kept in the auc of the curve.
 # - The CI of 'roc' is dropped: smooth.roc(reuse.ci = TRUE) would bootstrap it
 #   again. So is its AUC, unless reuse.auc is TRUE: the callers that only need
 #   the curve (bootstrap replicates) should not compute it.
@@ -1519,8 +1503,6 @@ roc_utils_threshold_labels <- function(pattern, threshold, specificity, sensitiv
 
 # The ML method (var_roc_ml) applies to the full AUC ('auc', that of the
 # curve by default) of curves smoothed with method = "binormal" or "proper"
-# by pROC 1.20 or later, which keep the fit (smooth_roc_binormal_params:
-# curves of pROC 1.19 hold a least-squares model instead)
 roc_utils_has_ml <- function(roc, auc = roc$auc) {
   inherits(roc, "smooth.roc") && !isTRUE(has.partial.auc.basic.auc(auc)) && (!is.null(roc$binormal) || !is.null(roc$proper))
 }
@@ -1548,9 +1530,9 @@ roc_utils_stop_if_paired_proper <- function(curves) {
   }
 }
 
-# Whether both curves were smoothed with method = "binormal" (by pROC 1.20 or
-# later): the ML method of paired curves (binormal_paired_fit) and Metz and
-# Kronman's test apply to them
+# Whether both curves were smoothed with method = "binormal": the ML method
+# of paired curves (binormal_paired_fit) and Metz and Kronman's test apply to
+# them
 roc_utils_has_binormal_fits <- function(roc1, roc2) {
   !is.null(roc1$binormal) && !is.null(roc2$binormal)
 }
@@ -1695,13 +1677,11 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
   for (i in seq_along(rocs)) {
     roc <- rocs[[i]]
     if (inherits(roc, "auc")) {
-      # take the roc but keep the auc specifications. An auc has no CI; the
-      # curve of an auc saved by pROC < 1.20 may hold one
+      # take the roc but keep the auc specifications
       auc <- roc
       roc <- roc_utils_curve_of_area(auc)
       attr(auc, "roc") <- NULL
       roc$auc <- auc
-      roc$ci <- NULL
     }
     smoothed <- inherits(roc, "smooth.roc")
     has.ml[i] <- roc_utils_has_ml(roc)

@@ -1036,10 +1036,6 @@ test_that("roc.test, cov and power.roc.test take the same 'paired' argument", {
   expect_warning(res <- power.roc.test(p1, p2), msg, fixed = TRUE)
   expect_equal(res$power, pnorm(abs(roc.test(p1, p2, paired = FALSE)$statistic[[1]]) - qnorm(0.975)))
   expect_silent(power.roc.test(p1, p2, paired = TRUE))
-  # Curves saved by earlier versions have no mark
-  old1 <- s1
-  old1$response.given <- NULL
-  expect_message(t <- roc.test(old1, old2), "Setting paired: TRUE", fixed = TRUE)
   # A curve without the mark that lost observations for another reason
   k <- roc(controls = aSAH$s100b[good], cases = aSAH$s100b[!good], quiet = TRUE)
   y <- c(rep(0, sum(good)), rep(1, sum(!good)))
@@ -1501,14 +1497,6 @@ test_that("roc.test with a list of unpaired binormal curves uses the ml method",
   expect_warning(ht <- roc.test(mixed, paired = FALSE, boot.n = 10, progress = FALSE), "Different smoothing parameters")
   expect_identical(ht$method, "Bootstrap test for 3 ROC curves")
   expect_error(roc.test(mixed, paired = FALSE, method = "ml"), "ML method is only supported")
-  # Curves smoothed by pROC 1.19 hold no fit: as the two-curve test
-  old <- lapply(list(smooth(r.s100b), smooth(u.ndka)), function(curve) {
-    curve$binormal <- NULL
-    curve
-  })
-  expect_identical(roc.test(old, paired = FALSE, boot.n = 10, progress = FALSE)$method, "Bootstrap test for 2 ROC curves")
-  expect_identical(roc.test(old[[1]], old[[2]], paired = FALSE, boot.n = 10, progress = FALSE)$method, "Bootstrap test for two ROC curves")
-  expect_error(roc.test(old, paired = FALSE, method = "ml"), "ML method is only supported")
   partial <- lapply(list(smooth(r.s100b), smooth(u.ndka)), auc, partial.auc = c(1, 0.9))
   expect_identical(roc.test(partial, paired = FALSE, boot.n = 10, progress = FALSE)$method, "Bootstrap test for 2 ROC curves")
   expect_error(roc.test(partial, paired = FALSE, method = "ml"), "ML method is only supported")

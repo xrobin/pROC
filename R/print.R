@@ -41,8 +41,7 @@ print.smooth.roc <- function(x, digits = max(3, getOption("digits") - 3), call =
     print(x$fit.cases$estimate)
   } else if (x$smoothing.args$method == "binormal") {
     # a and b of TPF = pnorm(a + b * qnorm(FPF))
-    params <- smooth_roc_binormal_params(x)
-    cat("binormal (a: ", format(params[["a"]], digits = digits), "; b: ", format(params[["b"]], digits = digits), ")\n", sep = "")
+    cat("binormal (a: ", format(x$binormal$a, digits = digits), "; b: ", format(x$binormal$b, digits = digits), ")\n", sep = "")
   } else if (x$smoothing.args$method == "proper") {
     cat("proper (d_a: ", format(x$proper$da, digits = digits), "; c: ", format(x$proper$c, digits = digits), ")\n", sep = "")
   } else {
@@ -206,8 +205,8 @@ print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ..
   # What is not the default: partial AUC, one-vs-rest, average
   details <- c(
     if (partial) paste0(attr(x, "partial.auc.focus"), " ", attr(x, "partial.auc")[1], percent, "-", attr(x, "partial.auc")[2], percent),
-    if (multiclass_versus(attributes(x)) == "rest") "one-vs-rest",
-    if (!is.null(attr(x, "average")) && attr(x, "average") != "macro") paste(attr(x, "average"), "average")
+    if (attr(x, "versus") == "rest") "one-vs-rest",
+    if (attr(x, "average") != "macro") paste(attr(x, "average"), "average")
   )
   cat("Multi-class ", if (partial && identical(attr(x, "partial.auc.correct"), TRUE)) "corrected ",
     if (partial) "partial ", "area under the curve",
@@ -222,7 +221,7 @@ print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ..
 print_multiclass_aucs <- function(x, digits) {
   aucs <- attr(x, "aucs")
   if (!is.null(aucs)) {
-    cat(if (multiclass_versus(attributes(x)) == "rest") "AUC of each class" else "AUC of each pair",
+    cat(if (attr(x, "versus") == "rest") "AUC of each class" else "AUC of each pair",
       if (attr(x, "percent")) " (%)", ":\n",
       sep = ""
     )
@@ -234,7 +233,7 @@ print.mv.multiclass.auc <- print.multiclass.auc
 
 # The level of a CI, as "95% CI" or "95% one-sided CI"
 print_ci_level <- function(x) {
-  # A CI of pROC < 1.20 has no sides attribute
+  # A confint without any parm has no sides attribute
   one.sided <- !is.null(attr(x, "sides")) && attr(x, "sides") != "two.sided"
   cat(attr(x, "conf.level") * 100, "% ", if (one.sided) "one-sided ", "CI", sep = "")
 }

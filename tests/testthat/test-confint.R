@@ -296,7 +296,7 @@ test_that("confint of curves without a maximum-likelihood fit has the AUC only",
   expect_identical(confint(s.density, boot.n = 10, progress = "none")$parm, "auc")
   expect_error(
     confint(s.density, "parameters"),
-    "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\" by pROC 1.20 or later.",
+    "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\".",
     fixed = TRUE
   )
 })

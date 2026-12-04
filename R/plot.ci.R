@@ -444,7 +444,6 @@ roc_utils_confint_centre <- function(x, at, by) {
   thresholds <- if (roc_utils_is_ordered_roc(roc)) as.character(at) %in% levels(roc$thresholds) else rep(is.numeric(at), length(at))
   best <- !thresholds & as.character(at) == "best"
   if (!all(thresholds | best)) {
-    roc_utils_check_legacy_ordered(roc)
     stop(roc_utils_confint_not_drawable(by, at), call. = FALSE)
   }
   centre <- data.frame(specificity = rep(NA_real_, length(at)), sensitivity = NA_real_)

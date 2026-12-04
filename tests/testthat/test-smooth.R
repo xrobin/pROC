@@ -312,23 +312,6 @@ test_that("the binormal fit reaches the maximum with large b and sparse categori
   }
 })
 
-test_that("binormal curves smoothed by pROC 1.19 keep their least-squares fit", {
-  # they hold the least-squares model instead of the maximum-likelihood fit
-  s <- smooth(r.s100b)
-  s$binormal <- NULL
-  df <- data.frame(sp = qnorm(r.s100b$specificities), se = qnorm(r.s100b$sensitivities))
-  df <- df[is.finite(df$sp) & is.finite(df$se), ]
-  s$model <- lm(sp ~ se, df)
-  expect_equal(as.numeric(auc(s)), 0.7400128620773111, tolerance = 1e-12)
-  expect_output(print(s), "Smoothing: binormal \\(a: 0.8336; b: 0.8239\\)")
-  # no CI of the parameters without the fit
-  expect_identical(confint(s, boot.n = 10, progress = "none")$parm, "auc")
-  expect_error(confint(s, "parameters"), "Parameters are only available", fixed = TRUE)
-  # a parameter by name is not matched to "auc"
-  expect_error(confint(s, "a"), "Parameters are only available", fixed = TRUE)
-  expect_error(confint(auc(s), "b"), "Parameters are only available", fixed = TRUE)
-})
-
 test_that("binormal smoothing of ordered predictors does not depend on unused levels", {
   resp <- c(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1)
   lv <- c("a", "b", "c", "d", "e")

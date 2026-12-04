@@ -416,21 +416,6 @@ test_that("are.paired of two curves built from densities returns no curves", {
   expect_true(are.paired(auc(rd1), rd2, return.paired.rocs = TRUE, reuse.smooth = FALSE))
 })
 
-test_that("the curve stored by a smoothed curve of pROC < 1.20 holds no AUC or CI once used", {
-  r <- roc(aSAH$outcome, replace(aSAH$s100b, 1, NA), ci = TRUE, quiet = TRUE)
-  s <- smooth(r)
-  attr(s, "roc") <- r # as stored by pROC < 1.20
-  s$auc <- auc(s, partial.auc = c(1, 0.9))
-  expect_null(attr(attr(s$auc, "roc"), "roc")$auc)
-  # same observations, then re-paired
-  for (na in 1:2) {
-    other <- roc(aSAH$outcome, replace(aSAH$ndka, na, NA), quiet = TRUE)
-    p <- are.paired(s, other, return.paired.rocs = TRUE, reuse.smooth = FALSE, reuse.ci = TRUE)
-    expect_identical(attr(attr(p, "roc1")$auc, "partial.auc"), c(1, 0.9))
-    expect_null(attr(p, "roc1")$ci)
-  }
-})
-
 test_that("the CI of a PR area is computed again on the re-paired curve", {
   r2 <- roc(aSAH$outcome, replace(aSAH$wfns, which(aSAH$outcome == "Poor")[1:3], NA), quiet = TRUE)
   for (ci.fun in list(ci.aupr, ci.auprg)) {

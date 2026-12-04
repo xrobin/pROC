@@ -338,22 +338,6 @@ test_that("the partial auc of flat, steep and decreasing binormal curves matches
   }
 })
 
-test_that("the partial auc of a binormal curve smoothed by pROC 1.19 uses its least-squares fit", {
-  s <- smooth(r.s100b, method = "binormal")
-  s$binormal <- NULL
-  s$model <- lm(sp ~ se, data.frame(sp = qnorm(1 - c(.1, .3, .6)), se = qnorm(c(.4, .7, .9))))
-  params <- smooth_roc_binormal_params(s)
-  expect_equal(
-    as.numeric(auc(s, partial.auc = c(1, .9))),
-    integrate(function(fpf) pnorm(params[["a"]] + params[["b"]] * qnorm(fpf)), 0, .1, rel.tol = 1e-10)$value,
-    tolerance = 1e-9
-  )
-  # all the points on one specificity, 2 / 3: the slope is a rounding
-  # leftover of lm(), set here
-  s$model$coefficients[] <- c(qnorm(2 / 3), 1e-16)
-  expect_equal(as.numeric(auc(s, partial.auc = c(.67, .66))), .01 / 3)
-})
-
 test_that("the partial auc of a proper binormal curve is the integral of the fitted curve", {
   skip_if_not_installed("mvtnorm")
   s <- smooth(r.s100b, method = "proper")
@@ -478,17 +462,4 @@ test_that("geom layers stop clearly on an AUC without its curve", {
   a <- roc.test(r.s100b$auc, r.wfns)$roc1$auc
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_roc_threshold(a)), "no ROC curve")
-})
-
-test_that("a smoothed curve of pROC < 1.20 without an AUC is compared on its full AUC", {
-  rp <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, 0.8), quiet = TRUE)
-  s <- smooth(rp, reuse.auc = FALSE)
-  expect_null(s$auc)
-  s.old <- s
-  attr(s.old, "roc") <- rp # as stored by pROC < 1.20, with its partial AUC
-  s2 <- smooth(r.ndka)
-  set.seed(42)
-  expected <- cov(s, s2, method = "bootstrap", boot.n = 10)
-  set.seed(42)
-  expect_identical(cov(s.old, s2, method = "bootstrap", boot.n = 10), expected)
 })

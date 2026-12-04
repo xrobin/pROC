@@ -88,8 +88,8 @@ g.partial <- function(A, B, FPR1, FPR2) {
 # qnorm(TPR) = A + B * qnorm(FPR): their maximum-likelihood estimates (O&M
 # p. 1531), those of method = "binormal" smoothing.
 binormal_params_obuchowski <- function(roc) {
-  params <- smooth_roc_binormal_params(smooth(roc, method = "binormal"))
-  c(A = params[["a"]], B = params[["b"]])
+  fit <- smooth(roc, method = "binormal")$binormal
+  c(A = fit$a, B = fit$b)
 }
 
 # Variance of a ROC curve given a 'roc' object
