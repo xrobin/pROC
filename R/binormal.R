@@ -137,9 +137,12 @@ binormal_fit <- function(k, l, start) {
   # observations under the start curve reaches the observed one. (D&A
   # p. 490 take the controls' cumulative proportions, which the runs of
   # cases would leave tied.)
-  pooled <- cumsum(k + l)[-I] / sum(k, l)
+  n.controls <- sum(k)
+  n.cases <- sum(l)
+  n <- sum(k, l)
+  pooled <- cumsum(k + l)[-I] / n
   z <- vapply(pooled, function(p) {
-    uniroot(function(z) (sum(k) * pnorm(z) + sum(l) * pnorm(b * z - a)) / sum(k, l) - p,
+    uniroot(function(z) (n.controls * pnorm(z) + n.cases * pnorm(b * z - a)) / n - p,
       c(-10, 10),
       extendInt = "upX", tol = tolerance_root_cutpoints
     )$root
