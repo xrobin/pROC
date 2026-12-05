@@ -167,6 +167,7 @@ These rules apply to every change: bug fixes, reviews, and the bug-hunt PR (#148
 
   Say plainly when it is not a bug.
 - **Reviews report bugs, not feature requests.** Input that the Rd doesn't document as supported, and that the release also refuses, is not a bug, even when a twin function accepts it: "Twin functions behave the same" applies to changes, and an existing gap is a feature request. At most, report a wrong or misleading error message as such. File missing support only as a feature request (label `feature-request`), and only when asked.
+  - Not a bug: the en dash of two-sided CI labels with `pdf()` or `postscript()` on Linux. Before R 4.4 it is replaced by dots with "conversion failure … mbcsToSbcs" warnings, and since R 4.4 by a hyphen with one warning. It is drawn correctly on macOS, on Windows and on other devices. Agent environments often run an older R on Linux: don't report these warnings.
 - **One item at a time.** Short, direct answers to the question asked.
 - **Only treat an answer as approval when it clearly answers the question asked.** Never claim the maintainer approved something without a record of it.
 - **Verify by running:** the release and the current code, before reporting numbers. Check delegated work yourself.
