@@ -48,12 +48,30 @@
   best.method = c("youden", "closest.topleft"), best.weights = c(1, 0.5),
   best.policy = c("unique.stop", "stop", "omit", "random"),
   interpolate = c("linear", "conservative", "nearest"))
-\S3method{confint}{aupr}(object, parm = "aupr", level = 0.95, ...)
-\S3method{confint}{auprg}(object, parm = "auprg", level = 0.95, ...)
-\S3method{confint}{multiclass.roc}(object, parm = "auc", level = 0.95, ...)
-\S3method{confint}{multiclass.auc}(object, parm = "auc", level = 0.95, ...)
-\S3method{confint}{mv.multiclass.roc}(object, parm = "auc", level = 0.95, ...)
-\S3method{confint}{mv.multiclass.auc}(object, parm = "auc", level = 0.95, ...)
+\S3method{confint}{aupr}(object, parm = "aupr", level = 0.95, ...,
+  method = "bootstrap", boot.n = 2000, boot.stratified = TRUE,
+  sides = c("two.sided", "lower", "upper"),
+  progress = getOption("pROCProgress", interactive()), cl = NULL)
+\S3method{confint}{auprg}(object, parm = "auprg", level = 0.95, ...,
+  method = "bootstrap", boot.n = 2000, boot.stratified = TRUE,
+  sides = c("two.sided", "lower", "upper"),
+  progress = getOption("pROCProgress", interactive()), cl = NULL)
+\S3method{confint}{multiclass.roc}(object, parm = "auc", level = 0.95, ...,
+  method = NULL, boot.n = 2000, boot.stratified = TRUE,
+  sides = c("two.sided", "lower", "upper"), scale = c("auc", "logit"),
+  progress = getOption("pROCProgress", interactive()), cl = NULL)
+\S3method{confint}{multiclass.auc}(object, parm = "auc", level = 0.95, ...,
+  method = NULL, boot.n = 2000, boot.stratified = TRUE,
+  sides = c("two.sided", "lower", "upper"), scale = c("auc", "logit"),
+  progress = getOption("pROCProgress", interactive()), cl = NULL)
+\S3method{confint}{mv.multiclass.roc}(object, parm = "auc", level = 0.95, ...,
+  method = NULL, boot.n = 2000, boot.stratified = TRUE,
+  sides = c("two.sided", "lower", "upper"), scale = c("auc", "logit"),
+  progress = getOption("pROCProgress", interactive()), cl = NULL)
+\S3method{confint}{mv.multiclass.auc}(object, parm = "auc", level = 0.95, ...,
+  method = NULL, boot.n = 2000, boot.stratified = TRUE,
+  sides = c("two.sided", "lower", "upper"), scale = c("auc", "logit"),
+  progress = getOption("pROCProgress", interactive()), cl = NULL)
 }
 
 \arguments{
@@ -77,21 +95,19 @@
     and the single parameters can be combined; the others must be alone.
     By default, \dQuote{auc} and the parameters of the curve, and
     \dQuote{auc} only for an \dQuote{auc} object. An \dQuote{aupr} or
-    \dQuote{auprg} object only has the interval of that area. For
-    multiclass curves and AUCs, the \code{of} of
-    \code{\link{ci.auc.multiclass.roc}}.
+    \dQuote{auprg} object only has the interval of that area, and
+    multiclass curves and AUCs only that of the AUC.
   }
   \item{level}{the confidence level.}
-  \item{\dots}{for curves and AUCs, unused: other arguments give a
-    warning (\code{\link{chkDots}}). For areas under the PR and PRG
-    curves and for multiclass curves and AUCs, the arguments of
-    \code{\link{ci.aupr}} and \code{\link{ci.auc.multiclass.roc}}.
+  \item{\dots}{unused: other arguments give a warning
+    (\code{\link{chkDots}}).
   }
   \item{method}{the method of the interval of the AUC: \dQuote{delong},
     \dQuote{bootstrap} or \dQuote{ml}, chosen as in
-    \code{\link{ci.auc}} by default. The parameters only have
-    \dQuote{ml}, and the intervals at points of the curve only
-    \dQuote{bootstrap}.
+    \code{\link{ci.auc}} and \code{\link{ci.auc.multiclass.roc}} by
+    default. The parameters only have \dQuote{ml}, and the intervals at
+    points of the curve and of the areas under the PR and PRG curves
+    only \dQuote{bootstrap}.
   }
   \item{boot.n, boot.stratified, progress, cl}{the bootstrap, as in
     \code{\link{ci.auc}}.
@@ -119,8 +135,9 @@
 }
 
 \details{
-  The intervals of a curve are those of its full AUC, as computed by
-  \code{\link{auc}(object)}, whatever AUC the curve holds. The intervals
+  The intervals of a curve, multiclass curves included, are those of its
+  full AUC, as computed by \code{\link{auc}(object)}, whatever AUC the
+  curve holds. The intervals
   of an \dQuote{auc} object are those of that (partial) AUC and of its
   curve: the CI of a partial AUC is
   \code{confint(auc(object, partial.auc = ...))}.

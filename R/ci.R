@@ -137,7 +137,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     stop(sprintf("Only method = \"bootstrap\" is available for the confidence intervals of '%s'.", parm$of))
   }
   if (!identical(parm$of, "parameters") && length(parm$of) && roc_utils_is_perfect_curve(curve)) {
-    warning("confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading.")
+    warning(roc_utils_confint_perfect)
   }
   cis <- list()
   for (of in parm$of) {
@@ -167,8 +167,30 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   result
 }
 
-confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...) {
-  roc_utils_confint(object, parm, level, ..., ofs = eval(formals(ci.multiclass.roc)$of))
+# Multiclass curves and AUCs only have the CI of the AUC: that of the full
+# AUC of a curve, auc(object), or of the AUC given
+confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...,
+                                   method = NULL,
+                                   boot.n = 2000,
+                                   boot.stratified = TRUE,
+                                   sides = c("two.sided", "lower", "upper"),
+                                   scale = c("auc", "logit"),
+                                   progress = getOption("pROCProgress", interactive()),
+                                   cl = NULL) {
+  roc_utils_confint_check(level, ...)
+  chkDots(...)
+  sides <- match.arg(sides)
+  scale <- if (!missing(scale)) match.arg(scale)
+  area <- if (inherits(object, c("multiclass.auc", "mv.multiclass.auc"))) object else auc(object)
+  parm <- roc_utils_confint_parm(parm, NULL, "auc")
+  cis <- list()
+  if (length(parm$of)) {
+    cis$auc <- ci_auc_multiclass(
+      multiclass_from_auc(area), level, method, scale, boot.n, boot.stratified, sides, progress, cl,
+      roc_utils_confint_perfect
+    )
+  }
+  roc_utils_confint_result(parm, level, cis)
 }
 
 confint.mv.multiclass.roc <- confint.multiclass.auc <- confint.mv.multiclass.auc <- confint.multiclass.roc
@@ -191,15 +213,33 @@ roc_utils_confint_rates_at <- function(area, of, at) {
   seq(0, 100, 10) / ifelse(attr(area, "percent"), 1, 100)
 }
 
-# ci() of these areas has no 'of': it is the CI of that area only
-
-confint.aupr <- function(object, parm = "aupr", level = 0.95, ...) {
-  roc_utils_confint(object, parm, level, ..., name = "aupr")
+# The areas under the PR and PRG curves only have the CI of that area, by
+# the bootstrap
+confint.aupr <- function(object, parm = "aupr", level = 0.95, ...,
+                         method = "bootstrap",
+                         boot.n = 2000,
+                         boot.stratified = TRUE,
+                         sides = c("two.sided", "lower", "upper"),
+                         progress = getOption("pROCProgress", interactive()),
+                         cl = NULL) {
+  roc_utils_confint_check(level, ...)
+  chkDots(...)
+  roc_utils_pr_method(method)
+  sides <- match.arg(sides)
+  name <- class(object)
+  parm <- roc_utils_confint_parm(parm, NULL, name)
+  cis <- list()
+  if (length(parm$of)) {
+    cis[[name]] <- ci_pr_area(object, level, boot.n, boot.stratified, progress, cl, sides, roc_utils_confint_perfect)
+  }
+  roc_utils_confint_result(parm, level, cis)
 }
 
-confint.auprg <- function(object, parm = "auprg", level = 0.95, ...) {
-  roc_utils_confint(object, parm, level, ..., name = "auprg")
-}
+confint.auprg <- confint.aupr
+formals(confint.auprg)$parm <- "auprg"
+
+# The warning of confint for a perfect curve
+roc_utils_confint_perfect <- "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading."
 
 # The arguments that every confint method checks first: 'of' is 'parm' (in
 # '...' it would be the 'of' of ci() in its place), and the level
@@ -210,19 +250,6 @@ roc_utils_confint_check <- function(level, ...) {
   if (!roc_utils_is_single_number(level) || level > 1 || level < 0) {
     stop("'level' must be a single number within the interval [0,1].", call. = FALSE)
   }
-}
-
-# The CIs 'parm' of ci(object) as a data frame, for the objects whose CIs
-# are those of ci(): the multiclass curves and AUCs, with the 'of' of their
-# ci method in 'ofs', and the areas under the PR and PRG curves, whose ci()
-# has no 'of' and computes the CI of 'name' only.
-roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc") {
-  roc_utils_confint_check(level, ...)
-  parm <- roc_utils_confint_parm(parm, ofs, name)
-  cis <- lapply(parm$of, function(of) {
-    if (is.null(ofs)) ci(object, conf.level = level, ...) else ci(object, of = of, conf.level = level, ...)
-  })
-  roc_utils_confint_result(parm, level, cis)
 }
 
 # Matches 'parm' among the CIs of an object. 'ofs' are the CIs of the

@@ -76,6 +76,12 @@ test_that("confint takes only its own arguments", {
   expect_identical(attr(x, "boot.n"), 20)
   expect_warning(confint(r.s100b, conf.level = 0.9), disregarded("conf.level"), fixed = TRUE)
   expect_warning(confint(auc(r.s100b), parallel = TRUE), disregarded("parallel"), fixed = TRUE)
+  expect_warning(x <- confint(mc.ovo, partial.auc = c(1, 0.9), conf.level = 0.9), disregarded("partial.auc", "conf.level"), fixed = TRUE)
+  expect_frame(x, confint(mc.ovo))
+  expect_warning(confint(auc(mc.ovo), foo = 1), "In confint.mv.multiclass.auc(auc(mc.ovo), foo = 1)", fixed = TRUE)
+  set.seed(42)
+  expect_warning(x <- confint(aupr(r.s100b), boot.m = 5, boot.n = 10, progress = "none"), disregarded("boot.m"), fixed = TRUE)
+  expect_identical(attr(x, "boot.n"), 10)
   # names are not matched partially: arguments after '...'
   set.seed(42)
   expect_warning(x <- confint(r.s100b, "se", spec = 0.9, boot.n = 10, progress = "none"), disregarded("spec"), fixed = TRUE)
@@ -110,6 +116,16 @@ test_that("confint warns once about a perfect curve, naming itself", {
   set.seed(42)
   expect_warning(confint(perfect, "thresholds", boot.n = 10, progress = "none"), msg, fixed = TRUE)
   expect_no_warning(confint(perfect, character(0)))
+  set.seed(42)
+  e <- tryCatch(confint(aupr(perfect), boot.n = 10, progress = "none"), warning = identity)
+  expect_identical(conditionMessage(e), msg)
+  expect_identical(conditionCall(e), quote(confint.aupr(aupr(perfect), boot.n = 10, progress = "none")))
+  set.seed(42)
+  expect_warning(confint(auprg(perfect), boot.n = 10, progress = "none"), msg, fixed = TRUE)
+  mc.perfect <- multiclass.roc(c(1, 1, 2, 2, 3, 3), c(1, 2, 3, 4, 5, 6), quiet = TRUE)
+  e <- tryCatch(confint(mc.perfect), warning = identity)
+  expect_identical(conditionMessage(e), msg)
+  expect_identical(conditionCall(e), quote(confint.multiclass.roc(mc.perfect)))
 })
 
 test_that("confint of an auc object is the CI of that AUC", {
@@ -292,14 +308,18 @@ test_that("confint of multiclass curves and AUCs is the CI of the AUC", {
     set.seed(42)
     expect_frame(x, cbind(parm = "auc", bounds(ci(object, boot.n = 10, progress = "none"))))
   }
-  # as in ci, only the AUC has a CI
-  expect_error(confint(mc.ovo, "se"), "'ci.se' not available for multiclass ROC curves.", fixed = TRUE)
-  expect_error(confint(auc(mc.uv.ovo), "coords"), "'ci.coords' not available for multiclass ROC curves.", fixed = TRUE)
-  expect_error(
-    confint(mc.ovo, "parameters"),
-    "'parm' must be any of \"auc\", or one of \"thresholds\", \"sp\", \"se\", \"coords\".",
-    fixed = TRUE
-  )
+  expect_frame(confint(mc.ovo, character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
+  # only the AUC has a CI
+  for (parm in c("se", "coords", "parameters")) {
+    expect_error(confint(mc.ovo, parm), "'parm' must be \"auc\".", fixed = TRUE)
+  }
+  expect_error(confint(auc(mc.uv.ovo), "coords"), "'parm' must be \"auc\".", fixed = TRUE)
+  # the full AUC of a curve, not the AUC stored in it
+  mc.partial <- multiclass.roc(mc.response, mc.marker, partial.auc = c(1, 0.9), quiet = TRUE)
+  set.seed(42)
+  x <- confint(mc.partial, boot.n = 10, progress = "none")
+  set.seed(42)
+  expect_frame(x, confint(mc.uv.ovo, boot.n = 10, progress = "none"))
 })
 
 test_that("confint has the bounds of one-sided CIs", {
