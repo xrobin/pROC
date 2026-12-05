@@ -75,7 +75,7 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   # 'roc' with the AUC specification (reuse.auc) and the CI computed again
   # with the arguments (reuse.ci) of 'source': the input curve, or the
   # smoothed curve for its empirical curve (whose AUC and CI are not stored).
-  # Without an AUC to reuse, 'roc' has none, as 'source'.
+  # Otherwise 'roc' has no AUC.
   with.auc <- function(roc, source) {
     if (!is.null(roc)) {
       roc$auc <- NULL
