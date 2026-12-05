@@ -77,10 +77,6 @@ test_that("the labels name the area", {
   ci.pr <- ci(pr.wfns, boot.n = 20)
   expect_identical(roc_utils_auc_label(pr.wfns, ci.pr), "AUPR: 0.709 (0.633\u20130.781)")
   expect_identical(roc_utils_auc_label(pr.wfns, pattern = "%.2f"), "0.71")
-  # Only the CI of the same kind of area
-  expect_identical(roc_utils_auc_label(prg.wfns, ci.pr), "AUPRG: 0.746")
-  expect_identical(roc_utils_auc_label(auc(r.wfns), ci.pr), "AUC: 0.824")
-  expect_identical(roc_utils_auc_label(pr.wfns, ci.auc(r.wfns)), "AUPR: 0.709")
   # Unchanged for the AUC
   expect_identical(roc_utils_auc_label(auc(r.wfns)), "AUC: 0.824")
   expect_identical(roc_utils_auc_label(auc(r.wfns, partial.auc = c(1, .9))), "Partial AUC: 0.033")

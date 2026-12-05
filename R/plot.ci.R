@@ -295,8 +295,8 @@ roc_utils_stop_not_confint <- function(by, x) {
 
 text.confint.roc <- function(x, pattern = NULL, ...) {
   roc_utils_stop_if_ci_argument("text", "text", pattern, ...)
-  ci <- roc_utils_confint_area(x, "text")
-  roc_utils_text_area(roc_utils_ci_area(ci), ci = ci, pattern = pattern, ...)
+  area <- roc_utils_confint_area(x, "text")
+  roc_utils_text_area(area$area, ci = area$ci, pattern = pattern, ...)
 }
 
 # The CIs at the points of a curve of a confint.roc, for the helper 'by' that
@@ -458,9 +458,9 @@ roc_utils_confint_centre <- function(x, at, by) {
   centre
 }
 
-# The CI of the area of a confint.roc, as the ci object the labels take: the
-# row of the area whose object the data frame keeps. The helper 'by' has no
-# label for a multiclass AUC, nor for its CI.
+# The area of a confint.roc ('area'), the one the data frame keeps, and its
+# CI as the labels take it ('ci': the bounds first and third, and the sides).
+# The helper 'by' has no label for a multiclass AUC, nor for its CI.
 roc_utils_confint_area <- function(x, by) {
   area <- intersect(c("auc", "aupr", "auprg"), x$parm)
   if (!all(c("parm", "lower", "upper") %in% names(x)) || "input" %in% names(x) ||
@@ -471,7 +471,5 @@ roc_utils_confint_area <- function(x, by) {
     stop(sprintf("%s() does not support the confidence interval of 'multiclass.auc' objects.", by), call. = FALSE)
   }
   row <- which(x$parm == area)
-  ci <- structure(c(x$lower[row], NA, x$upper[row]), sides = attr(x, "sides"), class = c(paste0("ci.", area), "ci", "numeric"))
-  attr(ci, area) <- attr(x, area)
-  ci
+  list(area = attr(x, area), ci = structure(c(x$lower[row], NA, x$upper[row]), sides = attr(x, "sides")))
 }

@@ -78,7 +78,8 @@ ci.sp.smooth.roc <- function(smooth.roc,
     warning("ci.sp() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
   roc_utils_warn_deprecated_parallel(parallel)
-  ci_rates(smooth.roc, "sp", sensitivities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_rates(smooth.roc, "sp", sensitivities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  roc_utils_as_ci(ci, "ci.sp")
 }
 
 ci.sp.roc <- function(roc,
@@ -100,5 +101,6 @@ ci.sp.roc <- function(roc,
     warning("ci.sp() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
   roc_utils_warn_deprecated_parallel(parallel)
-  ci_rates(roc, "sp", sensitivities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_rates(roc, "sp", sensitivities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  roc_utils_as_ci(ci, "ci.sp")
 }

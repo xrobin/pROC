@@ -86,7 +86,8 @@ ci.coords.smooth.roc <- function(smooth.roc,
   if (roc_utils_is_perfect_curve(smooth.roc)) {
     warning("ci.coords() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
-  ci_coords_curve(smooth.roc, smooth.roc$auc, x, input, ret, !missing(ret), best.method, best.weights, best.policy, interpolate, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_coords_curve(smooth.roc, smooth.roc$auc, x, input, ret, !missing(ret), best.method, best.weights, best.policy, interpolate, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  roc_utils_as_ci(ci, "ci.coords")
 }
 
 ci.coords.roc <- function(roc,
@@ -109,7 +110,8 @@ ci.coords.roc <- function(roc,
   if (roc_utils_is_perfect_curve(roc)) {
     warning("ci.coords() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
-  ci_coords_curve(roc, roc$auc, x, input, ret, !missing(ret), best.method, best.weights, best.policy, interpolate, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_coords_curve(roc, roc$auc, x, input, ret, !missing(ret), best.method, best.weights, best.policy, interpolate, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  roc_utils_as_ci(ci, "ci.coords")
 }
 
 # The CI of the coordinates of a curve, for ci.coords and confint. 'auc' is
@@ -233,7 +235,6 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
 
   ci <- ci_coords_quantiles(perfs_array, conf.level, sides, roc_utils_coords_range(ret, roc, best.weights, boot.stratified))
 
-  class(ci) <- c("ci.coords", "ci", class(ci))
   attr(ci, "input") <- input
   attr(ci, "x") <- x
   attr(ci, "ret") <- ret

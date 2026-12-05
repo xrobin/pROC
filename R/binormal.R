@@ -1319,14 +1319,15 @@ ci_parameters_method <- function(method, call = sys.call(-1)) {
 }
 
 # Wald CI of the parameters, theta +- z S_theta (D&A pp. 493-494), with
-# S_theta from vcov, bounded to the range of the parameter. A one-sided
-# interval extends to the limit of the range. Named ci.parameters for
-# are.paired, which calls the function named after the class of a CI to
-# compute it again.
-ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", "lower", "upper"), method = "ml", ...) {
-  ci_parameters_method(method)
+# S_theta from vcov, bounded to the range of the parameter, for ci and
+# confint. A one-sided interval extends to the limit of the range. Errors
+# are raised with 'call', the call of the caller.
+ci_parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", "lower", "upper"), method = "ml",
+                          call = sys.call(-1)) {
+  force(call)
+  ci_parameters_method(method, call)
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
-    stop("'conf.level' must be a single number within the interval [0,1].")
+    stop(simpleError("'conf.level' must be a single number within the interval [0,1].", call))
   }
   sides <- match.arg(sides)
   parameters <- ml_parameters(smooth.roc)
@@ -1340,7 +1341,6 @@ ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", 
   ci <- pmin(pmax(ci, parameters$low), parameters$high)
   # named by quantile() as in the other CIs
   colnames(ci) <- names(quantile(0, probs))
-  class(ci) <- c("ci.parameters", "ci", class(ci))
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
   attr(ci, "method") <- "ml"

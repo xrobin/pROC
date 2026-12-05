@@ -42,7 +42,8 @@ ci.aupr.aupr <- function(aupr,
                          ...) {
   chkDots(...)
   roc_utils_pr_method(method)
-  ci_pr_area(aupr, conf.level, boot.n, boot.stratified, progress, cl, match.arg(sides), roc_utils_ci_perfect_area)
+  ci <- ci_pr_area(aupr, conf.level, boot.n, boot.stratified, progress, cl, match.arg(sides), roc_utils_ci_perfect_area)
+  structure(ci, class = c("ci.aupr", "ci"))
 }
 
 ci.auprg.auprg <- function(auprg,
@@ -56,7 +57,8 @@ ci.auprg.auprg <- function(auprg,
                            ...) {
   chkDots(...)
   roc_utils_pr_method(method)
-  ci_pr_area(auprg, conf.level, boot.n, boot.stratified, progress, cl, match.arg(sides), roc_utils_ci_perfect_area)
+  ci <- ci_pr_area(auprg, conf.level, boot.n, boot.stratified, progress, cl, match.arg(sides), roc_utils_ci_perfect_area)
+  structure(ci, class = c("ci.auprg", "ci"))
 }
 
 # The warning of ci.aupr and ci.auprg for a perfect curve
@@ -86,6 +88,5 @@ ci_pr_area <- function(area, conf.level, boot.n, boot.stratified, progress, cl, 
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
   attr(ci, type) <- area
-  class(ci) <- c(paste0("ci.", type), "ci")
   ci
 }

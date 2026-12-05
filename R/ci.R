@@ -75,6 +75,20 @@ ci.smooth.roc <- function(smooth.roc, of = c("auc", "sp", "se", "coords", "param
   return(ci)
 }
 
+# Named after the class of its result for are.paired and smooth, which call
+# the function named after the class of a CI to compute it again
+ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", "lower", "upper"), method = "ml", ...) {
+  ci <- ci_parameters(smooth.roc, conf.level, sides, method)
+  roc_utils_as_ci(ci, "ci.parameters")
+}
+
+# The ci object of 'ci', a CI computed by one of the functions that ci and
+# confint share: 'ci' with the class 'name'
+roc_utils_as_ci <- function(ci, name) {
+  class(ci) <- c(name, "ci", class(ci))
+  ci
+}
+
 ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) {
   of <- match.arg(of)
 
@@ -157,7 +171,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   for (of in parm$of) {
     cis[[of]] <- switch(of,
       auc = ci_auc_area(area, level, method.auc, scale.auc, boot.n, boot.stratified, sides, progress, cl),
-      parameters = ci.parameters(curve, conf.level = level, sides = sides, method = method),
+      parameters = ci_parameters(curve, level, sides, method),
       se = ci_rates(curve, "se", roc_utils_confint_rates_at(area, "se", specificities), level, boot.n, boot.stratified, sides, progress, cl),
       sp = ci_rates(curve, "sp", roc_utils_confint_rates_at(area, "sp", sensitivities), level, boot.n, boot.stratified, sides, progress, cl),
       thresholds = ci_thresholds_curve(curve, area, thresholds, level, boot.n, boot.stratified, sides, progress, cl,
@@ -300,7 +314,7 @@ roc_utils_confint_parm <- function(parm, ofs, name, parameters = NULL) {
 # computed in the order of parm$of
 roc_utils_confint_result <- function(parm, level, cis) {
   if (parm$points) {
-    return(roc_utils_confint_frame(roc_utils_ci_points(cis[[1]]), level, cis))
+    return(roc_utils_confint_frame(roc_utils_ci_points(cis[[1]], parm$of), level, cis))
   }
   bounds <- do.call(rbind, c(list(matrix(numeric(0), 0, 2)), Map(function(ci, of) {
     if (is.matrix(ci)) ci[, -2, drop = FALSE] else matrix(as.numeric(ci)[-2], nrow = 1, dimnames = list(of, NULL))
@@ -347,19 +361,20 @@ rbind.confint.roc <- function(..., deparse.level = 1) {
   do.call(rbind, c(bare, list(deparse.level = deparse.level)))
 }
 
-# The bounds of a CI with one row per point as a data frame: what the
-# points are given as ('input') and where ('x'), and what the CI is of
-# ('parm'). ci.coords and ci.thresholds hold one matrix per coordinate.
-roc_utils_ci_points <- function(ci) {
-  if (inherits(ci, "ci.se")) {
+# The bounds of the CI 'ci' of 'of' at points of a curve ("se", "sp",
+# "thresholds" or "coords") as a data frame: what the points are given as
+# ('input') and where ('x'), and what the CI is of ('parm'). The CIs of
+# thresholds and coordinates hold one matrix per coordinate.
+roc_utils_ci_points <- function(ci, of) {
+  if (of == "se") {
     input <- "specificity"
     x <- attr(ci, "specificities")
     ci <- list(sensitivity = ci)
-  } else if (inherits(ci, "ci.sp")) {
+  } else if (of == "sp") {
     input <- "sensitivity"
     x <- attr(ci, "sensitivities")
     ci <- list(specificity = ci)
-  } else if (inherits(ci, "ci.thresholds")) {
+  } else if (of == "thresholds") {
     input <- "threshold"
     # (ordered, on the curve of an ordered predictor)
     x <- attr(ci, "thresholds")

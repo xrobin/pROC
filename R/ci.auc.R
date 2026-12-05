@@ -96,7 +96,8 @@ ci.auc.smooth.roc <- function(smooth.roc,
     # partially match the smooth.roc argument of auc.smooth.roc
     smooth.roc$auc <- auc(smooth.roc = smooth.roc, ...)
   }
-  ci_auc_area(roc_utils_auc_with_curve(smooth.roc), conf.level, method, scale, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_auc_area(roc_utils_auc_with_curve(smooth.roc), conf.level, method, scale, boot.n, boot.stratified, sides, progress, cl)
+  roc_utils_as_ci(ci, "ci.auc")
 }
 
 ci.auc.roc <- function(roc,
@@ -126,7 +127,8 @@ ci.auc.roc <- function(roc,
   if (is.null(roc$auc) | !reuse.auc) {
     roc$auc <- auc(roc, ...)
   }
-  ci_auc_area(roc_utils_auc_with_curve(roc), conf.level, if (!missing(method)) method, scale, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_auc_area(roc_utils_auc_with_curve(roc), conf.level, if (!missing(method)) method, scale, boot.n, boot.stratified, sides, progress, cl)
+  roc_utils_as_ci(ci, "ci.auc")
 }
 
 # The CI of 'area', an auc object with its curve, for ci.auc and confint.
@@ -200,7 +202,6 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
     attr(ci, "scale") <- scale
   }
   attr(ci, "auc") <- area
-  class(ci) <- c("ci.auc", "ci", class(ci))
   return(ci)
 }
 

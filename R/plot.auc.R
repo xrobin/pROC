@@ -69,13 +69,12 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
 }
 
 # The AUC label of text.auc, plot.roc(print.auc = TRUE), geom_text_auc and
-# geom_text_confint
+# geom_text_confint. 'ci' is the CI of 'auc': its bounds first and third,
+# and its 'sides' attribute.
 roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
-  # (only the CI of the same kind of area: another ci object is ignored)
-  kind <- if (inherits(auc, c("aupr", "auprg"))) class(auc) else "auc"
   percent <- attr(auc, "percent")
   partial.auc <- attr(auc, "partial.auc")
-  has.ci <- !is.null(ci) && inherits(ci, paste0("ci.", kind))
+  has.ci <- !is.null(ci)
   if (is.null(pattern)) {
     number <- ifelse(percent, "%.1f%%", "%.3f")
     name <- if (inherits(auc, c("aupr", "auprg"))) {

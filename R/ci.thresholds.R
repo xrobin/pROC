@@ -81,7 +81,8 @@ ci.thresholds.roc <- function(roc,
     warning("ci.thresholds() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
   roc_utils_warn_deprecated_parallel(parallel)
-  ci_thresholds_curve(roc, roc$auc, thresholds, conf.level, boot.n, boot.stratified, sides, progress, cl, ...)
+  ci <- ci_thresholds_curve(roc, roc$auc, thresholds, conf.level, boot.n, boot.stratified, sides, progress, cl, ...)
+  roc_utils_as_ci(ci, "ci.thresholds")
 }
 
 # The CI of the specificities and sensitivities at 'thresholds' of an
@@ -167,7 +168,6 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
   }
 
   ci <- list(specificity = sp, sensitivity = se)
-  class(ci) <- c("ci.thresholds", "ci", "list")
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
   attr(ci, "boot.n") <- boot.n

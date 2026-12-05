@@ -78,7 +78,8 @@ ci.se.smooth.roc <- function(smooth.roc,
     warning("ci.se() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
   roc_utils_warn_deprecated_parallel(parallel)
-  ci_rates(smooth.roc, "se", specificities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_rates(smooth.roc, "se", specificities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  roc_utils_as_ci(ci, "ci.se")
 }
 
 ci.se.roc <- function(roc,
@@ -100,7 +101,8 @@ ci.se.roc <- function(roc,
     warning("ci.se() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
   roc_utils_warn_deprecated_parallel(parallel)
-  ci_rates(roc, "se", specificities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_rates(roc, "se", specificities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  roc_utils_as_ci(ci, "ci.se")
 }
 
 # The CI of the sensitivities at the specificities 'at' (of = "se") or of
@@ -139,7 +141,6 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
   ci <- t(apply(perfs, 2, roc_utils_ci_quantile, conf.level = conf.level, sides = sides, range = c(0, ifelse(roc$percent, 100, 1))))
   rownames(ci) <- paste(at, ifelse(roc$percent, "%", ""), sep = "")
 
-  class(ci) <- c(paste0("ci.", of), "ci", class(ci))
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
   attr(ci, "boot.n") <- boot.n

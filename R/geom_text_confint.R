@@ -9,8 +9,8 @@ geom_text_ci <- geom_text_confint
 
 geom_text_confint.confint.roc <- function(data, x = NULL, ...) {
   roc_utils_stop_if_ci_argument("geom_text_confint", "geom_text_confint", x, ...)
-  ci <- roc_utils_confint_area(data, "geom_text_confint")
-  ggroc_text_area(roc_utils_ci_area(ci), ci = ci, x = x, ...)
+  area <- roc_utils_confint_area(data, "geom_text_confint")
+  ggroc_text_area(area$area, ci = area$ci, x = x, ...)
 }
 
 geom_text_confint.list <- function(data, pattern = NULL, name = FALSE, ...) {

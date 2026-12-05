@@ -622,10 +622,11 @@ ci.auc.multiclass.roc <- function(multiclass.roc,
   }
   sides <- match.arg(sides)
   scale <- if (!missing(scale)) match.arg(scale)
-  ci_auc_multiclass(
+  ci <- ci_auc_multiclass(
     multiclass.roc, conf.level, if (!missing(method)) method, scale, boot.n, boot.stratified, sides, progress, cl,
     "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading."
   )
+  roc_utils_as_ci(ci, "ci.auc")
 }
 
 # The CI of the AUC of a multiclass curve, stored in it, for
@@ -672,7 +673,6 @@ ci_auc_multiclass <- function(multiclass.roc, conf.level, method, scale, boot.n,
     attr(ci, "scale") <- scale
   }
   attr(ci, "auc") <- multiclass.roc$auc
-  class(ci) <- c("ci.auc", "ci", class(ci))
   ci
 }
 
