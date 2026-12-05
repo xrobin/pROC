@@ -118,7 +118,7 @@ panel.last=NULL,
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} object
     contains an \dQuote{auc} field, re-use these specifications for the
     plot (specifically \code{print.auc}, \code{auc.polygon},
-    \code{max.auc.polygon} and \code{print.thres} arguments). See details.
+    \code{max.auc.polygon} and \code{print.thres} arguments).
     Superseded: pass an \code{auc} object to the add-on functions
     instead (see the \emph{AUC specification} section and
     \link{all_in_one_calls}).
