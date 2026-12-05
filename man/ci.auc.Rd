@@ -55,7 +55,7 @@ method = NULL, scale = c("auc", "logit"))
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} object
     contains an \dQuote{auc} field, re-use these specifications for the
     test. If false, use optional \code{\dots} arguments to
-	\code{\link{auc}}. See details.
+	\code{\link{auc}}. See \sQuote{AUC specification}.
     Superseded: pass an \code{auc} object instead (see
     \link{all_in_one_calls}).
   }

@@ -136,13 +136,14 @@
   \item{scale}{the scale on which the normal interval of the AUC with
     \code{method="delong"} and \code{"ml"} is computed: \dQuote{auc},
     the AUC itself, or \dQuote{logit}, the logit of the AUC. See
-    \sQuote{Areas under the ROC curve}. The default will change to
-    \dQuote{logit} in \pkg{pROC} 1.21.
+    \sQuote{Areas under the ROC curve}. Ignored with
+    \code{method="bootstrap"}, with a warning. The default will change
+    to \dQuote{logit} in \pkg{pROC} 1.21.
   }
   \item{specificities, sensitivities}{the specificities where the
     sensitivities are computed (\dQuote{se}) and the sensitivities where
-    the specificities are computed (\dQuote{sp}). See details for the
-    default.
+    the specificities are computed (\dQuote{sp}). See \sQuote{Points of
+    the curve} for the default.
   }
   \item{thresholds}{the thresholds of \dQuote{thresholds}: their numeric
     values, level labels as character or ordered (for ordered ROC curves,
@@ -311,12 +312,12 @@
     \item \code{-Inf} or 1 (100) for the area under the
       precision-recall-gain curve, \code{precision.gain} and
       \code{recall.gain};
-    \item the size of the class for counts (of the sample if
+    \item 0 or the size of the class for counts (of the sample if
       \code{boot.stratified=FALSE}; with observation weights, times the
       largest weight of the class, or of the sample);
-    \item \code{Inf} for \code{lr_pos} and \code{lr_neg}, \code{-Inf}
-      and \code{Inf} for \code{threshold};
-    \item the value at a sensitivity and specificity of 1 for
+    \item 0 or \code{Inf} for \code{lr_pos} and \code{lr_neg},
+      \code{-Inf} or \code{Inf} for \code{threshold};
+    \item 0 or the value at a sensitivity and specificity of 1 for
       \code{youden}, or of 0 for \code{closest.topleft};
     \item the range of the parameter for the parameters.
   }

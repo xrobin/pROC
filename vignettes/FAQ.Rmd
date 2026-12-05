@@ -220,7 +220,8 @@ one_vs_rest
 ggroc(one_vs_rest)
 ```
 
-Confidence intervals and tests are not available for multiclass AUCs.
+Their AUC has a confidence interval (`confint(mc)`), a variance (`var(mc)`)
+and a comparison test (`roc.test`).
 
 ## How do I remove empty space on the sides of my ROC plot?
 
