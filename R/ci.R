@@ -241,8 +241,8 @@ formals(confint.auprg)$parm <- "auprg"
 # The warning of confint for a perfect curve
 roc_utils_confint_perfect <- "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading."
 
-# The arguments that every confint method checks first: 'of' is 'parm' (in
-# '...' it would be the 'of' of ci() in its place), and the level
+# The arguments that every confint method checks first: 'of', which is
+# 'parm' in confint, and the level
 roc_utils_confint_check <- function(level, ...) {
   if ("of" %in% names(substitute(list(...)))) {
     stop("confint() has no 'of' argument: give what to compute the confidence intervals of as 'parm'.", call. = FALSE)
