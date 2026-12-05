@@ -183,6 +183,7 @@ test_that("an average curve has no variance, bootstrap or test", {
   paired.second <- "'roc2' must be an object of class 'roc', 'smooth.roc', 'auc', 'aupr' or 'auprg'."
   expect_error(are.paired(r, averaged), paired.second, fixed = TRUE)
   expect_error(are.paired(r, auc(averaged)), paired.second, fixed = TRUE)
+  expect_error(are.paired(roc2 = r, roc1 = averaged), sub("roc2", "roc1", paired.second), fixed = TRUE)
   refused <- function(what) sprintf("'%s' not available for average ROC curves: they hold no observations.", what)
   for (x in list(averaged, auc(averaged))) {
     expect_error(var(x), refused("var"), fixed = TRUE)

@@ -35,11 +35,14 @@ are.paired.roc <- function(roc1, roc2,
                            return.paired.rocs = FALSE,
                            reuse.auc = TRUE, reuse.ci = FALSE, reuse.smooth = TRUE,
                            ...) {
-  if (is_multiclass(roc2)) {
+  if (is_multiclass(roc1) || is_multiclass(roc2)) {
     return(FALSE)
   }
-  if (!inherits(roc2, c("roc", "smooth.roc", "auc", "aupr", "auprg"))) {
-    stop("'roc2' must be an object of class 'roc', 'smooth.roc', 'auc', 'aupr' or 'auprg'.", call. = FALSE)
+  # roc1 too: with named arguments the generic can dispatch on roc2
+  for (arg in c("roc1", "roc2")) {
+    if (!inherits(get(arg), c("roc", "smooth.roc", "auc", "aupr", "auprg"))) {
+      stop(sprintf("'%s' must be an object of class 'roc', 'smooth.roc', 'auc', 'aupr' or 'auprg'.", arg), call. = FALSE)
+    }
   }
   paired <- roc_utils_can_pair(roc1, roc2, return.paired.rocs, reuse.auc, reuse.ci, reuse.smooth, given.only = TRUE)
   attr(paired, "different.weights") <- NULL
