@@ -67,10 +67,6 @@
   (\code{plot} and \code{lines}, dashed by default) or the line type
   \dQuote{second class} (\code{ggroc}).
 
-  The curves are plotted without the partial AUC of the multiclass
-  curve: the AUC arguments of \code{\link{plot.roc}}, such as
-  \code{print.auc}, show the full AUC of each curve.
-
   The \code{plot.roc} and \code{lines.roc} functions have the same
   methods.
 }

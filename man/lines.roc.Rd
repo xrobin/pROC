@@ -26,13 +26,15 @@
 \arguments{
   \item{x}{a roc object from the \link{roc} function or a smooth.roc
     object from the \link[=smooth.roc]{smooth} function (for
-    lines.roc.basic.roc), a formula (for lines.roc.formula) or a response
-    vector (for lines.roc.default).
+    lines.roc.basic.roc), or, superseded (see \link{all_in_one_calls}), a
+    formula (for lines.roc.formula) or a response vector (for
+    lines.roc.default).
   }
   \item{predictor, data}{arguments for the \link{roc} function.
     Superseded: build the curve with \code{\link{roc}} first (see
     \link{all_in_one_calls}).}
-  \item{subset,na.action}{arguments for \code{\link{model.frame}}}
+  \item{subset,na.action}{arguments for \code{\link{model.frame}}, with
+    the superseded formula method.}
   \item{lwd}{line width (see \code{\link{par}}).}
   \item{\dots}{graphical parameters for \code{\link{lines}}, and
     especially \code{type} (see \code{\link{plot.default}}) and

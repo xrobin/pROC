@@ -77,8 +77,9 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
     The argument will be removed in a future version.}
   \item{\dots}{further arguments passed to or from other methods,
     especially arguments for \code{var.roc} when calling \code{var},
-    \code{var.auc} and \code{var.smooth.roc}. Arguments for
-    \code{\link{auc}} (if \code{reuse.auc=FALSE}). Not used by
+    \code{var.auc} and \code{var.smooth.roc}. Superseded: arguments
+    for \code{\link{auc}} (if \code{reuse.auc=FALSE}, see
+    \link{all_in_one_calls}). Not used by
     \code{var.aupr} and \code{var.auprg}.
   }
 }

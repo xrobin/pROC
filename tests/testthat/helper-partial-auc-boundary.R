@@ -78,9 +78,8 @@ partial_auc_consumers <- function(roc, partial.auc, focus) {
   scale <- ifelse(roc$percent, 100, 1)
   auc.value <- as.numeric(auc(roc, partial.auc = partial.auc, partial.auc.focus = focus, partial.auc.correct = FALSE))
 
-  roc.partial <- roc
-  roc.partial$auc <- auc(roc, partial.auc = partial.auc, partial.auc.focus = focus, partial.auc.correct = FALSE)
-  coords.res <- coords(roc.partial, "all", ret = c("specificity", "sensitivity"), transpose = FALSE)
+  auc.partial <- auc(roc, partial.auc = partial.auc, partial.auc.focus = focus, partial.auc.correct = FALSE)
+  coords.res <- coords(auc.partial, "all", ret = c("specificity", "sensitivity"), transpose = FALSE)
   if (is.null(coords.res)) {
     coords.vertices <- NULL
   } else {
@@ -90,8 +89,8 @@ partial_auc_consumers <- function(roc, partial.auc, focus) {
   }
 
   polygon.res <- partial_auc_capture_polygon({
-    plot(roc.partial)
-    polygon(roc.partial)
+    plot(roc)
+    polygon(auc.partial)
   })
   # polygon() is called with (x, y) swapped for sensitivity focus and
   # anchored to the baseline: swap back, the area is what we compare.
@@ -166,7 +165,7 @@ partial_auc_coords_snapshot <- function() {
   curves <- partial_auc_curves()
   coords_matrix <- function(roc, x, ...) {
     # smoothed curves have no thresholds
-    ret <- c("specificity", "sensitivity", if (!methods::is(roc, "smooth.roc")) "threshold")
+    ret <- c("specificity", "sensitivity", if (!methods::is(attr(roc, "roc"), "smooth.roc")) "threshold")
     unname(as.matrix(coords(roc, x, ret = ret, transpose = FALSE, ...)))
   }
   out <- list()
@@ -175,24 +174,22 @@ partial_auc_coords_snapshot <- function() {
       roc <- curves[[curve.name]]
       windows <- partial_auc_windows(roc, focus)
       for (window.name in intersect(names(windows), c("between", "on.points", "same.segment", "hi.on.point"))) {
-        roc.partial <- roc
-        roc.partial$auc <- auc(roc, partial.auc = windows[[window.name]], partial.auc.focus = focus, partial.auc.correct = FALSE)
-        if (!any(roc_utils_in_partial_auc(roc.partial))) next # no point: coords() warns, tested elsewhere
+        auc.partial <- auc(roc, partial.auc = windows[[window.name]], partial.auc.focus = focus, partial.auc.correct = FALSE)
+        if (!any(roc_utils_in_partial_auc(roc_utils_with_auc(auc.partial)))) next # no point: coords() warns, tested elsewhere
         id <- paste(curve.name, focus, window.name, sep = "/")
-        out[paste(id, "local maximas", sep = "/")] <- list(coords_matrix(roc.partial, "local maximas"))
-        out[paste(id, "best youden", sep = "/")] <- list(coords_matrix(roc.partial, "best", best.method = "youden"))
-        out[paste(id, "best closest.topleft", sep = "/")] <- list(coords_matrix(roc.partial, "best", best.method = "closest.topleft"))
+        out[paste(id, "local maximas", sep = "/")] <- list(coords_matrix(auc.partial, "local maximas"))
+        out[paste(id, "best youden", sep = "/")] <- list(coords_matrix(auc.partial, "best", best.method = "youden"))
+        out[paste(id, "best closest.topleft", sep = "/")] <- list(coords_matrix(auc.partial, "best", best.method = "closest.topleft"))
       }
     }
   }
   smooth.roc <- smooth(curves$s100b, n = 20)
   for (focus in c("specificity", "sensitivity")) {
     for (bounds in list(c(0.99, 0.9), c(0.93, 0.91))) {
-      smooth.partial <- smooth.roc
-      smooth.partial$auc <- auc(smooth.roc, partial.auc = bounds, partial.auc.focus = focus, partial.auc.correct = FALSE)
+      smooth.partial <- auc(smooth.roc, partial.auc = bounds, partial.auc.focus = focus, partial.auc.correct = FALSE)
       id <- paste("smooth", focus, paste(bounds, collapse = "-"), sep = "/")
       out[paste(id, "all", sep = "/")] <- list(coords_matrix(smooth.partial, "all"))
-      if (!any(roc_utils_in_partial_auc(smooth.partial))) next # no point: "best" warns, tested elsewhere
+      if (!any(roc_utils_in_partial_auc(roc_utils_with_auc(smooth.partial)))) next # no point: "best" warns, tested elsewhere
       out[paste(id, "best youden", sep = "/")] <- list(coords_matrix(smooth.partial, "best", best.method = "youden"))
       out[paste(id, "best closest.topleft", sep = "/")] <- list(coords_matrix(smooth.partial, "best", best.method = "closest.topleft"))
     }

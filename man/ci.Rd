@@ -39,9 +39,11 @@ ci(...)
     \link{all_in_one_calls}).}
   \item{formula, data}{a formula (and possibly a data object) of type
 	response~predictor for the \code{\link{roc}} function.
+    Superseded with \code{response}.
   }
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
+    Superseded with \code{formula}.
   }
   \item{of}{The type of confidence interval. One of \dQuote{auc},
 	\dQuote{thresholds}, \dQuote{sp}, \dQuote{se}, \dQuote{coords} or
@@ -60,14 +62,10 @@ ci(...)
 \details{
   This function is called on a ROC curve built with \code{\link{roc}}
   (\code{ci.roc}) or smoothed with \code{\link[=smooth.roc]{smooth}}
-  (\code{ci.smooth.roc}). \code{roc(\dots, ci=TRUE)} is a shortcut that
-  calls it after building the curve, and \code{ci.formula} and
-  \code{ci.default} are convenience methods
-  that build the ROC curve (with the \code{\link{roc}} function) before
-  calling \code{ci.roc}. You can pass them arguments for both
-  \code{\link{roc}} and \code{ci.roc}, with the limits described in the
-  \dQuote{Shortcuts} section of \code{\link{roc}}. Simply use \code{ci}
-  that will dispatch to the correct method.
+  (\code{ci.smooth.roc}). The shortcut \code{roc(\dots, ci=TRUE)} and
+  the \code{ci.formula} and \code{ci.default} methods, which build the
+  curve with \code{\link{roc}} first, are superseded (see
+  \link{all_in_one_calls}).
   
   Depending on the \code{of} argument, the specific
   \code{ci} functions \code{\link{ci.auc}}, \code{\link{ci.thresholds}},

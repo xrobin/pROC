@@ -190,14 +190,14 @@ test_that("power.roc.test still defaults to DeLong with full AUC", {
 
 
 test_that("power.roc.test works with partial AUC", {
-  r.wfns.partial <- roc(aSAH$outcome, aSAH$wfns, quiet = TRUE, partial.auc = c(1, 0.9))
-  r.ndka.partial <- roc(aSAH$outcome, aSAH$ndka, quiet = TRUE, partial.auc = c(1, 0.9))
-  res <- power.roc.test(r.wfns.partial, r.ndka.partial, power = 0.9, method = "obuchowski")
+  a.wfns <- auc(r.wfns, partial.auc = c(1, 0.9))
+  a.ndka <- auc(r.ndka, partial.auc = c(1, 0.9))
+  res <- power.roc.test(a.wfns, a.ndka, power = 0.9, method = "obuchowski")
 
   expect_equal(res$ncases, 222.155025809156, tolerance = 0.000001)
   expect_equal(res$ncontrols, 390.125898981933, tolerance = 0.000001)
-  expect_equal(as.numeric(res$auc1), as.numeric(r.wfns.partial$auc))
-  expect_equal(as.numeric(res$auc2), as.numeric(r.ndka.partial$auc))
+  expect_equal(as.numeric(res$auc1), as.numeric(a.wfns))
+  expect_equal(as.numeric(res$auc2), as.numeric(a.ndka))
   expect_equal(res$power, 0.9)
   expect_equal(res$sig.level, 0.05)
   expect_equal(res$alternative, "two.sided")
@@ -488,7 +488,7 @@ test_that("Obuchowski variance and covariance use the binormal A and B parameter
   controls <- qnorm(ppoints(60))
   cases <- 2 + 2 * qnorm(ppoints(60))
   r <- roc(controls = controls, cases = cases, direction = "<", quiet = TRUE)
-  rp <- roc(controls = controls, cases = cases, direction = "<", quiet = TRUE, partial.auc = c(1, 0.8))
+  rp <- auc(r, partial.auc = c(1, 0.8))
   # Ratios to the formulas with the true parameters (relative tolerance)
   expect_equal(
     var(r, method = "obuchowski") / (pROC:::var_params_obuchowski(1, 0.5, 1) / 60),

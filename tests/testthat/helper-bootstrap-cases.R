@@ -98,8 +98,8 @@ bootstrap.cases <- list(
   )),
   roctest.sp = quote(roc.test(r.s100b, r.ndka, method = "specificity", specificity = 0.9, boot.n = bootstrap.B)),
   roctest.pauc.percent = quote(roc.test(
-    roc(aSAH$outcome, aSAH$s100b, percent = TRUE, partial.auc = c(100, 80), partial.auc.correct = TRUE, quiet = TRUE),
-    roc(aSAH$outcome, aSAH$ndka, percent = TRUE, partial.auc = c(100, 80), partial.auc.correct = TRUE, quiet = TRUE),
+    auc(r.s100b.percent, partial.auc = c(100, 80), partial.auc.correct = TRUE),
+    auc(r.ndka.percent, partial.auc = c(100, 80), partial.auc.correct = TRUE),
     method = "bootstrap", boot.n = bootstrap.B
   )),
   confint.coords.smooth = quote(confint(smooth(r.ndka), "coords",

@@ -6,9 +6,9 @@ library(pROC)
 
 # Exactly binormal data with qnorm(TPR) = A + B * qnorm(FPR): controls
 # N(0, 1) and cases N(A / B, 1 / B^2), on the same 1000 quantiles
-binormal.roc <- function(A, B, partial.auc = FALSE) {
+binormal.roc <- function(A, B) {
   controls <- qnorm(ppoints(1000))
-  roc(controls = controls, cases = A / B + controls / B, direction = "<", partial.auc = partial.auc, quiet = TRUE)
+  roc(controls = controls, cases = A / B + controls / B, direction = "<", quiet = TRUE)
 }
 
 # Full area, and the FPR ranges 0-.05, 0-.2 and .05-.1 as specificity ranges
@@ -17,8 +17,8 @@ obuchowski.ranges <- list(FALSE, c(1, .95), c(1, .8), c(.95, .9))
 # SE of the (partial) AUC with 100 cases and 100 controls
 obuchowski.se100 <- function(A, B) {
   vapply(obuchowski.ranges, function(pa) {
-    r <- binormal.roc(A, B, pa)
-    sqrt(var(r, method = "obuchowski") * length(r$cases) / 100)
+    r <- binormal.roc(A, B)
+    sqrt(var(auc(r, partial.auc = pa), method = "obuchowski") * length(r$cases) / 100)
   }, numeric(1))
 }
 

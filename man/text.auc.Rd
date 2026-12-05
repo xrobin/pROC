@@ -12,8 +12,9 @@
 }
 \description{
   Add an AUC (or partial AUC), optionally with a confidence interval,
-  label to an existing base graphics ROC plot, matching
-  \code{\link{plot.roc}(print.auc = TRUE)}. These are \code{\link{text}}
+  label to an existing base graphics ROC plot. It supersedes the
+  \code{print.auc} argument of \code{\link{plot.roc}} (see
+  \link{all_in_one_calls}). These are \code{\link{text}}
   methods, so simply call \code{text()} on an \code{\link{auc}},
   \code{\link{roc}} or \code{\link{smooth.roc}} object, or on the
   confidence interval of an area from
@@ -34,19 +35,17 @@
     confidence interval of, kept in its attributes
     (\code{attr(x, "auc")}, or \code{"aupr"} or \code{"auprg"} for
     these areas). The
-    \code{roc}/\code{smooth.roc} methods use \code{x$auc} (if it has
-    none, pass \code{\link{auc}(x)} instead).
+    \code{roc}/\code{smooth.roc} methods draw the AUC of the curve; for a
+    partial AUC, pass an \code{auc} object from \code{\link{auc}}.
   }
   \item{pattern}{\link{sprintf} pattern for the label. \code{NULL}
-    selects the same default as \code{plot.roc(print.auc.pattern =
-    NULL)}: \code{"AUC: "} or \code{"Partial AUC: "}, the value, and the
+    selects \code{"AUC: "} or \code{"Partial AUC: "}, the value, and the
     confidence interval if \code{x} is one (the bound only if it is
     one-sided).
   }
   \item{xy}{label position, as \code{c(x, y)}. Defaults to the centre of
     the ROC space (\code{c(50, 50)} if \code{percent}, \code{c(.5, .5)}
-    otherwise), matching \code{plot.roc(print.auc.x, print.auc.y)}'s
-    default.
+    otherwise).
   }
   \item{adj, col, cex}{text justification (adj), color (col) and
     character expansion factor (cex). See \code{\link{par}} and

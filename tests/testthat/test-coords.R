@@ -584,8 +584,8 @@ test_that("local maximas of aSAH curves", {
   expect_equal(as.character(coords(r.wfns, "local maximas", ret = "threshold")$threshold), c("1", "2", "4", "5", "Inf"))
   expect_equal(coords(r.wfns.num, "local maximas", ret = "threshold")$threshold, c(-Inf, 1.5, 3.5, 4.5, Inf))
   # 0.325 is on a straight segment of s100b
-  r <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(0.9, 0.8), quiet = TRUE)
-  expect_equal(coords(r, "local maximas", ret = "threshold")$threshold, c(0.205, 0.245, 0.29, 0.345, 0.395))
+  a <- auc(r.s100b, partial.auc = c(0.9, 0.8))
+  expect_equal(coords(a, "local maximas", ret = "threshold")$threshold, c(0.205, 0.245, 0.29, 0.345, 0.395))
 })
 
 test_that("local maximas do not depend on the scale, or on which class is the case", {
@@ -619,8 +619,7 @@ test_that("a partial AUC window that contains thresholds has local maximas", {
     r <- roc(controls = controls, cases = cases, direction = "<", quiet = TRUE)
     low <- round(runif(1, 0, 0.8), 2)
     if (!any(r$specificities >= low & r$specificities <= low + 0.2)) next
-    rp <- roc(controls = controls, cases = cases, direction = "<", partial.auc = c(low + 0.2, low), quiet = TRUE)
-    expect_gt(nrow(coords(rp, "local maximas")), 0)
+    expect_gt(nrow(coords(auc(r, partial.auc = c(low + 0.2, low)), "local maximas")), 0)
   }
 })
 
@@ -678,7 +677,7 @@ test_that("invalid x", {
 test_that("Infinite values work with both directions", {
   # direction = >
   Data <- structure(list(Outcome = c(1L, 1L, 0L, 0L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 1L, 1L, 0L, 1L, 1L, 0L, 1L, 0L, 1L, 1L, 1L, 1L), Value = c(72L, 65L, 271L, 73L, 87L, 114L, 111L, 47L, 88L, 44L, 121L, 207L, 33L, 138L, 284L, 62L, 120L, 116L, 202L, 172L, 117L, 69L, 102L, 150L, 131L, 77L, 124L, 46L, 579L, 117L, 96L, 83L, 102L)), class = "data.frame", row.names = c(NA, -33L))
-  ROC <- roc(Outcome ~ Value, data = Data, ci = TRUE, direction = ">")
+  ROC <- roc(Outcome ~ Value, data = Data, direction = ">")
   co <- coords(ROC, x = c(-Inf, Inf))
   expect_equivalent(co, data.frame(threshold = c(-Inf, Inf), specificity = c(1, 0), sensitivity = c(0, 1)))
 
@@ -721,7 +720,7 @@ test_that("coords with NA thresholds gives NA rows", {
 test_that("coords 'best' returns the right youden and closest.topleft with a specificity partial AUC", {
   resp <- c(0, 0, 0, 0, 0, 1, 1, 1, 1, 1)
   pred <- c(1, 2, 3, 4, 6, 5, 7, 8, 9, 10)
-  r <- roc(resp, pred, partial.auc = c(1, 0.5), quiet = TRUE)
+  r <- auc(roc(resp, pred, quiet = TRUE), partial.auc = c(1, 0.5))
   best.y <- coords(r, "best", ret = c("threshold", "youden"))
   expect_equal(best.y$threshold, c(4.5, 6.5))
   expect_equal(best.y$youden, c(1.8, 1.8))
@@ -751,7 +750,7 @@ test_that("coords 'best' closest.topleft is on the percent scale for percent cur
     expect_identical(best$closest.topleft, best.acc$closest.topleft)
   }
   # The same for youden on a partial AUC curve
-  r <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, 0.9), quiet = TRUE)
+  r <- auc(r.s100b, partial.auc = c(1, 0.9))
   best <- coords(r, "best", ret = "youden")
   expect_identical(best$youden, coords(r, "best", ret = c("youden", "accuracy"))$youden)
   expect_equal(best$youden, 1.299797, tolerance = 1e-6)
@@ -1053,14 +1052,14 @@ test_that("coords rejects an invalid best.weights cost or prevalence", {
 
 test_that("coords 'best' with no point in the partial AUC window gives only pROC's warning", {
   # specificities 0, 0.5, 0.5, 1, 1: none in [0.6, 0.8]
-  r <- roc(controls = c(1, 3), cases = c(2, 4), partial.auc = c(0.8, 0.6), quiet = TRUE)
-  w <- capture_warnings(co <- coords(r, "best"))
+  r <- roc(controls = c(1, 3), cases = c(2, 4), quiet = TRUE)
+  w <- capture_warnings(co <- coords(auc(r, partial.auc = c(0.8, 0.6)), "best"))
   expect_null(co)
   expect_length(w, 1)
   expect_match(w, "No coordinates found")
   # smoothed curve with no point in a narrow window
-  r2 <- roc(controls = c(1, 3, 5, 2, 4), cases = c(2, 4, 6, 7, 5), partial.auc = c(0.80001, 0.8), quiet = TRUE)
-  s <- smooth(r2, n = 10)
+  r2 <- roc(controls = c(1, 3, 5, 2, 4), cases = c(2, 4, 6, 7, 5), quiet = TRUE)
+  s <- auc(smooth(r2, n = 10), partial.auc = c(0.80001, 0.8))
   w <- capture_warnings(co <- coords(s, "best"))
   expect_null(co)
   expect_length(w, 1)
@@ -1123,9 +1122,9 @@ test_that("C6: the counts of every point are integers", {
 })
 
 test_that("C7: a percent partial AUC window ending on a curve point keeps the point", {
-  args <- list(controls = c(43.3, 43.6, 80, 120), cases = 1:100, direction = "<", partial.auc.focus = "se", quiet = TRUE)
-  rp <- do.call(roc, c(args, percent = TRUE, partial.auc = list(c(100, 57))))
-  r <- do.call(roc, c(args, partial.auc = list(c(1, 0.57))))
+  args <- list(controls = c(43.3, 43.6, 80, 120), cases = 1:100, direction = "<", quiet = TRUE)
+  rp <- auc(do.call(roc, c(args, percent = TRUE)), partial.auc = c(100, 57), partial.auc.focus = "se")
+  r <- auc(do.call(roc, args), partial.auc = c(1, 0.57), partial.auc.focus = "se")
   p <- coords(rp, "all", ret = tsp)
   f <- coords(r, "all", ret = tsp)
   expect_identical(p$threshold, f$threshold)
@@ -1134,8 +1133,8 @@ test_that("C7: a percent partial AUC window ending on a curve point keeps the po
 
 test_that("C8: best in a percent window ending on a curve point", {
   args <- list(controls = 1:40, cases = c(rep(23.5, 8), 30, 31), direction = "<", quiet = TRUE)
-  p <- coords(do.call(roc, c(args, percent = TRUE, partial.auc = list(c(100, 57.5)))), "best", ret = tsp)
-  f <- coords(do.call(roc, c(args, partial.auc = list(c(1, 0.575)))), "best", ret = tsp)
+  p <- coords(auc(do.call(roc, c(args, percent = TRUE)), partial.auc = c(100, 57.5)), "best", ret = tsp)
+  f <- coords(auc(do.call(roc, args), partial.auc = c(1, 0.575)), "best", ret = tsp)
   expect_identical(p$threshold, f$threshold)
   expect_identical(p$threshold, 23.25)
   expect_identical(p$specificity, 57.5)
@@ -1147,8 +1146,8 @@ test_that("C11: a bootstrap roc.test of two perfect percent curves", {
   x2 <- c(1, 1, 0, 0, 0, 0, 2.5, 1.5)
   p <- lapply(c(FALSE, TRUE), function(pc) {
     s <- if (pc) 100 else 1
-    a <- roc(y, x1, percent = pc, partial.auc = c(1, .2) * s, quiet = TRUE)
-    b <- roc(y, x2, percent = pc, partial.auc = c(1, .2) * s, quiet = TRUE)
+    a <- auc(roc(y, x1, percent = pc, quiet = TRUE), partial.auc = c(1, .2) * s)
+    b <- auc(roc(y, x2, percent = pc, quiet = TRUE), partial.auc = c(1, .2) * s)
     set.seed(42)
     expect_warning(t <- roc.test(a, b, method = "bootstrap", boot.n = 20), "AUC == 1")
     t$p.value
@@ -1315,8 +1314,7 @@ test_that("coords 'precision-recall' takes the limit of the precision at every p
   lower <- roc(aSAH$outcome, -as.numeric(aSAH$wfns), direction = ">", quiet = TRUE)
   expect_equal(coords(lower, "pr"), coords(r.wfns.num, "pr"))
   # A window with that point only
-  r <- roc(aSAH$outcome, aSAH$wfns, partial.auc = c(1, 1), quiet = TRUE)
-  expect_equal(coords(r, "pr")$precision, 18 / 22)
+  expect_equal(coords(auc(r.wfns, partial.auc = c(1, 1)), "pr")$precision, 18 / 22)
 })
 
 test_that("coords gives the precision and recall gains of Flach and Kull (2015)", {

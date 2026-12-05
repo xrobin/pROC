@@ -46,7 +46,7 @@ multiclass.roc.formula <- function(formula, data, ..., subset, na.action, weight
 
 multiclass_roc_univariate <- function(response, predictor,
                                       levels = base::levels(as.factor(response)),
-                                      percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, and you want a partial area, you must pass it in percent also (partial.area=c(100, 80))
+                                      percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, the bounds of a partial AUC must be in percent too (auc(roc1, partial.auc = c(100, 80)))
                                       direction,
                                       versus = "one",
                                       weights = NULL,
@@ -269,7 +269,7 @@ multiclass_roc_multivariate <- function(response, predictor, levels, percent, di
 
 multiclass.roc.default <- function(response, predictor,
                                    levels = base::levels(as.factor(response)),
-                                   percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, and you want a partial area, you must pass it in percent also (partial.area=c(100, 80)),
+                                   percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, the bounds of a partial AUC must be in percent too (auc(roc1, partial.auc = c(100, 80))),
                                    direction = c("auto", "<", ">"),
                                    versus = c("one", "rest"),
                                    ...,

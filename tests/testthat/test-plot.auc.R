@@ -512,9 +512,9 @@ test_that("points() needs an open plot", {
 test_that("points() draws nothing when no threshold is in the partial AUC window", {
   pdf(NULL)
   on.exit(dev.off())
-  r <- roc(controls = c(1, 3), cases = c(2, 4), partial.auc = c(0.8, 0.6), quiet = TRUE)
+  r <- roc(controls = c(1, 3), cases = c(2, 4), quiet = TRUE)
   plot(r)
-  expect_warning(points(r), "No coordinates found")
+  expect_warning(points(auc(r, partial.auc = c(0.8, 0.6))), "No coordinates found")
 })
 
 test_that("plot.roc ignores a print.thres that is not a threshold specification, as in 1.19.1", {

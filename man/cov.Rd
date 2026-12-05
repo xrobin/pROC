@@ -110,8 +110,9 @@ cov(...)
   }
   \item{\dots}{further arguments passed to or from other methods,
     especially arguments for \code{cov.roc} when calling \code{cov},
-    \code{cov.auc} or \code{cov.smooth.roc}. Arguments for
-    \code{\link{auc}} (if \code{reuse.auc=FALSE}). With a list of
+    \code{cov.auc} or \code{cov.smooth.roc}. Superseded: arguments
+    for \code{\link{auc}} (if \code{reuse.auc=FALSE}, see
+    \link{all_in_one_calls}). With a list of
     curves, the arguments listed for \code{x}.
   }
 }

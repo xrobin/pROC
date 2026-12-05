@@ -12,8 +12,8 @@
   Add the maximal AUC rectangle to a ggroc plot
 }
 \description{
-  Add the 100\% AUC (or partial AUC) rectangle, matching
-  \code{\link{plot.roc}(max.auc.polygon = TRUE)}.
+  Add the 100\% AUC (or partial AUC) rectangle, the \pkg{ggplot2} twin
+  of \code{\link{max_polygon}}.
 }
 \usage{
 geom_polygon_max_auc(data, ...)

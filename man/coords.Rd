@@ -65,8 +65,10 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   	section below. Alternatively, the single value \dQuote{all} can be used to return
     every coordinate available.
   }
-  \item{ignore.partial.auc}{If the \code{roc} object contains a partial AUC
-    specification, it will be ignored.
+  \item{ignore.partial.auc}{if \code{TRUE}, the partial AUC of an
+    \code{auc} object given as first argument (or stored in the curve
+    by the superseded partial AUC arguments of \code{\link{roc}}, see
+    \link{all_in_one_calls}) is ignored.
   }
   \item{as.list}{DEPRECATED. If the returned object must be a list.
    Will be removed in a future version.
@@ -128,11 +130,11 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 }
 
 \details{
-  This function takes a \dQuote{roc}  or \dQuote{smooth.roc} object as
-  first argument, on which the coordinates will be determined. The
-  coordinates are defined by the \code{x} and \code{input}
-  arguments. \dQuote{threshold} coordinates cannot be determined in a
-  smoothed ROC.
+  This function takes a \dQuote{roc} or \dQuote{smooth.roc} object, or
+  an \dQuote{auc} object for a partial AUC, as first argument, on which
+  the coordinates will be determined. The coordinates are defined by the
+  \code{x} and \code{input} arguments. \dQuote{threshold} coordinates
+  cannot be determined in a smoothed ROC.
 
   If \code{input="threshold"}, the coordinates for the threshold
   are reported, even if the exact threshold do not define the ROC
@@ -150,7 +152,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   which have no thresholds. Note that \dQuote{best} can
   return more than one threshold. If \code{x} is a character, and
   \code{ignore.partial.auc=FALSE} (the default), the coordinates are limited to the
-  thresholds within the partial AUC if it has been defined, and not
+  thresholds within the partial AUC of an \code{auc} object given as
+  first argument, and not
   necessarily to the whole curve.
 
   On an ordered ROC curve a character \code{x} is resolved in this order:

@@ -250,9 +250,9 @@ test_that("auc stores the partial AUC specification in a canonical form", {
   expect_identical(a1, aT)
   expect_match(capture.output(print(a1)), "^Corrected partial area", all = FALSE)
   # integer bounds are the same specification as double bounds
-  p1 <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE, partial.auc = c(100, 80), quiet = TRUE)
-  p2 <- roc(aSAH$outcome, aSAH$ndka, percent = TRUE, partial.auc = c(100L, 80L), quiet = TRUE)
-  expect_identical(attributes(p1$auc)[c("partial.auc", "partial.auc.correct")], attributes(p2$auc)[c("partial.auc", "partial.auc.correct")])
+  p1 <- auc(r.s100b.percent, partial.auc = c(100, 80))
+  p2 <- auc(r.ndka.percent, partial.auc = c(100L, 80L))
+  expect_identical(attributes(p1)[c("partial.auc", "partial.auc.correct")], attributes(p2)[c("partial.auc", "partial.auc.correct")])
   expect_no_warning(roc.test(p1, p2, boot.n = 2), message = "Different AUC specifications")
 })
 

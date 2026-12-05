@@ -13,9 +13,7 @@
 }
 \description{
   This function computes the numeric value of area under the ROC curve
-  (AUC) with the trapezoidal rule. Two syntaxes are possible: one object of class \dQuote{\link{roc}}, or either
-  two vectors (response, predictor) or a formula (response~predictor) as
-  in the \code{\link{roc}} function.
+  (AUC) of a ROC curve built with \code{\link{roc}}, with the trapezoidal rule.
   By default, the total AUC is computed, but a portion of the ROC curve
   can be specified with \code{partial.auc}.
 }
@@ -45,9 +43,11 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   \item{response, predictor}{arguments for the \code{\link{roc}} function.
     Superseded: build the curve with \code{\link{roc}} first (see
     \link{all_in_one_calls}).}
-  \item{formula, data}{a formula (and possibly a data object) of type response~predictor for the \code{\link{roc}} function.}
+  \item{formula, data}{a formula (and possibly a data object) of type response~predictor for the \code{\link{roc}} function.
+    Superseded with \code{response}.}
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
+    Superseded with \code{formula}.
   }
   \item{partial.auc}{either \code{FALSE} (default: consider total area) or a
     numeric vector of length 2: boundaries of the AUC to consider in
@@ -69,20 +69,18 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   Set to \code{TRUE} to return a (probably invalid) corrected AUC.
   This is useful especially to avoid introducing a bias against low
   pAUCs in bootstrap operations.}
-  \item{\dots}{further arguments passed to or from other methods,
-    especially arguments for \code{\link{roc}} when calling
-	\code{auc.default} or \code{auc.formula}.
-	Note that the \code{auc}
-	argument of \code{\link{roc}} is not allowed. Unused in
+  \item{\dots}{further arguments passed to or from other methods: with
+    the superseded \code{auc.default} and \code{auc.formula}, arguments
+    for \code{\link{roc}}, except its \code{auc} argument. Unused in
 	\code{auc.basic.roc}. Passed to \code{auc.basic.roc} by \code{auc.roc}
 	and \code{auc.smooth.roc}.
   }
 }
 
 \details{
-  When this function is called with two vectors (response, predictor)
-  or a formula (response~predictor) arguments, the \code{\link{roc}} function is called and only the AUC is
-  returned.
+  \code{auc.formula} and \code{auc.default} build the ROC curve with
+  \code{\link{roc}} first, and return only its AUC (superseded, see
+  \link{all_in_one_calls}).
 
   By default the total area under the curve is computed, but a partial AUC (pAUC)
   can be
@@ -97,8 +95,9 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   \code{partial.auc.focus} specifies if the bounds specified in
   \code{partial.auc} must be interpreted as sensitivity or
   specificity. Any other value will produce an error. It is recommended to
-  \code{\link[=plot.roc]{plot}} the ROC curve with \code{auc.polygon=TRUE} in order to 
-  make sure the specification is correct.
+  draw the area with \code{\link[=polygon.auc]{polygon}} on the
+  \code{\link[=plot.roc]{plot}} of the curve, to make sure the
+  specification is correct.
   
   If a pAUC is defined, it can be standardized (corrected). This correction is 
   controlled by the \code{partial.auc.correct} argument. If \code{partial.auc.correct=TRUE},

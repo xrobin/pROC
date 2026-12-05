@@ -81,29 +81,34 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     superseded: build them with \code{\link{roc}} first (see
     \link{all_in_one_calls}).}
   \item{predictor1}{a numeric or ordered vector as for the \link{roc} function, or
-  a matrix or data.frame with predictors two columns.}
+  a matrix or data.frame with predictors two columns.
+    Superseded with \code{response}.}
   \item{predictor2}{only if predictor1 was a vector, the second
     predictor as a numeric vector. If omitted, the curve of
-    \code{predictor1} is tested alone.
+    \code{predictor1} is tested alone. Superseded with \code{response}.
   }
   \item{formula}{a formula of the type response~predictor1+predictor2,
     or response~predictor to test one curve.
   	Additional arguments  \code{data}, \code{subset} and \code{na.action}
 	 are supported, see \code{\link{model.frame}} for more details.
+    Superseded with \code{response}.
   }
   \item{data}{a matrix or data.frame containing the variables in the
-    formula. See \code{\link{model.frame}} for more details.}
+    formula. See \code{\link{model.frame}} for more details.
+    Superseded with \code{response}.}
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curves.
+    Superseded with \code{response}.
   }
   \item{weights}{observation weights, see \code{\link{roc}} (default method
-    only).}
+    only). Superseded with \code{response}.}
   \item{na.rm}{if \code{TRUE}, the observations with \code{NA} values
     in the response or in either predictor will be removed before the
     two curves are built (only when \code{predictor1} and
     \code{predictor2} are vectors). Setting it to \code{FALSE} does not
     keep the \code{NA}s: \code{\link{roc}} still removes them from each
     curve, and a paired test then re-pairs the curves (see Details).
+    Superseded with \code{response}.
   }
   \item{method}{the method to use, either \dQuote{delong},
     \dQuote{bootstrap}, \dQuote{venkatraman}, \dQuote{sensitivity},
@@ -174,10 +179,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \item{conf.level}{the width of the confidence interval as [0,1], never
     in percent, used for any calculated CI. Default: 0.95, resulting in a
     95\% CI.}
-  \item{\dots}{further arguments passed to or from other methods,
-    especially arguments for \code{\link{roc}} and \code{roc.test.roc}
-    when calling \code{roc.test.default} or \code{roc.test.formula}.
-    Arguments for \code{\link{auc}} if applicable. Not used with a list
+  \item{\dots}{further arguments passed to or from other methods.
+    Superseded (see \link{all_in_one_calls}): arguments for
+    \code{\link{auc}}, and, with \code{roc.test.default} and
+    \code{roc.test.formula}, arguments for \code{\link{roc}} and
+    \code{roc.test.roc}. Not used with a list
     of curves.
   }
 }
@@ -234,7 +240,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \code{cases} are not paired automatically: with the same numbers of
   controls and cases as given (missing values included), a warning is
   given and \code{paired=TRUE} pairs them by position. The curves built
-  by \code{roc.test.default} and \code{roc.test.formula} share their
+  by the superseded \code{roc.test.default} and \code{roc.test.formula} share their
   response and are paired.
 
   Two paired curves with different missing values are re-paired as in

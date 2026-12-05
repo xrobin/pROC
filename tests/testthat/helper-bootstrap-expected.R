@@ -196,7 +196,7 @@ expected.bootstrap <- list(
   ),
   roctest.pauc.percent = list(
     class = "htest",
-    shape = 12L,
+    shape = 13L,
     values = c(1.6864011313, 0.0917185637)
   ),
   confint.coords.smooth = list(

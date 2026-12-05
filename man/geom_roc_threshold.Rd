@@ -12,8 +12,8 @@
   Print thresholds on a ggroc plot
 }
 \description{
-  Mark selected thresholds on a ggroc plot, matching
-  \code{\link{plot.roc}(print.thres = ...)}.
+  Mark selected thresholds on a ggroc plot, the \pkg{ggplot2} twin of
+  \code{\link[=points.roc]{points}}.
 }
 \usage{
 geom_roc_threshold(data, ...)
@@ -37,18 +37,18 @@ geom_roc_threshold(data, ...)
     \code{"best"}, \code{"all"}, \code{"local maximas"}, numeric
     cut-offs, or ordered/character level labels on an ordered ROC.
   }
-  \item{pattern}{sprintf pattern, as \code{print.thres.pattern} in
-    \code{\link{plot.roc}}, with the same default.
+  \item{pattern}{sprintf pattern, as \code{pattern} of
+    \code{\link[=points.roc]{points}}, with the same default.
   }
   \item{hjust, vjust}{text justification, matching
-    \code{print.thres.adj = c(-0.05, 1.25)} by default.
+    \code{adj = c(-0.05, 1.25)} of \code{\link[=points.roc]{points}} by
+    default.
   }
   \item{size}{point size.
   }
   \item{best.method, best.weights}{if \code{thresholds="best"}, the
-    method and weights used to determine which threshold is the best,
-    as \code{print.thres.best.method} and \code{print.thres.best.weights}
-    in \code{\link{plot.roc}}. Passed to \code{\link{coords}}; see its
+    method and weights used to determine which threshold is the best.
+    Passed to \code{\link{coords}}; see its
     arguments \code{best.method} and \code{best.weights} for details.
   }
   \item{mapping}{additional aesthetic mappings, created with

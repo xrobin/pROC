@@ -22,10 +22,9 @@
   Add the AUC (or partial AUC) area, the 100\% (or partial) maximal
   area rectangle, or the band of confidence intervals computed with
   \code{\link[=confint.roc]{confint}}, to an existing base graphics ROC
-  plot. These functions let you compose the plot that
-  \code{\link{plot.roc}} otherwise draws in one call with
-  \code{auc.polygon = TRUE}, \code{max.auc.polygon = TRUE} and
-  \code{ci = TRUE}, from separately-built objects.
+  plot. They supersede the \code{auc.polygon}, \code{max.auc.polygon}
+  and \code{ci} arguments of \code{\link{plot.roc}} (see
+  \link{all_in_one_calls}).
 }
 \usage{
 polygon(x, ...)
@@ -42,8 +41,9 @@ max_polygon(x, ...)
 
 \arguments{
   \item{x}{a \code{\link{roc}}, \code{\link{smooth.roc}} or \code{\link{auc}}
-    object. The \code{roc}/\code{smooth.roc} methods use \code{x$auc}
-    (if it has none, pass \code{\link{auc}(x)} instead). The \code{auc} method draws the polygon
+    object. The \code{roc}/\code{smooth.roc} methods draw the AUC of the
+    curve; for a partial AUC, pass an \code{auc} object from
+    \code{\link{auc}}. The \code{auc} method draws the polygon
     on the curve in \code{attr(x, "roc")}, which may itself be a
     \code{smooth.roc}. Partial AUC bounds, for both
     functions, are taken from the \code{auc} object's own attributes.
@@ -76,9 +76,7 @@ max_polygon(x, ...)
   is drawn \emph{on top} of whatever is already there (it will cover
   the curve, the identity line and any threshold points if they overlap
   the polygon's area), or from a \code{\link{plot.roc}(panel.first =
-  ...)} hook, in which case it is drawn \emph{underneath} them, exactly
-  where \code{plot.roc(auc.polygon = TRUE, max.auc.polygon = TRUE)}
-  would draw it. The latter is almost always what you want; see
+  ...)} hook, in which case it is drawn \emph{underneath} them. The latter is almost always what you want; see
   \code{\link{plot.roc}} and the examples below.
 
   When overlaying several AUC regions on one curve (for example a
@@ -114,9 +112,9 @@ max_polygon(x, ...)
   once, over the band, with its own \code{col} and \code{lwd}.
 
   The intervals of thresholds have no band: see
-  \code{\link[=arrows.confint.roc]{arrows}}. The objects of
-  \code{\link{ci}} are not drawn by \code{polygon}, but by
-  \code{\link{plot.ci}}.
+  \code{\link[=arrows.confint.roc]{arrows}}. The objects of the
+  superseded \code{\link{ci}} are not drawn by \code{polygon} (see
+  \link{ci_to_confint}).
 
   The warning \dQuote{Low definition shape} is issued when the band is
   defined by less than 15 confidence intervals.

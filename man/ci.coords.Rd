@@ -57,9 +57,11 @@ interpolate = c("linear", "conservative", "nearest"), ...)
     \link{all_in_one_calls}).}
   \item{formula, data}{a formula (and possibly a data object) of type
 	response~predictor for the \code{\link{roc}} function.
+    Superseded with \code{response}.
   }
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
+    Superseded with \code{formula}.
   }
   \item{x, ret, best.method, best.weights, interpolate, input, best.policy, sides, boot.n, boot.stratified, progress, cl}{as in \code{\link[=confint.roc]{confint}}.}
   \item{conf.level}{the confidence level, as a fraction: \code{level} of \code{\link[=confint.roc]{confint}}.}

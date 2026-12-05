@@ -69,8 +69,9 @@ arrows(x0, ...)
   \code{code}.
 
   It must be called on an existing plot (\code{\link{dev.cur}() == 1} is
-  an error), and only adds to it. The objects of \code{\link{ci}} are
-  not drawn by \code{arrows}, but by \code{\link{plot.ci}}.
+  an error), and only adds to it. The objects of the superseded
+  \code{\link{ci}} are not drawn by \code{arrows} (see
+  \link{ci_to_confint}).
 }
 
 \value{

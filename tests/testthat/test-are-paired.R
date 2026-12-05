@@ -97,7 +97,7 @@ test_that("are.paired works with auc and mixed roc and smooth", {
 test_that("are.paired return.paired.rocs returns smooth curves", {
   aSAH.missing <- aSAH
   aSAH.missing$ndka[1:20] <- NA
-  r1 <- roc(aSAH.missing$outcome, aSAH.missing$ndka, smooth = TRUE)
+  r1 <- smooth(roc(aSAH.missing$outcome, aSAH.missing$ndka, quiet = TRUE))
   pair <- are.paired(r1, smooth(r.wfns), return.paired.rocs = TRUE)
   expect_true(pair)
   expect_is(attr(pair, "roc1"), "smooth.roc")

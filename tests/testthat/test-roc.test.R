@@ -634,12 +634,12 @@ test_that("roc.test of one curve at the null with zero variance gives 0, p = 1",
   expect_identical(ht.boot$statistic, c(D = 0))
   expect_identical(ht.boot$p.value, 1)
 
-  constant.pa <- roc(c(0, 0, 0, 1, 1, 1), rep(1, 6), partial.auc = c(1, 0.8), quiet = TRUE)
+  constant.pa <- auc(constant, partial.auc = c(1, 0.8))
   ht.pa <- roc.test(constant.pa, boot.n = 10)
   expect_identical(ht.pa$statistic, c(D = 0))
   expect_identical(ht.pa$p.value, 1)
 
-  constant.pac <- roc(c(0, 0, 0, 1, 1, 1), rep(1, 6), partial.auc = c(1, 0.8), partial.auc.correct = TRUE, quiet = TRUE)
+  constant.pac <- auc(constant, partial.auc = c(1, 0.8), partial.auc.correct = TRUE)
   ht.pac <- roc.test(constant.pac, boot.n = 10)
   expect_identical(ht.pac$statistic, c(D = 0))
   expect_identical(ht.pac$p.value, 1)

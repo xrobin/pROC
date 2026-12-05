@@ -41,7 +41,7 @@ After changing `src/*.cpp` exports, regenerate bindings with `Rcpp::compileAttri
 
 **The `roc` object.** `roc.default` (R/roc.R) accepts one of three inputs: response+predictor, cases+controls, or density.cases+density.controls (the last one goes straight to a `smooth.roc`). It validates the input, resolves `levels` and `direction` (`"auto"` compares medians), then calls `roc_cc_nochecks`, the internal builder without argument checks. The object stores `sensitivities`, `specificities`, `thresholds`, `cases`, `controls`, `direction`, `percent`, `original.predictor/response`, `call`, and optionally `auc` (and `ci`, from the superseded `roc(ci = TRUE)`). A `smooth.roc` keeps the source curve in `attr(x, "roc")`, and an `auc` keeps its curve in `attr(auc, "roc")`.
 
-**Argument pass-through via `...`.** `roc(..., auc=TRUE, ci=TRUE, plot=TRUE, smooth=TRUE)` forwards `...` to `auc`, `ci`, `plot.roc` and `smooth` (the "all-in-one" calls, documented in `all_in_one_calls.Rd`; the modular calls such as `confint(auc(roc1, partial.auc = ...))` are preferred). Partial AUC settings (`partial.auc`, `partial.auc.focus`, `partial.auc.correct`) are stored as attributes on the `auc` object, and later functions reuse them (`reuse.auc=TRUE`). Many functions re-call `auc(roc, ...)`, and every replay of a smoothing (roc.test, cov, are.paired, bootstrap) goes through `roc_utils_resmooth()`, which passes the stored `smoothing.args` as values. Changing argument names can therefore break callers far away.
+**Argument pass-through via `...`.** `roc(..., auc=TRUE, ci=TRUE, plot=TRUE, smooth=TRUE)` forwards `...` to `auc`, `ci`, `plot.roc` and `smooth` (the "all-in-one" calls, documented in `all_in_one_calls.Rd`; the modular calls such as `confint(auc(roc1, partial.auc = ...))` are preferred). Partial AUC settings (`partial.auc`, `partial.auc.focus`, `partial.auc.correct`) are stored as attributes on the `auc` object. `roc_utils_with_auc()` is the one place that applies the superseded reuse of an AUC stored in the curve (`$auc`, `reuse.auc`, partial AUC arguments in `...`): for `var`, `cov`, `roc.test` and `power.roc.test`, and for the `auc` methods of `coords`, `points` and the geoms. Every replay of a smoothing (roc.test, cov, are.paired, bootstrap) goes through `roc_utils_resmooth()`, which passes the stored `smoothing.args` as values. Changing argument names can therefore break callers far away.
 
 **Percent handling.** `percent=TRUE` stores se/sp/AUC on a 0–100 scale. Statistical code (`confint`, `var`, `cov`, `power.roc.test`, ...) converts to fractions with `roc_utils_unpercent()`, computes, then rescales the result. Converters for every result class are in `R/roc.utils.percent.R`. Partial AUC bounds must use the same scale as the curve.
 
@@ -57,12 +57,12 @@ After changing `src/*.cpp` exports, regenerate bindings with `Rcpp::compileAttri
 - Other tests: Venkatraman (`R/venkatraman.R`), Obuchowski (`R/obuchowski.R`, used by `power.roc.test`), Hand & Till multiclass AUC (`R/multiclass.R`).
 - `R/coords.R` plus helpers in `R/roc.utils.R` (`roc_utils_calc_coords`, `roc_utils_optim_crit`, `roc_utils_match_coords_*_args`) compute curve coordinates and the "best" threshold (Youden or closest.topleft, with weights).
 
-**Plotting.** Base graphics: `plot.roc`, `lines.roc` (R/plot.roc.R), and `polygon`, `arrows` and `text` methods of `confint` results (R/plot.confint.R); `plot.ci` (R/plot.ci.R) is superseded. ggplot2 (Suggests only): `ggroc`, `geom_roc_auc`/`geom_polygon_auc`, and `geom_ribbon_confint`/`geom_errorbar_confint`/`geom_text_confint` for `confint` results. Optional packages are loaded with `load.suggested.package()`.
+**Plotting.** Base graphics: `plot.roc`, `lines.roc` (R/plot.roc.R), with `panel.first`/`panel.last` for the add-ons `polygon`, `max_polygon`, `text` and `points` of curves and `auc` objects (R/plot.auc.R), and `polygon`, `arrows` and `text` methods of `confint` results (R/plot.confint.R); the display arguments of `plot.roc` (`print.auc`, `auc.polygon`, `max.auc.polygon`, `print.thres`, `ci`) and `plot.ci` (R/plot.ci.R) are superseded. ggplot2 (Suggests only): `ggroc`, `geom_polygon_auc`, `geom_polygon_max_auc`, `geom_text_auc`, `geom_roc_threshold`, `geom_roc_identity`, and `geom_ribbon_confint`/`geom_errorbar_confint`/`geom_text_confint` for `confint` results. Optional packages are loaded with `load.suggested.package()`.
 
 ## Tests
 
 testthat edition with helpers in `tests/testthat/helper-*.R`:
-- `helper-rocs.R` builds shared fixture curves from the bundled `aSAH` dataset (`r.s100b`, `r.wfns.percent`, `r.ndka.partial1`, ...). Reuse these instead of creating new ones.
+- `helper-rocs.R` builds shared fixture curves from the bundled `aSAH` dataset (`r.s100b`, `r.wfns.percent`, ...). Reuse these instead of creating new ones. The `*.partial*` fixtures are built with the superseded `roc(partial.auc = )`: for a partial AUC in a new test, use `auc(r.s100b, partial.auc = ...)`.
 - `helper-*-expected.R` hold large hard-coded expected values. `print_output/` holds expected `print()` output. `_snaps/` holds vdiffr SVG snapshots.
 - Wrap expensive tests in `skip_slow()`, which runs only if `RUN_SLOW_TESTS=true` or `run_slow_tests <- TRUE` in the global env. Use `expect_doppelganger` / `expect_ggroc_doppelganger` from `helper-vdiffr.R`; they skip when vdiffr/ggplot2 are missing.
 - In a test with snapshots, wrap every skip in `announce_on_skip()` (e.g. `announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))`; `skip_slow()` and the `expect_*doppelganger` wrappers already do it), and call `expect_doppelganger` with a literal title inside the `test_that()` block: otherwise a skipped test's snapshots are deleted as unused.
@@ -108,7 +108,7 @@ These rules apply to every change: bug fixes, reviews, and the bug-hunt PR (#148
 - **P7:** statistical changes need a source that was actually read, quoted with page and equation in the commit message. If a source is inaccessible, ask the maintainer for it.
 - **P8:** the shortcuts share one `...` between several functions. Don't add routing machinery (allow-lists, filters, re-matching of argument names) to make an argument combination work through a shortcut when the modular call works: document the modular call instead.
   - A local fix in the shortcut's own code (no new routing, no copies of existing code) is fine. It is preferred when it makes twin entry points (default/formula, `confint` methods of a curve and of its `auc`) behave the same.
-  - The shortcuts: `roc(smooth/ci/plot=TRUE)`, the curve-building default and formula methods of `auc`, the superseded `ci*`, `plot.roc`, `lines.roc` and `roc.test`, and `roc_`/`roc.data.frame` passing arguments on.
+  - The shortcuts are the superseded all-in-one calls (`all_in_one_calls.Rd`): `roc(smooth/ci/plot=TRUE)`, the curve-building default and formula methods of `auc`, `ci*`, `plot.roc`, `lines.roc` and `roc.test`, and `roc_`/`roc.data.frame` passing arguments on.
 
 ### Arguments and behaviour
 - **Never silently reinterpret an argument.**
@@ -119,7 +119,7 @@ These rules apply to every change: bug fixes, reviews, and the bug-hunt PR (#148
 - **Twin functions behave the same.** When one gets an option, an override or a refusal, check the others:
   - `coords`/`confint(x, "coords")`;
   - `roc.test`/`cov`/`power.roc.test`;
-  - `plot.roc(print.thres)`/`geom_roc_threshold`;
+  - the base graphics add-ons and their ggplot2 layers: `points`/`geom_roc_threshold`, `polygon`/`geom_polygon_auc`, `max_polygon`/`geom_polygon_max_auc`, `text`/`geom_text_auc` (and the superseded display arguments of `plot.roc`, e.g. `print.thres`);
   - `power.roc.test(roc)`/`power.roc.test(auc =)`.
 - **Users can override automatic detection consistently,** e.g. `paired` in all two-curve functions (BUG-232).
 - **Respect explicit user choices:** no warning when the user explicitly asked for the behaviour (BUG-232: `paired = FALSE`).

@@ -10,8 +10,9 @@
   Mark thresholds on a ROC plot
 }
 \description{
-  Mark selected thresholds on an existing base graphics ROC plot,
-  matching \code{\link{plot.roc}(print.thres = ...)}. These are
+  Mark selected thresholds on an existing base graphics ROC plot. It
+  supersedes the \code{print.thres} argument of \code{\link{plot.roc}}
+  (see \link{all_in_one_calls}). These are
   \code{\link{points}} methods, so simply call \code{points()} on a
   \code{\link{roc}}, \code{\link{smooth.roc}} or \code{\link{auc}}
   object. This is the base graphics twin of
@@ -38,9 +39,11 @@
     thresholds.
   }
   \item{pattern}{\link{sprintf} pattern for the labels, with the
-    threshold, specificity and sensitivity, as
-    \code{print.thres.pattern} in \code{\link{plot.roc}}, with the same
-    default.
+    threshold, specificity and sensitivity. The threshold is a number, or
+    the level as a character string for ordered predictors. If
+    \code{NULL}, \code{"\%s (\%.3f, \%.3f)"} (or
+    \code{"\%s (\%.1f\%\%, \%.1f\%\%)"} with \code{percent}), with the
+    threshold formatted by \code{\link{format}}.
   }
   \item{pch, cex, col}{the plotting character, its expansion factor
     and the color of the points and labels. See \code{\link{par}}.

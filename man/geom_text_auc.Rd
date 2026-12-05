@@ -16,8 +16,8 @@
   Print the AUC on a ggroc plot
 }
 \description{
-  Add an AUC (or partial AUC) label, matching
-  \code{\link{plot.roc}(print.auc = TRUE)}: \code{geom_text_auc} from the
+  Add an AUC (or partial AUC) label, the \pkg{ggplot2} twin of
+  \code{\link[=text.auc]{text}}: \code{geom_text_auc} from the
   area, and \code{geom_text_confint} with its confidence interval, from
   a result of \code{\link[=confint.roc]{confint}}. \code{geom_text_ci} is
   the same function as \code{geom_text_confint}.
@@ -46,14 +46,14 @@ geom_text_ci(data, ...)
   \item{x, y}{position in plot coordinates. Defaults to the centre of
     the ROC space (0.5 or 50).
   }
-  \item{pattern}{sprintf pattern as in \code{\link{plot.roc}}. \code{NULL}
-    selects the same default as \code{print.auc.pattern}.
+  \item{pattern}{sprintf pattern, as \code{pattern} of
+    \code{\link[=text.auc]{text}}, with the same default.
   }
   \item{name}{with a list, whether to start each label with the name
     of its curve.
   }
   \item{hjust, vjust}{text justification (ggplot2), corresponding to
-    \code{print.auc.adj = c(0, 1)} by default.
+    \code{adj = c(0, 1)} of \code{\link[=text.auc]{text}} by default.
   }
   \item{mapping}{additional aesthetic mappings, created with
     \code{\link[ggplot2:aes]{aes}()}: see \sQuote{Lists and facets} in

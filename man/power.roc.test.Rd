@@ -106,10 +106,11 @@ alternative = c("two.sided", "one.sided"), ...)
     \code{\link{roc.test}}.
   }
   \item{\dots}{further arguments passed to or from other methods,
-    especially \code{\link{auc}} (with \code{reuse.auc=FALSE} or no AUC in
-    the ROC curve), \code{\link{cov}} and \code{\link{var}} (especially
+    especially \code{\link{cov}} and \code{\link{var}} (especially
     arguments \code{method}, \code{boot.n} and \code{boot.stratified}).
-    Ignored (with a warning) with a \code{parslist}.
+    Superseded: arguments for \code{\link{auc}} (with
+    \code{reuse.auc=FALSE} or no AUC in the ROC curve, see
+    \link{all_in_one_calls}). Ignored (with a warning) with a \code{parslist}.
   }
 }
 
@@ -294,7 +295,7 @@ power.roc.test(roc1)
 # With the formula of Obuchowski et al. (2004)
 power.roc.test(roc1, method = "obuchowski")
 # Same as:
-power.roc.test(ncases = 41, ncontrols = 72, auc = as.numeric(roc1$auc))
+power.roc.test(ncases = 41, ncontrols = 72, auc = as.numeric(auc(roc1)))
 
 # Sample size
 power.roc.test(roc1, power = 0.95)

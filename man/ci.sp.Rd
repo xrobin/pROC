@@ -43,9 +43,11 @@ sides = c("two.sided", "lower", "upper"), ...)
     \link{all_in_one_calls}).}
   \item{formula, data}{a formula (and possibly a data object) of type
 	response~predictor for the \code{\link{roc}} function.
+    Superseded with \code{response}.
   }
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
+    Superseded with \code{formula}.
   }
   \item{sensitivities}{on which sensitivities to evaluate the CI.
   }

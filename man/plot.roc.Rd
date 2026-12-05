@@ -14,10 +14,9 @@
   Plot a ROC curve
 }
 \description{
-  This function plots a ROC curve. It can accept many arguments to
-  tweak the appearance of the plot. Two syntaxes are possible: one
-  object of class \dQuote{\link{roc}}, or either two vectors (response, predictor) or a
-  formula (response~predictor) as in the \code{\link{roc}} function. 
+  This function plots a ROC curve built with \code{\link{roc}} or
+  smoothed with \code{\link[=smooth.roc]{smooth}}. It can accept many
+  arguments to tweak the appearance of the plot.
 }
 \usage{
 \S3method{plot}{basic.roc}(x, ...)
@@ -104,13 +103,15 @@ panel.last=NULL,
 \arguments{
   \item{x}{a roc object from the \link{roc} function or a smooth.roc
     object from the \link[=smooth.roc]{smooth} function (for
-    plot.roc.basic.roc), a formula (for plot.roc.formula) or a response
-    vector (for plot.roc.default).
+    plot.roc.basic.roc), or, superseded (see \link{all_in_one_calls}), a
+    formula (for plot.roc.formula) or a response vector (for
+    plot.roc.default).
   }
   \item{predictor, data}{arguments for the \link{roc} function.
     Superseded: build the curve with \code{\link{roc}} first (see
     \link{all_in_one_calls}).}
-  \item{subset,na.action}{arguments for \code{\link{model.frame}}}
+  \item{subset,na.action}{arguments for \code{\link{model.frame}}, with
+    the superseded formula method.}
   \item{add}{if TRUE, the ROC curve will be added to an existing
     plot. If FALSE (default), a new plot will be created.
   }
@@ -160,23 +161,21 @@ panel.last=NULL,
     print.thres.cex}{the plotting character (pch), text string
     adjustment (adj), color (col) and character expansion factor (cex)
     parameters for the printing of the thresholds. See \link{points} and
-    \link{par} for more details.
+    \link{par} for more details. Superseded with \code{print.thres}.
   }
-  \item{print.thres.pattern}{the text pattern for the thresholds, as a
-    \link{sprintf} format. Three values are passed to sprintf:
-    threshold, specificity, sensitivity. The threshold is a number, or
-    the level as a character string for ordered predictors. If
-    \code{NULL}, the default \code{"\%s (\%.3f, \%.3f)"} (or
-    \code{"\%s (\%.1f\%\%, \%.1f\%\%)"} with \code{percent}) is used, with
-    the threshold formatted by \code{\link{format}}.
+  \item{print.thres.pattern}{the text pattern for the thresholds, as
+    \code{pattern} of \code{\link[=points.roc]{points}}, with the same
+    default. Superseded with \code{print.thres}.
   }
   \item{print.thres.pattern.cex}{the character expansion factor (cex) for the
     threshold text pattern. See \link{par} for more details.
+    Superseded with \code{print.thres}.
   }
   \item{print.thres.best.method, print.thres.best.weights}{if
     \code{print.thres="best"} or \code{print.thres=TRUE}, what method must be used to determine which
     threshold is the best. See argument \code{best.method} and \code{best.weights} to
     \code{\link{coords}} for more details.
+    Superseded with \code{print.thres}.
   }
   \item{print.auc}{boolean. Should the numeric value of AUC be printed
     on the plot? Superseded by \code{\link[=text.auc]{text}}, whose
@@ -188,14 +187,15 @@ panel.last=NULL,
     takes partial AUC, CI and percent into account. If the CI
     of the AUC was computed, three numerics are passed to
     sprintf: AUC, lower CI bound, higher CI bound. Otherwise, only AUC is
-    passed.
+    passed. Superseded with \code{print.auc}.
   }
   \item{print.auc.x, print.auc.y}{x and y position for the printing of
-    the AUC.
+    the AUC. Superseded with \code{print.auc}.
   }
   \item{print.auc.adj, print.auc.cex, print.auc.col}{the text
     adjustment, character expansion factor and color for the printing of
-    the AUC. See \link{par} for more details.
+    the AUC. See \link{par} for more details. Superseded with
+    \code{print.auc}.
   }
   \item{grid}{boolean or numeric vector of length 1 or 2. Should a
     background grid be added to the plot? Numeric: show a grid with the
@@ -223,6 +223,7 @@ panel.last=NULL,
     auc.polygon.angle, auc.polygon.border}{color (col), line type
     (lty), density, angle and border for the AUC polygon. See
     \code{\link[graphics]{polygon}} and \code{\link{par}} for more details.
+    Superseded with \code{auc.polygon}.
   }
   \item{max.auc.polygon}{boolean. Whether or not to display the maximal
     possible area as a polygon. Superseded by
@@ -233,6 +234,7 @@ panel.last=NULL,
     max.auc.polygon.angle, max.auc.polygon.border}{color (col), line type
     (lty), density, angle and border for the maximum AUC polygon. See
     \code{\link[graphics]{polygon}} and \code{\link{par}} for more details.
+    Superseded with \code{max.auc.polygon}.
   }
   \item{ci}{boolean. Should we plot the confidence intervals? Defaults to
     \code{TRUE} if \code{x} has a \code{ci} field; drawing the confidence
@@ -261,40 +263,29 @@ panel.last=NULL,
     background over a previously-added curve.
   }
   \item{panel.last}{an expression to be evaluated at the very end, after
-    everything else \code{plot.roc} draws (including \code{print.auc}),
-    as in \code{\link{plot.default}}. Evaluated on every call, including
+    everything else \code{plot.roc} draws, as in \code{\link{plot.default}}. Evaluated on every call, including
     \code{add=TRUE}. Rarely needed: simply calling code after
     \code{plot.roc} already achieves the same effect, for example
     \code{\link[=text.auc]{text}(auc1)}.
   }
-  \item{\dots}{further arguments passed to or from other methods,
-    especially arguments for \code{\link{roc}} and \code{plot.roc.basic.roc} when calling
-    \code{plot.roc.default} or \code{plot.roc.formula}. Note that the
-    \code{plot} argument for \code{\link{roc}} is not allowed, and that
-    the \code{x} argument of \code{\link{ci.coords}} cannot be passed
-    this way, as it would be matched to \code{x}: build the curve with
-    \code{\link{roc}}, plot it, and draw the confidence intervals of
-    \code{\link[=confint.roc]{confint}(roc1, "coords", x=\dots)} on it with
-    \code{\link[=polygon.confint.roc]{polygon}} or
-    \code{\link[=arrows.confint.roc]{arrows}}.
-    Arguments for \code{\link{auc}} and graphical functions
-    \code{\link{plot}}, \code{\link{abline}}, \code{\link[graphics]{polygon}},
+  \item{\dots}{further arguments passed to or from other methods:
+    arguments for the graphical functions \code{\link{plot}},
+    \code{\link{abline}}, \code{\link[graphics]{polygon}},
     \code{\link{points}}, \code{\link{text}} and \code{\link{plot.ci}}
-    if applicable.
+    if applicable. Superseded (see \link{all_in_one_calls}): arguments
+    for \code{\link{auc}}, and, with \code{plot.roc.default} and
+    \code{plot.roc.formula}, arguments for \code{\link{roc}} (not its
+    \code{plot} argument).
   }
 }
 
 \details{
   This function is called on a ROC curve built with \code{\link{roc}}
   or smoothed with \code{\link[=smooth.roc]{smooth}}
-  (\code{plot.roc.basic.roc}). \code{roc(\dots, plot=TRUE)} is a shortcut
-  that calls it after building the curve, and \code{plot.roc.formula} and
-  \code{plot.roc.default} are convenience methods
-  that build the ROC curve (with the \code{\link{roc}} function) before
-  calling \code{plot.roc.basic.roc}. You can pass them arguments for both
-  \code{\link{roc}} and \code{plot.roc.basic.roc}, with the limits described in
-  the \dQuote{Shortcuts} section of \code{\link{roc}}. Simply use
-  \code{plot.roc} that will dispatch to the correct method.
+  (\code{plot.roc.basic.roc}). The shortcut \code{roc(\dots, plot=TRUE)}
+  and the \code{plot.roc.formula} and \code{plot.roc.default} methods,
+  which build the curve with \code{\link{roc}} first, are superseded
+  (see \link{all_in_one_calls}).
 
   The plotting is done in the following order:
   \enumerate{
@@ -314,14 +305,16 @@ panel.last=NULL,
 
   Graphical functions are called with \link{suppressWarnings}.
 
-  \code{auc.polygon}, \code{max.auc.polygon} and \code{print.auc} are a
-  convenience for the common case. The same polygons and label can be
-  drawn from separately-built \code{\link{roc}} and \code{\link{auc}}
-  objects and the confidence intervals of
-  \code{\link[=confint.roc]{confint}} with \code{\link[=polygon.auc]{polygon}},
-  \code{\link{max_polygon}} and \code{\link[=text.auc]{text}}, using
-  \code{panel.first} to keep them underneath the curve. See
-  \sQuote{Examples}.
+  \code{auc.polygon}, \code{max.auc.polygon}, \code{print.auc},
+  \code{print.thres} and \code{ci} are superseded by
+  \code{\link[=polygon.auc]{polygon}}, \code{\link{max_polygon}},
+  \code{\link[=text.auc]{text}}, \code{\link[=points.roc]{points}} and the
+  \code{\link[=polygon.confint.roc]{polygon}},
+  \code{\link[=arrows.confint.roc]{arrows}} and
+  \code{\link[=text.confint.roc]{text}} methods of
+  \code{\link[=confint.roc]{confint}} results, called in
+  \code{panel.first} to draw them underneath the curve (see
+  \sQuote{Examples} and \link{all_in_one_calls}).
 }
 
 \section{AUC specification}{

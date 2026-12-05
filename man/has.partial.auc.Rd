@@ -20,13 +20,16 @@ has.partial.auc(roc)
 }
 		   
 \arguments{
-  \item{roc}{the ROC curve to check.}
+  \item{roc}{an \code{\link{auc}} object, or a ROC curve, whose stored
+    AUC is checked.}
 }
 
 \value{
   \code{TRUE} if the AUC is a partial AUC, \code{FALSE} otherwise.
 
-  If the AUC is not defined (i. e. if roc was called with \code{AUC=FALSE}), returns \code{NULL}.
+  For a curve without an AUC (built with the superseded \code{auc=FALSE}
+  of \code{\link{roc}}, see \link{all_in_one_calls}), returns
+  \code{NULL}.
 }
 
 \seealso{
@@ -45,10 +48,6 @@ has.partial.auc(smooth(roc1))
 # Partial AUC
 has.partial.auc(auc(roc1, partial.auc = c(1, 0.9)))
 has.partial.auc(auc(smooth(roc1), partial.auc = c(1, 0.9)))
-
-# No AUC
-roc3 <- roc(aSAH$outcome, aSAH$s100b, auc = FALSE)
-has.partial.auc(roc3)
 }
 
 \keyword{programming}

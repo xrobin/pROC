@@ -55,9 +55,9 @@ test_that("geom_roc_threshold threshold labels don't depend on percent", {
 
 test_that("geom_roc_threshold('all') marks only real thresholds on a partial AUC curve", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  r <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, 0.85), quiet = TRUE)
-  co <- coords(r, "all")
-  p <- ggroc(r) + geom_roc_threshold(r, thresholds = "all")
+  a <- auc(r.s100b, partial.auc = c(1, 0.85))
+  co <- coords(a, "all")
+  p <- ggroc(r.s100b) + geom_roc_threshold(a, thresholds = "all")
   labels <- p@layers[[match("GeomText", layer_geom_classes(p))]]$data$label
   expect_length(labels, sum(!is.na(co$threshold)))
   expect_false(any(startsWith(labels, "NA")))
@@ -66,8 +66,8 @@ test_that("geom_roc_threshold('all') marks only real thresholds on a partial AUC
 
 test_that("geom_roc_threshold gives an empty layer when no threshold is in the partial AUC window", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  r <- roc(controls = c(1, 3), cases = c(2, 4), partial.auc = c(0.8, 0.6), quiet = TRUE)
-  expect_warning(layer <- geom_roc_threshold(r), "No coordinates found")
+  r <- roc(controls = c(1, 3), cases = c(2, 4), quiet = TRUE)
+  expect_warning(layer <- geom_roc_threshold(auc(r, partial.auc = c(0.8, 0.6))), "No coordinates found")
   p <- ggroc(r) + layer
   expect_equal(nrow(p@layers[[match("GeomPoint", layer_geom_classes(p))]]$data), 0)
   expect_length(p@layers[[match("GeomText", layer_geom_classes(p))]]$data$label, 0)

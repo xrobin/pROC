@@ -212,7 +212,8 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   \item{smoothing.args}{a list of the arguments given to \code{smooth}:
     \code{method}, \code{n}, \code{bw}, the \code{density.*} and
     \code{start.*} arguments, and everything passed in \dots. With the
-    \code{\link{roc}(..., smooth=TRUE)} shortcut, this includes the
+    superseded \code{\link{roc}(..., smooth=TRUE)} shortcut (see
+    \link{all_in_one_calls}), this includes the
     arguments meant for the other functions (such as \code{\link{plot.roc}}
     or \code{\link{ci}}). Defaults filled in by the smoothers themselves
     are not recorded. The list serves to apply the smoothing again in

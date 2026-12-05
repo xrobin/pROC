@@ -44,8 +44,9 @@ geom_polygon_auc(data, ...)
 \details{
   This is highly experimental and may change in the future.
 
-  The polygon is inserted immediately before the ROC curve, matching
-  \code{\link{plot.roc}(auc.polygon = TRUE)}. It follows the parent
+  The polygon is inserted immediately before the ROC curve, as
+  \code{\link[=polygon.auc]{polygon}} in \code{panel.first} of
+  \code{\link{plot.roc}}. It follows the parent
   \code{\link{ggroc}} plot's axes; there is no \code{legacy.axes} argument.
 }
 

@@ -156,8 +156,9 @@ weights = NULL)
     with a missing weight are handled by \code{na.rm}. Not available
     with \code{controls} and \code{cases}. See the \dQuote{Observation
     weights} section.}
-  \item{\dots}{further arguments passed to or from other methods, and
-    especially:
+  \item{\dots}{further arguments passed to or from other methods. With
+    the superseded \code{smooth}, \code{auc}, \code{ci} and \code{plot}
+    shortcuts (see \link{all_in_one_calls}), arguments for:
     \itemize{
       \item \code{\link{auc}}: \code{partial.auc}, \code{partial.auc.focus}, \code{partial.auc.correct}.
       \item \code{\link{ci}}: \code{of}, \code{conf.level}, \code{boot.n}, \code{boot.stratified}, \code{progress}
@@ -205,8 +206,7 @@ weights = NULL)
   \code{controls, cases}, but they cannot be combined with
   non-\code{NULL} \code{response, predictor} (an error is raised).
   It is also possible to pass density data with \code{density.controls,
-  density.cases}, which will result in a smoothed ROC curve even if
-  \code{smooth=FALSE}, but they cannot be combined with
+  density.cases}, which results in a smoothed ROC curve, but they cannot be combined with
   \code{response, predictor} or \code{controls, cases} either.
   
   Thresholds are selected as the means between any two consecutive values 
@@ -235,17 +235,7 @@ weights = NULL)
   with \dQuote{<} and turned to \dQuote{>} if its AUC is below that of the
   diagonal (0.5 for a full AUC).
 
-  Specifications for \code{\link{auc}}, \code{\link{ci}} and
-  \code{\link{plot.roc}} are not kept if \code{auc}, \code{ci} or \code{plot} are set to
-  \code{FALSE}. Especially, in the following case:
-  
-  \preformatted{
-    myRoc <- roc(..., auc.polygon=TRUE, grid=TRUE, plot=FALSE)
-    plot(myRoc)
-  }
-
-  the plot will not have the AUC polygon nor the grid. To compare partial
-  AUCs, compute them with \code{\link{auc}} and pass the \code{auc}
+  To compare partial AUCs, compute them with \code{\link{auc}} and pass the \code{auc}
   objects:
 
   \preformatted{
@@ -303,15 +293,17 @@ weights = NULL)
 }
 \value{
   If the data contained any \code{NA} value and \code{na.rm=FALSE}, \code{NA} is
-  returned. The functions that build the curve from \code{response} and
-  \code{predictor} (or a \code{formula}), such as \code{\link{auc}},
-  \code{\link{ci}} and \code{\link{plot.roc}}, return \code{NA} (or
-  \code{NaN}) too in that case. Otherwise, if \code{smooth=FALSE}, a list of class
+  returned. The superseded methods that build the curve from
+  \code{response} and \code{predictor} (or a \code{formula}), such as those
+  of \code{\link{auc}} and \code{\link{plot.roc}} (see
+  \link{all_in_one_calls}), return \code{NA} (or \code{NaN}) too in that
+  case. Otherwise, if \code{smooth=FALSE}, a list of class
   \code{c("roc", "basic.roc")} with the following fields: 
-  \item{auc}{if called with \code{auc=TRUE}, a numeric of class \dQuote{auc} as
-    defined in \code{\link{auc}}.
+  \item{auc}{a numeric of class \dQuote{auc} as defined in
+    \code{\link{auc}}, absent with the superseded \code{auc=FALSE} (see
+    \link{all_in_one_calls}). Get it with \code{\link{auc}}.
   }
-  \item{ci}{if called with \code{ci=TRUE}, a numeric of class \dQuote{ci} as
+  \item{ci}{if called with the superseded \code{ci=TRUE}, a numeric of class \dQuote{ci} as
     defined in \code{\link{ci}}, which is superseded by
     \code{\link[=confint.roc]{confint}}.
   }
@@ -351,7 +343,8 @@ weights = NULL)
     \code{original.predictor}).}
   \item{fun.sesp}{DEPRECATED. The value will be removed in a future version.}
 
-  If \code{smooth=TRUE} a list of class \dQuote{smooth.roc} as returned
+  With the superseded \code{smooth=TRUE} (see \link{all_in_one_calls}),
+  a list of class \dQuote{smooth.roc} as returned
   by \code{\link{smooth}}, with or without additional elements
   \code{auc} and \code{ci} (according to the call).
 }
