@@ -27,10 +27,12 @@ smooth_roc_binormal <- function(roc, n) {
   # Empty levels of ordered predictors give the same ROC point several times,
   # next to each other in curve order: count each point once in the fit
   df <- df[c(TRUE, diff(df$sp) != 0 | diff(df$se) != 0), ]
-  # Curves with less than two points and degenerate data are refused as by
-  # the least-squares smoothing of pROC 1.19. Degenerate data are fitted
-  # exactly at infinite parameters by horizontal and vertical segments (Pan &
-  # Metz 1997, Acad Radiol 4:380-389, p. 381).
+  # Curves with less than two points and degenerate data are refused.
+  # Degenerate data are fitted exactly at infinite parameters by horizontal
+  # and vertical segments (Pan & Metz 1997, Acad Radiol 4:380-389, p. 381):
+  # no finite a and b. The least-squares smoothing of pROC 1.19 refused a
+  # single sensitivity only, and drew a vertical line for a single
+  # specificity, from a slope that was zero up to rounding.
   if (dim(df)[1] <= 1) { # ROC curve or with only 1 point
     stop("ROC curve not smoothable (not enough points).")
   }
