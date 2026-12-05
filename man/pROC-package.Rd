@@ -37,6 +37,20 @@
   which also tests a single curve against the absence of discrimination.
 }
 
+\section{Superseded and deprecated features}{
+  These help pages describe what is superseded or deprecated, how to
+  replace it, and what will change in future versions:
+  \itemize{
+    \item \link{all_in_one_calls}: the all-in-one calls, such as
+      \code{roc(smooth = TRUE, ci = TRUE, plot = TRUE)}, and the partial
+      AUC arguments outside \code{\link{auc}};
+    \item \link{ci_to_confint}: \code{\link{ci}} and the specific
+      \code{ci} functions, superseded by \code{\link[=confint.roc]{confint}};
+    \item \link{coords_transpose}: the \code{transpose} argument of
+      \code{\link{coords}}.
+  }
+}
+
 \section{Citation}{
   If you use pROC in published research, please cite the following paper:
 
