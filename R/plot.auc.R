@@ -133,8 +133,8 @@ arrows.default <- function(x0, ...) {
   graphics::arrows(x0, ...)
 }
 
-# polygon() of an area: the AUC (or partial AUC) area, matching
-# plot.roc(auc.polygon = TRUE).
+# polygon() of an area: the AUC (or partial AUC) area. Supersedes
+# plot.roc(auc.polygon = TRUE); the base graphics twin of geom_polygon_auc().
 
 polygon.basic.auc <- function(x, col = "gainsboro", lty = par("lty"), density = NULL,
                               angle = 45, border = NULL, ...) {
@@ -156,8 +156,8 @@ polygon.multiclass.auc <- function(x, ...) {
 
 polygon.mv.multiclass.auc <- polygon.multiclass.auc
 
-# max_polygon(): the 100% (or partial) max-area rectangle, matching
-# plot.roc(max.auc.polygon = TRUE).
+# max_polygon(): the 100% (or partial) max-area rectangle. Supersedes
+# plot.roc(max.auc.polygon = TRUE); the base graphics twin of geom_polygon_max_auc().
 
 max_polygon <- function(x, ...) {
   UseMethod("max_polygon")
@@ -181,7 +181,7 @@ max_polygon.multiclass.auc <- function(x, ...) {
 
 max_polygon.mv.multiclass.auc <- max_polygon.multiclass.auc
 
-# points() methods: the thresholds, matching plot.roc(print.thres = ...).
+# points() methods: the thresholds. Supersedes plot.roc(print.thres = ...).
 # The base graphics twin of geom_roc_threshold().
 
 points.basic.roc <- function(x, thresholds = "best", pattern = NULL, pch = 20,
@@ -205,7 +205,7 @@ points.basic.auc <- function(x, ...) {
   invisible(x)
 }
 
-# text() methods: the AUC (+ CI) label, matching plot.roc(print.auc = TRUE).
+# text() methods: the AUC (+ CI) label. Supersedes plot.roc(print.auc = TRUE).
 # An area gives its label, and the CI of an area (a result of confint) the
 # label with the interval: one object, so that the area and the interval
 # cannot be those of two curves.

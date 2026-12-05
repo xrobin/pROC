@@ -161,21 +161,21 @@ panel.last=NULL,
     print.thres.cex}{the plotting character (pch), text string
     adjustment (adj), color (col) and character expansion factor (cex)
     parameters for the printing of the thresholds. See \link{points} and
-    \link{par} for more details. Superseded with \code{print.thres}.
+    \link{par} for more details. Superseded, like \code{print.thres}.
   }
   \item{print.thres.pattern}{the text pattern for the thresholds, as
     \code{pattern} of \code{\link[=points.roc]{points}}, with the same
-    default. Superseded with \code{print.thres}.
+    default. Superseded, like \code{print.thres}.
   }
   \item{print.thres.pattern.cex}{the character expansion factor (cex) for the
     threshold text pattern. See \link{par} for more details.
-    Superseded with \code{print.thres}.
+    Superseded, like \code{print.thres}.
   }
   \item{print.thres.best.method, print.thres.best.weights}{if
     \code{print.thres="best"} or \code{print.thres=TRUE}, what method must be used to determine which
     threshold is the best. See argument \code{best.method} and \code{best.weights} to
     \code{\link{coords}} for more details.
-    Superseded with \code{print.thres}.
+    Superseded, like \code{print.thres}.
   }
   \item{print.auc}{boolean. Should the numeric value of AUC be printed
     on the plot? Superseded by \code{\link[=text.auc]{text}}, whose
@@ -187,14 +187,14 @@ panel.last=NULL,
     takes partial AUC, CI and percent into account. If the CI
     of the AUC was computed, three numerics are passed to
     sprintf: AUC, lower CI bound, higher CI bound. Otherwise, only AUC is
-    passed. Superseded with \code{print.auc}.
+    passed. Superseded, like \code{print.auc}.
   }
   \item{print.auc.x, print.auc.y}{x and y position for the printing of
-    the AUC. Superseded with \code{print.auc}.
+    the AUC. Superseded, like \code{print.auc}.
   }
   \item{print.auc.adj, print.auc.cex, print.auc.col}{the text
     adjustment, character expansion factor and color for the printing of
-    the AUC. See \link{par} for more details. Superseded with
+    the AUC. See \link{par} for more details. Superseded, like
     \code{print.auc}.
   }
   \item{grid}{boolean or numeric vector of length 1 or 2. Should a
@@ -223,7 +223,7 @@ panel.last=NULL,
     auc.polygon.angle, auc.polygon.border}{color (col), line type
     (lty), density, angle and border for the AUC polygon. See
     \code{\link[graphics]{polygon}} and \code{\link{par}} for more details.
-    Superseded with \code{auc.polygon}.
+    Superseded, like \code{auc.polygon}.
   }
   \item{max.auc.polygon}{boolean. Whether or not to display the maximal
     possible area as a polygon. Superseded by
@@ -234,7 +234,7 @@ panel.last=NULL,
     max.auc.polygon.angle, max.auc.polygon.border}{color (col), line type
     (lty), density, angle and border for the maximum AUC polygon. See
     \code{\link[graphics]{polygon}} and \code{\link{par}} for more details.
-    Superseded with \code{max.auc.polygon}.
+    Superseded, like \code{max.auc.polygon}.
   }
   \item{ci}{boolean. Should we plot the confidence intervals? Defaults to
     \code{TRUE} if \code{x} has a \code{ci} field; drawing the confidence
@@ -251,7 +251,7 @@ panel.last=NULL,
     \link{all_in_one_calls}).}
   \item{ci.type, ci.col}{\code{type} and \code{col} arguments for
 	\code{\link{plot.ci}}. The special value \dQuote{no} disables the plotting of confidence intervals.
-	Superseded with \code{ci}.
+	Superseded, like \code{ci}.
   }
   \item{panel.first}{an expression to be evaluated after the grid is
     drawn and before the max-AUC polygon, identity line and curve, as in
@@ -270,11 +270,12 @@ panel.last=NULL,
   }
   \item{\dots}{further arguments passed to or from other methods:
     arguments for the graphical functions \code{\link{plot}},
-    \code{\link{abline}}, \code{\link[graphics]{polygon}},
-    \code{\link{points}}, \code{\link{text}} and \code{\link{plot.ci}}
-    if applicable. Superseded (see \link{all_in_one_calls}): arguments
-    for \code{\link{auc}}, and, with \code{plot.roc.default} and
-    \code{plot.roc.formula}, arguments for \code{\link{roc}} (not its
+    \code{\link{axis}}, \code{\link{abline}} and \code{\link{lines}}.
+    Superseded (see \link{all_in_one_calls}): arguments for
+    \code{\link[graphics]{polygon}}, \code{\link{points}},
+    \code{\link{text}} and \code{\link{plot.ci}} with the display
+    arguments, for \code{\link{auc}}, and, with \code{plot.roc.default}
+    and \code{plot.roc.formula}, for \code{\link{roc}} (not its
     \code{plot} argument).
   }
 }
@@ -304,17 +305,6 @@ panel.last=NULL,
   }
 
   Graphical functions are called with \link{suppressWarnings}.
-
-  \code{auc.polygon}, \code{max.auc.polygon}, \code{print.auc},
-  \code{print.thres} and \code{ci} are superseded by
-  \code{\link[=polygon.auc]{polygon}}, \code{\link{max_polygon}},
-  \code{\link[=text.auc]{text}}, \code{\link[=points.roc]{points}} and the
-  \code{\link[=polygon.confint.roc]{polygon}},
-  \code{\link[=arrows.confint.roc]{arrows}} and
-  \code{\link[=text.confint.roc]{text}} methods of
-  \code{\link[=confint.roc]{confint}} results, called in
-  \code{panel.first} to draw them underneath the curve (see
-  \sQuote{Examples} and \link{all_in_one_calls}).
 }
 
 \section{AUC specification}{

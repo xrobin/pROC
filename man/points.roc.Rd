@@ -42,8 +42,8 @@
     threshold, specificity and sensitivity. The threshold is a number, or
     the level as a character string for ordered predictors. If
     \code{NULL}, \code{"\%s (\%.3f, \%.3f)"} (or
-    \code{"\%s (\%.1f\%\%, \%.1f\%\%)"} with \code{percent}), with the
-    threshold formatted by \code{\link{format}}.
+    \code{"\%s (\%.1f\%\%, \%.1f\%\%)"} with \code{percent}) is used, with
+    the threshold formatted by \code{\link{format}}.
   }
   \item{pch, cex, col}{the plotting character, its expansion factor
     and the color of the points and labels. See \code{\link{par}}.

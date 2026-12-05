@@ -46,11 +46,11 @@ method = NULL, scale = c("auc", "logit"))
     \link{all_in_one_calls}).}
   \item{formula, data}{a formula (and possibly a data object) of type
 	response~predictor for the \code{\link{roc}} function.
-    Superseded with \code{response}.
+    Superseded, like \code{response}.
   }
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
-    Superseded with \code{formula}.
+    Superseded, like \code{formula}.
   }
   \item{conf.level}{the confidence level, as a fraction: \code{level} of \code{\link[=confint.roc]{confint}}.}
   \item{method, scale, sides, boot.n, boot.stratified, progress, cl}{as in \code{\link[=confint.roc]{confint}}.}

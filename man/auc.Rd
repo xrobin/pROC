@@ -13,7 +13,9 @@
 }
 \description{
   This function computes the numeric value of area under the ROC curve
-  (AUC) of a ROC curve built with \code{\link{roc}}, with the trapezoidal rule.
+  (AUC) of a ROC curve built with \code{\link{roc}}, with the trapezoidal
+  rule, or smoothed with \code{\link[=smooth.roc]{smooth}} (see
+  \sQuote{Smoothed ROC curves}).
   By default, the total AUC is computed, but a portion of the ROC curve
   can be specified with \code{partial.auc}.
 }
@@ -44,10 +46,10 @@ allow.invalid.partial.auc.correct = FALSE, ...)
     Superseded: build the curve with \code{\link{roc}} first (see
     \link{all_in_one_calls}).}
   \item{formula, data}{a formula (and possibly a data object) of type response~predictor for the \code{\link{roc}} function.
-    Superseded with \code{response}.}
+    Superseded, like \code{response}.}
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
-    Superseded with \code{formula}.
+    Superseded, like \code{formula}.
   }
   \item{partial.auc}{either \code{FALSE} (default: consider total area) or a
     numeric vector of length 2: boundaries of the AUC to consider in

@@ -39,11 +39,11 @@ ci(...)
     \link{all_in_one_calls}).}
   \item{formula, data}{a formula (and possibly a data object) of type
 	response~predictor for the \code{\link{roc}} function.
-    Superseded with \code{response}.
+    Superseded, like \code{response}.
   }
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
-    Superseded with \code{formula}.
+    Superseded, like \code{formula}.
   }
   \item{of}{The type of confidence interval. One of \dQuote{auc},
 	\dQuote{thresholds}, \dQuote{sp}, \dQuote{se}, \dQuote{coords} or

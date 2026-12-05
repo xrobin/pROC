@@ -82,33 +82,33 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \link{all_in_one_calls}).}
   \item{predictor1}{a numeric or ordered vector as for the \link{roc} function, or
   a matrix or data.frame with predictors two columns.
-    Superseded with \code{response}.}
+    Superseded, like \code{response}.}
   \item{predictor2}{only if predictor1 was a vector, the second
     predictor as a numeric vector. If omitted, the curve of
-    \code{predictor1} is tested alone. Superseded with \code{response}.
+    \code{predictor1} is tested alone. Superseded, like \code{response}.
   }
   \item{formula}{a formula of the type response~predictor1+predictor2,
     or response~predictor to test one curve.
   	Additional arguments  \code{data}, \code{subset} and \code{na.action}
 	 are supported, see \code{\link{model.frame}} for more details.
-    Superseded with \code{response}.
+    Superseded, like \code{response}.
   }
   \item{data}{a matrix or data.frame containing the variables in the
     formula. See \code{\link{model.frame}} for more details.
-    Superseded with \code{response}.}
+    Superseded, like \code{response}.}
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curves.
-    Superseded with \code{response}.
+    Superseded, like \code{response}.
   }
   \item{weights}{observation weights, see \code{\link{roc}} (default method
-    only). Superseded with \code{response}.}
+    only). Superseded, like \code{response}.}
   \item{na.rm}{if \code{TRUE}, the observations with \code{NA} values
     in the response or in either predictor will be removed before the
     two curves are built (only when \code{predictor1} and
     \code{predictor2} are vectors). Setting it to \code{FALSE} does not
     keep the \code{NA}s: \code{\link{roc}} still removes them from each
     curve, and a paired test then re-pairs the curves (see Details).
-    Superseded with \code{response}.
+    Superseded, like \code{response}.
   }
   \item{method}{the method to use, either \dQuote{delong},
     \dQuote{bootstrap}, \dQuote{venkatraman}, \dQuote{sensitivity},

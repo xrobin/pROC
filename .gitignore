@@ -19,6 +19,7 @@ inst/doc/
 doc
 Meta
 # Local run artefacts
+Rplots.pdf
 slurm-*.out
 /pROC_*.tar.gz
 .sandbox-state/

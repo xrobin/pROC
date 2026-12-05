@@ -76,8 +76,9 @@ max_polygon(x, ...)
   is drawn \emph{on top} of whatever is already there (it will cover
   the curve, the identity line and any threshold points if they overlap
   the polygon's area), or from a \code{\link{plot.roc}(panel.first =
-  ...)} hook, in which case it is drawn \emph{underneath} them. The latter is almost always what you want; see
-  \code{\link{plot.roc}} and the examples below.
+  ...)} hook, in which case it is drawn \emph{underneath} them. The
+  latter is almost always what you want; see \code{\link{plot.roc}} and
+  the examples below.
 
   When overlaying several AUC regions on one curve (for example a
   specificity-focused and a sensitivity-focused partial AUC), add

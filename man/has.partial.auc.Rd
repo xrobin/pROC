@@ -8,10 +8,11 @@
 \alias{has.partial.auc.basic.roc}
 
 \title{
-  Does the ROC curve have a partial AUC?
+  Is an AUC partial?
 }
 \description{
-  This function determines if the ROC curve has a partial AUC.
+  This function determines if an AUC, or the AUC stored in a ROC curve,
+  is partial.
 }
 \usage{
 has.partial.auc(roc)

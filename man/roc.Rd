@@ -234,13 +234,6 @@ weights = NULL)
   AUC. With \code{density.controls, density.cases}, the curve is built
   with \dQuote{<} and turned to \dQuote{>} if its AUC is below that of the
   diagonal (0.5 for a full AUC).
-
-  To compare partial AUCs, compute them with \code{\link{auc}} and pass the \code{auc}
-  objects:
-
-  \preformatted{
-    roc.test(auc(roc1, partial.auc=c(1, 0.8)), auc(roc2, partial.auc=c(1, 0.8)))
-  }
 }
 
 \section{Observation weights}{
@@ -297,7 +290,7 @@ weights = NULL)
   \code{response} and \code{predictor} (or a \code{formula}), such as those
   of \code{\link{auc}} and \code{\link{plot.roc}} (see
   \link{all_in_one_calls}), return \code{NA} (or \code{NaN}) too in that
-  case. Otherwise, if \code{smooth=FALSE}, a list of class
+  case. Otherwise, without smoothing (see below), a list of class
   \code{c("roc", "basic.roc")} with the following fields: 
   \item{auc}{a numeric of class \dQuote{auc} as defined in
     \code{\link{auc}}, absent with the superseded \code{auc=FALSE} (see
@@ -343,8 +336,9 @@ weights = NULL)
     \code{original.predictor}).}
   \item{fun.sesp}{DEPRECATED. The value will be removed in a future version.}
 
-  With the superseded \code{smooth=TRUE} (see \link{all_in_one_calls}),
-  a list of class \dQuote{smooth.roc} as returned
+  With \code{density.controls} and \code{density.cases}, or the
+  superseded \code{smooth=TRUE} (see \link{all_in_one_calls}), a list of
+  class \dQuote{smooth.roc} as returned
   by \code{\link{smooth}}, with or without additional elements
   \code{auc} and \code{ci} (according to the call).
 }
