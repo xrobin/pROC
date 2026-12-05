@@ -53,19 +53,19 @@ for (case.name in names(bootstrap.cases)) {
 
 test_that("bootstrap results are reproducible from a seed", {
   # Two runs with the same seed agree; a different seed generally does not.
-  a <- bootstrap.run("ci.auc.continuous", seed = 1)
-  b <- bootstrap.run("ci.auc.continuous", seed = 1)
-  d <- bootstrap.run("ci.auc.continuous", seed = 2)
-  expect_equal(as.numeric(a), as.numeric(b))
-  expect_false(isTRUE(all.equal(as.numeric(a), as.numeric(d))))
+  a <- bootstrap.run("confint.auc.continuous", seed = 1)
+  b <- bootstrap.run("confint.auc.continuous", seed = 1)
+  d <- bootstrap.run("confint.auc.continuous", seed = 2)
+  expect_equal(bootstrap.sig(a), bootstrap.sig(b))
+  expect_false(isTRUE(all.equal(bootstrap.sig(a), bootstrap.sig(d))))
 })
 
 
 test_that("stratified and non-stratified bootstrap differ", {
   # Guards against the two resampling schemes being accidentally unified.
-  strat <- bootstrap.run("ci.auc.strat")
-  nonstrat <- bootstrap.run("ci.auc.nonstrat")
-  expect_false(isTRUE(all.equal(as.numeric(strat), as.numeric(nonstrat))))
+  strat <- bootstrap.run("confint.auc.strat")
+  nonstrat <- bootstrap.run("confint.auc.nonstrat")
+  expect_false(isTRUE(all.equal(bootstrap.sig(strat), bootstrap.sig(nonstrat))))
 })
 
 

@@ -13,6 +13,8 @@ bootstrap.B <- 10
 bootstrap.sig <- function(x) {
   if (inherits(x, "htest")) {
     c(unname(x$statistic), x$p.value)
+  } else if (inherits(x, "confint.roc")) {
+    c(x$lower, x$upper)
   } else if (is.list(x) && !is.data.frame(x) && !is.matrix(x)) {
     as.numeric(unlist(x))
   } else {
@@ -26,40 +28,40 @@ bootstrap.shape <- function(x) {
 }
 
 bootstrap.cases <- list(
-  ## ---- ci.auc ---------------------------------------------------------
-  ci.auc.strat = quote(ci.auc(r.wfns, method = "bootstrap", boot.n = bootstrap.B)),
-  ci.auc.nonstrat = quote(ci.auc(r.wfns, method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE)),
-  ci.auc.percent = quote(ci.auc(r.wfns.percent, method = "bootstrap", boot.n = bootstrap.B)),
-  ci.auc.continuous = quote(ci.auc(r.s100b, method = "bootstrap", boot.n = bootstrap.B)),
-  ci.auc.partial = quote(ci.auc(r.s100b.partial, method = "bootstrap", boot.n = bootstrap.B)),
-  ci.auc.conflevel = quote(ci.auc(r.s100b, method = "bootstrap", boot.n = bootstrap.B, conf.level = 0.90)),
-  ci.auc.smooth = quote(ci.auc(smooth(r.ndka), method = "bootstrap", boot.n = bootstrap.B)),
-  ci.auc.smooth.ns = quote(ci.auc(smooth(r.ndka), method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE)),
+  ## ---- confint: auc ----------------------------------------------------
+  confint.auc.strat = quote(confint(r.wfns, "auc", method = "bootstrap", boot.n = bootstrap.B)),
+  confint.auc.nonstrat = quote(confint(r.wfns, "auc", method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE)),
+  confint.auc.percent = quote(confint(r.wfns.percent, "auc", method = "bootstrap", boot.n = bootstrap.B)),
+  confint.auc.continuous = quote(confint(r.s100b, "auc", method = "bootstrap", boot.n = bootstrap.B)),
+  confint.auc.partial = quote(confint(auc(r.s100b, partial.auc = c(1, 0.9)), "auc", method = "bootstrap", boot.n = bootstrap.B)),
+  confint.auc.conflevel = quote(confint(r.s100b, "auc", method = "bootstrap", boot.n = bootstrap.B, level = 0.90)),
+  confint.auc.smooth = quote(confint(smooth(r.ndka), "auc", method = "bootstrap", boot.n = bootstrap.B)),
+  confint.auc.smooth.ns = quote(confint(smooth(r.ndka), "auc", method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE)),
 
-  ## ---- ci.se / ci.sp --------------------------------------------------
-  ci.se.strat = quote(ci.se(r.s100b, specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
-  ci.se.nonstrat = quote(ci.se(r.s100b, specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B, boot.stratified = FALSE)),
-  ci.se.percent = quote(ci.se(r.s100b.percent, specificities = c(10, 50, 90), boot.n = bootstrap.B)),
-  ci.se.smooth = quote(ci.se(smooth(r.ndka), specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
-  ci.sp.strat = quote(ci.sp(r.s100b, sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
-  ci.sp.nonstrat = quote(ci.sp(r.s100b, sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B, boot.stratified = FALSE)),
-  ci.sp.smooth = quote(ci.sp(smooth(r.ndka), sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
+  ## ---- confint: se / sp -----------------------------------------------
+  confint.se.strat = quote(confint(r.s100b, "se", specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
+  confint.se.nonstrat = quote(confint(r.s100b, "se", specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B, boot.stratified = FALSE)),
+  confint.se.percent = quote(confint(r.s100b.percent, "se", specificities = c(10, 50, 90), boot.n = bootstrap.B)),
+  confint.se.smooth = quote(confint(smooth(r.ndka), "se", specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
+  confint.sp.strat = quote(confint(r.s100b, "sp", sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
+  confint.sp.nonstrat = quote(confint(r.s100b, "sp", sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B, boot.stratified = FALSE)),
+  confint.sp.smooth = quote(confint(smooth(r.ndka), "sp", sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
 
-  ## ---- ci.thresholds --------------------------------------------------
-  ci.thr.strat = quote(ci.thresholds(r.s100b, thresholds = c(0.1, 0.3, 0.5), boot.n = bootstrap.B)),
-  ci.thr.nonstrat = quote(ci.thresholds(r.s100b, thresholds = c(0.1, 0.3, 0.5), boot.n = bootstrap.B, boot.stratified = FALSE)),
+  ## ---- confint: thresholds ---------------------------------------------
+  confint.thr.strat = quote(confint(r.s100b, "thresholds", thresholds = c(0.1, 0.3, 0.5), boot.n = bootstrap.B)),
+  confint.thr.nonstrat = quote(confint(r.s100b, "thresholds", thresholds = c(0.1, 0.3, 0.5), boot.n = bootstrap.B, boot.stratified = FALSE)),
 
-  ## ---- ci.coords ------------------------------------------------------
-  ci.coords.sp = quote(ci.coords(r.s100b,
+  ## ---- confint: coords -------------------------------------------------
+  confint.coords.sp = quote(confint(r.s100b, "coords",
     x = c(0.1, 0.5, 0.9), input = "specificity",
     ret = c("sensitivity", "ppv"), boot.n = bootstrap.B
   )),
-  ci.coords.nonstrat = quote(ci.coords(r.s100b,
+  confint.coords.nonstrat = quote(confint(r.s100b, "coords",
     x = c(0.1, 0.5, 0.9), input = "specificity",
     ret = c("sensitivity", "ppv"), boot.n = bootstrap.B,
     boot.stratified = FALSE
   )),
-  ci.coords.best = quote(ci.coords(r.s100b,
+  confint.coords.best = quote(confint(r.s100b, "coords",
     x = "best", ret = c("sensitivity", "specificity"),
     boot.n = bootstrap.B
   )),
@@ -100,11 +102,11 @@ bootstrap.cases <- list(
     roc(aSAH$outcome, aSAH$ndka, percent = TRUE, partial.auc = c(100, 80), partial.auc.correct = TRUE, quiet = TRUE),
     method = "bootstrap", boot.n = bootstrap.B
   )),
-  ci.coords.smooth = quote(ci.coords(smooth(r.ndka),
+  confint.coords.smooth = quote(confint(smooth(r.ndka), "coords",
     x = c(0.5, 0.9), input = "specificity",
     ret = c("sensitivity", "specificity"), boot.n = bootstrap.B
   )),
-  ci.coords.random = quote(ci.coords(r.s100b,
+  confint.coords.random = quote(confint(r.s100b, "coords",
     x = "best", best.policy = "random",
     ret = c("sensitivity", "specificity"), boot.n = bootstrap.B
   ))
