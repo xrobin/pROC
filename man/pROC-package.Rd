@@ -31,16 +31,24 @@
   Each argument then goes to the function it belongs to, and each
   function documents its own arguments.
 
-  As a shortcut, \code{\link{roc}} can also smooth the curve
-  (\code{smooth=TRUE}), compute the AUC (\code{auc=TRUE}, the default), the
-  CI (\code{ci=TRUE}) and plot the curve (\code{plot=TRUE}), with the
-  arguments of these functions passed through its \code{...}. See
-  \code{\link{roc}} for the limits of this shortcut.
-
   Two paired (that is \code{\link{roc}} objects with the same
   \code{response}) or unpaired (with different \code{response}) ROC
   curves can be compared with the \code{\link{roc.test}} function,
   which also tests a single curve against the absence of discrimination.
+}
+
+\section{Superseded and deprecated features}{
+  These help pages describe what is superseded or deprecated, how to
+  replace it, and what will change in future versions:
+  \itemize{
+    \item \link{all_in_one_calls}: the all-in-one calls, such as
+      \code{roc(smooth = TRUE, ci = TRUE, plot = TRUE)}, and the partial
+      AUC arguments outside \code{\link{auc}};
+    \item \link{ci_to_confint}: \code{\link{ci}} and the specific
+      \code{ci} functions, superseded by \code{\link[=confint.roc]{confint}};
+    \item \link{coords_transpose}: the \code{transpose}, \code{as.list},
+      \code{as.matrix} and \code{drop} arguments of \code{\link{coords}}.
+  }
 }
 
 \section{Citation}{

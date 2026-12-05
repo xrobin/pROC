@@ -192,7 +192,7 @@ test_that("the curve stored in the AUC and CI keeps the call and data names", {
     }
   }
   r2 <- roc(y ~ z, d, quiet = TRUE)
-  expect_output(print(roc.test(curves[[1]]$auc, r2$auc)$roc1), dataline, fixed = TRUE)
+  expect_output(print(roc.test(auc(curves[[1]]), auc(r2))$roc1), dataline, fixed = TRUE)
 })
 
 test_that("print.mv.multiclass.roc separates formula predictor names", {

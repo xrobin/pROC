@@ -26,6 +26,7 @@
     - Added one-vs-rest curves with 'versus = "rest"'
     - Added weighted and micro averages with the 'average' argument of 'auc'
     - The pairwise curves are named, and the AUC of each pair or class is kept and printed
+    - The binary curves in '$rocs' hold their (partial) AUC
     - Added 'plot', 'lines' and 'ggroc' methods (issue #56)
     - Added 'ci', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
   * Smoothing:
@@ -49,7 +50,7 @@
   * All-in-one calls are superseded by modular calls, described in the new '?all_in_one_calls' help page (issues #70 and #149):
     - Added 'polygon', 'max_polygon' and 'arrows' functions, 'text' and 'points' methods, and 'panel.first'/'panel.last' arguments to 'plot.roc'
     - 'ci.coords' and 'ci.thresholds' accept 'auc' objects
-    - Superseded, still working without a warning: 'plot=TRUE', 'smooth=TRUE' and 'ci=TRUE' in 'roc', the partial AUC arguments outside 'auc', 'reuse.auc' and 'reuse.ci', the default and formula methods of 'auc', 'ci*', 'roc.test', 'plot.roc' and 'lines.roc', and the display arguments of 'plot.roc'
+    - Superseded, still working without a warning: 'auc', 'plot=TRUE', 'smooth=TRUE' and 'ci=TRUE' in 'roc', the partial AUC arguments outside 'auc', 'reuse.auc' and 'reuse.ci', the default and formula methods of 'auc', 'ci*', 'roc.test', 'plot.roc' and 'lines.roc', and the display arguments of 'plot.roc'
   * 'ggroc':
     - Added ggplot2 layers for 'ggroc' plots: 'geom_polygon_auc', 'geom_polygon_max_auc', 'geom_roc_identity', 'geom_text_auc', 'geom_roc_threshold', 'geom_ribbon_confint', 'geom_errorbar_confint', and 'geom_text_confint' (issue #129)
     - 'ggroc' now sets Specificity/Sensitivity axis labels like 'plot.roc'

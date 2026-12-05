@@ -111,12 +111,12 @@ test_that("geom_errorbar_confint takes the results of confint only", {
   ci_th <- ci.thresholds(r.s100b, thresholds = "best", boot.n = 10, progress = "none")
   expect_error(
     geom_errorbar_confint(ci_th),
-    "geom_errorbar_confint() draws the confidence intervals of confint(), not an object of class 'ci.thresholds': compute them with confint(), or draw this one with plot().",
+    "geom_errorbar_confint() draws the confidence intervals of confint(), not an object of class 'ci.thresholds': compute them with confint().",
     fixed = TRUE
   )
   expect_error(
     geom_errorbar_ci(list(ci_th)),
-    "geom_errorbar_confint() draws the confidence intervals of confint(), not an object of class 'ci.thresholds': compute them with confint(), or draw this one with plot().",
+    "geom_errorbar_confint() draws the confidence intervals of confint(), not an object of class 'ci.thresholds': compute them with confint().",
     fixed = TRUE
   )
 })

@@ -414,7 +414,7 @@ test_that("the areas stored in CIs hold a bare copy of their curve", {
     # a curve that holds a CI
     attr(ci(roc(aSAH$outcome, aSAH$s100b, ci = TRUE, quiet = TRUE)), "auc"),
     # curves whose AUC has no curve: as returned by roc.test, and stripped by hand
-    attr(ci(roc.test(r.s100b$auc, r.wfns)$roc1), "auc"),
+    attr(ci(roc.test(auc(r.s100b), r.wfns)$roc1), "auc"),
     attr(ci(s.no.curve), "auc")
   )
   for (area in areas) {
@@ -430,7 +430,7 @@ test_that("the areas stored in CIs hold a bare copy of their curve", {
 
 test_that("an AUC without its curve errors clearly where a curve is needed", {
   # as in pROC 1.19.1, the curves returned by roc.test hold their AUC without its curve
-  a <- roc.test(r.s100b$auc, r.wfns)$roc1$auc
+  a <- roc.test(auc(r.s100b), r.wfns)$roc1$auc
   expect_null(attr(a, "roc"))
   expect_error(ci(a), "no ROC curve")
   expect_error(var(a), "no ROC curve")
@@ -459,7 +459,7 @@ test_that("an AUC without its curve errors clearly where a curve is needed", {
 
 test_that("geom layers stop clearly on an AUC without its curve", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  a <- roc.test(r.s100b$auc, r.wfns)$roc1$auc
+  a <- roc.test(auc(r.s100b), r.wfns)$roc1$auc
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_roc_threshold(a)), "no ROC curve")
 })

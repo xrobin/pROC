@@ -79,8 +79,8 @@ test_that("geom_text_auc puts each label of a list at (x, y) in its facet", {
 test_that("geom_text_auc labels of a list follow the elements", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   # A curve, an auc and an unnamed roc
-  l <- list(s100b = r.s100b, wfns = r.wfns$auc, r.ndka)
-  labels <- c(roc_utils_auc_label(r.s100b$auc), roc_utils_auc_label(r.wfns$auc), roc_utils_auc_label(r.ndka$auc))
+  l <- list(s100b = r.s100b, wfns = auc(r.wfns), r.ndka)
+  labels <- c(roc_utils_auc_label(auc(r.s100b)), roc_utils_auc_label(auc(r.wfns)), roc_utils_auc_label(auc(r.ndka)))
   p <- ggroc(list(s100b = r.s100b, wfns = r.wfns, r.ndka))
   expect_equal(ggplot2::layer_data(p + geom_text_auc(l), 2)$label, labels)
   # name = TRUE starts them with the names, also with a pattern

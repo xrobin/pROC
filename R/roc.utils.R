@@ -1260,7 +1260,7 @@ roc_utils_stop_if_no_device <- function(fun.name) {
 
 roc_utils_stop_if_no_auc <- function(x, arg = "x") {
   if (is.null(x$auc)) {
-    stop(sprintf("'%s' has no 'auc'; call auc() on it (or roc(..., auc = TRUE)) first.", arg))
+    stop(sprintf("'%s' has no 'auc': pass auc() of it instead.", arg))
   }
 }
 
@@ -1315,6 +1315,30 @@ roc_utils_auc_with_curve <- function(roc) {
   auc <- roc$auc
   attr(auc, "roc") <- roc_utils_bare_curve(roc)
   auc
+}
+
+# The curve of 'x' with the AUC that var, cov, roc.test and power.roc.test
+# compute on in $auc:
+# - an area (auc or basic.auc object): its curve, with the area without its
+#   curve unless 'keep.curve' (the AUC of the curves returned by roc.test has
+#   none, and that returned by power.roc.test has it, as for a curve);
+# - with reuse.auc = TRUE, the AUC already in $auc (stored in the curve, or
+#   from the area), otherwise auc() with the partial AUC arguments in '...'.
+#   Both are superseded (see ?all_in_one_calls).
+# Named smooth.roc: smooth = TRUE in '...' (default methods) would match it.
+roc_utils_with_auc <- function(x, reuse.auc = TRUE, ..., keep.curve = FALSE) {
+  if (inherits(x, "basic.auc")) {
+    roc <- roc_utils_curve_of_area(x)
+    if (!keep.curve) {
+      attr(x, "roc") <- NULL
+    }
+    roc$auc <- x
+    x <- roc
+  }
+  if (is.null(x$auc) || !reuse.auc) {
+    x$auc <- if (inherits(x, "smooth.roc")) auc(smooth.roc = x, ...) else auc(x, ...)
+  }
+  x
 }
 
 # The curve of an area (auc, aupr or auprg). The AUC of the curves returned
@@ -1677,12 +1701,9 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
   has.ml <- logical(length(rocs))
   for (i in seq_along(rocs)) {
     roc <- rocs[[i]]
-    if (inherits(roc, "auc")) {
-      # take the roc but keep the auc specifications
-      auc <- roc
-      roc <- roc_utils_curve_of_area(auc)
-      attr(auc, "roc") <- NULL
-      roc$auc <- auc
+    if (inherits(roc, "auc") || (inherits(roc, c("roc", "smooth.roc")) && is.null(type))) {
+      # (the curves of PR areas need no AUC)
+      roc <- roc_utils_with_auc(roc)
     }
     smoothed <- inherits(roc, "smooth.roc")
     has.ml[i] <- roc_utils_has_ml(roc)
@@ -1694,10 +1715,6 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     }
     if (!inherits(roc, "roc")) {
       stop("All the elements of the list must be 'roc', 'smooth.roc' or 'auc' objects.")
-    }
-    # (the curves of PR areas need no AUC)
-    if (is.null(roc$auc) && is.null(type)) {
-      roc$auc <- if (smoothed) auc(smooth.roc = roc_utils_resmooth(roc, smoothing.args[[i]])) else auc(roc)
     }
     rocs[[i]] <- curves[[i]] <- roc
     if (smoothed) {

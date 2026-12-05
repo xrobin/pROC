@@ -21,5 +21,5 @@ geom_text_confint.list <- function(data, pattern = NULL, name = FALSE, ...) {
 # The objects of ci() are not drawn (those that are lists would be taken for
 # lists of results), nor are the areas and curves, which geom_text_auc labels
 geom_text_confint.default <- geom_text_confint.ci <- function(data, ...) {
-  roc_utils_stop_not_confint("geom_text_confint", data, NULL)
+  roc_utils_stop_not_confint("geom_text_confint", data)
 }

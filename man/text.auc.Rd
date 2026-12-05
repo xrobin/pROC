@@ -34,9 +34,8 @@
     confidence interval of, kept in its attributes
     (\code{attr(x, "auc")}, or \code{"aupr"} or \code{"auprg"} for
     these areas). The
-    \code{roc}/\code{smooth.roc} methods use \code{x$auc} (compute an AUC
-    first, with \code{\link{auc}} or \code{roc(..., auc = TRUE)}, if
-    missing).
+    \code{roc}/\code{smooth.roc} methods use \code{x$auc} (if it has
+    none, pass \code{\link{auc}(x)} instead).
   }
   \item{pattern}{\link{sprintf} pattern for the label. \code{NULL}
     selects the same default as \code{plot.roc(print.auc.pattern =

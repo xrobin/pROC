@@ -105,6 +105,8 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
     method =)}, or \code{confint(auc1)}, \code{confint(auc1, "coords")} or
     \code{confint(auc1, "thresholds")} for a partial AUC.}
   \item{\code{roc(plot = TRUE)}}{\code{plot(roc1)}.}
+  \item{\code{auc} of \code{roc}}{leave the default: \code{roc} computes
+    the full AUC.}
   \item{The partial AUC arguments (\code{partial.auc},
     \code{partial.auc.focus} and \code{partial.auc.correct}) of
     \code{roc}, \code{multiclass.roc}, \code{ci}, \code{ci.auc},

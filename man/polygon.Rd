@@ -43,8 +43,7 @@ max_polygon(x, ...)
 \arguments{
   \item{x}{a \code{\link{roc}}, \code{\link{smooth.roc}} or \code{\link{auc}}
     object. The \code{roc}/\code{smooth.roc} methods use \code{x$auc}
-    (compute one first, with \code{\link{auc}} or \code{roc(..., auc =
-    TRUE)}, if missing). The \code{auc} method draws the polygon
+    (if it has none, pass \code{\link{auc}(x)} instead). The \code{auc} method draws the polygon
     on the curve in \code{attr(x, "roc")}, which may itself be a
     \code{smooth.roc}. Partial AUC bounds, for both
     functions, are taken from the \code{auc} object's own attributes.

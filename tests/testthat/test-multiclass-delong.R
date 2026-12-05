@@ -34,7 +34,7 @@ mc.ovo2 <- multiclass.roc(mc.response, mc.scores2)
 test_that("the DeLong variance of a multiclass AUC is that of Xu (2024)", {
   expect_equal(var(mc.ovo), xu_covariance(mc.response, mc.scores))
   expect_equal(var(mc.ovo, method = "delong"), xu_covariance(mc.response, mc.scores))
-  expect_equal(var(mc.ovo$auc), xu_covariance(mc.response, mc.scores))
+  expect_equal(var(auc(mc.ovo)), xu_covariance(mc.response, mc.scores))
   expect_equal(var(mc.ovo2), xu_covariance(mc.response, mc.scores2))
   expect_message(covariance <- cov(mc.ovo, mc.ovo2), "Setting paired: TRUE")
   expect_equal(covariance, xu_covariance(mc.response, mc.scores, mc.scores2))

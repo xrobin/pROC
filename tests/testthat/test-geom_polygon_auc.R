@@ -2,7 +2,7 @@ context("geom_polygon_auc")
 
 test_that("geom_polygon_auc is inserted behind the ROC curve", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  p <- ggroc(r.s100b) + geom_polygon_auc(r.s100b$auc)
+  p <- ggroc(r.s100b) + geom_polygon_auc(auc(r.s100b))
   expect_equal(
     layer_geom_classes(p),
     c("GeomPolygon", "GeomLine")
@@ -24,7 +24,7 @@ test_that("geom_polygon_auc stays behind the ROC line when other layers are on t
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   p <- ggroc(r.s100b) +
     ggplot2::geom_point() +
-    geom_polygon_auc(r.s100b$auc)
+    geom_polygon_auc(auc(r.s100b))
   expect_equal(
     layer_geom_classes(p),
     c("GeomPolygon", "GeomLine", "GeomPoint")
@@ -33,7 +33,7 @@ test_that("geom_polygon_auc stays behind the ROC line when other layers are on t
 
 test_that("geom_polygon_auc follows the parent plot's axes", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  p <- ggroc(r.s100b, legacy.axes = TRUE) + geom_polygon_auc(r.s100b$auc)
+  p <- ggroc(r.s100b, legacy.axes = TRUE) + geom_polygon_auc(auc(r.s100b))
   expect_match(
     rlang::as_label(p@layers[[1]]$mapping$x),
     "1-specificity",
@@ -44,7 +44,7 @@ test_that("geom_polygon_auc follows the parent plot's axes", {
 test_that("geom_polygon_auc works on a ggroc.list plot", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   p <- ggroc(list(r.s100b, smooth(r.s100b)), colour = "red", linetype = 2, linewidth = 3) +
-    geom_polygon_auc(r.s100b$auc)
+    geom_polygon_auc(auc(r.s100b))
   expect_error(ggplot2::ggplot_build(p), NA)
 })
 
@@ -59,14 +59,14 @@ test_that("geom_polygon_auc closes a smooth ROC below the identity line", {
 
 test_that("geom_polygon_auc works", {
   test_geom_polygon_auc_screenshot <- function() {
-    print(ggroc(r.s100b) + geom_polygon_auc(r.s100b$auc))
+    print(ggroc(r.s100b) + geom_polygon_auc(auc(r.s100b)))
   }
   expect_ggroc_doppelganger("geom_polygon_auc.screenshot", test_geom_polygon_auc_screenshot)
 })
 
 test_that("geom_polygon_auc works with percent and legacy.axes = TRUE", {
   test_geom_polygon_auc_percent_legacy_screenshot <- function() {
-    print(ggroc(r.s100b.percent, legacy.axes = TRUE) + geom_polygon_auc(r.s100b.percent$auc))
+    print(ggroc(r.s100b.percent, legacy.axes = TRUE) + geom_polygon_auc(auc(r.s100b.percent)))
   }
   expect_ggroc_doppelganger("geom_polygon_auc.percent.legacy.screenshot", test_geom_polygon_auc_percent_legacy_screenshot)
 })
@@ -136,7 +136,7 @@ test_that("geom_polygon_auc works with a list in facets", {
 
 test_that("geom_polygon_auc of a curve whose auc has no curve draws that curve", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  curve <- roc.test(r.s100b$auc, r.wfns)$roc1
+  curve <- roc.test(auc(r.s100b), r.wfns)$roc1
   expect_identical(
     ggplot2::layer_data(ggroc(curve) + geom_polygon_auc(curve), 1),
     ggplot2::layer_data(ggroc(r.s100b) + geom_polygon_auc(r.s100b), 1)

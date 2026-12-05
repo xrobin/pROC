@@ -26,12 +26,7 @@ var.default <- function(...) {
 }
 
 var.auc <- function(auc, ...) {
-  # Change roc from an auc to a roc object but keep the auc specifications
-  roc <- auc
-  attr(auc, "roc") <- NULL
-  roc <- roc_utils_curve_of_area(roc)
-  roc$auc <- auc
-  # Pass to var.roc
+  roc <- roc_utils_with_auc(auc)
   var.roc(roc, ...)
 }
 
@@ -69,10 +64,7 @@ var.roc <- function(roc,
                     parallel = FALSE,
                     cl = NULL,
                     ...) {
-  # We need an auc
-  if (is.null(roc$auc) | !reuse.auc) {
-    roc$auc <- auc(roc, ...)
-  }
+  roc <- roc_utils_with_auc(roc, reuse.auc, ...)
 
   if (roc_utils_is_perfect_curve(roc)) {
     warning("var() of a ROC curve with AUC == 1 is always 0 and can be misleading.")

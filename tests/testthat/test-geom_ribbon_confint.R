@@ -63,7 +63,7 @@ test_that("geom_ribbon_confint takes the results of confint only", {
   ci_se <- ci.se(r.s100b, specificities = c(0.25, 0.5), boot.n = 10, progress = "none")
   expect_error(
     geom_ribbon_confint(ci_se),
-    "geom_ribbon_confint() draws the confidence intervals of confint(), not an object of class 'ci.se': compute them with confint(), or draw this one with plot().",
+    "geom_ribbon_confint() draws the confidence intervals of confint(), not an object of class 'ci.se': compute them with confint().",
     fixed = TRUE
   )
   expect_error(

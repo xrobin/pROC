@@ -32,14 +32,15 @@ test_that("text(auc), text(confint) and text(roc) match roc_utils_auc_label()", 
   on.exit(dev.off())
 
   plot(r.s100b)
-  expect_identical(text(r.s100b$auc), roc_utils_auc_label(r.s100b$auc))
-  expect_identical(text(r.s100b), roc_utils_auc_label(r.s100b$auc))
+  expect_identical(text(auc(r.s100b)), roc_utils_auc_label(auc(r.s100b)))
+  expect_identical(text(r.s100b), roc_utils_auc_label(auc(r.s100b)))
 
   plot(r.s100b.percent)
-  expect_identical(text(r.s100b.percent$auc), roc_utils_auc_label(r.s100b.percent$auc))
+  expect_identical(text(auc(r.s100b.percent)), roc_utils_auc_label(auc(r.s100b.percent)))
 
   plot(r.s100b.partial1)
-  expect_identical(text(r.s100b.partial1$auc), roc_utils_auc_label(r.s100b.partial1$auc))
+  pauc <- auc(r.s100b, partial.auc = c(0.9, 0.99))
+  expect_identical(text(pauc), roc_utils_auc_label(pauc))
 
   roc_ci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, boot.n = 100, quiet = TRUE)
   plot(roc_ci)
@@ -71,7 +72,7 @@ test_that("polygon of a curve whose auc has no curve draws that curve", {
   pdf(NULL)
   on.exit(dev.off())
 
-  curve <- roc.test(r.s100b.partial1$auc, auc(r.wfns, partial.auc = attr(r.s100b.partial1$auc, "partial.auc")), boot.n = 10)$roc1
+  curve <- roc.test(auc(r.s100b, partial.auc = c(0.9, 0.99)), auc(r.wfns, partial.auc = c(0.9, 0.99)), boot.n = 10)$roc1
   plot(curve)
   captured <- capture_polygon_call(polygon(curve))
   expect_equal(polygon_area(captured$x, captured$y), as.numeric(r.s100b.partial1$auc))
@@ -91,7 +92,7 @@ test_that("polygon/max_polygon/text work on 'auc', 'roc' and 'smooth.roc'", {
   pdf(NULL)
   on.exit(dev.off())
 
-  aucobj <- r.s100b$auc
+  aucobj <- auc(r.s100b)
   plot(r.s100b)
   expect_identical(polygon(aucobj), aucobj)
   expect_identical(max_polygon(aucobj), aucobj)
@@ -195,9 +196,9 @@ test_that("polygon/max_polygon/text error on a 'multiclass.auc'", {
 
 test_that("polygon/max_polygon/text error when no device is open", {
   skip_if(dev.cur() != 1, "a device is already open outside this test")
-  expect_error(polygon(r.s100b$auc), "plot")
-  expect_error(max_polygon(r.s100b$auc), "plot")
-  expect_error(text(r.s100b$auc), "plot")
+  expect_error(polygon(auc(r.s100b)), "plot")
+  expect_error(max_polygon(auc(r.s100b)), "plot")
+  expect_error(text(auc(r.s100b)), "plot")
 })
 
 test_that("plot.roc(auc.polygon=TRUE, max.auc.polygon=TRUE, print.auc=TRUE) matches the add-on functions via panel.first", {
@@ -375,7 +376,7 @@ test_that("text does not take the objects of ci", {
   plot(r.s100b)
   expect_error(
     text(ci.auc(r.s100b)),
-    "text() draws the confidence intervals of confint(), not an object of class 'ci.auc': compute them with confint(), or print the one stored in a curve with plot(print.auc = TRUE).",
+    "text() draws the confidence intervals of confint(), not an object of class 'ci.auc': compute them with confint().",
     fixed = TRUE
   )
   # the other CIs have no label
@@ -492,7 +493,8 @@ test_that("points() returns its argument invisibly, and needs an open plot", {
   plot(r.s100b)
   expect_invisible(points(r.s100b))
   expect_identical(points(r.s100b), r.s100b)
-  expect_identical(points(r.s100b.partial$auc), r.s100b.partial$auc)
+  pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
+  expect_identical(points(pauc), pauc)
   sm <- smooth(r.s100b)
   expect_identical(points(sm), sm)
   msg <- "Only 'best' 'thresholds' can be marked on a smoothed or average ROC curve."
@@ -504,7 +506,7 @@ test_that("points() returns its argument invisibly, and needs an open plot", {
 test_that("points() needs an open plot", {
   skip_if(dev.cur() != 1, "a device is already open outside this test")
   expect_error(points(r.s100b), "plot")
-  expect_error(points(r.s100b$auc), "plot")
+  expect_error(points(auc(r.s100b)), "plot")
 })
 
 test_that("points() draws nothing when no threshold is in the partial AUC window", {

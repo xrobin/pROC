@@ -441,3 +441,18 @@ test_that("re-paired fitdistr curves keep the names of the density functions", {
   expect_identical(paired$fit.controls$densfun, "dnorm")
   expect_identical(paired$fit.cases$densfun, "normal")
 })
+
+test_that("curves paired again on their shared observations keep the AUC of the input curves", {
+  s100b <- aSAH$s100b
+  s100b[1] <- NA
+  ndka <- aSAH$ndka
+  ndka[2] <- NA
+  r1 <- roc(aSAH$outcome, s100b, quiet = TRUE)
+  r2 <- roc(aSAH$outcome, ndka, quiet = TRUE, auc = FALSE)
+  pair <- are.paired(r1, r2, return.paired.rocs = TRUE)
+  expect_equal(as.numeric(attr(pair, "roc1")$auc), as.numeric(auc(attr(pair, "roc1"))))
+  expect_null(attr(pair, "roc2")$auc)
+  pair <- are.paired(r1, r2, return.paired.rocs = TRUE, reuse.auc = FALSE)
+  expect_null(attr(pair, "roc1")$auc)
+  expect_null(attr(pair, "roc2")$auc)
+})

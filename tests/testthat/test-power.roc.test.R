@@ -375,10 +375,10 @@ test_that("power.roc.test re-pairs curves with NAs at different positions", {
 
 test_that("power.roc.test accepts the auc of a percent ROC curve", {
   # Not first: an auc object as the first argument is its curve (power.roc.test.auc)
-  res <- power.roc.test(ncases = 41, ncontrols = 72, auc = r.s100b.percent$auc)
+  res <- power.roc.test(ncases = 41, ncontrols = 72, auc = auc(r.s100b.percent))
   expect_equal(as.numeric(res$auc), as.numeric(r.s100b$auc))
   expect_equal(res$power, 0.9904833, tolerance = 0.000001)
-  res <- power.roc.test(sig.level = 0.05, power = 0.95, kappa = 1.7, auc = r.s100b.percent$auc)
+  res <- power.roc.test(sig.level = 0.05, power = 0.95, kappa = 1.7, auc = auc(r.s100b.percent))
   expect_equal(res$ncases, 29.29764, tolerance = 0.000001)
   expect_equal(res$ncontrols, 49.806, tolerance = 0.000001)
 })
@@ -446,7 +446,7 @@ test_that("power.roc.test with binormal parameters refuses different FPR ranges"
 })
 
 test_that("power.roc.test bootstraps a partial AUC with one ROC curve", {
-  for (curve in list(r.s100b.partial, r.s100b.percent.partial1, r.s100b.partial$auc)) {
+  for (curve in list(r.s100b.partial, r.s100b.percent.partial1, auc(r.s100b, partial.auc = c(1, 0.9)))) {
     res <- power.roc.test(curve, boot.n = 10)
     expect_true(res$power >= 0 && res$power <= 1)
   }
@@ -461,10 +461,10 @@ test_that("power.roc.test bootstraps a partial AUC with one ROC curve", {
   expect_true(power.roc.test(r.s100b, reuse.auc = FALSE, partial.auc = c(1, 0.8), boot.n = 10)$power <= 1)
   # Obuchowski et al. (2004) is for the full AUC
   expect_error(power.roc.test(r.s100b.partial, method = "obuchowski"), "only available for the full AUC")
-  expect_error(power.roc.test(r.s100b.partial$auc, power = 0.9, method = "obuchowski"), "only available for the full AUC")
+  expect_error(power.roc.test(auc(r.s100b, partial.auc = c(1, 0.9)), power = 0.9, method = "obuchowski"), "only available for the full AUC")
   # The auc object of a partial AUC as the 'auc' of the numeric method
-  expect_error(power.roc.test(ncases = 41, ncontrols = 72, auc = r.s100b.partial$auc), "only available for the full AUC")
-  expect_error(power.roc.test(power = 0.9, auc = r.s100b.percent.partial1$auc), "only available for the full AUC")
+  expect_error(power.roc.test(ncases = 41, ncontrols = 72, auc = auc(r.s100b, partial.auc = c(1, 0.9))), "only available for the full AUC")
+  expect_error(power.roc.test(power = 0.9, auc = auc(r.s100b.percent, partial.auc = c(90, 99))), "only available for the full AUC")
   expect_error(power.roc.test(power = 0.9, auc = auc(r.s100b, partial.auc = c(1, 0.8))), "only available for the full AUC")
   corrected <- auc(r.s100b, partial.auc = c(1, 0.8), partial.auc.correct = TRUE)
   expect_error(power.roc.test(power = 0.9, auc = corrected), "only available for the full AUC")
@@ -473,7 +473,7 @@ test_that("power.roc.test bootstraps a partial AUC with one ROC curve", {
   # Plain numbers and full auc objects are unchanged
   expect_equal(power.roc.test(auc = 0.16, power = 0.9)$ncases, 12.262971, tolerance = 1e-6)
   expect_equal(
-    power.roc.test(power = 0.9, auc = r.s100b$auc)$ncases,
+    power.roc.test(power = 0.9, auc = auc(r.s100b))$ncases,
     power.roc.test(auc = as.numeric(r.s100b$auc), power = 0.9)$ncases
   )
   expect_equal(
@@ -658,15 +658,15 @@ test_that("power.roc.test with DeLong is finite when the better, correlated curv
 
 test_that("power.roc.test takes auc objects as their curves", {
   # One curve: the AUC and the sample size of the curve
-  expect_equal(power.roc.test(r.s100b$auc), power.roc.test(r.s100b))
-  expect_equal(power.roc.test(r.s100b$auc, power = 0.9), power.roc.test(r.s100b, power = 0.9))
+  expect_equal(power.roc.test(auc(r.s100b)), power.roc.test(r.s100b))
+  expect_equal(power.roc.test(auc(r.s100b), power = 0.9), power.roc.test(r.s100b, power = 0.9))
   # Two curves, as auc objects or mixed with a curve: 1.19.1 read the
   # second auc as 'ncontrols' and returned a one-curve power
   ref <- power.roc.test(r.s100b, r.ndka)
-  expect_equal(unclass(power.roc.test(r.s100b$auc, r.ndka$auc)), unclass(ref))
-  expect_equal(unclass(power.roc.test(r.s100b$auc, r.ndka)), unclass(ref))
-  expect_equal(unclass(power.roc.test(r.s100b, r.ndka$auc)), unclass(ref))
-  expect_equal(power.roc.test(r.s100b$auc, r.ndka$auc)$power, 0.2846123, tolerance = 1e-6)
+  expect_equal(unclass(power.roc.test(auc(r.s100b), auc(r.ndka))), unclass(ref))
+  expect_equal(unclass(power.roc.test(auc(r.s100b), r.ndka)), unclass(ref))
+  expect_equal(unclass(power.roc.test(r.s100b, auc(r.ndka))), unclass(ref))
+  expect_equal(power.roc.test(auc(r.s100b), auc(r.ndka))$power, 0.2846123, tolerance = 1e-6)
 })
 
 test_that("power.roc.test works with one binormal smoothed curve", {
@@ -834,7 +834,7 @@ test_that("power.roc.test refuses the methods that var and cov refuse for smooth
 })
 
 test_that("power.roc.test explains that an auc object given as 'auc' is a curve", {
-  expect_error(power.roc.test(auc = r.s100b$auc, power = 0.9), "as.numeric()", fixed = TRUE)
+  expect_error(power.roc.test(auc = auc(r.s100b), power = 0.9), "as.numeric()", fixed = TRUE)
 })
 
 test_that("power.roc.test uses the partial AUC of auc objects", {
@@ -869,7 +869,7 @@ test_that("power.roc.test of unpaired curves is the power of the unpaired roc.te
   expect_equal(res21$power, res$power)
   expect_identical(res21$ncases, c(21L, 20L))
   # auc objects, percent
-  expect_equal(unclass(power.roc.test(u.s100b$auc, u.ndka$auc, paired = FALSE)), unclass(res))
+  expect_equal(unclass(power.roc.test(auc(u.s100b), auc(u.ndka), paired = FALSE)), unclass(res))
   u.s100b.percent <- roc(aSAH$outcome[1:60], aSAH$s100b[1:60], percent = TRUE, quiet = TRUE)
   u.ndka.percent <- roc(aSAH$outcome[61:113], aSAH$ndka[61:113], percent = TRUE, quiet = TRUE)
   expect_equal(power.roc.test(u.s100b.percent, u.ndka.percent, paired = FALSE)$power, res$power)

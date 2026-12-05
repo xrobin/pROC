@@ -80,10 +80,8 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 }
 
 \details{
-  This function is typically called from \code{\link{roc}} when \code{auc=TRUE}
-  (default). It is also used by \code{\link{ci}}. When it is called with
-  two vectors (response, predictor) or a formula (response~predictor)
-  arguments, the \code{\link{roc}} function is called and only the AUC is
+  When this function is called with two vectors (response, predictor)
+  or a formula (response~predictor) arguments, the \code{\link{roc}} function is called and only the AUC is
   returned.
 
   By default the total area under the curve is computed, but a partial AUC (pAUC)

@@ -59,7 +59,7 @@ roc1 <- roc(aSAH$outcome, aSAH$s100b)
 roc2 <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
 
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-ggroc(roc1) + geom_polygon_auc(roc1$auc)
+ggroc(roc1) + geom_polygon_auc(auc(roc1))
 
 ggroc(roc2, legacy.axes = TRUE) + geom_polygon_auc(roc2)
 

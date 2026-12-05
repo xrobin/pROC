@@ -115,12 +115,7 @@ roc.test.default <- function(response, predictor1, predictor2 = NULL, na.rm = TR
 roc.test.auc <- function(roc1, roc2, ...) {
   # First save the names
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
-  # Change roc1 from an auc to a roc object but keep the auc specifications
-  auc1 <- roc1
-  attr(auc1, "roc") <- NULL
-  roc1 <- roc_utils_curve_of_area(roc1)
-  roc1$auc <- auc1
-  # Pass to roc.test.roc
+  roc1 <- roc_utils_with_auc(roc1)
   testres <- roc.test.roc(roc1, roc2, ...)
   testres$call <- match.call()
   testres$data.names <- data.names
@@ -412,14 +407,7 @@ roc.test.roc <- function(roc1, roc2,
     if (smooth) {
       roc_utils_stop_if_numeric_density(roc1, "the statistic on")
     }
-    if (is.null(roc1$auc) | !reuse.auc) {
-      if (smooth) {
-        # Named: smooth = TRUE in ... (from roc.test.default) would match it
-        roc1$auc <- auc(smooth.roc = roc1, ...)
-      } else {
-        roc1$auc <- auc(roc1, ...)
-      }
-    }
+    roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
     if (missing(method) || is.null(method)) {
       # As var()
       method <- if (roc_utils_has_ml(roc1)) {
@@ -449,12 +437,8 @@ roc.test.roc <- function(roc1, roc2,
       data.names = data.names
     ))
   }
-  # If roc2 is an auc, take the roc but keep the auc specifications
   if (inherits(roc2, "auc")) {
-    auc2 <- roc2
-    attr(auc2, "roc") <- NULL
-    roc2 <- roc_utils_curve_of_area(roc2)
-    roc2$auc <- auc2
+    roc2 <- roc_utils_with_auc(roc2)
   }
   roc_utils_stop_if_not_curve(roc2, "roc2")
 
@@ -486,6 +470,9 @@ roc.test.roc <- function(roc1, roc2,
     roc1 <- attr(rocs.are.paired, "roc1")
     roc2 <- attr(rocs.are.paired, "roc2")
   }
+  # The AUCs of the curves as paired, before they are unsmoothed
+  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
+  roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
   # Unsmooth after the pairing, which re-pairs smoothed curves with their
   # smoothed AUC
   if (smooth1) {
@@ -493,22 +480,6 @@ roc.test.roc <- function(roc1, roc2,
   }
   if (smooth2) {
     roc2 <- roc_utils_unsmooth(roc2)
-  }
-
-  # check that the AUC was computed, or do it now
-  if (is.null(roc1$auc) | !reuse.auc) {
-    if (smooth1) {
-      roc1$auc <- auc(smooth.roc = roc_utils_resmooth(roc1, smoothing.args$roc1), ...)
-    } else {
-      roc1$auc <- auc(roc1, ...)
-    }
-  }
-  if (is.null(roc2$auc) | !reuse.auc) {
-    if (smooth2) {
-      roc2$auc <- auc(smooth.roc = roc_utils_resmooth(roc2, smoothing.args$roc2), ...)
-    } else {
-      roc2$auc <- auc(roc2, ...)
-    }
   }
 
   # Test on fractions: the curves can have different scales (percent). The

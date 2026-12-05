@@ -58,8 +58,7 @@ geom_roc_threshold.basic.roc <- function(data,
 
 geom_roc_threshold.basic.auc <- function(data, ...) {
   # The curve, with the (partial) AUC specification of the auc object
-  roc <- roc_utils_curve_of_area(data)
-  roc$auc <- data
+  roc <- roc_utils_with_auc(data)
   geom_roc_threshold(roc, ...)
 }
 
