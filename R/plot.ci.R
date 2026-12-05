@@ -17,9 +17,9 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-# The released plot() methods of the objects of ci(). The drawings of the
-# bands are shared with polygon() on the results of confint() below: the
-# internal routines take the points and their bounds.
+# The released plot() methods of the objects of ci(), superseded by the
+# drawing of the results of confint() in plot.confint.R, whose band routines
+# they share: the internal routines take the points and their bounds.
 
 plot.ci.thresholds <- function(x, length = .01 * ifelse(attr(x, "roc")$percent, 100, 1), col = par("fg"), ...) {
   roc_utils_stop_if_no_device("plot.ci.thresholds")
