@@ -36,8 +36,8 @@ released under a GPL-3 license.
 
 ## Building the ROC curve
 
-This first benchmark looks at the time needed to building the ROC curve only, and getting sensitivities, specificities and thresholds. Only packages allowing turn off the
-calculation of the AUC, or not computing it by default, were tested.
+This first benchmark looks at the time needed to build the ROC curve, and get sensitivities, specificities and thresholds. pROC computes the AUC with the curve.
+Among the other packages, only those allowing to turn off the calculation of the AUC, or not computing it by default, were tested.
 
 ```{r, echo = FALSE}
 # Simply compute sensitivity, specificity and thresholds
@@ -51,8 +51,7 @@ rocr_roc <- function(predictor, response) {
 }
 
 proc_roc <- function(response, predictor) {
-  r <- pROC::roc(response, predictor, algorithm = 2, levels = c(0, 1), direction = "<",
-                 auc = FALSE)
+  r <- pROC::roc(response, predictor, algorithm = 2, levels = c(0, 1), direction = "<")
   se <- r$sensitivities
   sp <- r$specificities
   thr <- r$thresholds
