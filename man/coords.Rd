@@ -164,7 +164,7 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   is issued. Pass an ordered value such as
   \code{ordered("best", levels = levels(roc$predictor))} to select the
   level unambiguously. On a numeric ROC curve, a character \code{x} is
-  still matched with \code{\link{match.arg}} as in pROC 1.19.1.
+  matched with \code{\link{match.arg}}.
 
   When the ROC was built from an ordered predictor and
   \code{input="threshold"}, the \code{threshold} column is taken from
