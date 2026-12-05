@@ -74,10 +74,14 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   oroc1 <- oroc2 <- NULL # the original smoothed curves, if any
   # 'roc' with the AUC specification (reuse.auc) and the CI computed again
   # with the arguments (reuse.ci) of 'source': the input curve, or the
-  # smoothed curve for its empirical curve (whose AUC and CI are not stored)
+  # smoothed curve for its empirical curve (whose AUC and CI are not stored).
+  # Without an AUC to reuse, 'roc' has none, as 'source'.
   with.auc <- function(roc, source) {
-    if (reuse.auc && !is.null(roc) && !is.null(source$auc)) {
-      roc$auc <- roc_utils_reuse_auc(roc, source$auc)
+    if (!is.null(roc)) {
+      roc$auc <- NULL
+      if (reuse.auc && !is.null(source$auc)) {
+        roc$auc <- roc_utils_reuse_auc(roc, source$auc)
+      }
     }
     roc
   }
@@ -140,8 +144,8 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
       idx.exclude <- is.na(roc1$original.predictor) | is.na(roc2$original.predictor) | is.na(roc1$original.response) | !roc1$original.response %in% roc1$levels
       # (a missing or null observation weight leaves the observation out of both curves)
       idx.exclude[is.na(roc1$original.weights) | roc1$original.weights == 0] <- TRUE
-      roc1.paired <- roc(roc1$original.response[!idx.exclude], roc1$original.predictor[!idx.exclude], levels = roc1$levels, percent = roc1$percent, na.rm = FALSE, direction = roc1$direction, auc = FALSE, weights = roc1$original.weights[!idx.exclude])
-      roc2.paired <- roc(roc2$original.response[!idx.exclude], roc2$original.predictor[!idx.exclude], levels = roc2$levels, percent = roc2$percent, na.rm = FALSE, direction = roc2$direction, auc = FALSE, weights = roc2$original.weights[!idx.exclude])
+      roc1.paired <- roc(roc1$original.response[!idx.exclude], roc1$original.predictor[!idx.exclude], levels = roc1$levels, percent = roc1$percent, na.rm = FALSE, direction = roc1$direction, weights = roc1$original.weights[!idx.exclude])
+      roc2.paired <- roc(roc2$original.response[!idx.exclude], roc2$original.predictor[!idx.exclude], levels = roc2$levels, percent = roc2$percent, na.rm = FALSE, direction = roc2$direction, weights = roc2$original.weights[!idx.exclude])
       # Print the data as the input curves, not as the expressions above
       for (field in c("call", "predictor.name", "response.name", "response.given")) {
         roc1.paired[[field]] <- roc1[[field]]
