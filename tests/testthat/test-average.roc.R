@@ -176,6 +176,19 @@ test_that("an average curve has no variance, bootstrap or test", {
   expect_error(cov(r, auc(averaged)), second, fixed = TRUE)
   expect_error(roc.test(r, averaged), second, fixed = TRUE)
   expect_error(power.roc.test(r, averaged), second, fixed = TRUE)
+  refused <- function(what) sprintf("'%s' not available for average ROC curves: they hold no observations.", what)
+  for (x in list(averaged, auc(averaged))) {
+    expect_error(var(x), refused("var"), fixed = TRUE)
+    expect_error(cov(x, r), refused("cov"), fixed = TRUE)
+    expect_error(roc.test(x, r), refused("roc.test"), fixed = TRUE)
+    expect_error(are.paired(x, r), refused("are.paired"), fixed = TRUE)
+  }
+  expect_error(smooth(averaged), refused("smooth"), fixed = TRUE)
+  expect_error(power.roc.test(averaged), refused("power.roc.test"), fixed = TRUE)
+  expect_error(confint(auc(averaged)), refused("confint"), fixed = TRUE)
+  in.list <- "All the elements of the list must be 'roc', 'smooth.roc' or 'auc' objects."
+  expect_error(roc.test(list(r, averaged)), in.list, fixed = TRUE)
+  expect_error(cov(list(r, averaged)), in.list, fixed = TRUE)
 })
 
 test_that("power.roc.test takes the AUC of an average curve as its value", {

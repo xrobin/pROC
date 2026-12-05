@@ -56,7 +56,8 @@ cov.smooth.roc <- function(roc1, roc2, ...) {
 # Covariance matrix of the AUCs of a list of ROC curves. Other lists go
 # to stats::cov.
 cov.list <- function(x, ...) {
-  if (length(x) == 0 || !all(vapply(x, inherits, logical(1), c("roc", "smooth.roc", "auc", "aupr", "auprg")))) {
+  # A list without ROC curve or area is for stats::cov; pROC checks the others
+  if (!any(vapply(x, inherits, logical(1), c("basic.roc", "basic.auc", "aupr", "auprg")))) {
     return(stats::cov(x, ...))
   }
   cov_roc_list(x, ...)

@@ -138,3 +138,24 @@ print.average.roc <- function(x, digits = max(3, getOption("digits") - 3), call 
   print(x$auc, digits = digits, ...)
   invisible(x)
 }
+
+##########  What is not available for average curves  ##########
+
+# An average curve holds no observations: there is nothing to compute a
+# variance, a test, a pairing or a smoothing from. Its AUC is the only
+# 'basic.auc' without class 'auc', and its value is an expected AUC in
+# power.roc.test.numeric.
+average_not_available <- function(what) {
+  force(what)
+  function(...) {
+    stop(sprintf("'%s' not available for average ROC curves: they hold no observations.", what), call. = FALSE)
+  }
+}
+
+var.basic.roc <- var.basic.auc <- average_not_available("var")
+cov.basic.roc <- cov.basic.auc <- average_not_available("cov")
+roc.test.basic.roc <- roc.test.basic.auc <- average_not_available("roc.test")
+are.paired.basic.roc <- are.paired.basic.auc <- average_not_available("are.paired")
+smooth.basic.roc <- average_not_available("smooth")
+power.roc.test.basic.roc <- average_not_available("power.roc.test")
+confint.basic.auc <- average_not_available("confint")
