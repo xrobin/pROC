@@ -554,7 +554,7 @@ multiclass_has_delong <- function(mc) {
     !anyNA(mc$predictor[multiclass_rows(mc), as.character(mc$levels)])
 }
 
-# The method of ci.auc, var, cov and roc.test for the multiclass curves 'mcs':
+# The method of confint, var, cov and roc.test for the multiclass curves 'mcs':
 # DeLong where it applies to all of them, the bootstrap otherwise
 multiclass_method <- function(method, mcs) {
   has.delong <- all(vapply(mcs, multiclass_has_delong, logical(1)))

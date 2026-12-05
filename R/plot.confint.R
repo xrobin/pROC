@@ -69,8 +69,8 @@ roc_utils_warn_low_definition <- function(n) {
 # goes under the curve from plot.roc(panel.first = ).
 # The bars and crosses are drawn by graphics::arrows(), with its arguments:
 # 'length' is in inches, and 'angle' and 'code' default to the flat heads at
-# both ends of an error bar. 0.05 inch is the cap that plot() draws for the
-# objects of ci() on a 7 x 7 inch device.
+# both ends of an error bar. 0.05 inch is the cap that the superseded plot()
+# of the ci objects draws on a 7 x 7 inch device.
 
 polygon.confint.roc <- function(x, col = "gainsboro", ...) {
   roc_utils_stop_if_no_device("polygon")
@@ -102,8 +102,7 @@ arrows.confint.roc <- function(x0, length = 0.05, angle = 90, code = 3, ...) {
 # The bars from 'lower' to 'upper' at the positions 'at' of the other axis,
 # drawn by graphics::arrows() with its arguments. It skips an arrow without
 # length with a warning: an interval with equal bounds is drawn as the flat
-# cap of the default bar instead, 'length' inches on each side, as plot()
-# draws it for the objects of ci(). The graphical parameters in ... are
+# cap of the default bar instead, 'length' inches on each side. The graphical parameters in ... are
 # recycled over the bars, as graphics::arrows() does.
 roc_utils_arrows <- function(at, lower, upper, horizontal, length, angle, code, ...) {
   flat <- lower == upper
@@ -160,7 +159,7 @@ text.confint.roc <- function(x, pattern = NULL, ...) {
 #   itself is not drawn, and other coordinates are left out with a warning.
 #   A threshold given several times has as many crosses;
 # - "coords", any other coordinate at a numeric 'x', is drawn against 'x'
-#   (the first coordinate only, as for a ci.coords).
+#   (the first coordinate only).
 # Returns the kind, whether the curve is in percent, and the points 'at' with
 # their 'lower' and 'upper' bounds; for thresholds, the 'specificity' and
 # 'sensitivity' of each with the lower bound, the point of the curve and the
@@ -275,10 +274,10 @@ roc_utils_confint_not_drawable <- function(by, at) {
 # The points of the curve that the CIs of the confint.roc 'x' at 'at' are of:
 # the centres of the crosses. Thresholds of the curve (levels on the curve of
 # an ordered predictor, not numbers) are its points. The "best" point is
-# searched as ci.coords searched it: on the curve, or within the partial AUC
+# searched as ci_coords_curve() searched it: on the curve, or within the partial AUC
 # kept with the result (confint.roc), with its best.method and
 # best.weights. It must be one point: with several best points (best.policy
-# "omit" or "random" of ci.coords) there is no centre.
+# "omit" or "random") there is no centre.
 roc_utils_confint_centre <- function(x, at, by) {
   roc <- attr(x, "roc")
   pair <- c("specificity", "sensitivity")

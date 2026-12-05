@@ -29,7 +29,8 @@
 #
 # The CIs of a curve are those of its full AUC, auc(object), and of an auc
 # object those of that AUC: the AUC stored in a curve is never read. Each CI
-# is computed by the function that ci() also calls, with only the arguments
+# is computed by the engines of confint.area.R and confint.points.R, which
+# the superseded ci functions share, with only the arguments
 # of confint, all named: anything else in '...' is reported by chkDots().
 confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level = 0.95, ...,
                                                              method = NULL,

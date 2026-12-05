@@ -13,7 +13,7 @@
     - ROC curves, smoothed curves and AUCs have a second class, 'basic.roc' or 'basic.auc': curves saved by an earlier version must be built again
   * Bumped dependencies to R >= 4.0.0, and ggplot2 >= 4.0.0
   * Added the 'weights' argument of 'roc' and 'multiclass.roc' (issue #96)
-  * Added the 'interpolate' argument of 'coords' and 'ci.coords'
+  * Added the 'interpolate' argument of 'coords' and 'confint'
   * Added 'average.roc' to average ROC curves vertically, horizontally or by threshold, with binomial confidence intervals from 'confint' (issue #41)
   * Bootstrap operations can run in parallel with the new 'cl' argument (issue #46)
   * Restored progress bars in bootstrap operations
@@ -21,35 +21,34 @@
   * Precision-recall:
     - 'coords' and 'ci.coords' use the Davis–Goadrich interpolation with 'x = "precision-recall"' (issue #171)
     - Added the "precision.gain" and "recall.gain" coordinates (issue #173)
-    - Added 'aupr' and 'auprg', the areas under the precision-recall and precision-recall-gain curves, with 'ci', 'var', 'cov', 'roc.test', 'are.paired' and plot methods (issue #176)
+    - Added 'aupr' and 'auprg', the areas under the precision-recall and precision-recall-gain curves, with 'confint', 'var', 'cov', 'roc.test', 'are.paired' and plot methods (issue #176)
   * 'multiclass.roc' (issue #175):
     - Added one-vs-rest curves with 'versus = "rest"'
     - Added weighted and micro averages with the 'average' argument of 'auc'
     - The pairwise curves are named, and the AUC of each pair or class is kept and printed
     - The binary curves in '$rocs' hold their (partial) AUC
     - Added 'plot', 'lines' and 'ggroc' methods (issue #56)
-    - Added 'ci', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
+    - Added 'confint', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
     - The ML method of paired binormal curves uses partially paired data (issue #189)
     - Added Metz and Kronman's test of two unpaired binormal smoothed curves with 'roc.test(method = "metz.kronman")' (issue #191)
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
-    - Added 'coef' and 'vcov' methods and 'ci(of = "parameters")' for binormal and proper smoothed curves (issue #190)
+    - Added 'coef', 'vcov' and 'confint' methods for binormal and proper smoothed curves (issue #190)
     - More accurate AUC of 'logcondens' smoothed curves
   * Variance, CIs and tests:
-    - Added the "ml" method to 'var', 'ci.auc', 'roc.test', 'cov' and 'power.roc.test' for binormal and proper smoothed curves (paired curves: binormal only)
+    - Added the "ml" method to 'var', 'confint', 'ci.auc', 'roc.test', 'cov' and 'power.roc.test' for binormal and proper smoothed curves (paired curves: binormal only)
     - The "obuchowski" methods of 'var', 'cov' and 'power.roc.test' use the maximum-likelihood binormal parameters
-    - 'ci.auc' computes the DeLong and ML CIs on the logit scale with 'scale = "logit"' (the default will change from "auc" to "logit" in pROC 1.21)
+    - 'confint' computes the DeLong and ML CIs of the AUC on the logit scale with 'scale = "logit"' (the default will change from "auc" to "logit" in pROC 1.21)
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)
     - 'roc.test' and 'cov' take a list of more than two ROC curves (issue #12)
     - 'roc.test' tests a single ROC curve (issue #39)
     - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, takes 'ncases' and 'ncontrols' with ROC curves, and names the test in its title
-    - The 'ci' functions compute one-sided CIs with the new 'sides' argument (issue #107)
+    - 'confint' computes one-sided CIs with the 'sides' argument (issue #107)
     - Added 'confint' methods, returning confidence intervals as data frames (issue #192), superseding 'ci' and the 'ci.*' functions, as described in the new '?ci_to_confint' help page (issue #203)
   * Ordered predictors are no longer converted to numeric (issue #63, https://xavier.robin.info/en/blog/2026/10/06/breaking-changes-for-ordered-predictors-in-upcoming-proc-1.20.0).
   * All-in-one calls are superseded by modular calls, described in the new '?all_in_one_calls' help page (issues #70 and #149):
     - Added 'polygon', 'max_polygon' and 'arrows' functions, 'text' and 'points' methods, and 'panel.first'/'panel.last' arguments to 'plot.roc'
-    - 'ci.coords' and 'ci.thresholds' accept 'auc' objects
     - Superseded, still working without a warning: 'auc', 'plot=TRUE', 'smooth=TRUE' and 'ci=TRUE' in 'roc', the partial AUC arguments outside 'auc', 'reuse.auc' and 'reuse.ci', the default and formula methods of 'auc', 'ci*', 'roc.test', 'plot.roc' and 'lines.roc', and the display arguments of 'plot.roc'
   * 'ggroc':
     - Added ggplot2 layers for 'ggroc' plots: 'geom_polygon_auc', 'geom_polygon_max_auc', 'geom_roc_identity', 'geom_text_auc', 'geom_roc_threshold', 'geom_ribbon_confint', 'geom_errorbar_confint', and 'geom_text_confint' (issue #129)

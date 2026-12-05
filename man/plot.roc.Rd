@@ -244,11 +244,12 @@ panel.last=NULL,
     skipped with a warning. Superseded by
     \code{\link[=polygon.confint.roc]{polygon}},
     \code{\link[=arrows.confint.roc]{arrows}} and
-    \code{\link[=text.auc]{text}} on the confidence
+    \code{\link[=text.confint.roc]{text}} on the confidence
     intervals of \code{\link[=confint.roc]{confint}} (see
     \link{all_in_one_calls}).}
   \item{ci.type, ci.col}{\code{type} and \code{col} arguments for
 	\code{\link{plot.ci}}. The special value \dQuote{no} disables the plotting of confidence intervals.
+	Superseded with \code{ci}.
   }
   \item{panel.first}{an expression to be evaluated after the grid is
     drawn and before the max-AUC polygon, identity line and curve, as in

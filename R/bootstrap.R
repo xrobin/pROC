@@ -106,14 +106,15 @@ bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified,
 # being repeated at two dozen call sites.
 #
 # FUN.VALUE is the NA replicate of the caller: a vector, or a matrix (a
-# replicate that is a data frame of numeric columns, such as ci.coords', is
+# replicate that is a data frame of numeric columns, such as those of the
+# coordinates, is
 # taken column by column, as a matrix; unlist() is much faster than
 # as.matrix()).
 # Every replicate must have its length and type: vapply() makes a wrong shape
 # an error instead of values shifted or recycled between replicates. The
 # replicates are assembled as vapply() does, one column (or one slice of the
 # array) per replicate, or with simplify = "rows" one row per replicate
-# (ci.se, ci.sp).
+# (the sensitivities or specificities of ci_rates()).
 bootstrap.replicates <- function(boot.n, FUN, ..., FUN.VALUE,
                                  simplify = c("columns", "rows"),
                                  progress = FALSE, cl = NULL) {
@@ -198,7 +199,7 @@ bootstrap.replicates.parallel <- function(cluster, boot.n, FUN, ...) {
   streams <- roc_utils_rng_streams(boot.n)
   # The extra arguments ride in the worker's environment rather than through
   # parLapply's '...': parLapply forwards those into clusterApply(x = , fun = )
-  # and ci.coords() passes an argument called 'x', which would collide.
+  # and ci_coords_curve() passes an argument called 'x', which would collide.
   #
   # quote = TRUE matters. The smoothing.args of a smoothed curve can hold
   # unevaluated expressions (such as a plotmath title), and do.call() would
@@ -417,7 +418,7 @@ roc_utils_resampled_roc <- function(roc, resampled) {
 # Errors in statistic() itself propagate. The caller then drops the NA
 # replicates once, with one warning (roc_utils_drop_na_replicates()).
 # With curve = FALSE, statistic() gets the resampled observations
-# (roc_utils_resample()) instead of a curve, for ci.thresholds.
+# (roc_utils_resample()) instead of a curve, for ci_thresholds_curve().
 bootstrap.replicate <- function(n, roc, stratified, statistic, ..., na, smoothing.args = NULL, curve = TRUE) {
   resampled <- bootstrap.resampled.curve(roc, stratified, smoothing.args, curve = curve)
   if (is.null(resampled)) {
@@ -456,13 +457,13 @@ bootstrap.resampled.curve <- function(roc, stratified, smoothing.args = NULL,
 #
 # 'x' is either a vector with one value per replicate, or a matrix. For a
 # matrix, 'margin' says which dimension indexes the replicates: 1 for one row
-# per replicate (ci.se, ci.sp), 2 for one column per replicate (the paired
+# per replicate (ci_rates()), 2 for one column per replicate (the paired
 # statistics of cov and roc.test). A replicate is always dropped whole, so
 # that paired statistics stay aligned -- getting this margin wrong silently
 # discarded a whole statistic instead of a replicate.
 # 'ignore' flags, along the other dimension, the statistics that are NA in
 # every replicate because they were requested for a missing value (NA 'x' in
-# ci.se, ci.sp or ci.thresholds): they do not make a replicate NA.
+# ci_rates() or ci_thresholds_curve()): they do not make a replicate NA.
 roc_utils_drop_na_replicates <- function(x, margin = 1L, ignore = FALSE) {
   if (is.matrix(x)) {
     bad <- apply(x, margin, function(replicate) anyNA(replicate[!ignore]))
@@ -486,7 +487,7 @@ roc_utils_drop_na_replicates <- function(x, margin = 1L, ignore = FALSE) {
 
 ##########  Statistics computed on each replicate  ##########
 
-# AUC (ci.auc, var, roc.test, cov). 'auc.args' are the partial AUC settings
+# AUC (confint, var, roc.test, cov). 'auc.args' are the partial AUC settings
 # of the original curve (bootstrap.auc.args()). auc.roc() also serves
 # smoothed curves.
 bootstrap.auc <- function(curve, auc.args) {
@@ -500,7 +501,7 @@ bootstrap.auc.args <- function(auc) {
   attributes(auc)[intersect(names(attributes(auc)), c("partial.auc", "partial.auc.focus", "partial.auc.correct"))]
 }
 
-# SE at given SP (ci.se) and SP at given SE (ci.sp)
+# SE at given SP and SP at given SE (ci_rates())
 bootstrap.se <- function(curve, sp) {
   coords(curve, sp, input = "specificity", ret = "sensitivity")[, 1]
 }
@@ -508,14 +509,14 @@ bootstrap.sp <- function(curve, se) {
   coords(curve, se, input = "sensitivity", ret = "specificity")[, 1]
 }
 
-# SE and SP at given thresholds (ci.thresholds): on the resampled
+# SE and SP at given thresholds (ci_thresholds_curve()): on the resampled
 # observations, without building the whole curve
 bootstrap.thresholds <- function(resampled, thresholds, direction) {
   weights <- roc_utils_class_weights(resampled)
   roc_utils_perfs_each(thresholds, resampled$controls, resampled$cases, direction, weights$controls, weights$cases)
 }
 
-# Coordinates (ci.coords). 'window' is the partial AUC range of a smoothed
+# Coordinates (ci_coords_curve()). 'window' is the partial AUC range of a smoothed
 # curve, where "best" is searched: the smoothing of the resample does not set
 # it (roc_utils_resmooth() drops the AUC). An empirical resample keeps the auc
 # of the original curve, and its range.
@@ -550,7 +551,7 @@ bootstrap.coords <- function(curve, x, input, ret, best.method, best.weights,
   ci_coords_numeric_columns(enforce.best.policy.if.needed(res, x, best.policy))
 }
 
-# The NA replicate of ci.coords
+# The NA replicate of ci_coords_curve()
 bootstrap.coords.na <- function(x, ret) {
   as.data.frame(matrix(NA_real_, length(x), length(ret), dimnames = list(NULL, ret)))
 }
@@ -605,7 +606,7 @@ bootstrap.list.replicate <- function(n, rocs, smoothing.args, paired, stratified
   }, numeric(1))
 }
 
-##########  AUC of one ROC curve (ci.auc)  ##########
+##########  AUC of one ROC curve (ci_auc_area())  ##########
 
 ci_auc_bootstrap <- function(roc, conf.level, sides, boot.n, boot.stratified, progress = FALSE,
                              cl = NULL) {

@@ -50,9 +50,10 @@ call=TRUE, ...)
 
 		   
 \arguments{
-  \item{x}{a roc, auc, aupr, auprg, ci or confint.roc object, from the
-    \link{roc}, \link{auc}, \link{aupr}, \link{auprg}, \link{ci} or
-    \link[=confint.roc]{confint} functions respectively.
+  \item{x}{a roc, auc, aupr, auprg, confint.roc or ci object, from the
+    \link{roc}, \link{auc}, \link{aupr}, \link{auprg},
+    \link[=confint.roc]{confint} or superseded \link{ci} functions
+    respectively.
   }
   \item{call}{if the call is printed.}
   \item{digits}{the number of significant figures to print. See
@@ -71,7 +72,7 @@ call=TRUE, ...)
 }
 
 \seealso{
-\code{\link{roc}}, \code{\link{auc}}, \code{\link{ci}}, \code{\link{coords}}
+\code{\link{roc}}, \code{\link{auc}}, \code{\link[=confint.roc]{confint}}, \code{\link{coords}}
 }
 \examples{
 data(aSAH)
@@ -86,10 +87,9 @@ print(smooth(roc1))
 # implicit printing
  roc(aSAH$outcome, aSAH$s100b)
 
-# Print an auc and a ci object, from the ROC object or calling
-# the dedicated function:
-print(roc1$auc)
-print(ci(roc1))
+# Print an AUC and its confidence interval:
+print(auc(roc1))
+print(confint(roc1))
 }
 
 \keyword{univar}

@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-pROC is an R package (on CRAN) for displaying and analyzing ROC curves: (partial) AUC, confidence intervals, curve comparison tests, smoothing, and power/sample size. It has a small Rcpp component. It is maintained by Xavier Robin.
+pROC is an R package (on CRAN) for displaying and analyzing ROC curves: (partial) AUC, confidence intervals (`confint`), curve comparison tests, smoothing, and power/sample size. It has a small Rcpp component. It is maintained by Xavier Robin.
 
 ## Commands
 
@@ -37,13 +37,19 @@ After changing `src/*.cpp` exports, regenerate bindings with `Rcpp::compileAttri
 
 ## Architecture
 
-**S3 classes and dispatch.** The main generics (`roc`, `auc`, `ci`, `ci.auc`, `ci.se`, `ci.sp`, `ci.thresholds`, `ci.coords`, `coords`, `smooth`, `var`, `cov`, `roc.test`, `plot`, `print`, ...) dispatch on these classes: `roc`, `smooth.roc`, `multiclass.roc`, `mv.multiclass.roc`, plus `formula`/`default` (and `data.frame` for `roc`) entry points. The `formula` and `default` methods usually just build a `roc` object (via `roc_utils_extract_formula` for formulas) and then call the `.roc` method. Result objects carry their own classes (`auc`, `ci.auc`, `ci.se`, `ci.sp`, `ci.thresholds`, `ci.coords`), and `R/groupGeneric.R` defines `Ops`/`Math` on them so that arithmetic drops the attributes.
+**S3 classes and dispatch.** The main generics (`roc`, `auc`, `confint`, `coords`, `smooth`, `var`, `cov`, `roc.test`, `plot`, `print`, ...) dispatch on these classes: `roc`, `smooth.roc`, `multiclass.roc`, `mv.multiclass.roc`, plus `formula`/`default` (and `data.frame` for `roc`) entry points. The `formula` and `default` methods usually just build a `roc` object (via `roc_utils_extract_formula` for formulas) and then call the `.roc` method. Result objects carry their own classes (`auc`, `aupr`, `confint.roc`, ...), and `R/groupGeneric.R` defines `Ops`/`Math` on the numeric ones so that arithmetic drops the attributes.
 
-**The `roc` object.** `roc.default` (R/roc.R) accepts one of three inputs: response+predictor, cases+controls, or density.cases+density.controls (the last one goes straight to a `smooth.roc`). It validates the input, resolves `levels` and `direction` (`"auto"` compares medians), then calls `roc_cc_nochecks`, the internal builder without argument checks. The object stores `sensitivities`, `specificities`, `thresholds`, `cases`, `controls`, `direction`, `percent`, `original.predictor/response`, `call`, and optionally `auc`/`ci`. A `smooth.roc` keeps the source curve in `attr(x, "roc")`, and an `auc` keeps its curve in `attr(auc, "roc")`.
+**The `roc` object.** `roc.default` (R/roc.R) accepts one of three inputs: response+predictor, cases+controls, or density.cases+density.controls (the last one goes straight to a `smooth.roc`). It validates the input, resolves `levels` and `direction` (`"auto"` compares medians), then calls `roc_cc_nochecks`, the internal builder without argument checks. The object stores `sensitivities`, `specificities`, `thresholds`, `cases`, `controls`, `direction`, `percent`, `original.predictor/response`, `call`, and optionally `auc` (and `ci`, from the superseded `roc(ci = TRUE)`). A `smooth.roc` keeps the source curve in `attr(x, "roc")`, and an `auc` keeps its curve in `attr(auc, "roc")`.
 
-**Argument pass-through via `...`.** `roc(..., auc=TRUE, ci=TRUE, plot=TRUE, smooth=TRUE)` forwards `...` to `auc`, `ci`, `plot.roc` and `smooth`. Partial AUC settings (`partial.auc`, `partial.auc.focus`, `partial.auc.correct`) are stored as attributes on the `auc` object, and later functions reuse them (`reuse.auc=TRUE`). Many functions re-call `auc(roc, ...)`, and every replay of a smoothing (roc.test, cov, are.paired, bootstrap) goes through `roc_utils_resmooth()`, which passes the stored `smoothing.args` as values. Changing argument names can therefore break callers far away.
+**Argument pass-through via `...`.** `roc(..., auc=TRUE, ci=TRUE, plot=TRUE, smooth=TRUE)` forwards `...` to `auc`, `ci`, `plot.roc` and `smooth` (the "all-in-one" calls, documented in `all_in_one_calls.Rd`; the modular calls such as `confint(auc(roc1, partial.auc = ...))` are preferred). Partial AUC settings (`partial.auc`, `partial.auc.focus`, `partial.auc.correct`) are stored as attributes on the `auc` object, and later functions reuse them (`reuse.auc=TRUE`). Many functions re-call `auc(roc, ...)`, and every replay of a smoothing (roc.test, cov, are.paired, bootstrap) goes through `roc_utils_resmooth()`, which passes the stored `smoothing.args` as values. Changing argument names can therefore break callers far away.
 
-**Percent handling.** `percent=TRUE` stores se/sp/AUC on a 0–100 scale. Statistical code (`ci.auc`, `var`, `cov`, `power.roc.test`, ...) converts to fractions with `roc_utils_unpercent()`, computes, then rescales the result. Converters for every result class are in `R/roc.utils.percent.R`. Partial AUC bounds must use the same scale as the curve.
+**Percent handling.** `percent=TRUE` stores se/sp/AUC on a 0–100 scale. Statistical code (`confint`, `var`, `cov`, `power.roc.test`, ...) converts to fractions with `roc_utils_unpercent()`, computes, then rescales the result. Converters for every result class are in `R/roc.utils.percent.R`. Partial AUC bounds must use the same scale as the curve.
+
+**Confidence intervals.** `confint` is the home of the CIs; `ci` and the specific `ci.*` functions are superseded (`ci_to_confint.Rd`, issue #203) and will be deprecated, then removed. Code for `confint` must never call `ci` functions or use their classes.
+- `R/confint.R`: the `confint` methods (`roc`, `smooth.roc`, `auc`, `aupr`, `auprg`, `multiclass.roc`, `average.roc`, ...) and their helpers (`roc_utils_confint_*`). They return a data frame of class `confint.roc`, with one row per interval.
+- `R/confint.area.R` (`ci_auc_area`, `ci_pr_area`, `ci_auc_multiclass`) and `R/confint.points.R` (`ci_rates`, `ci_thresholds_curve`, `ci_coords_curve`): the engines shared by `confint` and the `ci` functions. They return plain values without class; the `ci` wrappers set the `ci.*` classes with `roc_utils_as_ci()`. `ci_parameters` (in `R/binormal.R`) is the engine of the binormal parameters.
+- Engines take `call = sys.call(-1)` and raise their errors with it, so messages name the user's call. Assign an engine's result to a variable before passing it on: a call nested in another function's arguments is evaluated there, and `sys.call(-1)` then names that function.
+- `R/ci*.R` and `R/plot.ci.R` hold only the superseded `ci` code. Removing them, with their NAMESPACE entries, must leave `confint` working.
 
 **Statistical engines.**
 - DeLong (`R/delong.R` + `src/delong.cpp::delongPlacementsCpp`): fast placement-value computation, used for AUC CI, var/cov, and `roc.test` (paired and unpaired).
@@ -51,7 +57,7 @@ After changing `src/*.cpp` exports, regenerate bindings with `Rcpp::compileAttri
 - Other tests: Venkatraman (`R/venkatraman.R`), Obuchowski (`R/obuchowski.R`, used by `power.roc.test`), Hand & Till multiclass AUC (`R/multiclass.R`).
 - `R/coords.R` plus helpers in `R/roc.utils.R` (`roc_utils_calc_coords`, `roc_utils_optim_crit`, `roc_utils_match_coords_*_args`) compute curve coordinates and the "best" threshold (Youden or closest.topleft, with weights).
 
-**Plotting.** Base graphics: `plot.roc`, `lines.roc`, `plot.ci` (R/plot.roc.R, R/plot.ci.R). ggplot2 (Suggests only): `ggroc` and `geom_roc_auc`/`geom_polygon_auc`. Optional packages are loaded with `load.suggested.package()`.
+**Plotting.** Base graphics: `plot.roc`, `lines.roc` (R/plot.roc.R), and `polygon`, `arrows` and `text` methods of `confint` results (R/plot.confint.R); `plot.ci` (R/plot.ci.R) is superseded. ggplot2 (Suggests only): `ggroc`, `geom_roc_auc`/`geom_polygon_auc`, and `geom_ribbon_confint`/`geom_errorbar_confint`/`geom_text_confint` for `confint` results. Optional packages are loaded with `load.suggested.package()`.
 
 ## Tests
 
@@ -71,7 +77,7 @@ testthat edition with helpers in `tests/testthat/helper-*.R`:
 
 ### Bootstrap tests
 
-Bootstrap tests (`ci.*`, `var`/`cov` and `roc.test` with `method = "bootstrap"`, ...) are random, and CI runs them on ~8 jobs per push. A test that fails 1% of the time will break CI regularly.
+Bootstrap tests (`confint`, `var`/`cov` and `roc.test` with `method = "bootstrap"`, ...) are random, and CI runs them on ~8 jobs per push. A test that fails 1% of the time will break CI regularly.
 - **Assert only what holds for every resample.** Checks like "errors", "does not error" or "returns one best point" must hold by construction, not on typical resamples. A small margin in the fixture is not enough: aSAH points that tie or nearly tie flip between resamples. If the shared fixtures can't guarantee the property, build small synthetic data with a clear margin.
 - **Ordered predictors with few levels (`r.wfns`) lose levels in resamples.** An empty level gives a threshold with the same se/sp as its neighbour, which creates ties for "best".
 - **Measure before committing.** Run each new bootstrap expectation about 1000 times without a seed (e.g. `mean(replicate(1000, inherits(try(...), "try-error")))`) and check that the failure rate is exactly 0.
@@ -101,8 +107,8 @@ These rules apply to every change: bug fixes, reviews, and the bug-hunt PR (#148
 - **P6:** classes from packages pROC doesn't depend on (e.g. bit64's integer64) are out of scope.
 - **P7:** statistical changes need a source that was actually read, quoted with page and equation in the commit message. If a source is inaccessible, ask the maintainer for it.
 - **P8:** the shortcuts share one `...` between several functions. Don't add routing machinery (allow-lists, filters, re-matching of argument names) to make an argument combination work through a shortcut when the modular call works: document the modular call instead.
-  - A local fix in the shortcut's own code (no new routing, no copies of existing code) is fine. It is preferred when it makes twin entry points (default/formula, `ci`/`ci.auc`) behave the same.
-  - The shortcuts: `roc(smooth/ci/plot=TRUE)`, the curve-building default and formula methods of `auc`, `ci*`, `plot.roc`, `lines.roc` and `roc.test`, and `roc_`/`roc.data.frame` passing arguments on.
+  - A local fix in the shortcut's own code (no new routing, no copies of existing code) is fine. It is preferred when it makes twin entry points (default/formula, `confint` methods of a curve and of its `auc`) behave the same.
+  - The shortcuts: `roc(smooth/ci/plot=TRUE)`, the curve-building default and formula methods of `auc`, the superseded `ci*`, `plot.roc`, `lines.roc` and `roc.test`, and `roc_`/`roc.data.frame` passing arguments on.
 
 ### Arguments and behaviour
 - **Never silently reinterpret an argument.**
@@ -111,7 +117,7 @@ These rules apply to every change: bug fixes, reviews, and the bug-hunt PR (#148
 - **Invalid arguments fail clearly, and first.** An argument outside its domain (wrong type, out of range, unknown name) stops with an error that names the argument as the user typed it, before any computation. This is not P1: P1 is for degenerate data.
 - **No silent changes:** no allow-lists or name lists that can silently miss something. Never silently drop values.
 - **Twin functions behave the same.** When one gets an option, an override or a refusal, check the others:
-  - `coords`/`ci.coords`;
+  - `coords`/`confint(x, "coords")`;
   - `roc.test`/`cov`/`power.roc.test`;
   - `plot.roc(print.thres)`/`geom_roc_threshold`;
   - `power.roc.test(roc)`/`power.roc.test(auc =)`.

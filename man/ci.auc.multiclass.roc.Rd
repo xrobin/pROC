@@ -69,7 +69,7 @@
   }
   \item{of}{only \dQuote{auc} is available for multiclass curves.}
   \item{conf.level, sides, scale}{the width, the sides and the scale of
-    the confidence interval, as in \code{\link{ci.auc}}.
+    the confidence interval, as in \code{\link[=confint.roc]{confint}}.
   }
   \item{method}{the method to use: \dQuote{delong} or
     \dQuote{bootstrap}. By default \dQuote{delong} where it is available
@@ -94,7 +94,7 @@
     \code{are.paired}.
   }
   \item{progress, cl}{the progress bar and the cluster of the
-    bootstrap, as in \code{\link{ci.auc}}.
+    bootstrap, as in \code{\link[=confint.roc]{confint}}.
   }
   \item{\dots}{for \code{ci}, further arguments for \code{ci.auc}.
     Must be empty for the other functions.}
@@ -113,9 +113,9 @@
   observations of a class. With two classes and complementary columns,
   such as probabilities, it is the variance of DeLong.
 
-  \code{ci.auc} returns the normal confidence interval of \eqn{M} with
+  \code{confint} returns the normal confidence interval of \eqn{M} with
   this variance, on the \code{scale} described in
-  \code{\link{ci.auc}}, and \code{roc.test} compares
+  \code{\link{confint.roc}}, and \code{roc.test} compares
   \deqn{Z=\frac{M1-M2}{\sqrt{var(M1)+var(M2)-2cov(M1,M2)}}}{Z=(M1-M2)/sqrt(var(M1)+var(M2)-2cov(M1,M2))}
   to the normal distribution, without the covariance for unpaired
   curves.
@@ -134,7 +134,7 @@
   keep the \code{direction} they have in the original curve:
   \code{direction="auto"} is not applied again.
 
-  \code{ci.auc} returns the percentiles of the AUCs of the replicates,
+  \code{confint} returns the percentiles of the AUCs of the replicates,
   and \code{var} and \code{cov} their variance and covariance.
   \code{roc.test} computes
   \deqn{D=\frac{AUC1-AUC2}{s}}{D=(AUC1-AUC2)/s}
@@ -164,8 +164,9 @@
 }
 
 \value{
-  \code{ci} and \code{ci.auc} return an object of class \dQuote{ci.auc}
-  (see \code{\link{ci.auc}}), \code{var} and \code{cov} a number,
+  \code{\link[=confint.roc]{confint}} returns a data frame of class
+  \dQuote{confint.roc}, the superseded \code{ci} and \code{ci.auc} an
+  object of class \dQuote{ci.auc} (see \code{\link{ci.auc}}), \code{var} and \code{cov} a number,
   \code{roc.test} an object of class \dQuote{htest} with the elements
   described in \code{\link{roc.test}}, and \code{are.paired}
   \code{TRUE} or \code{FALSE}.
@@ -189,8 +190,8 @@
 }
 
 \seealso{
-\code{\link{multiclass.roc}}, \code{\link{auc}}, \code{\link{ci.auc}},
-\code{\link{roc.test}}
+\code{\link{multiclass.roc}}, \code{\link{auc}},
+\code{\link[=confint.roc]{confint}}, \code{\link{roc.test}}
 }
 \examples{
 data(aSAH)
@@ -200,11 +201,11 @@ mroc1 <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5))
 mroc2 <- multiclass.roc(aSAH$gos6, aSAH$ndka, levels = c(3, 4, 5))
 
 \dontrun{
-ci(mroc1)
+confint(mroc1)
 var(mroc1)
 # The AUC is chosen with auc()
-ci(auc(mroc1, average = "weighted"))
-ci(auc(mroc1, partial.auc = c(1, 0.9)), boot.stratified = FALSE)
+confint(auc(mroc1, average = "weighted"))
+confint(auc(mroc1, partial.auc = c(1, 0.9)), boot.stratified = FALSE)
 
 # Compare the two markers
 are.paired(mroc1, mroc2)
@@ -212,7 +213,7 @@ roc.test(mroc1, mroc2)
 cov(mroc1, mroc2)
 }
 \dontshow{
-ci(mroc1, boot.n = 10)
+confint(mroc1, boot.n = 10)
 roc.test(mroc1, mroc2, boot.n = 10)
 }
 
@@ -226,7 +227,7 @@ predictor <- as.matrix(data.frame(
                 "X3" = c(runif(n[1] + n[2], 0.3, 0.7), preds[[3]])
              ))
 mroc <- multiclass.roc(responses, predictor)
-ci(mroc)
+confint(mroc)
 var(mroc)
 # Compare with noisier predictions
 mroc.noisy <- multiclass.roc(responses, predictor + runif(length(predictor), 0, 0.3))

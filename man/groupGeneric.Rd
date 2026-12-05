@@ -33,7 +33,7 @@
   pROC Group Generic Functions
 }
 \description{
-  Redefine \pkg{base} groupGeneric functions to handle \code{\link{auc}}, \code{\link{aupr}}, \code{\link{auprg}} and \code{\link{ci}} objects (of class \dQuote{ci.auc}, \dQuote{ci.aupr}, \dQuote{ci.auprg}, \dQuote{ci.se}, \dQuote{ci.sp} and \dQuote{ci.parameters}) properly on operations and mathematical operations.
+  Redefine \pkg{base} groupGeneric functions to handle \code{\link{auc}}, \code{\link{aupr}}, \code{\link{auprg}} and superseded \code{\link{ci}} objects (of class \dQuote{ci.auc}, \dQuote{ci.aupr}, \dQuote{ci.auprg}, \dQuote{ci.se}, \dQuote{ci.sp} and \dQuote{ci.parameters}) properly on operations and mathematical operations.
   Attributes are dropped so that the AUC/CI behaves as a numeric value/matrix, respectively.
   In the case of AUC, AUPR and AUPRG, all attributes are dropped, while in CI only the CI-specific attributes are, keeping those necessary for the matrices.
 }

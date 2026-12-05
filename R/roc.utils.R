@@ -1568,7 +1568,7 @@ roc_utils_stop_if_no_paired_ml <- function(roc1, roc2) {
   }
 }
 
-# The bootstrap percentiles of ci.auc have no scale
+# The bootstrap percentiles of the AUC have no scale
 roc_utils_warn_scale_bootstrap <- function(method, scale.given, call) {
   if (method == "bootstrap" && scale.given) {
     warning(simpleWarning("'scale' is ignored with the bootstrap method.", call))

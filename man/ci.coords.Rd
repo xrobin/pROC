@@ -61,72 +61,8 @@ interpolate = c("linear", "conservative", "nearest"), ...)
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curve.
   }
-  \item{x, ret, best.method, best.weights, interpolate}{Arguments passed to \code{\link{coords}}.
-    See there for more details. The only difference is on the \code{x} argument which cannot be
-    \dQuote{all} or \dQuote{local maximas}. With
-    \dQuote{precision-recall}, the confidence interval is computed at each
-    recall of the precision-recall curve, and \code{ret} defaults
-    to \dQuote{precision}. Not available on smoothed curves and with
-    observation weights.
-  }
-  \item{input}{Passed to \code{\link{coords}}. Defaults to
-    \dQuote{threshold} for \code{roc} curves. Smoothed curves have no
-    thresholds and no default: \code{input} is required with a numeric
-    \code{x}.
-  }
-  \item{best.policy}{The policy follow when multiple \dQuote{best} thresholds are returned by \code{\link{coords}}.
-  	\dQuote{unique.stop} (default) will first merge the thresholds that
-  	are identical in all the values returned by \code{ret} (as happens
-  	with empty levels of an ordered predictor, whose thresholds are not
-  	part of the confidence interval), and abort the processing with
-  	\code{\link{stop}} if more than one distinct threshold remains,
-  	\dQuote{stop} will abort the processing with \code{\link{stop}}
-  	(it counts every threshold, including empty levels of an ordered
-  	predictor), \dQuote{omit} will ignore the sample (as in \code{\link{NA}})
-  	and \dQuote{random} will select one of the threshold randomly.
-  	\dQuote{omit} and \dQuote{random} first merge the thresholds that are
-  	identical in all the values returned by \code{ret}, like
-  	\dQuote{unique.stop}.
-  }
-  \item{conf.level}{the width of the confidence interval as [0,1], never
-    in percent. Default: 0.95, resulting in a 95\% CI.
-  }
-  \item{sides}{the sides of the confidence interval: \dQuote{two.sided}
-    (default), \dQuote{lower} for a lower confidence bound only, or
-    \dQuote{upper} for an upper confidence bound only. See the details
-    of \code{\link{ci.auc}}. The other bound is the limit of the values
-    the coordinate can take: 0, and 1 (or 100 if \code{percent}) for
-    rates, the size of the class for counts (of the sample if
-    \code{boot.stratified=FALSE}; with observation weights, times the largest
-    weight of the class, or of the sample), \code{Inf} for \code{lr_pos} and
-    \code{lr_neg}, \code{-Inf} and \code{Inf} for \code{threshold},
-    \code{-Inf} and 1 (or 100) for \code{precision.gain} and
-    \code{recall.gain},
-    and the value at a sensitivity and specificity of 1 for
-    \code{youden}, or of 0 for \code{closest.topleft}.
-  }
-  \item{boot.n}{the number of bootstrap replicates. Default: 2000.}
-  \item{boot.stratified}{should the bootstrap be stratified (default, same number
-	of cases/controls in each replicate than in the original sample) or
-	not.
-  }
-  \item{progress}{whether to display a text progress bar during the
-    bootstrap. Defaults to \code{getOption("pROCProgress", interactive())},
-    that is on in an interactive session and off otherwise. The names of the
-    progress bars of the pre-1.19 \pkg{plyr} interface (\code{"none"},
-    \code{"text"}, \code{"win"}, \code{"tk"}) are still accepted, but only a
-    text bar is drawn.}
-  \item{cl}{how to run the bootstrap in parallel. \code{NULL} (the default)
-    or \code{FALSE} runs it sequentially; a cluster object from
-    \code{\link[parallel]{makeCluster}} runs it on that cluster, which
-    \pkg{pROC} neither creates nor stops; \code{TRUE} uses the cluster
-    registered with \code{\link[parallel]{setDefaultCluster}}; and a number
-    creates a cluster of that many workers for the duration of the call.
-    Any cluster type works, including \code{"FORK"}, \code{"PSOCK"},
-    \code{"MPI"} and \code{"MIRAI"}. Results are reproducible from
-    \code{\link{set.seed}} whatever the number of workers, but differ from a
-    sequential run with the same seed. See the \dQuote{Parallel processing}
-    section of \link{pROC-package}.}
+  \item{x, ret, best.method, best.weights, interpolate, input, best.policy, sides, boot.n, boot.stratified, progress, cl}{as in \code{\link[=confint.roc]{confint}}.}
+  \item{conf.level}{the confidence level, as a fraction: \code{level} of \code{\link[=confint.roc]{confint}}.}
   \item{\dots}{further arguments passed to or from other methods,
     especially arguments for \code{\link{roc}} and \code{ci.coords.roc}
     when calling \code{ci.coords.default} or \code{ci.coords.formula}.
@@ -136,60 +72,11 @@ interpolate = c("linear", "conservative", "nearest"), ...)
 }
 
 \details{
-  \code{ci.coords.formula} and \code{ci.coords.default} are convenience methods
-  that build the ROC curve (with the \code{\link{roc}} function) before
-  calling \code{ci.coords.roc}. You can pass them arguments for both
-  \code{\link{roc}} and \code{ci.coords.roc}. Simply use \code{ci.coords}
-  that will dispatch to the correct method.
-
-  This function creates \code{boot.n} bootstrap replicate of the ROC
-  curve, and evaluates the coordinates specified by the \code{x}, \code{input},
-  \code{ret}, \code{best.method}, \code{best.weights} and \code{interpolate} arguments. Then it computes the
-  confidence interval as the percentiles given by \code{conf.level}.
-
-  A confidence interval of the \code{threshold} needs a point of the curve
-  in each replicate: \code{x="best"}, \code{input="threshold"}, or a
-  numeric \code{x} with \code{interpolate} \dQuote{conservative} or
-  \dQuote{nearest}. Otherwise \code{threshold} is not in the default
-  \code{ret}, and cannot be requested.
-  
-  When \code{x="best"}, the best threshold is determined at each bootstrap 
-  iteration, effectively assessing the confidence interval of choice of the "best"
-  threshold itself.  This differs from the behavior of \code{\link{ci.thresholds}},
-  where the "best" threshold is assessed on the given ROC curve before
-  resampling.
-
-  On an ordered ROC curve, \code{x} with \code{input="threshold"} must be
-  a level label (character or ordered), not a number. A confidence interval
-  of the threshold itself is not available: \code{threshold} is dropped from
-  the default \code{ret}, and a warning is issued if it is requested
-  explicitly (the returned interval is \code{NA}). Intervals of the other
-  \code{ret} coordinates are still computed.
-
-  With \code{boot.stratified=FALSE}, a count \code{input} (\dQuote{tn},
-  \dQuote{tp}, \dQuote{fn}, \dQuote{fp}) is taken in each resample, where
-  the numbers of controls and cases vary, and resamples where it is out of
-  range are ignored; use the corresponding rate (\dQuote{tnr},
-  \dQuote{tpr}, \dQuote{fnr}, \dQuote{fpr}) to keep the point fixed.
-
-  For more details about the bootstrap, see the Bootstrap section in
-  \link[=pROC-package]{this package's documentation}.
-}
-
-\section{Warnings}{
-  If \code{boot.stratified=FALSE} and the sample has a large imbalance between
-  cases and controls, it could happen that one or more of the replicates
-  contains no case or control observation, producing a \code{NA} area.
-  The warning \dQuote{NA value(s) produced during bootstrap were ignored.}
-  will be issued and the observation will be ignored. If you have a large
-  imbalance in your sample, it could be safer to keep
-  \code{boot.stratified=TRUE}.
-  
-  This warning will also be displayed if you chose \code{best.policy = "omit"}
-  and a ROC curve with multiple \dQuote{best} threshold was generated
-  during at least one of the replicates, if a replicate of a smoothed curve
-  cannot be smoothed, or with \code{x="best"} if a replicate has no point
-  in the partial AUC range.
+  \code{ci.coords.formula} and \code{ci.coords.default} build the ROC curve
+  with \code{\link{roc}} first (superseded, see \link{all_in_one_calls}).
+  The intervals are computed as by \code{confint(x, "coords")}: see
+  the \sQuote{Points of the curve} and \sQuote{Bootstrap} sections of
+  \code{\link{confint.roc}}.
 }
 
 \value{
@@ -219,17 +106,6 @@ interpolate = c("linear", "conservative", "nearest"), ...)
   \item{roc}{the object of class \dQuote{\link{roc}} that was used to
 	compute the CI, without its \code{auc} and \code{ci}.
   }
-}
-
-\references{
-  James Carpenter and John Bithell (2000) ``Bootstrap confidence intervals:
-  when, which, what? A practical guide for medical statisticians''.
-  \emph{Statistics in Medicine} \bold{19}, 1141--1164.
-  DOI: \doi{10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F}.
-
-  Tom Fawcett (2006) ``An introduction to ROC analysis''. \emph{Pattern
-    Recognition Letters} \bold{27}, 861--874. DOI:
-  \doi{10.1016/j.patrec.2005.10.010}.
 }
 
 \seealso{

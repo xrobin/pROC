@@ -49,36 +49,8 @@ sides = c("two.sided", "lower", "upper"), ...)
   }
   \item{sensitivities}{on which sensitivities to evaluate the CI.
   }
-  \item{conf.level}{the width of the confidence interval as [0,1], never
-  in percent. Default: 0.95, resulting in a 95\% CI.
-  }
-  \item{sides}{the sides of the confidence interval: \dQuote{two.sided}
-    (default), \dQuote{lower} for a lower confidence bound only, or
-    \dQuote{upper} for an upper confidence bound only. See the details
-    of \code{\link{ci.auc}}.
-  }
-  \item{boot.n}{the number of bootstrap replicates. Default: 2000.}
-  \item{boot.stratified}{should the bootstrap be stratified (default, same number
-	of cases/controls in each replicate than in the original sample) or
-	not.
-  }
-  \item{progress}{whether to display a text progress bar during the
-    bootstrap. Defaults to \code{getOption("pROCProgress", interactive())},
-    that is on in an interactive session and off otherwise. The names of the
-    progress bars of the pre-1.19 \pkg{plyr} interface (\code{"none"},
-    \code{"text"}, \code{"win"}, \code{"tk"}) are still accepted, but only a
-    text bar is drawn.}
-  \item{cl}{how to run the bootstrap in parallel. \code{NULL} (the default)
-    or \code{FALSE} runs it sequentially; a cluster object from
-    \code{\link[parallel]{makeCluster}} runs it on that cluster, which
-    \pkg{pROC} neither creates nor stops; \code{TRUE} uses the cluster
-    registered with \code{\link[parallel]{setDefaultCluster}}; and a number
-    creates a cluster of that many workers for the duration of the call.
-    Any cluster type works, including \code{"FORK"}, \code{"PSOCK"},
-    \code{"MPI"} and \code{"MIRAI"}. Results are reproducible from
-    \code{\link{set.seed}} whatever the number of workers, but differ from a
-    sequential run with the same seed. See the \dQuote{Parallel processing}
-    section of \link{pROC-package}.}
+  \item{conf.level}{the confidence level, as a fraction: \code{level} of \code{\link[=confint.roc]{confint}}.}
+  \item{sides, boot.n, boot.stratified, progress, cl}{as in \code{\link[=confint.roc]{confint}}.}
   \item{parallel}{DEPRECATED. A value other than \code{FALSE} will produce a warning.
     The argument will be removed in a future version.}
   \item{\dots}{further arguments passed to or from other methods,
@@ -88,41 +60,11 @@ sides = c("two.sided", "lower", "upper"), ...)
 }
 
 \details{
-  \code{ci.sp.formula} and \code{ci.sp.default} are convenience methods
-  that build the ROC curve (with the \code{\link{roc}} function) before
-  calling \code{ci.sp.roc}. You can pass them arguments for both
-  \code{\link{roc}} and \code{ci.sp.roc}. Simply use \code{ci.sp}
-  that will dispatch to the correct method.
-  
-  The \code{ci.sp.roc} function creates \code{boot.n} bootstrap replicate of the ROC
-  curve, and evaluates the specificity at sensitivities
-  given by the \code{sensitivities} argument. Then it computes the
-  confidence interval as the percentiles given by \code{conf.level}.
-
-  For more details about the bootstrap, see the Bootstrap section in
-  \link[=pROC-package]{this package's documentation}.
-
-  For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
-  bootstrap replicate with the parameters originally provided.
-  If a density smoothing was performed with user-provided
-  \code{density.cases} or \code{density.controls} the bootstrap cannot
-  be performed and an error is issued.
-}
-
-\section{Warnings}{
-  If \code{boot.stratified=FALSE} and the sample has a large imbalance between
-  cases and controls, it could happen that one or more of the replicates
-  contains no case or control observation, or that there are not enough
-  points for smoothing, producing a \code{NA} area.
-  The warning \dQuote{NA value(s) produced during bootstrap were ignored.}
-  will be issued and the observation will be ignored. If you have a large
-  imbalance in your sample, it could be safer to keep
-  \code{boot.stratified=TRUE}.
-}
-
-\section{Errors}{
-  If the ROC curve was smoothed with numeric \code{density.controls}
-  and \code{density.cases}, an error is issued.
+  \code{ci.sp.formula} and \code{ci.sp.default} build the ROC curve
+  with \code{\link{roc}} first (superseded, see \link{all_in_one_calls}).
+  The intervals are computed as by \code{confint(x, "sp")}: see
+  the \sQuote{Points of the curve} and \sQuote{Bootstrap} sections of
+  \code{\link{confint.roc}}.
 }
 
 \value{
@@ -140,22 +82,6 @@ sides = c("two.sided", "lower", "upper"), ...)
   \item{roc}{the object of class \dQuote{\link{roc}} that was used to
 	compute the CI, without its \code{auc} and \code{ci}.
   }
-}
-
-\references{
-  James Carpenter and John Bithell (2000) ``Bootstrap confidence intervals:
-  when, which, what? A practical guide for medical statisticians''.
-  \emph{Statistics in Medicine} \bold{19}, 1141--1164.
-  DOI: \doi{10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F}.
-
-  Tom Fawcett (2006) ``An introduction to ROC analysis''. \emph{Pattern
-    Recognition Letters} \bold{27}, 861--874. DOI:
-  \doi{10.1016/j.patrec.2005.10.010}.
-  
-  Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
-  (2011) ``pROC: an open-source package for R and S+ to analyze and
-  compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
-  DOI: \doi{10.1186/1471-2105-12-77}.
 }
 
 \seealso{

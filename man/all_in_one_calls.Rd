@@ -161,8 +161,9 @@ a warning.
 
 \section{Changes in 1.20}{
 \enumerate{
-  \item \code{\link{power.roc.test}}, \code{\link{ci.coords}} and
-    \code{\link{ci.thresholds}} accept \code{auc} objects.
+  \item \code{\link{power.roc.test}} accepts \code{auc} objects, and so
+    do \code{\link[=confint.roc]{confint}} and the superseded
+    \code{\link{ci.coords}} and \code{\link{ci.thresholds}}.
   \item Add-on functions draw what the display arguments of
     \code{plot.roc} draw, and take an \code{auc} object for a partial
     AUC: \code{\link[=polygon.auc]{polygon}} and \code{\link{max_polygon}}

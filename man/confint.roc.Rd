@@ -98,39 +98,82 @@
     \dQuote{auprg} object only has the interval of that area, and
     multiclass curves and AUCs only that of the AUC.
   }
-  \item{level}{the confidence level.}
+  \item{level}{the confidence level, as a fraction (never in percent).}
   \item{\dots}{unused: other arguments give a warning
     (\code{\link{chkDots}}).
   }
   \item{method}{the method of the interval of the AUC: \dQuote{delong},
-    \dQuote{bootstrap} or \dQuote{ml}, chosen as in
-    \code{\link{ci.auc}} and \code{\link{ci.auc.multiclass.roc}} by
-    default. The parameters only have \dQuote{ml}, and the intervals at
-    points of the curve and of the areas under the PR and PRG curves
-    only \dQuote{bootstrap}.
+    \dQuote{bootstrap} or \dQuote{ml}, partially matched. By default,
+    as described in \sQuote{Areas under the ROC curve}. The parameters
+    only have \dQuote{ml}, and the intervals at points of the curve and
+    of the areas under the PR and PRG curves only \dQuote{bootstrap}.
   }
-  \item{boot.n, boot.stratified, progress, cl}{the bootstrap, as in
-    \code{\link{ci.auc}}.
+  \item{boot.n}{the number of bootstrap replicates.}
+  \item{boot.stratified}{should the bootstrap be stratified (same number
+    of cases and controls in each replicate as in the original sample)?
   }
-  \item{sides}{the sides of the intervals, as in \code{\link{ci.auc}}
-    and \code{\link{ci.coords}}.
+  \item{progress}{whether to display a text progress bar during the
+    bootstrap. Defaults to \code{getOption("pROCProgress", interactive())},
+    that is on in an interactive session and off otherwise. The names of the
+    progress bars of the pre-1.19 \pkg{plyr} interface (\code{"none"},
+    \code{"text"}, \code{"win"}, \code{"tk"}) are still accepted, but only a
+    text bar is drawn.}
+  \item{cl}{how to run the bootstrap in parallel. \code{NULL} (the default)
+    or \code{FALSE} runs it sequentially; a cluster object from
+    \code{\link[parallel]{makeCluster}} runs it on that cluster, which
+    \pkg{pROC} neither creates nor stops; \code{TRUE} uses the cluster
+    registered with \code{\link[parallel]{setDefaultCluster}}; and a number
+    creates a cluster of that many workers for the duration of the call.
+    Any cluster type works, including \code{"FORK"}, \code{"PSOCK"},
+    \code{"MPI"} and \code{"MIRAI"}. Results are reproducible from
+    \code{\link{set.seed}} whatever the number of workers, but differ from a
+    sequential run with the same seed. See the \dQuote{Parallel processing}
+    section of \link{pROC-package}.}
+  \item{sides}{the sides of the intervals: \dQuote{two.sided},
+    \dQuote{lower} for a lower confidence bound only, or \dQuote{upper}
+    for an upper confidence bound only. See \sQuote{One-sided intervals}.
   }
-  \item{scale}{the scale of the interval of the AUC with
-    \code{method="delong"} and \code{"ml"}, as in \code{\link{ci.auc}}.
+  \item{scale}{the scale on which the normal interval of the AUC with
+    \code{method="delong"} and \code{"ml"} is computed: \dQuote{auc},
+    the AUC itself, or \dQuote{logit}, the logit of the AUC. See
+    \sQuote{Areas under the ROC curve}. The default will change to
+    \dQuote{logit} in \pkg{pROC} 1.21.
   }
   \item{specificities, sensitivities}{the specificities where the
     sensitivities are computed (\dQuote{se}) and the sensitivities where
-    the specificities are computed (\dQuote{sp}), as in
-    \code{\link{ci.se}} and \code{\link{ci.sp}}. See details for the
+    the specificities are computed (\dQuote{sp}). See details for the
     default.
   }
-  \item{thresholds}{the thresholds of \dQuote{thresholds}, as in
-    \code{\link{ci.thresholds}}.
+  \item{thresholds}{the thresholds of \dQuote{thresholds}: their numeric
+    values, level labels as character or ordered (for ordered ROC curves,
+    where numeric values are not allowed), a logical vector (as index of
+    the thresholds of the curve), or \dQuote{all}, \dQuote{local maximas}
+    or \dQuote{best}, determined on the curve with \code{\link{coords}}
+    (not on the replicates).
   }
-  \item{x, input, ret, best.method, best.weights, best.policy, interpolate}{the
-    points and coordinates of \dQuote{coords}, as in
-    \code{\link{ci.coords}}. \code{best.method} and \code{best.weights}
-    also select the \dQuote{best} threshold of \dQuote{thresholds}.
+  \item{x, input, ret, best.method, best.weights, interpolate}{the
+    points and coordinates of \dQuote{coords}, as in \code{\link{coords}},
+    except that \code{x} cannot be \dQuote{all} or \dQuote{local
+    maximas}. With \code{x="precision-recall"}, the intervals are
+    computed at each recall of the precision-recall curve, and
+    \code{ret} defaults to \dQuote{precision} (not on smoothed curves
+    and with observation weights). \code{input} defaults to
+    \dQuote{threshold} for \dQuote{roc} curves; smoothed curves have no
+    thresholds and no default: \code{input} is required with a numeric
+    \code{x}. \code{best.method} and \code{best.weights} also select the
+    \dQuote{best} threshold of \dQuote{thresholds}.
+  }
+  \item{best.policy}{what to do when a replicate has several
+    \dQuote{best} thresholds with \code{x="best"}: \dQuote{unique.stop}
+    first merges the thresholds that are identical in all the values
+    returned by \code{ret} (as happens with empty levels of an ordered
+    predictor, whose thresholds are not part of the confidence interval),
+    and stops with an error if more than one distinct threshold remains;
+    \dQuote{stop} stops with an error (it counts every threshold,
+    including empty levels of an ordered predictor); \dQuote{omit}
+    ignores the replicate (as \code{NA}) and \dQuote{random} selects one
+    of the thresholds randomly. \dQuote{omit} and \dQuote{random} first
+    merge the identical thresholds, like \dQuote{unique.stop}.
   }
 }
 
@@ -142,6 +185,64 @@
   curve: the CI of a partial AUC is
   \code{confint(auc(object, partial.auc = ...))}.
 
+  The arguments only apply to the intervals that have them (\code{scale}
+  does not apply to the parameters). The intervals of the parameters only
+  have \code{method="ml"}: to use another \code{method} for the AUC,
+  \code{parm} must not include them. The header of the result is that of
+  the interval of the area.
+
+  When the curve has an AUC of 1 (or 100\%), the intervals are null:
+  none of the methods can assess the variance in this case, which is not
+  null. This is misleading, and a warning is issued.
+}
+
+\section{Areas under the ROC curve}{
+  The default \code{method} is \dQuote{delong}, except for partial AUCs,
+  smoothed curves and curves with observation weights. The full AUC of
+  curves smoothed with \code{method="binormal"} or \code{"proper"} uses
+  \dQuote{ml}; partial AUCs, other smoothed curves and curves with
+  observation weights use \dQuote{bootstrap}. \dQuote{delong} is an
+  error with a partial AUC, and smoothed curves are bootstrapped instead,
+  with a warning. \dQuote{ml} is an error for anything else than the full
+  AUC of binormal and proper smoothed curves.
+
+  With \code{method="delong"}, the variance of the AUC is computed as
+  defined by DeLong \emph{et al.} (1988) using the algorithm by Sun and
+  Xu (2014). With \code{method="ml"}, the variance of the AUC is
+  computed as described in \code{\link{var}}. With both methods, the
+  interval is a normal interval computed from this variance on the scale
+  given by \code{scale}:
+  \describe{
+    \item{\code{scale="auc"}}{the standard interval
+      \eqn{AUC \pm z \sqrt{V}}{AUC +/- z sqrt(V)} (Efron and Tibshirani,
+      1993, p. 154, Eq. 12.5), with \code{\link{qnorm}}. Its bounds can
+      go beyond 0 or 1, and are then truncated.}
+    \item{\code{scale="logit"}}{a normal interval on the logit scale,
+      back-transformed to the AUC scale (Pepe, 2003, p. 107). It is
+      asymmetric and stays within (0, 1).}
+  }
+
+  With \code{method="bootstrap"}, the AUC is computed on \code{boot.n}
+  bootstrap replicates of the curve, and the interval is given by the
+  percentiles of these AUCs (see \sQuote{Bootstrap}).
+
+  For multiclass curves, see \link[=var.multiclass.roc]{Confidence interval, variance and comparison of multiclass AUCs}.
+}
+
+\section{Parameters of a smoothed curve}{
+  The interval of the parameters of the binormal or proper fit (see
+  \code{\link{coef.smooth.roc}}) is the Wald interval
+  \eqn{\hat\theta \pm z S_\theta}{theta +- z S_theta} (Dorfman and Alf,
+  1969, pp. 493--494, for the binormal model), with the standard errors
+  \eqn{S_\theta}{S_theta} from \code{\link[=vcov.smooth.roc]{vcov}} and
+  \eqn{z} = \code{qnorm(1 - (1 - level) / 2)}, or \code{qnorm(level)}
+  for a one-sided interval. The interval is bounded to the range of the
+  parameter: \eqn{b > 0}, \eqn{d_a \ge 0}{d_a >= 0} and
+  \eqn{-1 < c < 1}. A one-sided interval extends to the limit of that
+  range. Where \code{vcov} is \code{NA}, so are the bounds.
+}
+
+\section{Points of the curve}{
   With a partial AUC, the \dQuote{best} point of \dQuote{coords}, and
   the \code{thresholds} \dQuote{best}, \dQuote{local maximas} and
   \dQuote{all}, are searched within the partial AUC. The default
@@ -150,11 +251,93 @@
   100 if \code{percent}) otherwise; and likewise for the
   \code{sensitivities} of \dQuote{sp}.
 
-  The arguments only apply to the intervals that have them (\code{scale}
-  does not apply to the parameters). The intervals of the parameters only
-  have \code{method="ml"}: to use another \code{method} for the AUC,
-  \code{parm} must not include them. The header of the result is that of
-  the interval of the area.
+  The coordinates are computed on \code{boot.n} bootstrap replicates of
+  the curve, and the intervals are given by their percentiles (see
+  \sQuote{Bootstrap}).
+
+  The \code{thresholds} of \dQuote{thresholds} are determined on the
+  curve once, and not in each replicate: the sensitivities and
+  specificities of the replicates are taken at these thresholds. With
+  \code{x="best"}, \dQuote{coords} determines the best threshold in
+  each replicate instead, which assesses the choice of the \dQuote{best}
+  threshold itself.
+
+  An interval of the \code{threshold} needs a point of the curve in each
+  replicate: \code{x="best"}, \code{input="threshold"}, or a numeric
+  \code{x} with \code{interpolate} \dQuote{conservative} or
+  \dQuote{nearest}. Otherwise \code{threshold} is not in the default
+  \code{ret}, and cannot be requested.
+
+  On an ordered ROC curve, \code{x} with \code{input="threshold"} must
+  be a level label (character or ordered), not a number. The interval of
+  the threshold itself is not available: \code{threshold} is dropped
+  from the default \code{ret}, and a warning is issued if it is
+  requested explicitly (the returned interval is \code{NA}). The
+  intervals of the other \code{ret} coordinates are still computed.
+
+  With \code{boot.stratified=FALSE}, a count \code{input} (\dQuote{tn},
+  \dQuote{tp}, \dQuote{fn}, \dQuote{fp}) is taken in each replicate,
+  where the numbers of controls and cases vary, and replicates where it
+  is out of range are ignored; use the corresponding rate
+  (\dQuote{tnr}, \dQuote{tpr}, \dQuote{fnr}, \dQuote{fpr}) to keep the
+  point fixed.
+}
+
+\section{Areas under the precision-recall and precision-recall-gain curves}{
+  The area is computed on \code{boot.n} bootstrap replicates of the
+  curve, and the interval is given by the percentiles of these areas.
+
+  Both areas depend on the prevalence. The stratified bootstrap keeps
+  the numbers of cases and controls, hence without observation weights
+  the prevalence, of the original sample in every replicate, as
+  recommended by Boyd \emph{et al.} (2013, section 3.2). With
+  \code{boot.stratified=FALSE} the prevalence varies between the
+  replicates.
+
+  Boyd \emph{et al.} (2013, section 4.2) report that the coverage of
+  the bootstrap interval of the area under the precision-recall curve
+  can be below its nominal level with few cases.
+}
+
+\section{One-sided intervals}{
+  A one-sided interval (\code{sides="lower"} or \code{"upper"}) has a
+  single confidence bound, which leaves out \code{1 - level} on its
+  side. The other bound is the limit of the values the quantity can
+  take:
+  \itemize{
+    \item 0 or 1 (100 if \code{percent}) for the full AUC, the rates and
+      the area under the precision-recall curve, and the range of the
+      AUC for a partial AUC;
+    \item \code{-Inf} or 1 (100) for the area under the
+      precision-recall-gain curve, \code{precision.gain} and
+      \code{recall.gain};
+    \item the size of the class for counts (of the sample if
+      \code{boot.stratified=FALSE}; with observation weights, times the
+      largest weight of the class, or of the sample);
+    \item \code{Inf} for \code{lr_pos} and \code{lr_neg}, \code{-Inf}
+      and \code{Inf} for \code{threshold};
+    \item the value at a sensitivity and specificity of 1 for
+      \code{youden}, or of 0 for \code{closest.topleft};
+    \item the range of the parameter for the parameters.
+  }
+  A lower bound of the AUC matches \code{alternative="greater"} in
+  \code{\link{roc.test}} and, like this one-sided test, it is only valid
+  with an explicit \code{direction} in \code{\link{roc}}.
+}
+
+\section{Bootstrap}{
+  The bootstrap is described in the \sQuote{Bootstrap} section of
+  \link{pROC-package}. The replicates of a smoothed curve are smoothed
+  again with the parameters of the curve; a curve smoothed with numeric
+  \code{density.controls} and \code{density.cases} cannot be
+  bootstrapped, and is an error.
+
+  A replicate that gives no value is ignored, with a warning: a
+  replicate without case or control (with
+  \code{boot.stratified=FALSE}, frequent with a large imbalance between
+  cases and controls), one that cannot be smoothed, one with several
+  \dQuote{best} thresholds with \code{best.policy="omit"}, or one
+  without a point in the range of a partial AUC with \code{x="best"}.
 }
 
 \value{
@@ -193,9 +376,52 @@
   \code{\link{rbind}}, ...) returns a bare data frame.
 }
 
+\references{
+  Kendrick Boyd, Kevin H. Eng and C. David Page (2013) ``Area Under the
+  Precision-Recall Curve: Point Estimates and Confidence Intervals''.
+  \emph{ECML PKDD 2013}, LNAI 8190, 451--466.
+  DOI: \doi{10.1007/978-3-642-40994-3_29}.
+
+  James Carpenter and John Bithell (2000) ``Bootstrap confidence intervals:
+  when, which, what? A practical guide for medical statisticians''.
+  \emph{Statistics in Medicine} \bold{19}, 1141--1164.
+  DOI: \doi{10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F}.
+
+  Elisabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson
+  (1988) ``Comparing the areas under two or more correlated receiver
+  operating characteristic curves: a nonparametric
+  approach''. \emph{Biometrics} \bold{44}, 837--845.
+
+  Donald D. Dorfman, Edward Alf, Jr. (1969) ``Maximum-likelihood
+  estimation of parameters of signal-detection theory and determination
+  of confidence intervals---rating-method data''. \emph{Journal of
+  Mathematical Psychology} \bold{6}, 487--496.
+  DOI: \doi{10.1016/0022-2496(69)90019-4}.
+
+  Bradley Efron and Robert J. Tibshirani (1993) \emph{An Introduction to
+  the Bootstrap}. Chapman & Hall, New York.
+
+  Tom Fawcett (2006) ``An introduction to ROC analysis''. \emph{Pattern
+    Recognition Letters} \bold{27}, 861--874. DOI:
+  \doi{10.1016/j.patrec.2005.10.010}.
+
+  Margaret Sullivan Pepe (2003) \emph{The Statistical Evaluation of Medical
+  Tests for Classification and Prediction}. Oxford University Press.
+
+  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLongs Algorithm for Comparing
+  the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
+  Processing Letters}, \bold{21}, 1389--1393.
+  DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
+  (2011) ``pROC: an open-source package for R and S+ to analyze and
+  compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
+  DOI: \doi{10.1186/1471-2105-12-77}.
+}
+
 \seealso{
-  \code{\link{ci}}, \code{\link[stats]{confint}},
-  \code{\link{coef.smooth.roc}}
+  \code{\link[stats]{confint}}, \code{\link{coef.smooth.roc}},
+  \code{\link{ci_to_confint}} for the superseded \code{\link{ci}}
 
   \code{\link[=polygon.confint.roc]{polygon}},
   \code{\link[=arrows.confint.roc]{arrows}},

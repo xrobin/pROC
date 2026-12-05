@@ -12,8 +12,9 @@
   This is the main function of the pROC package. It builds a ROC
   curve and returns a \dQuote{roc} object, a list of class
   \dQuote{roc}. This object can be \code{print}ed, \code{plot}ted, or
-  passed to the functions \code{\link{auc}}, \code{\link{ci}},
-  \code{\link{smooth.roc}} and \code{\link{coords}}. Additionally, two
+  passed to the functions \code{\link{auc}},
+  \code{\link[=confint.roc]{confint}}, \code{\link{smooth.roc}} and
+  \code{\link{coords}}. Additionally, two
   \code{roc} objects can be compared with \code{\link{roc.test}}. 
 }
 \usage{
@@ -179,7 +180,8 @@ weights = NULL)
   This function's main job is to build a ROC object. See the
   \dQuote{Value} section to this page for more details. The curve is
   then passed to \code{\link[=smooth.roc]{smooth}}, \code{\link{auc}},
-  \code{\link{ci}}, \code{\link{coords}} or \code{\link[=plot.roc]{plot}}.
+  \code{\link[=confint.roc]{confint}}, \code{\link{coords}} or
+  \code{\link[=plot.roc]{plot}}.
   As a shortcut, before returning, \code{roc} will call (in this order) the
   \code{\link[=smooth.roc]{smooth}}, \code{\link{auc}}, \code{\link{ci}}
   and \code{\link{plot.roc}} functions if the \code{smooth}, \code{auc},
@@ -310,7 +312,8 @@ weights = NULL)
     defined in \code{\link{auc}}.
   }
   \item{ci}{if called with \code{ci=TRUE}, a numeric of class \dQuote{ci} as
-    defined in \code{\link{ci}}.
+    defined in \code{\link{ci}}, which is superseded by
+    \code{\link[=confint.roc]{confint}}.
   }
   \item{response}{the response vector. Patients whose response is not
     \code{\link{\%in\%}} \code{levels} are discarded. If \code{NA} values

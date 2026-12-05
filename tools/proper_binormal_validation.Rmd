@@ -162,7 +162,7 @@ knitr::kable(summary.continuous, digits = c(2, 0, 4, 4, 3, 4, 3, 0, 0, 1))
 
 ### Standard error (delta method)
 
-`var()` and `ci.auc()` of the fit use the delta method on Eq. 36, with the
+`var()` and `confint()` of the fit use the delta method on Eq. 36, with the
 inverse of the expected information, leaving out the eigenvector of the
 smallest eigenvalue if it is less than $10^{-6}$ times the next one (P&M
 p. 821). P&M Tables 2–4 give the mean of the estimated SEs ("SE^") next to
@@ -176,7 +176,7 @@ se.continuous <- do.call(rbind, lapply(seq_along(continuous), function(i) {
     auc = table1$auc[i], shape = table1$shape[i],
     sd = sd(res[, "proper"]), published.sd = published$sd[i],
     mean.se = mean(res[, "se"]), published.se = published.se[i], median.se = median(res[, "se"]),
-    # the 95% CI of ci.auc(scale = "logit"): normal on the logit scale (Pepe p. 107)
+    # the 95% CI of confint(scale = "logit"): normal on the logit scale (Pepe p. 107)
     coverage = mean(mapply(function(auc, se) {
       ci <- pROC:::roc_utils_logit_ci(auc, se, 0.95, "two.sided")
       ci[1] <= table1$auc[i] && table1$auc[i] <= ci[3]

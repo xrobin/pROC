@@ -272,9 +272,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \code{conf.int} is the confidence interval of \eqn{\theta},
   \eqn{\theta \pm z \sqrt{S}}{\theta +/- z sqrt(S)}, so that it agrees
   with the p-value. With \code{method="delong"} or \code{"ml"} and a
-  two-sided alternative, it is the interval of \code{\link{ci.auc}} with
+  two-sided alternative, it is the interval of \code{\link[=confint.roc]{confint}} with
   \code{scale="auc"}, without truncation; with the bootstrap,
-  \code{\link{ci.auc}} takes the percentiles instead.
+  \code{confint} takes the percentiles instead.
 
   With \code{direction="auto"}, \code{\link{roc}} selects the direction
   from the data, and a one-sided test is not valid: set the
@@ -301,7 +301,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   for the area under the precision-recall curve, which is approximately
   that of a random classifier (Keilwagen \emph{et al.}, 2014).
 
-  Both areas depend on the prevalence (see \code{\link{ci.aupr}} for
+  Both areas depend on the prevalence (see \code{\link{confint.roc}} for
   the bootstrap). Without discrimination, the area under the
   precision-recall curve is about the prevalence: for unpaired curves
   with different prevalences, the difference of these areas also

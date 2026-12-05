@@ -114,7 +114,7 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
 \section{Areas under the precision-recall and precision-recall-gain curves}{
   The variance of an \code{\link{aupr}} or \code{\link{auprg}} object
   is the variance of the area in \code{boot.n} bootstrap replicates, as
-  described in \code{\link{ci.aupr}}: only \code{method="bootstrap"}
+  described in \code{\link{confint.roc}}: only \code{method="bootstrap"}
   is available.
 }
 

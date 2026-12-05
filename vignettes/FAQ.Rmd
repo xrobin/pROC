@@ -664,7 +664,9 @@ pROC::auc(pROC::roc(aSAH$outcome, aSAH$ndka))
 ```
 
 Here is a list of packages providing `roc`, `auc` and `ci` functions which will
-hide pROC's functions if the package is loaded after pROC:
+hide pROC's functions if the package is loaded after pROC. `confint`, which
+supersedes `ci`, is the generic function of the stats package: other packages
+add methods to it instead of hiding it.
 
 | Package | roc | auc | ci |
 |---------|-----|-----|-----|
