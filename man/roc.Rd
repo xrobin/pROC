@@ -118,8 +118,8 @@ weights = NULL)
   }
   \item{auc}{compute the area under the curve (AUC)? If \code{TRUE}
     (default), additional arguments can be passed to \code{\link{auc}}.
-    These partial AUC arguments are superseded by calling
-    \code{\link{auc}} on the curve (see \link{all_in_one_calls}).
+    Superseded: leave the default, and call \code{\link{auc}} on the
+    curve for a partial AUC (see \link{all_in_one_calls}).
   }
   \item{ci}{compute the confidence interval (CI)? If set to \code{TRUE}, 
     additional arguments can be passed to \code{\link{ci}}. Superseded by
