@@ -43,11 +43,89 @@ test_that("confint of a ROC curve is the CI of the AUC, as a data frame", {
   # on the scale of the curve
   expect_frame(confint(r.s100b.percent), cbind(parm = "auc", bounds(ci(r.s100b.percent))))
   expect_equal(frame(confint(r.s100b.percent))[-1], frame(confint(r.s100b))[-1] * 100)
-  # partial AUC
+  # the full AUC of a curve that holds a partial AUC (that of auc(curve))
+  expect_frame(confint(r.s100b.partial1), confint(r.s100b))
+  expect_identical(attr(confint(r.s100b.partial1), "method"), "delong")
+  expect_identical(attr(confint(r.s100b.partial1), "auc"), auc(r.s100b.partial1))
+  expect_identical(as.numeric(attr(confint(r.s100b.partial1), "auc")), as.numeric(auc(r.s100b)))
+  expect_frame(confint(r.s100b.percent.partial1), confint(r.s100b.percent))
+})
+
+# The warning of chkDots() for the arguments '...'
+disregarded <- function(...) {
+  sprintf("extra argument%s %s will be disregarded", if (...length() > 1) "s" else "", paste(sQuote(c(...)), collapse = ", "))
+}
+
+test_that("confint takes only its own arguments", {
+  # partial AUC arguments: the CI of a partial AUC is that of auc(curve, partial.auc = )
+  expect_warning(x <- confint(r.s100b, partial.auc = c(1, 0.8)), disregarded("partial.auc"), fixed = TRUE)
+  expect_frame(x, confint(r.s100b))
+  r0 <- roc(aSAH$outcome, aSAH$s100b, auc = FALSE, quiet = TRUE)
+  expect_warning(x <- confint(r0, partial.auc = c(1, 0.8)), disregarded("partial.auc"), fixed = TRUE)
+  expect_frame(x, confint(r.s100b))
+  expect_warning(
+    x <- confint(r.s100b, reuse.auc = FALSE, partial.auc = c(1, 0.8)),
+    disregarded("reuse.auc", "partial.auc"),
+    fixed = TRUE
+  )
+  expect_frame(x, confint(r.s100b))
+  # unknown and misspelt arguments, and arguments of ci() that confint does not have
+  expect_warning(confint(r.s100b, foo = 1), disregarded("foo"), fixed = TRUE)
   set.seed(42)
-  x <- confint(r.s100b.partial1, boot.n = 10, progress = "none")
+  expect_warning(x <- confint(r.s100b, method = "bootstrap", boot.m = 10, boot.n = 20, progress = "none"), disregarded("boot.m"), fixed = TRUE)
+  expect_identical(attr(x, "boot.n"), 20)
+  expect_warning(confint(r.s100b, conf.level = 0.9), disregarded("conf.level"), fixed = TRUE)
+  expect_warning(confint(auc(r.s100b), parallel = TRUE), disregarded("parallel"), fixed = TRUE)
+  expect_warning(x <- confint(mc.ovo, partial.auc = c(1, 0.9), conf.level = 0.9), disregarded("partial.auc", "conf.level"), fixed = TRUE)
+  expect_frame(x, confint(mc.ovo))
+  expect_warning(confint(auc(mc.ovo), foo = 1), "In confint.mv.multiclass.auc(auc(mc.ovo), foo = 1)", fixed = TRUE)
   set.seed(42)
-  expect_frame(x, cbind(parm = "auc", bounds(ci(r.s100b.partial1, boot.n = 10, progress = "none"))))
+  expect_warning(x <- confint(aupr(r.s100b), boot.m = 5, boot.n = 10, progress = "none"), disregarded("boot.m"), fixed = TRUE)
+  expect_identical(attr(x, "boot.n"), 10)
+  # names are not matched partially: arguments after '...'
+  set.seed(42)
+  expect_warning(x <- confint(r.s100b, "se", spec = 0.9, boot.n = 10, progress = "none"), disregarded("spec"), fixed = TRUE)
+  expect_identical(x$x, seq(0, 100, 10) / 100)
+  # the warning names the call
+  expect_warning(confint(r.s100b, foo = 1), "In confint.roc(r.s100b, foo = 1)", fixed = TRUE)
+  # the CIs at points of a curve are only bootstrapped
+  expect_error(
+    confint(r.s100b, "se", method = "delong"),
+    "Only method = \"bootstrap\" is available for the confidence intervals of 'se'.",
+    fixed = TRUE
+  )
+  expect_error(
+    confint(s.s100b, "coords", x = 0.9, input = "specificity", method = "ml"),
+    "Only method = \"bootstrap\" is available for the confidence intervals of 'coords'.",
+    fixed = TRUE
+  )
+  set.seed(42)
+  x <- confint(r.s100b, "se", method = "boot", boot.n = 10, progress = "none")
+  set.seed(42)
+  expect_frame(x, confint(r.s100b, "se", boot.n = 10, progress = "none"))
+})
+
+test_that("confint warns once about a perfect curve, naming itself", {
+  perfect <- roc(c(0, 0, 0, 1, 1, 1), c(1, 2, 3, 4, 5, 6), quiet = TRUE)
+  msg <- "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading."
+  expect_warning(x <- confint(perfect), msg, fixed = TRUE)
+  expect_identical(c(x$lower, x$upper), c(1, 1))
+  expect_warning(confint(auc(perfect)), msg, fixed = TRUE)
+  set.seed(42)
+  expect_warning(confint(perfect, "se", boot.n = 10, progress = "none"), msg, fixed = TRUE)
+  set.seed(42)
+  expect_warning(confint(perfect, "thresholds", boot.n = 10, progress = "none"), msg, fixed = TRUE)
+  expect_no_warning(confint(perfect, character(0)))
+  set.seed(42)
+  e <- tryCatch(confint(aupr(perfect), boot.n = 10, progress = "none"), warning = identity)
+  expect_identical(conditionMessage(e), msg)
+  expect_identical(conditionCall(e), quote(confint.aupr(aupr(perfect), boot.n = 10, progress = "none")))
+  set.seed(42)
+  expect_warning(confint(auprg(perfect), boot.n = 10, progress = "none"), msg, fixed = TRUE)
+  mc.perfect <- multiclass.roc(c(1, 1, 2, 2, 3, 3), c(1, 2, 3, 4, 5, 6), quiet = TRUE)
+  e <- tryCatch(confint(mc.perfect), warning = identity)
+  expect_identical(conditionMessage(e), msg)
+  expect_identical(conditionCall(e), quote(confint.multiclass.roc(mc.perfect)))
 })
 
 test_that("confint of an auc object is the CI of that AUC", {
@@ -167,22 +245,17 @@ test_that("confint of a partial AUC computes se and sp across its range by defau
   }
   # the points given are used as they are, in or out of the range
   pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
-  for (given in list(list(specificities = c(0.5, 0.95)), list(spec = c(0.5, 0.95)))) {
-    set.seed(42)
-    x <- do.call(confint, c(list(pauc, "se", boot.n = 10, progress = "none"), given))
-    expect_identical(x$x, c(0.5, 0.95))
-  }
-  # also by position, as for the curve
-  by.position <- list(
+  given <- list(
     list(area = pauc, curve = r.s100b, parm = "se", level = 0.95, points = c(0.5, 0.95)),
     list(area = auc(r.s100b, partial.auc = c(1, 0.9), partial.auc.focus = "sensitivity"), curve = r.s100b, parm = "sp", level = 0.9, points = c(0.5, 0.95)),
     list(area = auc(r.s100b.percent, partial.auc = c(100, 90)), curve = r.s100b.percent, parm = "se", level = 0.95, points = c(50, 95))
   )
-  for (p in by.position) {
+  for (p in given) {
+    at <- setNames(list(p$points), if (p$parm == "se") "specificities" else "sensitivities")
     set.seed(42)
-    x <- confint(p$area, p$parm, p$level, p$points, boot.n = 10, progress = "none")
+    x <- do.call(confint, c(list(p$area, p$parm, p$level, boot.n = 10, progress = "none"), at))
     set.seed(42)
-    expect_frame(x, confint(p$curve, p$parm, p$level, p$points, boot.n = 10, progress = "none"))
+    expect_frame(x, do.call(confint, c(list(p$curve, p$parm, p$level, boot.n = 10, progress = "none"), at)))
     expect_identical(x$x, p$points)
   }
   # a level by position is not the points
@@ -235,14 +308,18 @@ test_that("confint of multiclass curves and AUCs is the CI of the AUC", {
     set.seed(42)
     expect_frame(x, cbind(parm = "auc", bounds(ci(object, boot.n = 10, progress = "none"))))
   }
-  # as in ci, only the AUC has a CI
-  expect_error(confint(mc.ovo, "se"), "'ci.se' not available for multiclass ROC curves.", fixed = TRUE)
-  expect_error(confint(auc(mc.uv.ovo), "coords"), "'ci.coords' not available for multiclass ROC curves.", fixed = TRUE)
-  expect_error(
-    confint(mc.ovo, "parameters"),
-    "'parm' must be any of \"auc\", or one of \"thresholds\", \"sp\", \"se\", \"coords\".",
-    fixed = TRUE
-  )
+  expect_frame(confint(mc.ovo, character(0)), data.frame(parm = character(0), lower = numeric(0), upper = numeric(0)))
+  # only the AUC has a CI
+  for (parm in c("se", "coords", "parameters")) {
+    expect_error(confint(mc.ovo, parm), "'parm' must be \"auc\".", fixed = TRUE)
+  }
+  expect_error(confint(auc(mc.uv.ovo), "coords"), "'parm' must be \"auc\".", fixed = TRUE)
+  # the full AUC of a curve, not the AUC stored in it
+  mc.partial <- multiclass.roc(mc.response, mc.marker, partial.auc = c(1, 0.9), quiet = TRUE)
+  set.seed(42)
+  x <- confint(mc.partial, boot.n = 10, progress = "none")
+  set.seed(42)
+  expect_frame(x, confint(mc.uv.ovo, boot.n = 10, progress = "none"))
 })
 
 test_that("confint has the bounds of one-sided CIs", {
@@ -543,4 +620,73 @@ test_that("confint checks level before computing anything", {
   # before the bootstrap of a partial AUC, or an unknown parm
   expect_error(confint(r.s100b.partial1, level = 2), msg, fixed = TRUE)
   expect_error(confint(r.s100b, "nothing", level = 2), msg, fixed = TRUE)
+  # without evaluating the other arguments
+  expect_error(confint(r.s100b, level = 2, foo = stop("evaluated")), msg, fixed = TRUE)
+})
+
+test_that("confint checks the method before computing anything", {
+  # the method itself, whatever the parm
+  for (object in list(r.s100b, auc(r.s100b), mc.ovo, aupr(r.s100b))) {
+    e <- tryCatch(confint(object, character(0), method = "foo"), error = identity)
+    expect_s3_class(e, "error")
+    expect_identical(conditionMessage(tryCatch(confint(object, "nothing", method = "foo"), error = identity)), conditionMessage(e))
+  }
+  expect_error(confint(mc.ovo, character(0), method = "ml"))
+  expect_error(confint(aupr(r.s100b), character(0), method = "delong"))
+  # the method of each interval requested, before computing any and before
+  # the warning about a perfect curve
+  e <- tryCatch(confint(s.s100b, c("auc", "parameters"), method = "bootstrap", boot.n = 10, progress = "none"), error = identity)
+  expect_identical(conditionMessage(e), "The CI of the parameters is only available with method=\"ml\".")
+  expect_identical(conditionCall(e), quote(confint.smooth.roc(s.s100b, c("auc", "parameters"), method = "bootstrap", boot.n = 10, progress = "none")))
+  perfect <- roc(c(0, 0, 0, 1, 1, 1), c(1, 2, 3, 4, 5, 6), quiet = TRUE)
+  mc.perfect <- multiclass.roc(c(1, 1, 2, 2, 3, 3), c(1, 2, 3, 4, 5, 6), quiet = TRUE)
+  expect_no_warning(e <- tryCatch(confint(perfect, method = "ml"), error = identity))
+  expect_identical(conditionCall(e), quote(confint.roc(perfect, method = "ml")))
+  expect_no_warning(expect_error(confint(mc.perfect, method = "ml")))
+  expect_no_warning(expect_error(confint(aupr(perfect), method = "delong")))
+  perfect.weighted <- roc(c(0, 0, 0, 1, 1, 1), 1:6, weights = c(1, 2, 1, 2, 1, 2), quiet = TRUE)
+  expect_no_warning(expect_error(
+    confint(perfect.weighted, method = "delong"),
+    "DeLong's method is not supported for ROC curves with observation weights. Use method=\"bootstrap\" instead.",
+    fixed = TRUE
+  ))
+  # parameters that the curve does not have, before the methods
+  density <- smooth(r.s100b, method = "density")
+  for (method in list(NULL, "ml")) {
+    expect_no_warning(e <- tryCatch(confint(density, c("auc", "parameters"), method = method, scale = "logit"), error = identity))
+    expect_identical(conditionMessage(e), "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\".")
+  }
+  # then the warnings, in the same order
+  warnings <- function(expr) {
+    messages <- character(0)
+    withCallingHandlers(expr, warning = function(w) {
+      messages <<- c(messages, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    messages
+  }
+  expected <- c("'scale' is ignored with the bootstrap method.", "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading.")
+  expect_identical(warnings(confint(perfect, method = "bootstrap", scale = "logit", boot.n = 10, progress = "none")), expected)
+  expect_identical(warnings(confint(mc.perfect, method = "bootstrap", scale = "logit", boot.n = 10, progress = "none")), expected)
+})
+
+test_that("errors of confint name the call of confint", {
+  pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
+  e <- tryCatch(confint(pauc, method = "delong"), error = identity)
+  expect_identical(conditionMessage(e), "DeLong's method is not supported for partial AUC. Use method=\"bootstrap\" instead.")
+  expect_identical(conditionCall(e), quote(confint.auc(pauc, method = "delong")))
+  e <- tryCatch(confint(r.s100b, "coords", x = "all"), error = identity)
+  expect_identical(conditionCall(e), quote(confint.roc(r.s100b, "coords", x = "all")))
+  e <- tryCatch(confint(r.s100b, "thresholds", thresholds = c("a", "b")), error = identity)
+  expect_identical(conditionCall(e), quote(confint.roc(r.s100b, "thresholds", thresholds = c("a", "b"))))
+  # no threshold in the partial AUC range: the curve has them
+  narrow <- auc(r.s100b, partial.auc = c(0.999, 0.9985))
+  expect_warning(
+    expect_error(
+      confint(narrow, "thresholds"),
+      "No threshold of the ROC curve in the partial AUC range. Pass the curve instead of its partial AUC to consider all thresholds.",
+      fixed = TRUE
+    ),
+    "No coordinates found"
+  )
 })

@@ -1275,6 +1275,9 @@ binormal_vcov <- function(fit) {
   vcov
 }
 
+# The error for the parameters of a curve smoothed without a fit
+roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
+
 # The parameters of a curve smoothed by maximum likelihood, for vcov and
 # ci(of = "parameters"): their estimates, the limits of their range, and
 # their variance-covariance matrix.
@@ -1288,7 +1291,7 @@ ml_parameters <- function(smooth.roc) {
     # da >= 0 and |c| < 1 (proper_binormal_range)
     list(estimate = c(da = fit$da, c = fit$c), low = c(0, -1), high = c(Inf, 1), vcov = proper_binormal_vcov(fit))
   } else {
-    stop("Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\".", call. = FALSE)
+    stop(roc_utils_no_parameters, call. = FALSE)
   }
 }
 
@@ -1307,15 +1310,21 @@ vcov.smooth.roc <- function(object, ...) {
   ml_parameters(object)$vcov
 }
 
+# Checks the 'method' of the CI of the parameters: "ml" or NULL. The error
+# is raised with 'call'.
+ci_parameters_method <- function(method, call = sys.call(-1)) {
+  if (!is.null(method) && !isTRUE(pmatch(method, "ml") == 1)) {
+    stop(simpleError("The CI of the parameters is only available with method=\"ml\".", call))
+  }
+}
+
 # Wald CI of the parameters, theta +- z S_theta (D&A pp. 493-494), with
 # S_theta from vcov, bounded to the range of the parameter. A one-sided
 # interval extends to the limit of the range. Named ci.parameters for
 # are.paired, which calls the function named after the class of a CI to
 # compute it again.
 ci.parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", "lower", "upper"), method = "ml", ...) {
-  if (!is.null(method) && !isTRUE(pmatch(method, "ml") == 1)) {
-    stop("The CI of the parameters is only available with method=\"ml\".")
-  }
+  ci_parameters_method(method)
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
     stop("'conf.level' must be a single number within the interval [0,1].")
   }

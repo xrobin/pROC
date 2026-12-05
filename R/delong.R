@@ -55,8 +55,8 @@ delong_stop_if_weighted <- function(roc) {
   }
 }
 
+# Weighted curves are refused by ci_auc_roc_method
 ci_auc_delong <- function(roc, conf.level, scale, sides) {
-  delong_stop_if_weighted(roc)
   YR <- roc$controls # = C2, n, YRj
   XR <- roc$cases # = C1, m, XRi
 

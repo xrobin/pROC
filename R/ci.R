@@ -95,120 +95,194 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
   return(ci)
 }
 
-# confint: the bounds of the CIs of ci() as a data frame of class
-# "confint.roc" (roc_utils_confint_frame). 'parm' is an 'of'
-# of the ci method of the object, or a parameter of the fit of a smoothed
-# curve (coef), a row of of = "parameters". It is matched partially among
-# these names, an exact match first, as by match.arg. "auc" and the
-# parameters have one row each and can be combined; the other 'of' have one
-# row per point.
-confint.roc <- confint.smooth.roc <- function(object, parm, level = 0.95, ...) {
-  parameters <- names(coef(object))
-  if (missing(parm)) {
-    parm <- c("auc", parameters)
+# confint: the bounds of the CIs as a data frame of class "confint.roc"
+# (roc_utils_confint_frame). 'parm' is what to compute the CI of: the area,
+# a CI at points of the curve, "parameters", or a parameter of the fit of a
+# smoothed curve (coef). It is matched partially, an exact match first, as by
+# match.arg (roc_utils_confint_parm).
+#
+# The CIs of a curve are those of its full AUC, auc(object), and of an auc
+# object those of that AUC: the AUC stored in a curve is never read. Each CI
+# is computed by the function that ci() also calls, with only the arguments
+# of confint, all named: anything else in '...' is reported by chkDots().
+confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level = 0.95, ...,
+                                                             method = NULL,
+                                                             boot.n = 2000,
+                                                             boot.stratified = TRUE,
+                                                             sides = c("two.sided", "lower", "upper"),
+                                                             scale = c("auc", "logit"),
+                                                             progress = getOption("pROCProgress", interactive()),
+                                                             cl = NULL,
+                                                             specificities = NULL,
+                                                             sensitivities = NULL,
+                                                             thresholds = "local maximas",
+                                                             x, input, ret,
+                                                             best.method = c("youden", "closest.topleft"),
+                                                             best.weights = c(1, 0.5),
+                                                             best.policy = c("unique.stop", "stop", "omit", "random"),
+                                                             interpolate = c("linear", "conservative", "nearest")) {
+  roc_utils_confint_check(level, ...)
+  chkDots(...)
+  sides <- match.arg(sides)
+  scale <- if (!missing(scale)) match.arg(scale)
+  if (!is.null(method)) {
+    method <- match.arg(method, c("delong", "bootstrap", "ml"))
   }
-  ofs <- eval(formals(if (inherits(object, "smooth.roc")) ci.smooth.roc else ci.roc)$of)
-  roc_utils_confint_partial(roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = parameters), object$auc)
+  area <- if (inherits(object, "auc")) object else auc(object)
+  curve <- roc_utils_curve_of_area(area)
+  parameters <- names(coef(curve))
+  if (missing(parm)) {
+    parm <- c("auc", if (!inherits(object, "auc")) parameters)
+  }
+  ofs <- if (inherits(curve, "smooth.roc")) c("auc", "sp", "se", "coords", "parameters") else c("auc", "thresholds", "sp", "se", "coords")
+  parm <- roc_utils_confint_parm(parm, ofs, "auc", parameters)
+  if ("parameters" %in% parm$of && is.null(parameters)) {
+    stop(roc_utils_no_parameters)
+  }
+  # The methods of the intervals requested, checked before computing any
+  if (parm$points && !is.null(method) && method != "bootstrap") {
+    stop(sprintf("Only method = \"bootstrap\" is available for the confidence intervals of '%s'.", parm$of))
+  }
+  if ("parameters" %in% parm$of) {
+    ci_parameters_method(method, sys.call())
+  }
+  if ("auc" %in% parm$of) {
+    method.auc <- ci_auc_method(area, method, !is.null(scale), sys.call())
+    scale.auc <- if (method.auc != "bootstrap") scale
+  }
+  if (!identical(parm$of, "parameters") && length(parm$of) && roc_utils_is_perfect_curve(curve)) {
+    warning(roc_utils_confint_perfect)
+  }
+  cis <- list()
+  for (of in parm$of) {
+    cis[[of]] <- switch(of,
+      auc = ci_auc_area(area, level, method.auc, scale.auc, boot.n, boot.stratified, sides, progress, cl),
+      parameters = ci.parameters(curve, conf.level = level, sides = sides, method = method),
+      se = ci_rates(curve, "se", roc_utils_confint_rates_at(area, "se", specificities), level, boot.n, boot.stratified, sides, progress, cl),
+      sp = ci_rates(curve, "sp", roc_utils_confint_rates_at(area, "sp", sensitivities), level, boot.n, boot.stratified, sides, progress, cl),
+      thresholds = ci_thresholds_curve(curve, area, thresholds, level, boot.n, boot.stratified, sides, progress, cl,
+        best.method = best.method, best.weights = best.weights,
+        none = "No threshold of the ROC curve in the partial AUC range. Pass the curve instead of its partial AUC to consider all thresholds."
+      ),
+      coords = ci_coords_curve(
+        curve, area, x, input, if (!missing(ret)) ret, !missing(ret), best.method, best.weights, best.policy,
+        interpolate, level, boot.n, boot.stratified, sides, progress, cl
+      )
+    )
+  }
+  result <- roc_utils_confint_result(parm, level, cis)
+  # The best point of a curve is searched within its partial AUC (coords),
+  # which the curve kept with the CIs at points does not hold: the partial
+  # AUC is kept with them too, for the helpers that draw that point
+  # (roc_utils_confint_centre)
+  if (parm$points && isTRUE(has.partial.auc.basic.auc(area))) {
+    attr(result, "auc") <- area
+  }
+  result
 }
 
-confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...) {
-  roc_utils_confint(object, parm, level, ..., ofs = eval(formals(ci.multiclass.roc)$of))
+# Multiclass curves and AUCs only have the CI of the AUC: that of the full
+# AUC of a curve, auc(object), or of the AUC given
+confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...,
+                                   method = NULL,
+                                   boot.n = 2000,
+                                   boot.stratified = TRUE,
+                                   sides = c("two.sided", "lower", "upper"),
+                                   scale = c("auc", "logit"),
+                                   progress = getOption("pROCProgress", interactive()),
+                                   cl = NULL) {
+  roc_utils_confint_check(level, ...)
+  chkDots(...)
+  sides <- match.arg(sides)
+  scale <- if (!missing(scale)) match.arg(scale)
+  if (!is.null(method)) {
+    method <- match.arg(method, c("delong", "bootstrap"))
+  }
+  area <- if (inherits(object, c("multiclass.auc", "mv.multiclass.auc"))) object else auc(object)
+  parm <- roc_utils_confint_parm(parm, NULL, "auc")
+  cis <- list()
+  if (length(parm$of)) {
+    cis$auc <- ci_auc_multiclass(
+      multiclass_from_auc(area), level, method, scale, boot.n, boot.stratified, sides, progress, cl,
+      roc_utils_confint_perfect
+    )
+  }
+  roc_utils_confint_result(parm, level, cis)
 }
 
 confint.mv.multiclass.roc <- confint.multiclass.auc <- confint.mv.multiclass.auc <- confint.multiclass.roc
 
-# confint of an AUC: the CI of that AUC by default, and the CIs of its curve.
-# ci.coords and ci.thresholds take the AUC, whose partial range the best
-# point is searched in. ci.se and ci.sp are those of its curve, at points
-# across the partial range when it is given in their coordinate
-# (roc_utils_partial_points); the others do not depend on it.
-confint.auc <- function(object, parm = "auc", level = 0.95, ...) {
-  curve <- roc_utils_curve_of_area(object)
-  ofs <- eval(formals(if (inherits(curve, "smooth.roc")) ci.smooth.roc else ci.roc)$of)
-  compute <- function(of, ...) {
-    switch(of,
-      auc = ci(object, ...),
-      coords = ci.coords(object, ...),
-      thresholds = ci.thresholds(object, ...),
-      se = ,
-      sp = do.call(ci, c(list(curve, of = of), roc_utils_partial_points(object, of, ...))),
-      ci(curve, of = of, ...)
-    )
+# The points of the CI of the sensitivities (of = "se") or specificities
+# ("sp") of the curve of the area 'area': 'at' as given, or by default 11
+# points from 0 to 1, across the range of a partial AUC instead when it is
+# given in the coordinate of these points, i.e. the specificities of "se"
+# within a range of specificities and the sensitivities of "sp" within one
+# of sensitivities.
+roc_utils_confint_rates_at <- function(area, of, at) {
+  if (!is.null(at)) {
+    return(at)
   }
-  roc_utils_confint_partial(
-    roc_utils_confint(object, parm, level, ..., ofs = ofs, parameters = names(coef(curve)), compute = compute),
-    object
-  )
-}
-
-# The arguments '...' of ci.se (of = "se") or ci.sp ("sp") for the curve of
-# the area 'auc'. By default they compute at 11 points from 0 to 1: across
-# the range of a partial AUC instead when it is given in the coordinate of
-# these points, i.e. the specificities of ci.se within a range of
-# specificities and the sensitivities of ci.sp within one of sensitivities.
-# The points that the user gives are used as they are: by name, or by
-# position, where any unnamed argument can be them.
-roc_utils_partial_points <- function(auc, of, ...) {
-  args <- list(...)
-  at <- c(se = "specificities", sp = "sensitivities")[[of]]
   focus <- c(se = "specificity", sp = "sensitivity")[[of]]
-  named <- if (is.null(names(args))) logical(length(args)) else nzchar(names(args))
-  given <- !all(named) || any(!is.na(pmatch(names(args)[named], at)))
-  if (isTRUE(has.partial.auc.basic.auc(auc)) && identical(attr(auc, "partial.auc.focus"), focus) && !given) {
-    range <- range(attr(auc, "partial.auc"))
-    args[[at]] <- seq(range[1], range[2], length.out = 11)
+  if (isTRUE(has.partial.auc.basic.auc(area)) && identical(attr(area, "partial.auc.focus"), focus)) {
+    range <- range(attr(area, "partial.auc"))
+    return(seq(range[1], range[2], length.out = 11))
   }
-  args
+  seq(0, 100, 10) / ifelse(attr(area, "percent"), 1, 100)
 }
 
-# The best point of a curve is searched within its partial AUC (coords),
-# which the curve kept with the CIs at points does not hold: the partial AUC
-# is kept with them too, for the helpers that draw that point
-# (roc_utils_confint_centre)
-roc_utils_confint_partial <- function(x, auc) {
-  if ("input" %in% names(x) && isTRUE(has.partial.auc.basic.auc(auc))) {
-    attr(x, "auc") <- auc
+# The areas under the PR and PRG curves only have the CI of that area, by
+# the bootstrap
+confint.aupr <- function(object, parm = "aupr", level = 0.95, ...,
+                         method = "bootstrap",
+                         boot.n = 2000,
+                         boot.stratified = TRUE,
+                         sides = c("two.sided", "lower", "upper"),
+                         progress = getOption("pROCProgress", interactive()),
+                         cl = NULL) {
+  roc_utils_confint_check(level, ...)
+  chkDots(...)
+  sides <- match.arg(sides)
+  roc_utils_pr_method(method)
+  name <- class(object)
+  parm <- roc_utils_confint_parm(parm, NULL, name)
+  cis <- list()
+  if (length(parm$of)) {
+    cis[[name]] <- ci_pr_area(object, level, boot.n, boot.stratified, progress, cl, sides, roc_utils_confint_perfect)
   }
-  x
+  roc_utils_confint_result(parm, level, cis)
 }
 
-# ci() of these areas has no 'of': it is the CI of that area only
+confint.auprg <- confint.aupr
+formals(confint.auprg)$parm <- "auprg"
 
-confint.aupr <- function(object, parm = "aupr", level = 0.95, ...) {
-  roc_utils_confint(object, parm, level, ..., name = "aupr")
-}
+# The warning of confint for a perfect curve
+roc_utils_confint_perfect <- "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading."
 
-confint.auprg <- function(object, parm = "auprg", level = 0.95, ...) {
-  roc_utils_confint(object, parm, level, ..., name = "auprg")
-}
-
-# The CIs 'parm' of ci(object) as a data frame. 'ofs' are the 'of' of the ci
-# method of the object: 'name' (the area) and "parameters" have one row per
-# value, with 'parameters' the names of the rows of the latter, and the
-# others one row per point. Without 'ofs', ci() has no 'of' and computes the
-# CI of 'name' only. 'compute' computes the CI 'of' with the arguments of
-# ci(): by default, ci() of the object.
-roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc", parameters = NULL, compute = NULL) {
-  # 'of' is 'parm' here: in '...' it would be the 'of' of ci() in its place
-  if ("of" %in% names(list(...))) {
+# The arguments that every confint method checks first: 'of', which is
+# 'parm' in confint, and the level
+roc_utils_confint_check <- function(level, ...) {
+  if ("of" %in% names(substitute(list(...)))) {
     stop("confint() has no 'of' argument: give what to compute the confidence intervals of as 'parm'.", call. = FALSE)
   }
   if (!roc_utils_is_single_number(level) || level > 1 || level < 0) {
-    stop("'level' must be a single number within the interval [0,1].")
+    stop("'level' must be a single number within the interval [0,1].", call. = FALSE)
   }
-  if (is.null(compute)) {
-    compute <- if (is.null(ofs)) {
-      function(of, ...) ci(object, ...)
-    } else {
-      function(of, ...) ci(object, of = of, ...)
-    }
-  }
+}
+
+# Matches 'parm' among the CIs of an object. 'ofs' are the CIs of the
+# object: 'name' (the area) and "parameters" have one row per value, with
+# 'parameters' the names of the rows of the latter, and the others one row
+# per point. NULL 'ofs' has 'name' only. Returns:
+# - of: the CIs to compute, the parameters first: they are immediate, and
+#   refuse the methods that the area would bootstrap;
+# - parm: the rows, in the order of 'parm' ("parameters" is all of them);
+# - points: whether the CI is at points of the curve, alone.
+roc_utils_confint_parm <- function(parm, ofs, name, parameters = NULL) {
   rows <- c(intersect(c(ofs, name), c(name, "parameters")), parameters)
   points <- setdiff(ofs, rows)
   parm <- c(rows, points)[pmatch(parm, c(rows, points), duplicates.ok = TRUE)]
   if (length(parm) == 1 && parm %in% points) {
-    ci <- compute(parm, conf.level = level, ...)
-    return(roc_utils_confint_frame(roc_utils_ci_points(ci), level, list(ci)))
+    return(list(of = parm, parm = parm, points = TRUE))
   }
   if (!all(parm %in% rows)) {
     rows <- paste(dQuote(rows, FALSE), collapse = ", ")
@@ -217,26 +291,31 @@ roc_utils_confint <- function(object, parm, level, ..., ofs = NULL, name = "auc"
     }
     stop(sprintf("'parm' must be %s.", rows))
   }
-  # The parameters first: they are immediate, and refuse the methods that
-  # the area would bootstrap
   of <- intersect(c("parameters", name), ifelse(parm == name, name, "parameters"))
-  cis <- lapply(of, compute, conf.level = level, ...)
+  parm <- as.character(unlist(lapply(parm, function(p) if (p == "parameters") parameters else p)))
+  list(of = of, parm = parm, points = FALSE)
+}
+
+# The data frame of the CIs 'cis' of 'parm' (from roc_utils_confint_parm),
+# computed in the order of parm$of
+roc_utils_confint_result <- function(parm, level, cis) {
+  if (parm$points) {
+    return(roc_utils_confint_frame(roc_utils_ci_points(cis[[1]]), level, cis))
+  }
   bounds <- do.call(rbind, c(list(matrix(numeric(0), 0, 2)), Map(function(ci, of) {
     if (is.matrix(ci)) ci[, -2, drop = FALSE] else matrix(as.numeric(ci)[-2], nrow = 1, dimnames = list(of, NULL))
-  }, cis, of)))
-  # "parameters" is all of them
-  parm <- as.character(unlist(lapply(parm, function(p) if (p == "parameters") parameters else p)))
-  bounds <- bounds[match(parm, rownames(bounds)), , drop = FALSE]
-  frame <- data.frame(parm = parm, lower = bounds[, 1], upper = bounds[, 2], row.names = NULL)
+  }, cis, parm$of)))
+  bounds <- bounds[match(parm$parm, rownames(bounds)), , drop = FALSE]
+  frame <- data.frame(parm = parm$parm, lower = bounds[, 1], upper = bounds[, 2], row.names = NULL)
   roc_utils_confint_frame(frame, level, cis)
 }
 
-# A "confint.roc": the data frame of the bounds of the CIs 'cis' of ci(),
-# with the record these hold as attributes (the level, sides and method, the
-# curve or area, ...), under the names of the ci objects. What the frame has
-# in columns is left out. The CI of the area is last in 'cis': in the
-# superseded syntax where the AUC of a fitted curve is partial, its method
-# (the bootstrap) is the one recorded, not that of the parameters (ML).
+# A "confint.roc": the data frame of the bounds of the CIs 'cis', with the
+# record these hold as attributes (the level, sides and method, the curve or
+# area, ...), under the names of the ci objects. What the frame has in
+# columns is left out. The CI of the area is last in 'cis': when the AUC of a
+# fitted curve is partial, its method (the bootstrap) is the one recorded,
+# not that of the parameters (ML).
 roc_utils_confint_frame <- function(frame, level, cis) {
   attr(frame, "conf.level") <- level
   columns <- c("class", "names", "dim", "dimnames", "specificities", "sensitivities", "thresholds", "x", "input", "ret")
