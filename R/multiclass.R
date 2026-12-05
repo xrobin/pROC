@@ -598,36 +598,7 @@ multiclass_delong_cov <- function(V1, V2 = V1) {
   sum(mapply(function(v1, v2) stats::cov(v1, v2) / length(v1), V1, V2[names(V1)]))
 }
 
-##########  CI and variance  ##########
-
-ci.multiclass.roc <- function(multiclass.roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) {
-  # only the AUC has a CI: the others give their own error
-  match.fun(paste0("ci.", match.arg(of)))(multiclass.roc, ...)
-}
-
-ci.auc.multiclass.roc <- function(multiclass.roc,
-                                  conf.level = 0.95,
-                                  method = c("delong", "bootstrap"),
-                                  boot.n = 2000,
-                                  boot.stratified = TRUE,
-                                  progress = getOption("pROCProgress", interactive()),
-                                  cl = NULL,
-                                  sides = c("two.sided", "lower", "upper"),
-                                  ...,
-                                  scale = c("auc", "logit")) {
-  multiclass_stop_if_dots(...)
-  multiclass.roc <- multiclass_from_auc(multiclass.roc)
-  if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
-    stop("conf.level must be a single number within the interval [0,1].")
-  }
-  sides <- match.arg(sides)
-  scale <- if (!missing(scale)) match.arg(scale)
-  ci <- ci_auc_multiclass(
-    multiclass.roc, conf.level, if (!missing(method)) method, scale, boot.n, boot.stratified, sides, progress, cl,
-    "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading."
-  )
-  roc_utils_as_ci(ci, "ci.auc")
-}
+##########  Variance  ##########
 
 var.multiclass.roc <- function(multiclass.roc,
                                method = c("delong", "bootstrap"),
@@ -649,8 +620,6 @@ var.multiclass.roc <- function(multiclass.roc,
   var(aucs[1, ])
 }
 
-ci.mv.multiclass.roc <- ci.multiclass.auc <- ci.mv.multiclass.auc <- ci.multiclass.roc
-ci.auc.mv.multiclass.roc <- ci.auc.multiclass.auc <- ci.auc.mv.multiclass.auc <- ci.auc.multiclass.roc
 var.mv.multiclass.roc <- var.multiclass.auc <- var.mv.multiclass.auc <- var.multiclass.roc
 
 ##########  Two curves  ##########

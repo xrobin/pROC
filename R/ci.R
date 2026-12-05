@@ -108,3 +108,10 @@ ci.roc <- function(roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) 
 
   return(ci)
 }
+
+ci.multiclass.roc <- function(multiclass.roc, of = c("auc", "thresholds", "sp", "se", "coords"), ...) {
+  # only the AUC has a CI: the others give their own error
+  match.fun(paste0("ci.", match.arg(of)))(multiclass.roc, ...)
+}
+
+ci.mv.multiclass.roc <- ci.multiclass.auc <- ci.mv.multiclass.auc <- ci.multiclass.roc

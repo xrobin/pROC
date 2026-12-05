@@ -49,7 +49,7 @@ After changing `src/*.cpp` exports, regenerate bindings with `Rcpp::compileAttri
 - `R/confint.R`: the `confint` methods (`roc`, `smooth.roc`, `auc`, `aupr`, `auprg`, `multiclass.roc`, `average.roc`, ...) and their helpers (`roc_utils_confint_*`). They return a data frame of class `confint.roc`, with one row per interval.
 - `R/confint.area.R` (`ci_auc_area`, `ci_pr_area`, `ci_auc_multiclass`) and `R/confint.points.R` (`ci_rates`, `ci_thresholds_curve`, `ci_coords_curve`): the engines shared by `confint` and the `ci` functions. They return plain values without class; the `ci` wrappers set the `ci.*` classes with `roc_utils_as_ci()`. `ci_parameters` (in `R/binormal.R`) is the engine of the binormal parameters.
 - Engines take `call = sys.call(-1)` and raise their errors with it, so messages name the user's call. Assign an engine's result to a variable before passing it on: a call nested in another function's arguments is evaluated there, and `sys.call(-1)` then names that function.
-- `R/ci*.R` and `R/plot.ci.R` hold only the superseded `ci` code. Removing them, with their NAMESPACE entries, must leave `confint` working.
+- `R/ci*.R` and `R/plot.ci.R` hold only the superseded `ci` functions; the `print`, `Ops`/`Math`, percent and `geom_*_confint` methods of the `ci` classes are with those of the other classes. Removing all of them, with their NAMESPACE entries, must leave `confint` working.
 
 **Statistical engines.**
 - DeLong (`R/delong.R` + `src/delong.cpp::delongPlacementsCpp`): fast placement-value computation, used for AUC CI, var/cov, and `roc.test` (paired and unpaired).
