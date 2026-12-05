@@ -538,7 +538,11 @@ test_that("the add-ons warn on an invalid graphical parameter, and plot.roc does
     partial.auc = c(1, 0.8), auc.polygon = TRUE, max.auc.polygon = TRUE,
     print.auc = TRUE, print.thres = TRUE, frame.plot = FALSE
   ))
-  # But not on the AUC label, as text() of a CI of the AUC
+  # Nor on the arguments of the curve
+  expect_no_warning(plot(r.s100b, print.auc = TRUE, percent = TRUE))
+  # But it does on the AUC label, as text() of a CI of the AUC. sprintf()
+  # warns on unused arguments since R 4.1.0
+  skip_if(getRversion() < "4.1")
   ci.curve <- r.s100b
   ci.curve$ci <- ci.auc(r.s100b)
   expect_warning(

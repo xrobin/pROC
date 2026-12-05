@@ -259,9 +259,8 @@ plot.roc.basic.roc <- function(x,
   draw.auc.text <- function(..., ci.auc.obj, adj, cex) {
     label <- roc_utils_auc_label(x$auc, ci.auc.obj, print.auc.pattern)
     suppressWarnings(roc_utils_draw_auc_text(
-      xy = c(print.auc.x, print.auc.y), adj = print.auc.adj,
-      col = print.auc.col, cex = print.auc.cex, ...,
-      label = label, percent = attr(x$auc, "percent")
+      auc.label = label, xy = c(print.auc.x, print.auc.y), adj = print.auc.adj,
+      col = print.auc.col, cex = print.auc.cex, ...
     ))
   }
 
