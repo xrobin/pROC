@@ -272,11 +272,9 @@ bands$percent <- band(r.s100b.percent, x, c(x$x, 100, rev(x$x)), c(x$lower, 0, r
 # the specificity at sensitivities across a range of sensitivities
 x <- at(auc(r.s100b, partial.auc = c(1, 0.9), partial.auc.focus = "sensitivity"), "sp", sensitivities = high)
 bands$sensitivity <- band(r.s100b, x, c(x$lower, 0, rev(x$upper)), c(x$x, 1, rev(x$x)))
-# a smoothed curve, and a curve built with its partial AUC
+# a smoothed curve
 x <- at(auc(smooth(r.s100b), partial.auc = c(1, 0.9)), "se", specificities = high)
 bands$smooth <- band(smooth(r.s100b), x, c(x$x, 1, rev(x$x)), c(x$lower, 0, rev(x$upper)))
-x <- at(r.s100b.partial, "se", specificities = high)
-bands$curve <- band(r.s100b.partial, x, c(x$x, 1, rev(x$x)), c(x$lower, 0, rev(x$upper)))
 # The ends depend on the range, not on the points: points given beyond the
 # range are drawn, without the end that the range does not reach
 x <- at(auc(r.s100b, partial.auc = c(1, 0.9)), "se", specificities = seq(0.5, 1, 0.025))
@@ -288,6 +286,9 @@ x <- at(auc(r.s100b, partial.auc = c(1, 0.9), partial.auc.focus = "sensitivity")
 bands$other.se <- band(r.s100b, x, c(0, x$x, 1, rev(x$x)), c(1, x$lower, 0, rev(x$upper)))
 x <- at(auc(r.s100b, partial.auc = c(1, 0.9)), "sp", sensitivities = high)
 bands$other.sp <- band(r.s100b, x, c(1, x$lower, 0, rev(x$upper)), c(0, x$x, 1, rev(x$x)))
+# a curve built with a partial AUC: the CIs of its full AUC (confint)
+x <- at(r.s100b.partial, "se", specificities = high)
+bands$curve <- band(r.s100b.partial, x, c(0, x$x, 1, rev(x$x)), c(1, x$lower, 0, rev(x$upper)))
 
 test_that("the band of a partial AUC ends at the edge of its range", {
   skip_if(getRversion() < "4.1")
@@ -529,10 +530,10 @@ test_that("the best point is searched where the confidence intervals were comput
   crosses <- pROC:::roc_utils_confint_points(cross$best, "arrows")
   expect_identical(crosses$specificity[, 2], cross$point$specificity)
   expect_identical(crosses$sensitivity[, 2], cross$point$sensitivity)
-  # and of a curve that holds one
-  cross <- best_cross(r.s100b.partial1)
-  expect_identical(pROC:::roc_utils_confint_points(cross$best, "arrows")$specificity[, 2], cross$point$specificity)
-  expect_false(identical(cross$point$specificity, coords(r.s100b, "best", ret = pair)$specificity))
+  # on the whole curve that holds one, as confint computed it
+  set.seed(42)
+  best <- confint(r.s100b.partial1, "coords", x = "best", boot.n = 50, progress = "none")
+  expect_identical(pROC:::roc_utils_confint_points(best, "arrows")$specificity[, 2], coords(r.s100b, "best", ret = "specificity")$specificity)
   # on a smoothed curve, whose points have no threshold
   s <- smooth(r.s100b)
   set.seed(42)

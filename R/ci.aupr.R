@@ -42,7 +42,7 @@ ci.aupr.aupr <- function(aupr,
                          ...) {
   chkDots(...)
   roc_utils_pr_method(method)
-  ci_pr_area(aupr, conf.level, boot.n, boot.stratified, progress, cl, match.arg(sides))
+  ci_pr_area(aupr, conf.level, boot.n, boot.stratified, progress, cl, match.arg(sides), roc_utils_ci_perfect_area)
 }
 
 ci.auprg.auprg <- function(auprg,
@@ -56,17 +56,23 @@ ci.auprg.auprg <- function(auprg,
                            ...) {
   chkDots(...)
   roc_utils_pr_method(method)
-  ci_pr_area(auprg, conf.level, boot.n, boot.stratified, progress, cl, match.arg(sides))
+  ci_pr_area(auprg, conf.level, boot.n, boot.stratified, progress, cl, match.arg(sides), roc_utils_ci_perfect_area)
 }
 
+# The warning of ci.aupr and ci.auprg for a perfect curve
+roc_utils_ci_perfect_area <- "ci() of a ROC curve with AUC == 1 is always 1-1 and can be misleading."
+
 # Bootstrap percentile CI of 'area', an aupr or auprg object, stored in the
-# attribute of its class
-ci_pr_area <- function(area, conf.level, boot.n, boot.stratified, progress, cl, sides) {
+# attribute of its class, for ci.aupr, ci.auprg and confint. 'perfect' is the
+# warning for a perfect curve, raised with 'call', the call of the caller.
+ci_pr_area <- function(area, conf.level, boot.n, boot.stratified, progress, cl, sides, perfect,
+                       call = sys.call(-1)) {
+  force(call)
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
-    stop("conf.level must be a single number within the interval [0,1].")
+    stop(simpleError("conf.level must be a single number within the interval [0,1].", call))
   }
   if (roc_utils_is_perfect_curve(attr(area, "roc"))) {
-    roc_utils_warn_perfect_ci(area = TRUE)
+    warning(simpleWarning(perfect, call))
   }
   boot.n <- roc_utils_check_boot_n(boot.n)
   type <- class(area)

@@ -130,12 +130,10 @@ average_roc_threshold_points <- function(roc, thresholds) {
 # (threshold): '...' holds these points, matched as the argument of a function
 # is. 'parm' is matched partially, as in confint.roc.
 confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curves) {
+  roc_utils_confint_check(level, ...)
   of <- c(vertical = "se", horizontal = "sp", threshold = "thresholds")[[object$method]]
   if (!missing(parm) && !(is.character(parm) && length(parm) == 1 && identical(pmatch(parm, of), 1L))) {
     stop(sprintf("'parm' must be \"%s\" for a curve averaged with method = \"%s\".", of, object$method))
-  }
-  if (!roc_utils_is_single_number(level) || level > 1 || level < 0) {
-    stop("'level' must be a single number within the interval [0,1].")
   }
   if (!is.numeric(k) || length(k) != 1 || is.na(k) || k <= 0) {
     stop("'k' must be a single positive number.")

@@ -711,7 +711,7 @@ test_that("the proper ML variance of perfect performance is 0", {
   skip_if_not_installed("mvtnorm")
   expect_warning(s <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "Perfect performance")
   expect_warning(expect_identical(var(s), 0), "var() of a ROC curve with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)
-  expect_warning(ci <- ci.auc(s), "The confidence interval of the area of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
+  expect_warning(ci <- ci.auc(s), "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
   expect_identical(as.numeric(ci), c(1, 1, 1))
 })
 

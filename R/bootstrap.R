@@ -608,7 +608,7 @@ bootstrap.list.replicate <- function(n, rocs, smoothing.args, paired, stratified
 ##########  AUC of one ROC curve (ci.auc)  ##########
 
 ci_auc_bootstrap <- function(roc, conf.level, sides, boot.n, boot.stratified, progress = FALSE,
-                             cl = NULL, ...) {
+                             cl = NULL) {
   aucs <- roc_utils_drop_na_replicates(
     bootstrap.replicates(boot.n, bootstrap.replicate,
       roc = roc, stratified = boot.stratified,

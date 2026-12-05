@@ -404,7 +404,7 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
 
 # The ends of the ROC space that the band of the "se" or "sp" CIs of the
 # confint.roc 'x' is joined to (the 'corners' of roc_utils_roc_band): both,
-# unless the result is that of a partial AUC (roc_utils_confint_partial)
+# unless the result is that of a partial AUC (confint.roc)
 # whose range is in the coordinate the points are given in. The band of such
 # a result ends with the range: it is only joined to the ends that the range
 # reaches, whatever the points.
@@ -428,7 +428,7 @@ roc_utils_confint_not_drawable <- function(by, at) {
 # the centres of the crosses. Thresholds of the curve (levels on the curve of
 # an ordered predictor, not numbers) are its points. The "best" point is
 # searched as ci.coords searched it: on the curve, or within the partial AUC
-# kept with the result (roc_utils_confint_partial), with its best.method and
+# kept with the result (confint.roc), with its best.method and
 # best.weights. It must be one point: with several best points (best.policy
 # "omit" or "random" of ci.coords) there is no centre.
 roc_utils_confint_centre <- function(x, at, by) {

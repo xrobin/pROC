@@ -621,12 +621,27 @@ ci.auc.multiclass.roc <- function(multiclass.roc,
     stop("conf.level must be a single number within the interval [0,1].")
   }
   sides <- match.arg(sides)
-  scale.given <- !missing(scale)
-  scale <- match.arg(scale)
-  method <- multiclass_method(if (!missing(method)) method, list(multiclass.roc))
-  roc_utils_warn_scale_bootstrap(method, scale.given)
+  scale <- if (!missing(scale)) match.arg(scale)
+  ci_auc_multiclass(
+    multiclass.roc, conf.level, if (!missing(method)) method, scale, boot.n, boot.stratified, sides, progress, cl,
+    "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading."
+  )
+}
+
+# The CI of the AUC of a multiclass curve, stored in it, for
+# ci.auc.multiclass.roc and confint. 'method' NULL is chosen from the curve,
+# and 'scale' NULL is the AUC scale, not given. 'perfect' is the warning for
+# a perfect curve, raised with 'call', the call of the caller. 'conf.level'
+# and 'sides' are checked by the callers.
+ci_auc_multiclass <- function(multiclass.roc, conf.level, method, scale, boot.n, boot.stratified, sides, progress, cl,
+                              perfect, call = sys.call(-1)) {
+  force(call)
+  scale.given <- !is.null(scale)
+  scale <- match.arg(scale, c("auc", "logit"))
+  method <- multiclass_method(method, list(multiclass.roc))
+  roc_utils_warn_scale_bootstrap(method, scale.given, call)
   if (multiclass_is_perfect(multiclass.roc)) {
-    roc_utils_warn_perfect_ci(area = TRUE)
+    warning(simpleWarning(perfect, call))
   }
   percent <- ifelse(multiclass.roc$percent, 100, 1)
   if (method == "delong") {

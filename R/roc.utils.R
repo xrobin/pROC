@@ -593,7 +593,8 @@ roc_utils_is_sensitivity <- function(x) {
 
 # Arguments which can be returned by coords
 # @param threshold: FALSE for smooth.roc where threshold isn't valid
-roc_utils_match_coords_ret_args <- function(x, threshold = TRUE) {
+# @param call: the call of the error, by default that of the caller
+roc_utils_match_coords_ret_args <- function(x, threshold = TRUE, call = sys.call(-1)) {
   valid.ret.args <- roc.utils.valid.coords
   if (threshold) {
     valid.ret.args <- c("threshold", valid.ret.args)
@@ -615,7 +616,7 @@ roc_utils_match_coords_ret_args <- function(x, threshold = TRUE) {
   unknown <- x[is.na(pmatch(x, valid.ret.args, duplicates.ok = TRUE))]
   if (length(unknown) > 0) {
     quoted <- paste0("'", unknown, "'", collapse = ", ")
-    stop(simpleError(sprintf("Invalid or ambiguous coordinate(s) in 'ret': %s.", quoted), sys.call(-1)))
+    stop(simpleError(sprintf("Invalid or ambiguous coordinate(s) in 'ret': %s.", quoted), call))
   }
   matched <- match.arg(x, valid.ret.args, several.ok = TRUE)
   return(matched)
@@ -1257,18 +1258,6 @@ roc_utils_stop_if_no_device <- function(fun.name) {
   }
 }
 
-# The warning of the confidence intervals of a curve with AUC == 1: that of
-# its area (area = TRUE) or those of points of the curve. The call is that of
-# the caller.
-roc_utils_warn_perfect_ci <- function(area) {
-  msg <- if (area) {
-    "The confidence interval of the area of a ROC curve with AUC == 1 is always 1-1 and can be misleading."
-  } else {
-    "The confidence intervals of the points of a ROC curve with AUC == 1 are always null intervals and can be misleading."
-  }
-  warning(warningCondition(msg, call = sys.call(-1)))
-}
-
 roc_utils_stop_if_no_auc <- function(x, arg = "x") {
   if (is.null(x$auc)) {
     stop(sprintf("'%s' has no 'auc': pass auc() of it instead.", arg))
@@ -1551,9 +1540,9 @@ roc_utils_no_delong <- function(what) {
 # The error of Obuchowski's method for smoothed curves
 roc_utils_no_obuchowski_smooth <- "Obuchowski method is not supported for smoothed ROCs. Use method=\"bootstrap\" instead."
 
-roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc) {
+roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc, call = sys.call()) {
   if (!roc_utils_has_ml(roc, auc)) {
-    stop("The ML method is only supported for the full AUC of curves smoothed with method=\"binormal\" or \"proper\". Use method=\"bootstrap\" instead.")
+    stop(simpleError("The ML method is only supported for the full AUC of curves smoothed with method=\"binormal\" or \"proper\". Use method=\"bootstrap\" instead.", call))
   }
 }
 
@@ -1580,9 +1569,9 @@ roc_utils_stop_if_no_paired_ml <- function(roc1, roc2) {
 }
 
 # The bootstrap percentiles of ci.auc have no scale
-roc_utils_warn_scale_bootstrap <- function(method, scale.given) {
+roc_utils_warn_scale_bootstrap <- function(method, scale.given, call) {
   if (method == "bootstrap" && scale.given) {
-    warning("'scale' is ignored with the bootstrap method.")
+    warning(simpleWarning("'scale' is ignored with the bootstrap method.", call))
   }
 }
 

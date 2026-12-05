@@ -56,9 +56,8 @@ confidence intervals is \code{\link[stats]{confint}}.
 
 \section{confint}{
 \code{\link[=confint.roc]{confint}} methods compute the same intervals as
-\code{ci}, with the same arguments, for every curve and area that
-\code{ci} takes. They return a data frame every time, with one row per
-interval:
+\code{ci}, for every curve and area that \code{ci} takes. They return a
+data frame every time, with one row per interval:
 
 \preformatted{
 confint(roc1)
@@ -90,6 +89,13 @@ confint(roc1, "coords", x = c(0.9, 0.95), input = "specificity",
   \item The level and the method are printed above the table.
   \item \code{confint} reads \code{parm}: \code{confint(auc(roc1), "se")}
     returns the confidence intervals of the sensitivities.
+  \item \code{confint} of a curve computes the intervals of its full
+    AUC, and \code{confint} of an \code{auc} object those of that AUC.
+    It never uses an AUC stored in the curve, and has no partial AUC
+    arguments: the interval of a partial AUC is
+    \code{confint(auc(roc1, partial.auc = c(1, 0.8)))}.
+  \item An argument that \code{confint} does not have gives a warning,
+    instead of being ignored.
   \item The intervals are drawn with
     \code{\link[=polygon.confint.roc]{polygon}} (a band),
     \code{\link[=arrows.confint.roc]{arrows}} (bars and crosses) and
@@ -102,14 +108,21 @@ confint(roc1, "coords", x = c(0.9, 0.95), input = "specificity",
 
 \section{Replacements}{
 \describe{
-  \item{\code{ci(x)}, \code{ci(x, of = "auc")}, \code{ci.auc(x)},
-    \code{ci.aupr(x)}}{\code{confint(x)}, \code{confint(x, "auc")}.}
+  \item{\code{ci(x)}, \code{ci(x, of = "auc")},
+    \code{ci.auc(x)}}{\code{confint(x)}, \code{confint(x, "auc")}.}
+  \item{\code{ci.aupr(x)}, \code{ci.auprg(x)}}{\code{confint(aupr(x))},
+    \code{confint(auprg(x))}, or \code{confint(x)} if \code{x} is an
+    \dQuote{aupr} or \dQuote{auprg} object.}
   \item{\code{ci(x, of = "se")}, \code{ci.se(x)}}{\code{confint(x, "se")},
     and so on for \dQuote{sp}, \dQuote{coords}, \dQuote{thresholds} and
     \dQuote{parameters}.}
   \item{\code{conf.level}}{\code{level}.}
+  \item{The partial AUC arguments (\code{partial.auc},
+    \code{partial.auc.focus}, \code{partial.auc.correct}), and
+    \code{reuse.auc}}{\code{confint(auc(x, partial.auc = ...))}.}
   \item{The other arguments (\code{method}, \code{boot.n}, \code{sides},
-    \code{specificities}, \code{x}, \dots)}{unchanged.}
+    \code{specificities}, \code{x}, \dots)}{unchanged, but they must be
+    named in full.}
   \item{\code{plot(ci1)} on a \code{ci.se}, \code{ci.sp},
     \code{ci.coords} or \code{ci.thresholds}}{\code{polygon(confint1)}
     in \code{panel.first} of \code{\link{plot.roc}}, or
@@ -127,6 +140,7 @@ What does not carry over:
   \item \code{ci} on raw data or a formula, and the CI stored in a curve
     by \code{roc(ci = TRUE)}: build the curve with \code{\link{roc}} first
     (see \link{all_in_one_calls}).
+  \item The deprecated \code{parallel} argument: use \code{cl}.
 }
 }
 
