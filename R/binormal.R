@@ -1275,11 +1275,12 @@ binormal_vcov <- function(fit) {
   vcov
 }
 
+# The error for the parameters of a curve smoothed without a fit
+roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
+
 # The parameters of a curve smoothed by maximum likelihood, for vcov and
 # ci(of = "parameters"): their estimates, the limits of their range, and
 # their variance-covariance matrix.
-roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
-
 ml_parameters <- function(smooth.roc) {
   if (!is.null(smooth.roc$binormal)) {
     fit <- smooth.roc$binormal
