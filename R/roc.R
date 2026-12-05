@@ -362,9 +362,10 @@ roc.default <- function(response, predictor,
     # Use the uncorrected (partial) AUC: the corrected partial AUC is not
     # defined for a curve below the diagonal, which is when it must be flipped
     if (direction == "auto") {
-      auc.args <- list(...)
-      auc.args$partial.auc.correct <- FALSE
-      uncorrected.auc <- do.call(auc.smooth.roc, c(list(smooth.roc), auc.args))
+      # Pass ... on unevaluated: it may hold plot arguments such as panel.first
+      uncorrected.auc <- (function(..., partial.auc.correct) {
+        auc.smooth.roc(smooth.roc, ..., partial.auc.correct = FALSE)
+      })(...)
       if (isTRUE(uncorrected.auc < roc_utils_min_partial_auc_auc(uncorrected.auc))) {
         smooth.roc <- roc.default(
           density.controls = density.controls, density.cases = density.cases, levels = levels,

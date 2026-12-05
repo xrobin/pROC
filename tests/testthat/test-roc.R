@@ -479,6 +479,25 @@ test_that("roc with densities resolves direction = 'auto' even if auc = FALSE", 
   expect_equal(as.numeric(auc(b)), as.numeric(a$auc))
 })
 
+test_that("roc with densities evaluates panel.first on its own plot", {
+  x <- seq(-5, 10, length.out = 200)
+  dc <- dnorm(x, 0, 1)
+  dk <- dnorm(x, 2, 1)
+  pdf(NULL)
+  on.exit(dev.off())
+  for (d in list(list(dc, dk), list(dk, dc))) {
+    plot.new()
+    plot.window(c(0, 10), c(0, 10)) # another plot before the ROC curve
+    usr <- list()
+    roc(
+      density.controls = d[[1]], density.cases = d[[2]], plot = TRUE,
+      panel.first = usr[[length(usr) + 1]] <- par("usr")
+    )
+    expect_length(usr, 1)
+    expect_gt(usr[[1]][1], usr[[1]][2]) # the reversed specificity axis of the ROC plot
+  }
+})
+
 test_that("formulas without response or with unsupported terms give a clear error", {
   d <- data.frame(y = c(0, 0, 0, 1, 1, 1), x = c(1, 3, 2, 4, 2.5, 6), z = c(2, 1, 3, 5, 4, 6))
   expect_error(roc(~x, d), "a response is required")
