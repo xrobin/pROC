@@ -108,8 +108,9 @@ confint(roc1, "coords", x = c(0.9, 0.95), input = "specificity",
 
 \section{Replacements}{
 \describe{
-  \item{\code{ci(x)}, \code{ci(x, of = "auc")}, \code{ci.auc(x)},
-    \code{ci.aupr(x)}}{\code{confint(x)}, \code{confint(x, "auc")}.}
+  \item{\code{ci(x)}, \code{ci(x, of = "auc")},
+    \code{ci.auc(x)}}{\code{confint(x)}, \code{confint(x, "auc")}.}
+  \item{\code{ci.aupr(x)}, \code{ci.auprg(x)}}{\code{confint(x)}.}
   \item{\code{ci(x, of = "se")}, \code{ci.se(x)}}{\code{confint(x, "se")},
     and so on for \dQuote{sp}, \dQuote{coords}, \dQuote{thresholds} and
     \dQuote{parameters}.}
