@@ -125,6 +125,9 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   chkDots(...)
   sides <- match.arg(sides)
   scale <- if (!missing(scale)) match.arg(scale)
+  if (!is.null(method)) {
+    method <- match.arg(method, c("delong", "bootstrap", "ml"))
+  }
   area <- if (inherits(object, "auc")) object else auc(object)
   curve <- roc_utils_curve_of_area(area)
   parameters <- names(coef(curve))
@@ -133,8 +136,16 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   }
   ofs <- if (inherits(curve, "smooth.roc")) c("auc", "sp", "se", "coords", "parameters") else c("auc", "thresholds", "sp", "se", "coords")
   parm <- roc_utils_confint_parm(parm, ofs, "auc", parameters)
-  if (parm$points && !is.null(method) && !isTRUE(pmatch(method, "bootstrap") == 1)) {
+  # The methods of the intervals requested, checked before computing any
+  if (parm$points && !is.null(method) && method != "bootstrap") {
     stop(sprintf("Only method = \"bootstrap\" is available for the confidence intervals of '%s'.", parm$of))
+  }
+  if ("parameters" %in% parm$of) {
+    ci_parameters_method(method, sys.call())
+  }
+  if ("auc" %in% parm$of) {
+    method.auc <- ci_auc_method(area, method, !is.null(scale), sys.call())
+    scale.auc <- if (method.auc != "bootstrap") scale
   }
   if (!identical(parm$of, "parameters") && length(parm$of) && roc_utils_is_perfect_curve(curve)) {
     warning(roc_utils_confint_perfect)
@@ -142,7 +153,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   cis <- list()
   for (of in parm$of) {
     cis[[of]] <- switch(of,
-      auc = ci_auc_area(area, level, method, scale, boot.n, boot.stratified, sides, progress, cl),
+      auc = ci_auc_area(area, level, method.auc, scale.auc, boot.n, boot.stratified, sides, progress, cl),
       parameters = ci.parameters(curve, conf.level = level, sides = sides, method = method),
       se = ci_rates(curve, "se", roc_utils_confint_rates_at(area, "se", specificities), level, boot.n, boot.stratified, sides, progress, cl),
       sp = ci_rates(curve, "sp", roc_utils_confint_rates_at(area, "sp", sensitivities), level, boot.n, boot.stratified, sides, progress, cl),
@@ -181,6 +192,9 @@ confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...,
   chkDots(...)
   sides <- match.arg(sides)
   scale <- if (!missing(scale)) match.arg(scale)
+  if (!is.null(method)) {
+    method <- match.arg(method, c("delong", "bootstrap"))
+  }
   area <- if (inherits(object, c("multiclass.auc", "mv.multiclass.auc"))) object else auc(object)
   parm <- roc_utils_confint_parm(parm, NULL, "auc")
   cis <- list()
@@ -224,8 +238,8 @@ confint.aupr <- function(object, parm = "aupr", level = 0.95, ...,
                          cl = NULL) {
   roc_utils_confint_check(level, ...)
   chkDots(...)
-  roc_utils_pr_method(method)
   sides <- match.arg(sides)
+  roc_utils_pr_method(method)
   name <- class(object)
   parm <- roc_utils_confint_parm(parm, NULL, name)
   cis <- list()

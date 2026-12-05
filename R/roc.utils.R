@@ -1516,9 +1516,9 @@ roc_utils_no_delong <- function(what) {
 # The error of Obuchowski's method for smoothed curves
 roc_utils_no_obuchowski_smooth <- "Obuchowski method is not supported for smoothed ROCs. Use method=\"bootstrap\" instead."
 
-roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc) {
+roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc, call = sys.call()) {
   if (!roc_utils_has_ml(roc, auc)) {
-    stop("The ML method is only supported for the full AUC of curves smoothed with method=\"binormal\" or \"proper\". Use method=\"bootstrap\" instead.")
+    stop(simpleError("The ML method is only supported for the full AUC of curves smoothed with method=\"binormal\" or \"proper\". Use method=\"bootstrap\" instead.", call))
   }
 }
 
@@ -1545,9 +1545,9 @@ roc_utils_stop_if_no_paired_ml <- function(roc1, roc2) {
 }
 
 # The bootstrap percentiles of ci.auc have no scale
-roc_utils_warn_scale_bootstrap <- function(method, scale.given) {
+roc_utils_warn_scale_bootstrap <- function(method, scale.given, call) {
   if (method == "bootstrap" && scale.given) {
-    warning("'scale' is ignored with the bootstrap method.")
+    warning(simpleWarning("'scale' is ignored with the bootstrap method.", call))
   }
 }
 

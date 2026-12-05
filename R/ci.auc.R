@@ -139,17 +139,12 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
   scale.given <- !is.null(scale)
   scale <- match.arg(scale, c("auc", "logit"))
   progress <- roc_utils_normalise_progress(progress)
+  method <- ci_auc_method(area, method, scale.given, call)
   curve <- roc_utils_curve_of_area(area)
   # The computations below read the AUC specification from the curve
   # (has.partial.auc, bootstrap.auc.args, roc_utils_unpercent)
   curve$auc <- area
   attr(curve$auc, "roc") <- NULL
-  method <- if (inherits(curve, "smooth.roc")) {
-    ci_auc_smooth_method(curve, method, call)
-  } else {
-    ci_auc_roc_method(curve, method, call)
-  }
-  roc_utils_warn_scale_bootstrap(method, scale.given)
 
   # do all the computations in fraction, re-transform in percent later if necessary
   percent <- curve$percent
@@ -211,6 +206,22 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
 
 # The method of the CI of the AUC of a smoothed curve: by maximum likelihood
 # when the curve has a fit, the bootstrap otherwise
+# The method of the CI of the AUC 'area': 'method' checked against the
+# area, or chosen from it if NULL. Warns that 'scale' is ignored with the
+# bootstrap if it was given. Errors and warnings are raised with 'call'.
+ci_auc_method <- function(area, method, scale.given, call) {
+  curve <- roc_utils_curve_of_area(area)
+  # has.partial.auc reads the AUC from the curve
+  curve$auc <- area
+  method <- if (inherits(curve, "smooth.roc")) {
+    ci_auc_smooth_method(curve, method, call)
+  } else {
+    ci_auc_roc_method(curve, method, call)
+  }
+  roc_utils_warn_scale_bootstrap(method, scale.given, call)
+  method
+}
+
 ci_auc_smooth_method <- function(smooth.roc, method, call) {
   roc_utils_stop_if_numeric_density(smooth.roc, "CI of")
   if (is.null(method)) {
@@ -221,7 +232,7 @@ ci_auc_smooth_method <- function(smooth.roc, method, call) {
     warning(simpleWarning("DeLong's method is not supported for smoothed ROCs. Using bootstrap instead.", call))
     method <- "bootstrap"
   } else if (method == "ml") {
-    roc_utils_stop_if_no_ml(smooth.roc)
+    roc_utils_stop_if_no_ml(smooth.roc, call = call)
   }
   method
 }
@@ -234,7 +245,7 @@ ci_auc_roc_method <- function(roc, method, call) {
   }
   method <- match.arg(method, c("delong", "bootstrap", "ml"))
   if (method == "ml") {
-    roc_utils_stop_if_no_ml(roc)
+    roc_utils_stop_if_no_ml(roc, call = call)
   }
   if (has.partial.auc(roc) && method == "delong") {
     stop(simpleError(roc_utils_no_delong("partial AUC"), call))

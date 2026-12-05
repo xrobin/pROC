@@ -639,7 +639,7 @@ ci_auc_multiclass <- function(multiclass.roc, conf.level, method, scale, boot.n,
   scale.given <- !is.null(scale)
   scale <- match.arg(scale, c("auc", "logit"))
   method <- multiclass_method(method, list(multiclass.roc))
-  roc_utils_warn_scale_bootstrap(method, scale.given)
+  roc_utils_warn_scale_bootstrap(method, scale.given, call)
   if (multiclass_is_perfect(multiclass.roc)) {
     warning(simpleWarning(perfect, call))
   }

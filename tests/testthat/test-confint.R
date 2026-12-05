@@ -624,6 +624,40 @@ test_that("confint checks level before computing anything", {
   expect_error(confint(r.s100b, level = 2, foo = stop("evaluated")), msg, fixed = TRUE)
 })
 
+test_that("confint checks the method before computing anything", {
+  # the method itself, whatever the parm
+  for (object in list(r.s100b, auc(r.s100b), mc.ovo, aupr(r.s100b))) {
+    e <- tryCatch(confint(object, character(0), method = "foo"), error = identity)
+    expect_s3_class(e, "error")
+    expect_identical(conditionMessage(tryCatch(confint(object, "nothing", method = "foo"), error = identity)), conditionMessage(e))
+  }
+  expect_error(confint(mc.ovo, character(0), method = "ml"))
+  expect_error(confint(aupr(r.s100b), character(0), method = "delong"))
+  # the method of each interval requested, before computing any and before
+  # the warning about a perfect curve
+  e <- tryCatch(confint(s.s100b, c("auc", "parameters"), method = "bootstrap", boot.n = 10, progress = "none"), error = identity)
+  expect_identical(conditionMessage(e), "The CI of the parameters is only available with method=\"ml\".")
+  expect_identical(conditionCall(e), quote(confint.smooth.roc(s.s100b, c("auc", "parameters"), method = "bootstrap", boot.n = 10, progress = "none")))
+  perfect <- roc(c(0, 0, 0, 1, 1, 1), c(1, 2, 3, 4, 5, 6), quiet = TRUE)
+  mc.perfect <- multiclass.roc(c(1, 1, 2, 2, 3, 3), c(1, 2, 3, 4, 5, 6), quiet = TRUE)
+  expect_no_warning(e <- tryCatch(confint(perfect, method = "ml"), error = identity))
+  expect_identical(conditionCall(e), quote(confint.roc(perfect, method = "ml")))
+  expect_no_warning(expect_error(confint(mc.perfect, method = "ml")))
+  expect_no_warning(expect_error(confint(aupr(perfect), method = "delong")))
+  # then the warnings, in the same order
+  warnings <- function(expr) {
+    messages <- character(0)
+    withCallingHandlers(expr, warning = function(w) {
+      messages <<- c(messages, conditionMessage(w))
+      invokeRestart("muffleWarning")
+    })
+    messages
+  }
+  expected <- c("'scale' is ignored with the bootstrap method.", "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading.")
+  expect_identical(warnings(confint(perfect, method = "bootstrap", scale = "logit", boot.n = 10, progress = "none")), expected)
+  expect_identical(warnings(confint(mc.perfect, method = "bootstrap", scale = "logit", boot.n = 10, progress = "none")), expected)
+})
+
 test_that("errors of confint name the call of confint", {
   pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
   e <- tryCatch(confint(pauc, method = "delong"), error = identity)
