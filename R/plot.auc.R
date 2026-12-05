@@ -101,13 +101,13 @@ roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
   }
 }
 
-roc_utils_draw_auc_text <- function(auc, ci = NULL, pattern = NULL, xy = NULL,
-                                    adj = c(0, 1), col = par("col"), cex = par("cex"), ...) {
+# 'label' and 'percent' come after '...' so that they are only matched
+# exactly: 'lab' in the '...' of plot.roc is the graphical parameter
+roc_utils_draw_auc_text <- function(xy = NULL, adj = c(0, 1), col = par("col"),
+                                    cex = par("cex"), ..., label, percent) {
   if (is.null(xy)) {
-    percent <- attr(auc, "percent")
     xy <- c(ifelse(percent, 50, .5), ifelse(percent, 50, .5))
   }
-  label <- roc_utils_auc_label(auc, ci, pattern)
   text(xy[1], xy[2], labels = label, adj = adj, cex = cex, col = col, ...)
   invisible(label)
 }
@@ -236,7 +236,8 @@ roc_utils_text_area <- function(x, ci = NULL, pattern = NULL, xy = NULL,
                                 adj = if (inherits(x, c("aupr", "auprg"))) c(1, 1) else c(0, 1),
                                 col = par("col"), cex = par("cex"), ...) {
   roc_utils_stop_if_no_device("text")
-  invisible(roc_utils_draw_auc_text(x, ci = ci, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...))
+  label <- roc_utils_auc_label(x, ci, pattern)
+  invisible(roc_utils_draw_auc_text(xy = xy, adj = adj, col = col, cex = cex, ..., label = label, percent = attr(x, "percent")))
 }
 
 # 'ci' is not an argument of the labels of an area: in '...' it would reach
