@@ -46,8 +46,8 @@
       AUC arguments outside \code{\link{auc}};
     \item \link{ci_to_confint}: \code{\link{ci}} and the specific
       \code{ci} functions, superseded by \code{\link[=confint.roc]{confint}};
-    \item \link{coords_transpose}: the \code{transpose} argument of
-      \code{\link{coords}}.
+    \item \link{coords_transpose}: the \code{transpose}, \code{as.list},
+      \code{as.matrix} and \code{drop} arguments of \code{\link{coords}}.
   }
 }
 
