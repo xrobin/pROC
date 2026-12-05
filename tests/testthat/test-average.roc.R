@@ -327,6 +327,9 @@ test_that("confint of an average curve checks its arguments", {
   expect_error(confint(vertical, "sp"), "'parm' must be \"se\" for a curve averaged with method = \"vertical\".", fixed = TRUE)
   expect_error(confint(threshold, "se"), "'parm' must be \"thresholds\"", fixed = TRUE)
   expect_error(confint(vertical, level = 95), "'level' must be a single number within the interval [0,1].", fixed = TRUE)
+  # level and 'of' first, as in the other confint methods
+  expect_error(confint(vertical, "sp", level = 95), "'level' must be a single number within the interval [0,1].", fixed = TRUE)
+  expect_error(confint(vertical, of = "se"), "confint() has no 'of' argument: give what to compute the confidence intervals of as 'parm'.", fixed = TRUE)
   expect_error(confint(vertical, k = 0), "'k' must be a single positive number.", fixed = TRUE)
   expect_error(confint(vertical, k = c(5, 10)), "'k' must be a single positive number.", fixed = TRUE)
   expect_error(confint(vertical, c("se", "sp")), "'parm' must be \"se\"", fixed = TRUE)

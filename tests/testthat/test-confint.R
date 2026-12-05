@@ -644,6 +644,18 @@ test_that("confint checks the method before computing anything", {
   expect_identical(conditionCall(e), quote(confint.roc(perfect, method = "ml")))
   expect_no_warning(expect_error(confint(mc.perfect, method = "ml")))
   expect_no_warning(expect_error(confint(aupr(perfect), method = "delong")))
+  perfect.weighted <- roc(c(0, 0, 0, 1, 1, 1), 1:6, weights = c(1, 2, 1, 2, 1, 2), quiet = TRUE)
+  expect_no_warning(expect_error(
+    confint(perfect.weighted, method = "delong"),
+    "DeLong's method is not supported for ROC curves with observation weights. Use method=\"bootstrap\" instead.",
+    fixed = TRUE
+  ))
+  # parameters that the curve does not have, before the methods
+  density <- smooth(r.s100b, method = "density")
+  for (method in list(NULL, "ml")) {
+    expect_no_warning(e <- tryCatch(confint(density, c("auc", "parameters"), method = method, scale = "logit"), error = identity))
+    expect_identical(conditionMessage(e), "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\".")
+  }
   # then the warnings, in the same order
   warnings <- function(expr) {
     messages <- character(0)

@@ -1278,6 +1278,8 @@ binormal_vcov <- function(fit) {
 # The parameters of a curve smoothed by maximum likelihood, for vcov and
 # ci(of = "parameters"): their estimates, the limits of their range, and
 # their variance-covariance matrix.
+roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
+
 ml_parameters <- function(smooth.roc) {
   if (!is.null(smooth.roc$binormal)) {
     fit <- smooth.roc$binormal
@@ -1288,7 +1290,7 @@ ml_parameters <- function(smooth.roc) {
     # da >= 0 and |c| < 1 (proper_binormal_range)
     list(estimate = c(da = fit$da, c = fit$c), low = c(0, -1), high = c(Inf, 1), vcov = proper_binormal_vcov(fit))
   } else {
-    stop("Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\".", call. = FALSE)
+    stop(roc_utils_no_parameters, call. = FALSE)
   }
 }
 

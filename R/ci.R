@@ -136,6 +136,9 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   }
   ofs <- if (inherits(curve, "smooth.roc")) c("auc", "sp", "se", "coords", "parameters") else c("auc", "thresholds", "sp", "se", "coords")
   parm <- roc_utils_confint_parm(parm, ofs, "auc", parameters)
+  if ("parameters" %in% parm$of && is.null(parameters)) {
+    stop(roc_utils_no_parameters)
+  }
   # The methods of the intervals requested, checked before computing any
   if (parm$points && !is.null(method) && method != "bootstrap") {
     stop(sprintf("Only method = \"bootstrap\" is available for the confidence intervals of '%s'.", parm$of))

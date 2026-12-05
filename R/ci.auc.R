@@ -204,8 +204,6 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
   return(ci)
 }
 
-# The method of the CI of the AUC of a smoothed curve: by maximum likelihood
-# when the curve has a fit, the bootstrap otherwise
 # The method of the CI of the AUC 'area': 'method' checked against the
 # area, or chosen from it if NULL. Warns that 'scale' is ignored with the
 # bootstrap if it was given. Errors and warnings are raised with 'call'.
@@ -222,6 +220,8 @@ ci_auc_method <- function(area, method, scale.given, call) {
   method
 }
 
+# The method of the CI of the AUC of a smoothed curve: by maximum likelihood
+# when the curve has a fit, the bootstrap otherwise
 ci_auc_smooth_method <- function(smooth.roc, method, call) {
   roc_utils_stop_if_numeric_density(smooth.roc, "CI of")
   if (is.null(method)) {
@@ -249,6 +249,9 @@ ci_auc_roc_method <- function(roc, method, call) {
   }
   if (has.partial.auc(roc) && method == "delong") {
     stop(simpleError(roc_utils_no_delong("partial AUC"), call))
+  }
+  if (method == "delong") {
+    delong_stop_if_weighted(roc)
   }
   method
 }
