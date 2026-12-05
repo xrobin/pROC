@@ -1248,7 +1248,7 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
 }
 
 # Shared preconditions for the base-graphics add-on functions in
-# R/plot.auc.R and R/plot.ci.R (polygon, max_polygon, arrows, text.auc and
+# R/plot.auc.R, R/plot.confint.R and R/plot.ci.R (polygon, max_polygon, arrows, text.auc and
 # friends, plus the pre-existing plot.ci.se/plot.ci.sp/plot.ci.thresholds),
 # so they fail with a clear message instead of a low-level graphics error.
 

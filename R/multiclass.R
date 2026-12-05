@@ -629,53 +629,6 @@ ci.auc.multiclass.roc <- function(multiclass.roc,
   roc_utils_as_ci(ci, "ci.auc")
 }
 
-# The CI of the AUC of a multiclass curve, stored in it, for
-# ci.auc.multiclass.roc and confint. 'method' NULL is chosen from the curve,
-# and 'scale' NULL is the AUC scale, not given. 'perfect' is the warning for
-# a perfect curve, raised with 'call', the call of the caller. 'conf.level'
-# and 'sides' are checked by the callers.
-ci_auc_multiclass <- function(multiclass.roc, conf.level, method, scale, boot.n, boot.stratified, sides, progress, cl,
-                              perfect, call = sys.call(-1)) {
-  force(call)
-  scale.given <- !is.null(scale)
-  scale <- match.arg(scale, c("auc", "logit"))
-  method <- multiclass_method(method, list(multiclass.roc))
-  roc_utils_warn_scale_bootstrap(method, scale.given, call)
-  if (multiclass_is_perfect(multiclass.roc)) {
-    warning(simpleWarning(perfect, call))
-  }
-  percent <- ifelse(multiclass.roc$percent, 100, 1)
-  if (method == "delong") {
-    variance <- multiclass_delong_cov(multiclass_delong_placements(multiclass.roc))
-    ci <- if (is.na(variance)) {
-      # a single observation in a class: no variance (as ci_auc_delong)
-      rep(NA_real_, 3)
-    } else {
-      roc_utils_auc_ci(as.numeric(multiclass.roc$auc) / percent, sqrt(variance), conf.level, scale, sides) * percent
-    }
-  } else {
-    boot.n <- roc_utils_check_boot_n(boot.n)
-    aucs <- bootstrap.multiclass(list(multiclass.roc), boot.n, boot.stratified, progress = progress, cl = cl)
-    # the limits of a one-sided CI, from the partial AUC range in fraction
-    auc.fraction <- multiclass.roc$auc
-    if (has.partial.auc(auc.fraction)) {
-      attr(auc.fraction, "partial.auc") <- attr(auc.fraction, "partial.auc") / percent
-    }
-    ci <- roc_utils_ci_quantile(aucs[1, ], conf.level, sides, roc_utils_auc_range(auc.fraction) * percent)
-  }
-  attr(ci, "conf.level") <- conf.level
-  attr(ci, "sides") <- sides
-  attr(ci, "method") <- method
-  attr(ci, "boot.n") <- boot.n
-  attr(ci, "boot.stratified") <- boot.stratified
-  # The bootstrap percentiles have no scale
-  if (method != "bootstrap") {
-    attr(ci, "scale") <- scale
-  }
-  attr(ci, "auc") <- multiclass.roc$auc
-  ci
-}
-
 var.multiclass.roc <- function(multiclass.roc,
                                method = c("delong", "bootstrap"),
                                boot.n = 2000,
