@@ -26,6 +26,7 @@
     - Added one-vs-rest curves with 'versus = "rest"'
     - Added weighted and micro averages with the 'average' argument of 'auc'
     - The pairwise curves are named, and the AUC of each pair or class is kept and printed
+    - The binary curves in '$rocs' hold their (partial) AUC
     - Added 'plot', 'lines' and 'ggroc' methods (issue #56)
     - Added 'ci', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
   * Smoothing:
