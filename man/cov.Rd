@@ -55,8 +55,8 @@ cov(...)
     must be built on the same observations. \code{method="obuchowski"} is
     not available (only \code{"bootstrap"} is for \dQuote{aupr} and
     \dQuote{auprg} objects); \code{paired}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
-    \code{progress} and \code{cl} apply as for two curves. Any other list
-    is passed to
+    \code{progress} and \code{cl} apply as for two curves. A list without
+    any ROC curve or area is passed to
     \code{\link[stats:cor]{cov}} in the \pkg{stats} package.
   }
   \item{method}{the method to use, either \dQuote{delong},
