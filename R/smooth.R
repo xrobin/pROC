@@ -119,7 +119,7 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
       stop("A CI of thresholds cannot be re-used ('reuse.ci') on a smoothed ROC curve, which has no thresholds.")
     }
     if (identical(args$method, "delong")) {
-      stop("A CI with method = \"delong\" cannot be re-used ('reuse.ci') on a smoothed ROC curve: call ci() on the smoothed curve instead.")
+      stop("A CI with method = \"delong\" cannot be re-used ('reuse.ci') on a smoothed ROC curve: use confint() on the smoothed curve instead.")
     }
     if (inherits(roc$ci, "ci.coords") && identical(args$x, "best")) {
       # input is ignored for x = "best" (and "threshold" is not a valid

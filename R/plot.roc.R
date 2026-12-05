@@ -154,7 +154,7 @@ plot.roc.basic.roc <- function(x,
                                ...) {
   percent <- x$percent
   if (ci && is.null(x$ci) && match.arg(ci.type) != "no") {
-    stop("'x' has no confidence interval; compute it with ci() first (or roc(..., ci = TRUE)), or set ci = FALSE.")
+    stop("'x' has no confidence interval: compute it with confint() and draw it with polygon(), arrows() or text(), or set ci = FALSE.")
   }
 
   # Print the thresholds on the curve if print.thres is TRUE
