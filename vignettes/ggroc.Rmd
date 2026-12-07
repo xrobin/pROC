@@ -44,16 +44,11 @@ ci_th <- confint(rocobj_ci, "thresholds", thresholds = "best", boot.n = 100)
 ```
 
 ```{r helpers}
-theme_ggroc_screenshot <- function(roc, legend.position = "none") {
+theme_ggroc_screenshot <- function(roc) {
   list(
     geom_roc_identity(roc),
     theme_bw(),
-    theme(
-      legend.position = legend.position,
-      legend.justification = if (identical(legend.position, c(1, 0))) c(1, 0) else "center",
-      legend.background = element_rect(fill = "white", colour = NA),
-      panel.grid.minor = element_blank()
-    )
+    theme(panel.grid.minor = element_blank())
   )
 }
 ```
@@ -93,19 +88,12 @@ auc_se <- auc(rocobj,
 )
 
 ggroc(rocobj) +
-  geom_polygon_max_auc(auc_se, fill = "#008600", alpha = 0x22 / 255) +
-  geom_polygon_max_auc(auc_sp, fill = "#1c61b6", alpha = 0x22 / 255) +
-  geom_polygon_auc(auc_se, fill = "#008600", colour = NA) +
-  geom_polygon_auc(auc_sp, fill = "#1c61b6", colour = NA) +
-  geom_text_auc(auc_sp,
-    pattern = "Corrected pAUC (100-90%% SP):\n%.1f%%",
-    colour = "#1c61b6"
-  ) +
-  geom_text_auc(auc_se,
-    y = 40,
-    pattern = "Corrected pAUC (100-90%% SE):\n%.1f%%",
-    colour = "#008600"
-  ) +
+  geom_polygon_max_auc(auc_se) +
+  geom_polygon_max_auc(auc_sp) +
+  geom_polygon_auc(auc_se) +
+  geom_polygon_auc(auc_sp) +
+  geom_text_auc(auc_sp, pattern = "Corrected pAUC (100-90%% SP):\n%.1f%%") +
+  geom_text_auc(auc_se, y = 40, pattern = "Corrected pAUC (100-90%% SE):\n%.1f%%") +
   ggtitle("Partial AUC (pAUC)") +
   theme_ggroc_screenshot(rocobj)
 ```
@@ -125,7 +113,7 @@ plot(rocobj_ci,
 
 ```{r screenshot-2-ggroc}
 ggroc(rocobj_ci) +
-  geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
+  geom_ribbon_confint(ci_se) +
   geom_errorbar_confint(ci_th) +
   geom_text_confint(ci_auc) +
   ggtitle("Confidence intervals") +
@@ -145,7 +133,7 @@ legend("bottomright",
 )
 ```
 
-```{r screenshot-3-ggroc}
+```{r screenshot-3-ggroc, fig.width = 6.5}
 smoothed <- list(
   Empirical = rocobj,
   Binormal = smooth(rocobj),
@@ -154,22 +142,9 @@ smoothed <- list(
 )
 
 ggroc(smoothed) +
-  geom_roc_identity(rocobj) +
-  scale_colour_manual(values = c(
-    Empirical = "black",
-    Binormal = "#1c61b6",
-    Density = "#008600",
-    `Fitdistr (Log-normal)` = "#840000"
-  )) +
+  labs(colour = "Smoothing") +
   ggtitle("Smoothing") +
-  theme_bw() +
-  theme(
-    legend.position = c(1, 0),
-    legend.justification = c(1, 0),
-    legend.background = element_rect(fill = "white", colour = NA),
-    legend.title = element_blank(),
-    panel.grid.minor = element_blank()
-  )
+  theme_ggroc_screenshot(rocobj)
 ```
 
 ## 4. Confidence intervals of specificity / sensitivity
@@ -184,7 +159,7 @@ arrows(ci_sp)
 
 ```{r screenshot-4-ggroc}
 ggroc(rocobj) +
-  geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
+  geom_ribbon_confint(ci_se) +
   geom_errorbar_confint(ci_sp) +
   ggtitle("Confidence intervals of specificity/sensitivity") +
   theme_ggroc_screenshot(rocobj)
@@ -219,26 +194,18 @@ legend("bottomright",
 )
 ```
 
-```{r screenshot-6-ggroc}
+```{r screenshot-6-ggroc, fig.width = 6.5}
 testobj <- roc.test(rocobj, roc_ndka)
 
 ggroc(list(S100B = rocobj, NDKA = roc_ndka)) +
-  geom_roc_identity(rocobj) +
   annotate("text",
     x = 50, y = 50,
     label = paste("p-value =", format.pval(testobj$p.value)),
     hjust = 0, vjust = 0.5
   ) +
-  scale_colour_manual(values = c(S100B = "#1c61b6", NDKA = "#008600")) +
+  labs(colour = "Marker") +
   ggtitle("Statistical comparison") +
-  theme_bw() +
-  theme(
-    legend.position = c(1, 0),
-    legend.justification = c(1, 0),
-    legend.background = element_rect(fill = "white", colour = NA),
-    legend.title = element_blank(),
-    panel.grid.minor = element_blank()
-  )
+  theme_ggroc_screenshot(rocobj)
 ```
 
 ## 7. Colouring the curve by threshold
@@ -260,10 +227,10 @@ text(9, 5 + 30 * (ticks - finite[1]) / diff(finite), format(ticks), adj = 0, cex
 text(14, 40, "threshold", adj = 0, cex = 0.8)
 ```
 
-```{r screenshot-7-ggroc}
+```{r screenshot-7-ggroc, fig.width = 6.5}
 ggroc(rocobj, linewidth = 1.5, lineend = "round") +
   aes(colour = threshold) +
-  scale_colour_viridis_c(oob = scales::oob_squish_infinite) +
+  scale_colour_continuous(oob = scales::oob_squish_infinite) +
   ggtitle("Curve coloured by threshold") +
-  theme_ggroc_screenshot(rocobj, legend.position = c(1, 0))
+  theme_ggroc_screenshot(rocobj)
 ```
