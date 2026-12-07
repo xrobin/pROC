@@ -7,6 +7,8 @@
   - [Large datasets (D&B Table 2)](#large-datasets-db-table-2)
   - [Standard error of the AUC (delta
     method)](#standard-error-of-the-auc-delta-method)
+  - [Categories of continuous data (MH&S Tables I and
+    II)](#categories-of-continuous-data-mhs-tables-i-and-ii)
   - [Discussion](#discussion)
 
 <!-- binormal_validation.md is generated from binormal_validation.Rmd. Please edit that file -->
@@ -17,8 +19,10 @@ This report checks `smooth(method = "binormal")`, the maximum-likelihood
 fit of the binormal model $\Phi^{-1}(TPF) = a + b \Phi^{-1}(FPF)$,
 against the published results of ROCFIT, the maximum-likelihood program
 of Metz, and the standard error of its AUC by the delta method
-(`var(method = "ml")`). It is maintainer-only: knit it from the package
-root with the version of pROC to check installed:
+(`var(method = "ml")`). On continuous data, it checks the categories of
+the fit against those of LABROC4, the program of Metz for such data. It
+is maintainer-only: knit it from the package root with the version of
+pROC to check installed:
 
 ``` r
 rmarkdown::render("tools/binormal_validation.Rmd")
@@ -33,6 +37,9 @@ Sources:
 - **D&A**: Dorfman DD, Alf E (1969) Maximum-likelihood estimation of
   parameters of signal-detection theory and determination of confidence
   intervals — rating-method data. *J Math Psychol* 6:487–496.
+- **MH&S**: Metz CE, Herman BA, Shen J-H (1998) Maximum likelihood
+  estimation of receiver operating characteristic (ROC) curves from
+  continuously-distributed data. *Stat Med* 17:1033–1053.
 - **D&B**: Dorfman DD, Berbaum KS (1995) Degeneracy and discrete
   receiver operating characteristic rating data. *Acad Radiol*
   2:907–915.
@@ -50,6 +57,9 @@ library(pROC)
 #> The following objects are masked from 'package:stats':
 #> 
 #>     cov, smooth, var
+#> The following objects are masked from 'package:graphics':
+#> 
+#>     arrows, polygon
 library(parallel)
 B <- params$B
 cores <- params$cores
@@ -57,7 +67,7 @@ RNGkind("L'Ecuyer-CMRG")
 set.seed(20261106)
 c(pROC = as.character(packageVersion("pROC")), R = R.version.string)
 #>                           pROC                              R 
-#>                    "1.19.9999" "R version 4.6.2 (2026-10-29)"
+#>                    "1.19.9999" "R version 4.3.3 (2024-02-29)"
 ```
 
 ## Design
@@ -200,9 +210,9 @@ knitr::kable(summarize(large[, 1:3],
 (p. 1531), with the variances and covariance of $a$ and $b$ from the
 inverse of the expected information at the maximum (D&A p. 490), and
 `confint(scale = "logit")` computes a normal CI on the logit scale (Pepe
-p. 107). The mean and median of the
-estimated SE are compared with the empirical SD of the AUC estimates,
-with the coverage of the 95% CI, on the datasets fitted above:
+p. 107). The mean and median of the estimated SE are compared with the
+empirical SD of the AUC estimates, with the coverage of the 95% CI, on
+the datasets fitted above:
 
 ``` r
 se.table <- function(x) {
@@ -220,6 +230,88 @@ knitr::kable(rbind(small = se.table(small), large = se.table(large)), digits = 4
 | small |     1194 | 0.0459 |  0.0472 |    0.0471 |   0.9606 |
 | large |     2000 | 0.0060 |  0.0062 |    0.0062 |   0.9540 |
 
+## Categories of continuous data (MH&S Tables I and II)
+
+The fit of continuous data takes each run of controls or of cases in the
+sorted values as a category (MH&S pp. 1036–1037, as LABROC4). MH&S
+report the mean and SD of the number of these categories in 3600
+datasets of each size (Tables I and II, last column), sampled from the
+binormal curve with $a = 1.5$ and $b = 0.85$ (p. 1041), with 50% of
+cases (Table I) or 10% of “actually-positive cases” (Table II caption,
+$L:K = 1:9$); 2000 datasets of each size here. Table II is simulated
+both with 10% and with 90% of cases.
+
+``` r
+mhs.a <- 1.5
+mhs.b <- 0.85
+n.categories <- function(n.controls, n.cases) {
+  unlist(mclapply(seq_len(B), function(i) {
+    r <- roc(controls = rnorm(n.controls), cases = rnorm(n.cases, mhs.a / mhs.b, 1 / mhs.b), direction = "<", quiet = TRUE)
+    length(pROC:::binormal_categories(r)$controls)
+  }, mc.cores = cores))
+}
+sizes <- c(100, 200, 400, 600, 800, 1000)
+max.runs <- 0
+categories <- function(fraction.cases, published.mean, published.sd) {
+  do.call(rbind, lapply(seq_along(sizes), function(i) {
+    n.cases <- fraction.cases * sizes[i]
+    x <- n.categories(sizes[i] - n.cases, n.cases)
+    max.runs <<- max(max.runs, x)
+    data.frame(
+      cases = n.cases, controls = sizes[i] - n.cases, mean = mean(x), sd = sd(x),
+      published.mean = published.mean[i], published.sd = published.sd[i]
+    )
+  }))
+}
+table1 <- categories(0.5, c(29.92, 58.52, 115.91, 173.03, 230.45, 282.63), c(5.3, 7.4, 10.3, 12.8, 14.8, 35.1))
+table2 <- c(14.77, 28.42, 55.94, 83.12, 110.11, 138.11)
+table2.sd <- c(2.8, 4.0, 5.7, 7.0, 8.1, 8.7)
+table2.cases10 <- categories(0.1, table2, table2.sd)
+table2.cases90 <- categories(0.9, table2, table2.sd)
+knitr::kable(table1, digits = 2, caption = "Table I, 50% of cases")
+```
+
+| cases | controls |   mean |    sd | published.mean | published.sd |
+|------:|---------:|-------:|------:|---------------:|-------------:|
+|    50 |       50 |  29.99 |  5.37 |          29.92 |          5.3 |
+|   100 |      100 |  58.86 |  7.38 |          58.52 |          7.4 |
+|   200 |      200 | 116.76 | 10.61 |         115.91 |         10.3 |
+|   300 |      300 | 174.08 | 13.07 |         173.03 |         12.8 |
+|   400 |      400 | 231.95 | 15.15 |         230.45 |         14.8 |
+|   500 |      500 | 289.09 | 16.61 |         282.63 |         35.1 |
+
+Table I, 50% of cases
+
+``` r
+knitr::kable(table2.cases10, digits = 2, caption = "Table II, 10% of cases")
+```
+
+| cases | controls |   mean |   sd | published.mean | published.sd |
+|------:|---------:|-------:|-----:|---------------:|-------------:|
+|    10 |       90 |  13.36 | 3.02 |          14.77 |          2.8 |
+|    20 |      180 |  25.45 | 4.23 |          28.42 |          4.0 |
+|    40 |      360 |  49.73 | 5.87 |          55.94 |          5.7 |
+|    60 |      540 |  73.94 | 7.28 |          83.12 |          7.0 |
+|    80 |      720 |  98.33 | 8.46 |         110.11 |          8.1 |
+|   100 |      900 | 122.56 | 9.51 |         138.11 |          8.7 |
+
+Table II, 10% of cases
+
+``` r
+knitr::kable(table2.cases90, digits = 2, caption = "Table II, 90% of cases")
+```
+
+| cases | controls |   mean |   sd | published.mean | published.sd |
+|------:|---------:|-------:|-----:|---------------:|-------------:|
+|    90 |       10 |  14.71 | 2.71 |          14.77 |          2.8 |
+|   180 |       20 |  28.51 | 4.04 |          28.42 |          4.0 |
+|   360 |       40 |  55.89 | 5.81 |          55.94 |          5.7 |
+|   540 |       60 |  83.49 | 6.99 |          83.12 |          7.0 |
+|   720 |       80 | 110.63 | 8.12 |         110.11 |          8.1 |
+|   900 |      100 | 138.19 | 9.16 |         138.11 |          8.7 |
+
+Table II, 90% of cases
+
 ## Discussion
 
 **Degenerate data.** pROC refuses about as many datasets as ROCFIT
@@ -236,6 +328,17 @@ overestimate $a$ and $b$ and slightly underestimate the area. The RMSEs
 of $a$, $b$ and the area are 2% to 6% lower than ROCFIT’s.
 
 **Large datasets.** The means and RMSEs agree with ROCFIT’s.
+
+**Categories of continuous data.** With 50% of cases, the SDs agree up
+to 800 cases, and the means are within 0.7% of LABROC4’s, but pROC’s are
+higher from 400 cases on (by 2.9 to 3.6 SE). With 1000 cases, LABROC4’s
+mean is 2% lower and its SD twice as large. MH&S give no reason for
+either, and these datasets are far from the 400 runs above which LABROC4
+would use LABROC5 and its 20 categories (p. 1039; at most 344 runs
+here). Table II only matches 90% of cases, where the means are within
+2.3 SE; they are 10% to 11% lower than LABROC4’s with 10% of cases, as
+the caption says. So the 1:9 data of MH&S appear to have 9 cases per
+control.
 
 **Standard error.** The mean SE of the delta method is within 2.8% of
 the empirical SD of the AUC estimates, and the coverage of the 95% CI is

@@ -314,6 +314,18 @@ test_that("the partial auc of a binormal curve matches the true values of Metz a
   )
 })
 
+test_that("the sensitivity partial auc of a binormal curve matches the true values of Pan and Metz (1997)", {
+  # Table 2, p. 386: a = 1.5, b = 0.8, PA2 (Eq. A2, the area to the right of
+  # the curve) for the TPF intervals (0, 0.25) to (0.75, 1)
+  expect_equal(
+    vapply(list(c(.25, 0), c(.5, .25), c(.75, .5), c(1, .75)), function(partial.auc) {
+      binormal_partial_auc(1.5, .8, partial.auc, "sensitivity")
+    }, numeric(1)),
+    c(0.250, 0.247, 0.231, 0.152),
+    tolerance = 5e-4, scale = 1
+  )
+})
+
 test_that("the partial auc of flat, steep and decreasing binormal curves matches the bivariate normal form", {
   skip_if_not_installed("mvtnorm")
   # P(Z <= a + b X, X <= x) for independent standard normal Z and X
@@ -384,6 +396,45 @@ test_that("the partial auc of a proper binormal curve is the integral of the fit
   # perfect performance
   expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "specificity"), .1)
   expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "sensitivity"), .1)
+})
+
+
+test_that("the partial auc of a proper binormal curve matches the closed forms of Pan and Metz (1997)", {
+  # Eqs. A5 (specificity) and A6 (sensitivity), p. 388, for c != 0, with F
+  # the bivariate normal distribution function and H(c) = (c > 0). Eq. A6 is
+  # printed with y1 = -d_a / sqrt(2), which does not give the area: its
+  # terms derived from Eqs. 4 and A2 have y1 = d_a / sqrt(2), as Eq. A5.
+  F <- function(h, k, rho) binormal_pbivnorm(h, k, rho)[1, 1]
+  H <- function(c) as.numeric(c > 0)
+  A5 <- function(da, c, fpf) {
+    v <- proper_binormal_invert(proper_binormal_fpf, fpf, da, c)
+    x <- -(1 - c) * v - da / 2 * sqrt(1 + c^2)
+    xp <- -(1 - c) * v + da / (2 * c) * sqrt(1 + c^2)
+    y1 <- da / sqrt(2)
+    y2 <- da / sqrt(2) * (1 + c^2) / (2 * c)
+    rho <- -(1 + c) / (sqrt(2) * sqrt(1 + c^2))
+    F(x[2], y1, rho) - F(x[1], y1, rho) + F(x[2], y2, rho) - F(x[1], y2, rho) +
+      F(xp[2], -y2, rho) - F(xp[1], -y2, rho) + F(xp[2], -y1, rho) -
+      F(xp[1], -y1, rho) - H(c) * (pnorm(x[2]) - pnorm(x[1]) + pnorm(xp[2]) - pnorm(xp[1]))
+  }
+  A6 <- function(da, c, tpf) {
+    v <- proper_binormal_invert(proper_binormal_tpf, tpf, da, c)
+    x <- -(1 + c) * v + da / 2 * sqrt(1 + c^2)
+    xp <- -(1 + c) * v + da / (2 * c) * sqrt(1 + c^2)
+    y1 <- da / sqrt(2) # printed: -d_a / sqrt(2)
+    y2 <- da / sqrt(2) * (1 + c^2) / (2 * c)
+    rho <- -(1 - c) / (sqrt(2) * sqrt(1 + c^2))
+    tpf[2] - tpf[1] - (F(x[2], -y1, rho) - F(x[1], -y1, rho) +
+      F(x[2], y2, rho) - F(x[1], y2, rho) + F(xp[2], -y2, rho) -
+      F(xp[1], -y2, rho) + F(xp[2], y1, rho) - F(xp[1], y1, rho) -
+      H(c) * (pnorm(x[2]) - pnorm(x[1]) + pnorm(xp[2]) - pnorm(xp[1])))
+  }
+  for (p in list(c(1.2, .3), c(1.2, -.3), c(.5, .7), c(2, -.6))) {
+    for (range in list(c(.1, .3), c(.3, .7))) {
+      expect_equal(proper_binormal_partial_auc(p[1], p[2], 1 - range, "specificity"), A5(p[1], p[2], range), tolerance = 1e-10)
+      expect_equal(proper_binormal_partial_auc(p[1], p[2], rev(range), "sensitivity"), A6(p[1], p[2], range), tolerance = 1e-10)
+    }
+  }
 })
 
 test_that("the curves stored in other objects are bare", {

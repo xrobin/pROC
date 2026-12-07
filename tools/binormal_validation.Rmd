@@ -22,7 +22,9 @@ knitr::opts_chunk$set(
 This report checks `smooth(method = "binormal")`, the maximum-likelihood fit
 of the binormal model $\Phi^{-1}(TPF) = a + b \Phi^{-1}(FPF)$, against the
 published results of ROCFIT, the maximum-likelihood program of Metz, and the
-standard error of its AUC by the delta method (`var(method = "ml")`). It is
+standard error of its AUC by the delta method (`var(method = "ml")`). On
+continuous data, it checks the categories of the fit against those of
+LABROC4, the program of Metz for such data. It is
 maintainer-only: knit it from the package root with the version of pROC to
 check installed:
 
@@ -39,6 +41,9 @@ Sources:
 - **D&A**: Dorfman DD, Alf E (1969) Maximum-likelihood estimation of
   parameters of signal-detection theory and determination of confidence
   intervals — rating-method data. *J Math Psychol* 6:487–496.
+- **MH&S**: Metz CE, Herman BA, Shen J-H (1998) Maximum likelihood
+  estimation of receiver operating characteristic (ROC) curves from
+  continuously-distributed data. *Stat Med* 17:1033–1053.
 - **D&B**: Dorfman DD, Berbaum KS (1995) Degeneracy and discrete receiver
   operating characteristic rating data. *Acad Radiol* 2:907–915.
 - **O&M**: Obuchowski NA, McClish DK (1997) Sample size determination for
@@ -182,6 +187,49 @@ se.table <- function(x) {
 knitr::kable(rbind(small = se.table(small), large = se.table(large)), digits = 4)
 ```
 
+## Categories of continuous data (MH&S Tables I and II)
+
+The fit of continuous data takes each run of controls or of cases in the
+sorted values as a category (MH&S pp. 1036–1037, as LABROC4). MH&S report
+the mean and SD of the number of these categories in 3600 datasets of each
+size (Tables I and II, last column), sampled from the binormal curve with
+$a = 1.5$ and $b = 0.85$ (p. 1041), with 50% of cases (Table I) or 10% of
+"actually-positive cases" (Table II caption, $L:K = 1:9$); `r B` datasets
+of each size here. Table II is simulated both with 10% and with 90% of
+cases.
+
+```{r categories, cache = TRUE}
+mhs.a <- 1.5
+mhs.b <- 0.85
+n.categories <- function(n.controls, n.cases) {
+  unlist(mclapply(seq_len(B), function(i) {
+    r <- roc(controls = rnorm(n.controls), cases = rnorm(n.cases, mhs.a / mhs.b, 1 / mhs.b), direction = "<", quiet = TRUE)
+    length(pROC:::binormal_categories(r)$controls)
+  }, mc.cores = cores))
+}
+sizes <- c(100, 200, 400, 600, 800, 1000)
+max.runs <- 0
+categories <- function(fraction.cases, published.mean, published.sd) {
+  do.call(rbind, lapply(seq_along(sizes), function(i) {
+    n.cases <- fraction.cases * sizes[i]
+    x <- n.categories(sizes[i] - n.cases, n.cases)
+    max.runs <<- max(max.runs, x)
+    data.frame(
+      cases = n.cases, controls = sizes[i] - n.cases, mean = mean(x), sd = sd(x),
+      published.mean = published.mean[i], published.sd = published.sd[i]
+    )
+  }))
+}
+table1 <- categories(0.5, c(29.92, 58.52, 115.91, 173.03, 230.45, 282.63), c(5.3, 7.4, 10.3, 12.8, 14.8, 35.1))
+table2 <- c(14.77, 28.42, 55.94, 83.12, 110.11, 138.11)
+table2.sd <- c(2.8, 4.0, 5.7, 7.0, 8.1, 8.7)
+table2.cases10 <- categories(0.1, table2, table2.sd)
+table2.cases90 <- categories(0.9, table2, table2.sd)
+knitr::kable(table1, digits = 2, caption = "Table I, 50% of cases")
+knitr::kable(table2.cases10, digits = 2, caption = "Table II, 10% of cases")
+knitr::kable(table2.cases90, digits = 2, caption = "Table II, 90% of cases")
+```
+
 ## Discussion
 
 ```{r z, echo = FALSE}
@@ -195,6 +243,9 @@ z.small <- (colMeans(fitted) - published.small) /
 rmse <- function(x, true) sqrt(colMeans(sweep(x, 2, true)^2))
 rmse.ratio <- rmse(fitted[, 1:3], true) / c(0.5474, 0.3505, 0.0500)
 ls <- small[!refused, 11:12]
+# z of the difference of the mean numbers of categories, with LABROC4's
+# 3600 datasets
+z.categories <- function(x) (x$mean - x$published.mean) / sqrt(x$sd^2 / B + x$published.sd^2 / 3600)
 ```
 
 **Degenerate data.** pROC refuses about as many datasets as ROCFIT
@@ -214,6 +265,24 @@ $a$, $b$ and the area are `r round(100 * (1 - max(rmse.ratio)))`% to
 `r round(100 * (1 - min(rmse.ratio)))`% lower than ROCFIT's.
 
 **Large datasets.** The means and RMSEs agree with ROCFIT's.
+
+**Categories of continuous data.** With 50% of cases, the SDs agree up to
+800 cases, and the means are within
+`r sprintf("%.1f", 100 * max(abs(table1$mean[-6] / table1$published.mean[-6] - 1)))`%
+of LABROC4's, but pROC's are higher from 400 cases on (by
+`r sprintf("%.1f", min(z.categories(table1)[3:5]))` to
+`r sprintf("%.1f", max(z.categories(table1)[3:5]))` SE). With 1000 cases,
+LABROC4's mean is
+`r sprintf("%.0f", 100 * (1 - table1$published.mean[6] / table1$mean[6]))`%
+lower and its SD twice as large. MH&S give no reason for either, and these
+datasets are far from the 400 runs above which LABROC4 would use LABROC5
+and its 20 categories (p. 1039; at most `r max.runs` runs here). Table II
+only matches 90% of cases, where the means are within
+`r sprintf("%.1f", max(abs(z.categories(table2.cases90))))` SE; they are
+`r sprintf("%.0f", 100 * min(1 - table2.cases10$mean / table2))`% to
+`r sprintf("%.0f", 100 * max(1 - table2.cases10$mean / table2))`% lower
+than LABROC4's with 10% of cases, as the caption says. So the 1:9 data of
+MH&S appear to have 9 cases per control.
 
 **Standard error.** The mean SE of the delta method is within
 `r round(100 * max(abs(c(se.table(small)$mean.se / se.table(small)$sd, se.table(large)$mean.se / se.table(large)$sd) - 1)), 1)`%

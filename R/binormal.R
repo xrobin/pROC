@@ -20,7 +20,10 @@
 # Maximum-likelihood fit of the conventional binormal model, Dorfman DD,
 # Alf E (1969) J Math Psychol 6:487-496 (D&A), to the categories of the
 # curve (as for the proper fit), started from the least-squares line on
-# normal-deviate axes (Metz & Pan 1999, p. 19).
+# normal-deviate axes (MH&S p. 1034). References:
+# - G&M: Grey DR, Morgan BJT (1972) J Math Psychol 9:128-139, who correct
+#   the expected information of D&A (p. 132);
+# - MH&S: Metz CE, Herman BA, Shen J-H (1998) Stat Med 17:1033-1053.
 smooth_roc_binormal <- function(roc, n) {
   df <- data.frame(sp = qnorm(roc$specificities * ifelse(roc$percent, 1 / 100, 1)), se = qnorm(roc$sensitivities * ifelse(roc$percent, 1 / 100, 1)))
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
@@ -123,7 +126,8 @@ binormal_fit <- function(k, l, start) {
   # Initial cut-points: where the expected cumulative proportion of all the
   # observations under the start curve reaches the observed one. (D&A
   # p. 490 take the controls' cumulative proportions, which the runs of
-  # cases would leave tied.)
+  # cases would leave tied: "then the matrix {a_ij} will have infinite
+  # terms", G&M p. 133.)
   n.controls <- sum(k)
   n.cases <- sum(l)
   n <- sum(k, l)
@@ -152,12 +156,16 @@ binormal_loglik <- function(theta, k, l) {
 # With observed = FALSE, the information is D&A's A, minus the expected
 # second derivatives (p. 490): for each multinomial, the sum over the
 # categories of n p' p'^T / p, with p' the derivatives of a category's
-# probability. With observed = TRUE, it is minus the second derivatives of
-# the log-likelihood: the sum of r (p' p'^T / p^2 - p'' / p). Category j
-# depends on the cut-points j - 1 (lo) and j (hi) only, so both are
-# tridiagonal in the cut-points, bordered by the rows of a and b: they are
-# returned as the diagonal and off-diagonal in the cut-points (t.diag,
-# t.off), the cut-points x (a, b) border, and the (a, b) block.
+# probability. Its elements are those of G&M (pp. 132-133, Eq. 4), not
+# those printed by D&A (p. 490), which "contain errors" (G&M p. 132): the
+# terms in b and a cut-point lack the cut-points, and those of two
+# neighbouring cut-points are not 0. With observed = TRUE, it is minus the
+# second derivatives of the log-likelihood: the sum of
+# r (p' p'^T / p^2 - p'' / p). Category j depends on the cut-points j - 1
+# (lo) and j (hi) only, so both are tridiagonal in the cut-points, bordered
+# by the rows of a and b: they are returned as the diagonal and
+# off-diagonal in the cut-points (t.diag, t.off), the cut-points x (a, b)
+# border, and the (a, b) block.
 binormal_derivatives <- function(theta, k, l, observed = FALSE) {
   I <- length(k)
   a <- theta[1]
@@ -777,10 +785,13 @@ smooth_roc_proper <- function(roc, n) {
   ))
 }
 
-# Categories of continuous data (M&P pp. 24-25, P&M p. 816): the
-# rank-ordered data are split into runs of a single truth state, and tied
-# control and case values form a category of their own. From the least to
-# the most "positive" category. 'category' is that of each control and case.
+# Categories of continuous data (MH&S pp. 1036-1037, M&P pp. 24-25, P&M
+# p. 816): the rank-ordered data are split into runs of a single truth
+# state, and tied control and case values form a category of their own.
+# Interpreting them as categorical data "allows maximum likelihood
+# estimation of an ROC curve" (MH&S Appendix, pp. 1049-1051). From the
+# least to the most "positive" category. 'category' is that of each control
+# and case.
 binormal_categories <- function(roc) {
   # the predictor, increasing with the cases
   scores <- function(x) {
@@ -1268,8 +1279,8 @@ binormal_var_auc <- function(fit) {
 
 # Variance-covariance matrix of a and b of the binormal fit: the (a, b)
 # block of A^-1, the inverse of the expected information at the maximum
-# (D&A p. 490), which is the inverse of the Schur complement of its block of
-# cut-points.
+# (D&A p. 490, with the elements of G&M Eq. 4: binormal_derivatives),
+# which is the inverse of the Schur complement of its block of cut-points.
 binormal_vcov <- function(fit) {
   d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
   vcov <- solve(binormal_schur(d)$complement)

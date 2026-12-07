@@ -292,6 +292,24 @@ test_that("binormal smoothing is the maximum-likelihood fit of the binormal mode
   expect_output(print(s), "Smoothing: binormal \\(a: 0.7391; b: 0.6392\\)")
 })
 
+test_that("the binormal fit of three categories is the closed form of Grey and Morgan (1972)", {
+  # Grey & Morgan, p. 135: with three categories the model is saturated, and
+  # the maximum is where Phi(z_j) and Phi(b z_j - a) are the cumulative
+  # proportions of the controls and of the cases. Their examples.
+  for (counts in list(
+    list(k = c(30, 10, 15), l = c(9, 7, 35)),
+    list(k = c(25, 17, 5), l = c(2, 18, 30)),
+    list(k = c(18, 7, 3), l = c(2, 10, 16))
+  )) {
+    z <- qnorm(cumsum(counts$k)[1:2] / sum(counts$k))
+    w <- qnorm(cumsum(counts$l)[1:2] / sum(counts$l))
+    b <- diff(w) / diff(z)
+    r <- roc(controls = rep(1:3, counts$k), cases = rep(1:3, counts$l), direction = "<", quiet = TRUE)
+    s <- smooth(r)
+    expect_equal(s$binormal[c("a", "b", "cutpoints")], list(a = b * z[1] - w[1], b = b, cutpoints = z), tolerance = 1e-8)
+  }
+})
+
 test_that("the binormal fit reaches the maximum with large b and sparse categories", {
   # Datasets where the fit stopped short of the maximum likelihood, given
   # by their category counts; the maxima are those of ordinal::clm
