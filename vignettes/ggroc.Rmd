@@ -41,6 +41,7 @@ ci_auc <- confint(rocobj_ci, boot.n = 100)
 ci_se <- confint(rocobj_ci, "se", specificities = seq(0, 100, 5), boot.n = 100)
 ci_sp <- confint(rocobj_ci, "sp", sensitivities = seq(0, 100, 5), boot.n = 100)
 ci_th <- confint(rocobj_ci, "thresholds", thresholds = "best", boot.n = 100)
+ci_se_ndka <- confint(roc_ndka, "se", specificities = seq(0, 100, 5), boot.n = 100)
 ```
 
 ```{r helpers}
@@ -195,7 +196,13 @@ ggroc(rocobj) +
 ## 6. Comparison
 
 ```{r screenshot-6-classic}
-plot(rocobj, main = "Statistical comparison", col = "#1c61b6")
+plot(rocobj,
+  main = "Statistical comparison", col = "#1c61b6",
+  panel.first = {
+    polygon(ci_se, col = "#1c61b644", border = NA)
+    polygon(ci_se_ndka, col = "#00860044", border = NA)
+  }
+)
 lines(roc_ndka, col = "#008600")
 testobj <- roc.test(rocobj, roc_ndka)
 text(50, 50, labels = paste("p-value =", format.pval(testobj$p.value)), adj = c(0, .5))
@@ -209,6 +216,7 @@ legend("bottomright",
 testobj <- roc.test(rocobj, roc_ndka)
 
 ggroc(list(S100B = rocobj, NDKA = roc_ndka)) +
+  geom_ribbon_confint(list(S100B = ci_se, NDKA = ci_se_ndka)) +
   annotate("text",
     x = 50, y = 50,
     label = paste("p-value =", format.pval(testobj$p.value)),
