@@ -88,12 +88,19 @@ auc_se <- auc(rocobj,
 )
 
 ggroc(rocobj) +
-  geom_polygon_max_auc(auc_se) +
-  geom_polygon_max_auc(auc_sp) +
-  geom_polygon_auc(auc_se) +
-  geom_polygon_auc(auc_sp) +
-  geom_text_auc(auc_sp, pattern = "Corrected pAUC (100-90%% SP):\n%.1f%%") +
-  geom_text_auc(auc_se, y = 40, pattern = "Corrected pAUC (100-90%% SE):\n%.1f%%") +
+  geom_polygon_max_auc(auc_se, fill = "#008600", alpha = 0x22 / 255) +
+  geom_polygon_max_auc(auc_sp, fill = "#1c61b6", alpha = 0x22 / 255) +
+  geom_polygon_auc(auc_se, fill = "#008600", colour = NA) +
+  geom_polygon_auc(auc_sp, fill = "#1c61b6", colour = NA) +
+  geom_text_auc(auc_sp,
+    pattern = "Corrected pAUC (100-90%% SP):\n%.1f%%",
+    colour = "#1c61b6"
+  ) +
+  geom_text_auc(auc_se,
+    y = 40,
+    pattern = "Corrected pAUC (100-90%% SE):\n%.1f%%",
+    colour = "#008600"
+  ) +
   ggtitle("Partial AUC (pAUC)") +
   theme_ggroc_screenshot(rocobj)
 ```
@@ -230,7 +237,7 @@ text(14, 40, "threshold", adj = 0, cex = 0.8)
 ```{r screenshot-7-ggroc, fig.width = 6.5}
 ggroc(rocobj, linewidth = 1.5, lineend = "round") +
   aes(colour = threshold) +
-  scale_colour_continuous(oob = scales::oob_squish_infinite) +
+  scale_colour_viridis_c(oob = scales::oob_squish_infinite) +
   ggtitle("Curve coloured by threshold") +
   theme_ggroc_screenshot(rocobj)
 ```
