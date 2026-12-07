@@ -240,3 +240,30 @@ ggroc(list(S100B = rocobj, NDKA = roc_ndka)) +
     panel.grid.minor = element_blank()
   )
 ```
+
+## 7. Colouring the curve by threshold
+
+```{r screenshot-7-classic}
+co <- coords(rocobj, "all", ret = c("threshold", "specificity", "sensitivity"))
+finite <- range(co$threshold[is.finite(co$threshold)])
+threshold <- pmin(pmax(co$threshold, finite[1]), finite[2])
+palette <- hcl.colors(100, "viridis")
+plot(rocobj, col = NA, main = "Curve coloured by threshold")
+n <- nrow(co)
+segments(co$specificity[-n], co$sensitivity[-n], co$specificity[-1], co$sensitivity[-1],
+  col = palette[cut(threshold, 100)][-1], lwd = 3
+)
+rasterImage(as.raster(matrix(rev(palette), ncol = 1)), 14, 5, 10, 35)
+ticks <- pretty(finite)
+ticks <- ticks[ticks >= finite[1] & ticks <= finite[2]]
+text(9, 5 + 30 * (ticks - finite[1]) / diff(finite), format(ticks), adj = 0, cex = 0.8)
+text(14, 40, "threshold", adj = 0, cex = 0.8)
+```
+
+```{r screenshot-7-ggroc}
+ggroc(rocobj, linewidth = 1.5, lineend = "round") +
+  aes(colour = threshold) +
+  scale_colour_viridis_c(oob = scales::oob_squish_infinite) +
+  ggtitle("Curve coloured by threshold") +
+  theme_ggroc_screenshot(rocobj, legend.position = c(1, 0))
+```
