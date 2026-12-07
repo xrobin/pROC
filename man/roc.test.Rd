@@ -404,7 +404,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 
   With \code{method="metz.kronman"}, the binormal parameters \var{a} and
   \var{b} of the two curves (see \code{\link[=smooth.roc]{smooth}}) are
-  compared together (Metz and Kronman, 1979, pp. 2--6). With
+  compared together (Metz and Kronman, 1980, Eq. 5). With
   \var{d} the vector of their differences \eqn{(a^r - a^s, b^r - b^s)}{(a^r -
   a^s, b^r - b^s)}, and \var{W} the sum of the variance-covariance
   matrices (the inverse of the expected information, as for the variance
@@ -416,9 +416,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     X^2=d' W^-1 d
   }
   is compared to the chi-square distribution with 2 degrees of
-  freedom (pp. 5--6). It requires independent data (p. 11), and is
-  somewhat conservative for high curves with 50 controls and cases
-  (p. 10).
+  freedom. It requires independent data (p. 220). With 50 controls and
+  cases, it rejects much less often than the significance level for
+  high curves (pp. 233 and 237).
 
   For a list of \var{k} ROC curves, with \eqn{\theta} the vector
   of their AUCs, \var{S} its covariance matrix (see
@@ -566,10 +566,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \emph{PLoS ONE} \bold{9}(3), e92209.
   DOI: \doi{10.1371/journal.pone.0092209}.
 
-  Charles E. Metz and Helen B. Kronman (1979) ``A test for the
-  statistical significance of differences between ROC curves''. Presented
-  at the International Conference on Information Processing in Medical
-  Imaging, Paris, July 2--6, 1979. Preprint.
+  Charles E. Metz and Helen B. Kronman (1980) ``Statistical significance
+  tests for binormal ROC curves''. \emph{Journal of Mathematical
+  Psychology} \bold{22}, 218--243.
+  DOI: \doi{10.1016/0022-2496(80)90020-6}.
 
   Charles E. Metz, Benjamin A. Herman and Cheryl A. Roe (1998)
   ``Statistical comparison of two ROC-curve estimates obtained from

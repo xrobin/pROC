@@ -643,12 +643,10 @@ roc.test.roc <- function(roc1, roc2,
     htest$conf.int <- roc_test_ci_normal(d, sqrt(variance), conf.level, alternative)
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   } else if (method == "metz.kronman") {
-    # Metz CE, Kronman HB (1979), preprint of the International Conference
-    # on Information Processing in Medical Imaging: with A_d and B_d the
-    # differences of a and b (p. 2), and W the sum of the
-    # variance-covariance matrices of (a, b) of the two curves (p. 3),
-    # [A_d B_d] W^-1 [A_d B_d]' is chi-square with 2 degrees of freedom:
-    # p = exp(-X^2 / 2) (p. 5)
+    # Metz CE, Kronman HB (1980) J Math Psychol 22:218-243, Eq. 5 (p. 223):
+    # with W = S1 + S2, the sum of the variance-covariance matrices of
+    # (a, b) of the two curves, [a1 - a2, b1 - b2] W^-1 [a1 - a2, b1 - b2]'
+    # is chi-square with 2 degrees of freedom
     fits <- list(curve1$binormal, curve2$binormal)
     d <- c(fits[[1]]$a - fits[[2]]$a, fits[[1]]$b - fits[[2]]$b)
     W <- binormal_vcov(fits[[1]]) + binormal_vcov(fits[[2]])

@@ -777,7 +777,8 @@ smooth_roc_proper <- function(roc, n) {
   ))
 }
 
-# Categories of continuous data (M&P pp. 24-25, P&M p. 816): the
+# Categories of continuous data (Metz CE, Herman BA, Shen J-H (1998) Stat
+# Med 17:1033-1053, pp. 1036-1037; M&P pp. 24-25, P&M p. 816): the
 # rank-ordered data are split into runs of a single truth state, and tied
 # control and case values form a category of their own. From the least to
 # the most "positive" category. 'category' is that of each control and case.
