@@ -20,9 +20,9 @@ knitr::opts_chunk$set(
 )
 ```
 
-This vignette recreates the six classic `plot.roc` figures from the
-[pROC screenshots gallery](https://xrobin.github.io/pROC/screenshots.html)
-using `ggroc` and the ggplot2 layers.
+This vignette shows figures in the style of the
+[pROC screenshots gallery](https://xrobin.github.io/pROC/screenshots.html),
+each drawn with `plot.roc` and then with `ggroc` and the ggplot2 layers.
 
 Bootstrap confidence intervals use `boot.n = 100` here so the vignette
 stays fast. The gallery uses the default `boot.n = 2000`.
@@ -106,23 +106,23 @@ ggroc(rocobj) +
   theme_ggroc_screenshot(rocobj)
 ```
 
-## 2. Confidence intervals
+## 2. Confidence intervals of the AUC and of a threshold
 
 ```{r screenshot-2-classic}
 plot(rocobj_ci,
   main = "Confidence intervals",
-  panel.first = polygon(ci_se, col = "#1c61b6AA"),
   panel.last = {
     text(ci_auc)
     arrows(ci_th)
+    points(rocobj_ci, "best")
   }
 )
 ```
 
 ```{r screenshot-2-ggroc}
 ggroc(rocobj_ci) +
-  geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
   geom_errorbar_confint(ci_th) +
+  geom_roc_threshold(rocobj_ci, thresholds = "best") +
   geom_text_confint(ci_auc) +
   ggtitle("Confidence intervals") +
   theme_ggroc_screenshot(rocobj)
@@ -177,25 +177,9 @@ ggroc(rocobj) +
   theme_ggroc_screenshot(rocobj)
 ```
 
-## 5. Confidence interval of a threshold
+## 5. Comparison
 
 ```{r screenshot-5-classic}
-plot(rocobj, main = "Confidence interval of a threshold")
-points(rocobj, "best")
-arrows(ci_th)
-```
-
-```{r screenshot-5-ggroc}
-ggroc(rocobj) +
-  geom_errorbar_confint(ci_th) +
-  geom_roc_threshold(rocobj, thresholds = "best") +
-  ggtitle("Confidence interval of a threshold") +
-  theme_ggroc_screenshot(rocobj)
-```
-
-## 6. Comparison
-
-```{r screenshot-6-classic}
 plot(rocobj,
   main = "Statistical comparison", col = "#1c61b6",
   panel.first = {
@@ -212,7 +196,7 @@ legend("bottomright",
 )
 ```
 
-```{r screenshot-6-ggroc, fig.width = 6.5}
+```{r screenshot-5-ggroc, fig.width = 6.5}
 testobj <- roc.test(rocobj, roc_ndka)
 
 ggroc(list(S100B = rocobj, NDKA = roc_ndka)) +
@@ -227,9 +211,9 @@ ggroc(list(S100B = rocobj, NDKA = roc_ndka)) +
   theme_ggroc_screenshot(rocobj)
 ```
 
-## 7. Colouring the curve by threshold
+## 6. Colouring the curve by threshold
 
-```{r screenshot-7-classic}
+```{r screenshot-6-classic}
 co <- coords(rocobj, "all", ret = c("threshold", "specificity", "sensitivity"))
 finite <- range(co$threshold[is.finite(co$threshold)])
 threshold <- pmin(pmax(co$threshold, finite[1]), finite[2])
@@ -246,7 +230,7 @@ text(9, 5 + 30 * (ticks - finite[1]) / diff(finite), format(ticks), adj = 0, cex
 text(14, 40, "threshold", adj = 0, cex = 0.8)
 ```
 
-```{r screenshot-7-ggroc, fig.width = 6.5}
+```{r screenshot-6-ggroc, fig.width = 6.5}
 ggroc(rocobj, linewidth = 1.5, lineend = "round") +
   aes(colour = threshold) +
   scale_colour_viridis_c(oob = scales::oob_squish_infinite) +
