@@ -120,7 +120,7 @@ plot(rocobj_ci,
 
 ```{r screenshot-2-ggroc}
 ggroc(rocobj_ci) +
-  geom_ribbon_confint(ci_se) +
+  geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
   geom_errorbar_confint(ci_th) +
   geom_text_confint(ci_auc) +
   ggtitle("Confidence intervals") +
@@ -166,7 +166,7 @@ arrows(ci_sp)
 
 ```{r screenshot-4-ggroc}
 ggroc(rocobj) +
-  geom_ribbon_confint(ci_se) +
+  geom_ribbon_confint(ci_se, fill = "#1c61b6", alpha = 0xAA / 255) +
   geom_errorbar_confint(ci_sp) +
   ggtitle("Confidence intervals of specificity/sensitivity") +
   theme_ggroc_screenshot(rocobj)
