@@ -130,13 +130,15 @@ ggroc(rocobj_ci) +
 ## 3. Smoothing
 
 ```{r screenshot-3-classic}
-plot(rocobj, main = "Smoothing")
-lines(smooth(rocobj), col = "#1c61b6")
-lines(smooth(rocobj, method = "density"), col = "#008600")
-lines(smooth(rocobj, method = "fitdistr", density = "lognormal"), col = "#840000")
+smooth_colours <- c("grey25", palette.colors(4, "Set 1"))
+plot(rocobj, main = "Smoothing", col = smooth_colours[1])
+lines(smooth(rocobj), col = smooth_colours[2])
+lines(smooth(rocobj, method = "proper"), col = smooth_colours[3])
+lines(smooth(rocobj, method = "logcondens"), col = smooth_colours[4])
+lines(smooth(rocobj, method = "density"), col = smooth_colours[5])
 legend("bottomright",
-  legend = c("Empirical", "Binormal", "Density", "Fitdistr\n(Log-normal)"),
-  col = c("black", "#1c61b6", "#008600", "#840000"), lwd = 2
+  legend = c("Empirical", "Binormal", "Proper", "Logcondens", "Density"),
+  col = smooth_colours, lwd = 2
 )
 ```
 
@@ -144,11 +146,13 @@ legend("bottomright",
 smoothed <- list(
   Empirical = rocobj,
   Binormal = smooth(rocobj),
-  Density = smooth(rocobj, method = "density"),
-  `Fitdistr (Log-normal)` = smooth(rocobj, method = "fitdistr", density = "lognormal")
+  Proper = smooth(rocobj, method = "proper"),
+  Logcondens = smooth(rocobj, method = "logcondens"),
+  Density = smooth(rocobj, method = "density")
 )
 
 ggroc(smoothed) +
+  scale_colour_manual(values = c("grey25", palette.colors(4, "Set 1"))) +
   labs(colour = "Smoothing") +
   ggtitle("Smoothing") +
   theme_ggroc_screenshot(rocobj)
