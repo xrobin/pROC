@@ -242,20 +242,13 @@ ggroc(rocobj, linewidth = 1.5, lineend = "round") +
 
 ```{r screenshot-7-classic}
 pr <- aupr(rocobj)
-plot(pr,
-  main = "Precision-recall",
-  panel.first = {
-    max_polygon(pr)
-    polygon(pr)
-  }
-)
+plot(pr, main = "Precision-recall", panel.first = polygon(pr))
 text(pr)
 ```
 
 ```{r screenshot-7-ggroc}
 pr <- aupr(rocobj)
 ggroc(pr) +
-  geom_polygon_max_auc(pr) +
   geom_polygon_auc(pr) +
   geom_pr_identity(pr) +
   geom_text_auc(pr) +
