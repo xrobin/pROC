@@ -315,7 +315,8 @@
     \item 0 or the size of the class for counts (of the sample if
       \code{boot.stratified=FALSE}; with observation weights, times the
       largest weight of the class, or of the sample);
-    \item 0 or \code{Inf} for \code{lr_pos} and \code{lr_neg},
+    \item 0 or \code{Inf} for \code{lr_pos}, \code{lr_neg}, \code{lift}
+      and \code{dor}, -1 or 1 for \code{mcc},
       \code{-Inf} or \code{Inf} for \code{threshold};
     \item 0 or the value at a sensitivity and specificity of 1 for
       \code{youden}, or of 0 for \code{closest.topleft};

@@ -579,7 +579,8 @@ roc.utils.valid.coords <- c(
   "1-specificity", "1-sensitivity", "1-accuracy", "1-npv", "1-ppv",
   "precision", "recall", "lr_pos", "lr_neg",
   "youden", "closest.topleft",
-  "precision.gain", "recall.gain"
+  "precision.gain", "recall.gain",
+  "rpp", "lift", "f1", "mcc", "dor"
 )
 
 # The specificity and the sensitivity under their other names among the
@@ -783,12 +784,18 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   fdr <- substr.percent * fp / (tp + fp)
   lr_pos <- tp * ncontrols / (fp * ncases)
   lr_neg <- fn * ncontrols / (tn * ncases)
+  rpp <- substr.percent * (tp + fp) / (ncases + ncontrols)
+  lift <- tp * (ncases + ncontrols) / (ncases * (tp + fp))
+  f1 <- substr.percent * 2 * tp / (2 * tp + fp + fn)
+  mcc <- (tp * tn - fp * fn) / sqrt((tp + fp) * ncases * ncontrols * (tn + fn))
+  dor <- tp * tn / (fp * fn)
   if (!observed) {
     # the rates that do not depend on the prevalence come from se and sp
     fpr <- substr.percent - sp
     fnr <- substr.percent - se
     lr_pos <- se / fpr
     lr_neg <- fnr / sp
+    dor <- se * sp / (fpr * fnr)
   }
   # Flach and Kull (2015), eq. 4: 1 - pi / (1 - pi) * fp / tp and
   # 1 - pi / (1 - pi) * fn / tp, with pi / (1 - pi) = ncases / ncontrols
@@ -825,7 +832,12 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
     youden = youden,
     closest.topleft = closest.topleft,
     precision.gain = precision.gain,
-    recall.gain = recall.gain
+    recall.gain = recall.gain,
+    rpp = rpp,
+    lift = lift,
+    f1 = f1,
+    mcc = mcc,
+    dor = dor
   ), check.names = FALSE))
 }
 
@@ -1012,11 +1024,17 @@ coord.is.monotone <- c(
   "youden" = FALSE,
   "closest.topleft" = FALSE,
   "precision.gain" = FALSE,
-  "recall.gain" = TRUE
+  "recall.gain" = TRUE,
+  "rpp" = TRUE,
+  "lift" = FALSE,
+  "f1" = FALSE,
+  "mcc" = FALSE,
+  "dor" = FALSE
 )
 
 # What limits each coordinate from above (roc_utils_coords_range). They are
-# all limited by 0 from below, except threshold and the gains (-Inf).
+# all limited by 0 from below, except threshold and the gains (-Inf), and
+# mcc (-1).
 coord.upper.limit <- c(
   "threshold" = "unbounded",
   "sensitivity" = "rate",
@@ -1045,7 +1063,12 @@ coord.upper.limit <- c(
   "youden" = "weighted",
   "closest.topleft" = "weighted",
   "precision.gain" = "gain",
-  "recall.gain" = "gain"
+  "recall.gain" = "gain",
+  "rpp" = "rate",
+  "lift" = "unbounded",
+  "f1" = "rate",
+  "mcc" = "correlation",
+  "dor" = "unbounded"
 )
 
 coord.is.decreasing <- c(
@@ -1076,7 +1099,12 @@ coord.is.decreasing <- c(
   "youden" = NA,
   "closest.topleft" = NA,
   "precision.gain" = NA,
-  "recall.gain" = TRUE
+  "recall.gain" = TRUE,
+  "rpp" = TRUE,
+  "lift" = NA,
+  "f1" = NA,
+  "mcc" = NA,
+  "dor" = NA
 )
 
 # Which side of a monotone (input) coordinate is better: the side
@@ -1095,10 +1123,11 @@ coord.higher.is.better <- c(
   "1-specificity" = FALSE,
   "1-sensitivity" = FALSE,
   "recall" = TRUE,
-  "recall.gain" = TRUE
+  "recall.gain" = TRUE,
+  "rpp" = FALSE
 )
 
-# The class each monotone (input) coordinate counts
+# The class each monotone (input) coordinate counts: "all" for both
 coord.class <- c(
   "sensitivity" = "cases",
   "specificity" = "controls",
@@ -1113,7 +1142,8 @@ coord.class <- c(
   "1-specificity" = "controls",
   "1-sensitivity" = "cases",
   "recall" = "cases",
-  "recall.gain" = "cases"
+  "recall.gain" = "cases",
+  "rpp" = "all"
 )
 
 # The midpoint of two neighbouring values of an input coordinate, where
@@ -1123,7 +1153,8 @@ coord.class <- c(
 # it exactly. Counts are exact already.
 roc_utils_input_midpoint <- function(roc, input, below, above) {
   if (coord.upper.limit[[input]] == "rate" && inherits(roc, "roc") && roc_utils_has_counts(roc)) {
-    n <- roc_utils_class_sizes(roc)[[coord.class[[input]]]]
+    sizes <- roc_utils_class_sizes(roc)
+    n <- if (coord.class[[input]] == "all") sum(sizes) else sizes[[coord.class[[input]]]]
     scale <- if (roc$percent) 100 else 1
     return(scale * (round(below * n / scale) + round(above * n / scale)) / (2 * n))
   }
@@ -1657,8 +1688,9 @@ roc_utils_coords_range <- function(ret, roc, best.weights, stratified) {
   if (!is.null(weights)) {
     n <- n * vapply(weights[names(n)], max, numeric(1))
   }
-  upper <- c(n, rate = max, gain = max, weighted = max * (1 + r), unbounded = Inf)[coord.upper.limit[ret]]
-  range <- rbind(ifelse(ret == "threshold" | coord.upper.limit[ret] == "gain", -Inf, 0), upper)
+  upper <- c(n, rate = max, gain = max, weighted = max * (1 + r), correlation = 1, unbounded = Inf)[coord.upper.limit[ret]]
+  lower <- ifelse(ret == "threshold" | coord.upper.limit[ret] == "gain", -Inf, ifelse(coord.upper.limit[ret] == "correlation", -1, 0))
+  range <- rbind(lower, upper)
   colnames(range) <- ret
   range
 }
