@@ -295,8 +295,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   is compared to the chi-square distribution with 2 degrees of freedom.
   A curve with an AUC of 0.5 is not the chance line unless
   \eqn{b = 1}. With 50 controls and cases, it rejects more often than
-  the significance level (p. 233). No \code{conf.int} is returned, and the remainder of
-  this section does not apply.
+  the significance level (p. 233). The remainder of this section does
+  not apply.
 
   \code{conf.int} is the confidence interval of \eqn{\theta},
   \eqn{\theta \pm z \sqrt{S}}{\theta +/- z sqrt(S)}, so that it agrees
@@ -344,7 +344,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \code{reuse.auc}: this is superseded (see \link{all_in_one_calls}).
 
   The tests of Venkatraman and of Metz and Kronman compare the whole
-  curves: they fail with an error if either curve has a partial AUC specification.
+  curves: they fail with an error if a curve has a partial AUC specification.
 }
 
 
@@ -442,20 +442,6 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   freedom. It requires independent data (p. 220). With 50 controls and
   cases, it rejects much less often than the significance level for
   high curves (pp. 233 and 237).
-  For a list of \var{k} unpaired binormal curves, the contrasts below
-  are tested on \var{a} and on \var{b} together: with \eqn{\theta} the
-  vector of the parameters of the curves and \var{S} its covariance
-  matrix, which holds the variance-covariance matrix of \var{a} and
-  \var{b} of each curve, the \eqn{X^2} of several contrasts is always
-  computed. The default \code{contrast} gives the test of \var{k}
-  curves of Metz and Kronman (1980, Eq. 8), with \eqn{2(k-1)} degrees of
-  freedom. A single contrast gives the statistic of their Equation 10,
-  with 2 degrees of freedom, which suits a contrast chosen before seeing the
-  data: for a \emph{post-hoc} contrast, Metz and Kronman compare it to
-  the chi-square distribution with the \eqn{2(k-1)} degrees of freedom
-  of the overall test (p. 226). The coefficients of a contrast must sum
-  to 0 to compare the curves: \var{b} is 1, not 0, without
-  discrimination.
 
   For a list of \var{k} ROC curves, with \eqn{\theta} the vector
   of their AUCs, \var{S} its covariance matrix (see
@@ -485,6 +471,21 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   curves. A contrast without variance, for instance between curves that
   rank the observations identically, gives a statistic of 0 if it is 0
   and an infinite statistic otherwise, as for two curves.
+
+  With \code{method="metz.kronman"}, each contrast of a list of \var{k}
+  unpaired binormal curves is tested on \var{a} and on \var{b}
+  together: \eqn{\theta} holds \var{a} and \var{b} of each curve,
+  \var{S} their variance-covariance matrices, and \var{L} each
+  contrast twice, once for \var{a} and once for \var{b}. \eqn{X^2} is
+  always computed, with 2 degrees of freedom per linearly independent
+  contrast. The default \code{contrast} gives the test of \var{k}
+  curves of Metz and Kronman (1980, Eq. 8), with \eqn{2(k-1)} degrees of
+  freedom. A single contrast gives the statistic of their Equation 10,
+  with 2 degrees of freedom, which suits a contrast chosen before seeing the
+  data: for a \emph{post-hoc} contrast, Metz and Kronman compare it to
+  the chi-square distribution with the \eqn{2(k-1)} degrees of freedom
+  of the overall test (p. 226). Contrasts that compare curves have
+  coefficients that sum to 0.
 
   With \code{method="venkatraman"}, the processing is done as described
   in Venkatraman and Begg (1996) (for paired ROC curves) and Venkatraman

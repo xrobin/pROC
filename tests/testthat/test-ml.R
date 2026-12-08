@@ -872,6 +872,10 @@ test_that("Metz and Kronman's test of one curve is their Eq. 2", {
   from.data <- roc.test(aSAH$outcome[male], aSAH$s100b[male], smooth = TRUE, method = "metz.kronman", quiet = TRUE)
   expect_equal(from.data$statistic, t$statistic)
   expect_equal(roc.test(outcome ~ s100b, aSAH[male, ], smooth = TRUE, method = "metz.kronman", quiet = TRUE)$statistic, t$statistic)
+  # an auc object
+  expect_equal(roc.test(auc(s1), method = "metz.kronman")$statistic, t$statistic)
+  # the deprecated 'parallel' warns, as with the other methods
+  expect_warning(roc.test(s1, method = "metz.kronman", parallel = TRUE), "'parallel' is deprecated and ignored; use 'cl' instead.", fixed = TRUE)
   # never selected automatically
   expect_identical(roc.test(s1)$method, "Wald test for one binormal ROC curve")
 })
@@ -937,6 +941,9 @@ test_that("Metz and Kronman's test of a list of curves is their Eq. 8", {
   two <- roc.test(list(s1, s2), method = "metz.kronman")
   expect_equal(two$statistic, roc.test(s1, s2, method = "metz.kronman")$statistic)
   expect_equal(two$parameter, c(df = 2))
+  # a and b have no scale, and auc objects are their curves
+  s1.percent <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], percent = TRUE, quiet = TRUE))
+  expect_equal(roc.test(list(s1.percent, auc(s2), s.ndka), method = "metz.kronman", paired = FALSE)$statistic, t$statistic)
   # identical curves
   same <- roc.test(list(s1, s1, s1), method = "metz.kronman", paired = FALSE)
   expect_identical(same$statistic, c("X-squared" = 0))

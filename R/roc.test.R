@@ -239,9 +239,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   roc.names <- if (is.null(names(rocs))) rep("", k) else names(rocs)
   roc.names <- ifelse(roc.names == "", paste0("roc", seq_len(k)), roc.names)
   labels <- if (is.null(x$type)) list(area = "AUC", curve = "ROC") else roc_utils_pr_labels(x$type)
-  names(estimate) <- if (method == "metz.kronman") {
-    NULL # replaced by the binormal parameters
-  } else if (is.null(x$type)) {
+  names(estimate) <- if (is.null(x$type)) {
     mapply(roc_test_auc_name, lapply(rocs, `[[`, "auc"), roc.names, !vapply(x$smoothing.args, is.null, logical(1)))
   } else {
     paste(labels$area, "of", roc.names)
@@ -267,7 +265,8 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
   if (method == "metz.kronman") {
-    # Each contrast of the curves is tested on a and on b together
+    # Each contrast of the curves is tested on a and on b together, which
+    # are the estimates
     calcs <- roc_test_metz_kronman_calcs(x$curves)
     htest$estimate <- stats::setNames(calcs$theta, paste(c("a", "b"), "of", rep(roc.names, each = 2)))
     tested <- roc_test_contrasts(kronecker(contrast, diag(2)), calcs$theta, calcs$W, calcs$absW)
@@ -449,6 +448,7 @@ roc.test.roc <- function(roc1, roc2,
         roc_utils_stop_if_no_ml(roc1)
       } else if (method == "metz.kronman") {
         roc_test_stop_if_no_metz_kronman(list(roc1), FALSE, has.partial.auc(roc1), alternative)
+        roc_utils_warn_deprecated_parallel(parallel)
         return(roc_test_metz_kronman_one_curve(roc1, data.names))
       } else if (method != "bootstrap") {
         stop(sprintf("method=\"%s\" requires two ROC curves.", method))
