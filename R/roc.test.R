@@ -388,6 +388,7 @@ roc.test.roc <- function(roc1, roc2,
                          conf.level = 0.95,
                          cl = NULL,
                          ...) {
+  roc_utils_stop_if_not_curve(roc1, "roc1")
   alternative <- match.arg(alternative)
   paired <- roc_utils_check_paired(paired)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))

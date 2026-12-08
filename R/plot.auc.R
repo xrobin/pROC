@@ -18,7 +18,7 @@ roc_utils_draw_max_auc_polygon <- function(auc, col = "#EEEEEE", lty = par("lty"
     map.y <- c(0, 1, 1, 0) * ifelse(percent, 100, 1)
     map.x <- c(partial.auc[2], partial.auc[2], partial.auc[1], partial.auc[1])
   }
-  suppressWarnings(graphics::polygon(map.x, map.y, col = col, lty = lty, border = border, density = density, angle = angle, ...))
+  graphics::polygon(map.x, map.y, col = col, lty = lty, border = border, density = density, angle = angle, ...)
   invisible(NULL)
 }
 
@@ -30,7 +30,7 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
   sp <- sort(roc$specificities, decreasing = FALSE)
 
   if (identical(partial.auc, FALSE)) {
-    suppressWarnings(graphics::polygon(c(sp, 0), c(se, 0), col = col, lty = lty, border = border, density = density, angle = angle, ...))
+    graphics::polygon(c(sp, 0), c(se, 0), col = col, lty = lty, border = border, density = density, angle = angle, ...)
     return(invisible(NULL))
   }
 
@@ -61,9 +61,9 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
   y.int <- c(0, y.int, 0)
   if (partial.auc.focus == "sensitivity") {
     # for SE, invert x and y again
-    suppressWarnings(graphics::polygon(y.int, x.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
+    graphics::polygon(y.int, x.int, col = col, lty = lty, border = border, density = density, angle = angle, ...)
   } else {
-    suppressWarnings(graphics::polygon(x.int, y.int, col = col, lty = lty, border = border, density = density, angle = angle, ...))
+    graphics::polygon(x.int, y.int, col = col, lty = lty, border = border, density = density, angle = angle, ...)
   }
   invisible(NULL)
 }
@@ -101,15 +101,11 @@ roc_utils_auc_label <- function(auc, ci = NULL, pattern = NULL) {
   }
 }
 
-roc_utils_draw_auc_text <- function(auc, ci = NULL, pattern = NULL, xy = NULL,
-                                    adj = c(0, 1), col = par("col"), cex = par("cex"), ...) {
-  if (is.null(xy)) {
-    percent <- attr(auc, "percent")
-    xy <- c(ifelse(percent, 50, .5), ifelse(percent, 50, .5))
-  }
-  label <- roc_utils_auc_label(auc, ci, pattern)
-  suppressWarnings(text(xy[1], xy[2], labels = label, adj = adj, cex = cex, col = col, ...))
-  invisible(label)
+# The callers pass the arguments by their exact names: an argument of '...'
+# can only collide with one of the same name, such as 'auc.label'
+roc_utils_draw_auc_text <- function(auc.label, xy, adj, col, cex, ...) {
+  text(xy[1], xy[2], labels = auc.label, adj = adj, cex = cex, col = col, ...)
+  invisible(auc.label)
 }
 
 # polygon() and arrows(): pROC's generics over the functions of the graphics
@@ -190,14 +186,24 @@ points.basic.roc <- function(x, thresholds = "best", pattern = NULL, pch = 20,
                              best.weights = c(1, 0.5), ...) {
   roc_utils_stop_if_no_device("points")
   co <- roc_utils_marked_thresholds(x, thresholds, best.method, best.weights)
+  roc_utils_draw_thresholds(x, co,
+    pattern = pattern, pch = pch, adj = adj, col = col, cex = cex,
+    pattern.cex = pattern.cex, ...
+  )
+  invisible(x)
+}
+
+# The points 'co' of the curve 'roc' and their labels (none with pattern = NA).
+# Shared by points() and plot.roc(print.thres = ...): '...' goes to both
+# points() and text()
+roc_utils_draw_thresholds <- function(roc, co, pattern, pch, adj, col, cex, pattern.cex, ...) {
   if (nrow(co) > 0) {
-    labels <- roc_utils_threshold_labels(pattern, co$threshold, co$specificity, co$sensitivity, x$percent)
-    suppressWarnings(points(co$specificity, co$sensitivity, pch = pch, cex = cex, col = col, ...))
+    labels <- roc_utils_threshold_labels(pattern, co$threshold, co$specificity, co$sensitivity, roc$percent)
+    points(co$specificity, co$sensitivity, pch = pch, cex = cex, col = col, ...)
     if (!is.null(labels)) {
-      suppressWarnings(text(co$specificity, co$sensitivity, labels = labels, adj = adj, cex = pattern.cex, col = col, ...))
+      text(co$specificity, co$sensitivity, labels = labels, adj = adj, cex = pattern.cex, col = col, ...)
     }
   }
-  invisible(x)
 }
 
 points.basic.auc <- function(x, ...) {
@@ -229,7 +235,12 @@ roc_utils_text_area <- function(x, ci = NULL, pattern = NULL, xy = NULL,
                                 adj = if (inherits(x, c("aupr", "auprg"))) c(1, 1) else c(0, 1),
                                 col = par("col"), cex = par("cex"), ...) {
   roc_utils_stop_if_no_device("text")
-  invisible(roc_utils_draw_auc_text(x, ci = ci, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...))
+  if (is.null(xy)) {
+    percent <- attr(x, "percent")
+    xy <- c(ifelse(percent, 50, .5), ifelse(percent, 50, .5))
+  }
+  label <- roc_utils_auc_label(x, ci, pattern)
+  invisible(roc_utils_draw_auc_text(auc.label = label, xy = xy, adj = adj, col = col, cex = cex, ...))
 }
 
 # 'ci' is not an argument of the labels of an area: in '...' it would reach

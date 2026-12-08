@@ -19,13 +19,18 @@ expected_roc_utils_calc_coords <-
     0.10833333333333334, 0.009259259259259257, 0.009259259259259257,
     0.25231481481481483, 0.8100925925925927, 1,
     0, 0, -1.9255900698105692e-16, NaN,
-    1, 0.43055555555555558, -4.1249999999999991, -Inf
-  ), dim = c(4L, 28L), dimnames = list(NULL, c(
+    1, 0.43055555555555558, -4.1249999999999991, -Inf,
+    1, 0.5, 0.10000000000000003, 0, 1, 1, 0.99999999999999978,
+    NaN, 0.53246753246753242, 0.42051282051282052, 0.15678776290630975,
+    0, NaN, 0, -6.1723751151531397e-17, NaN, NaN, 1, 0.99999999999999956,
+    NaN
+  ), dim = c(4L, 33L), dimnames = list(NULL, c(
     "threshold", "sensitivity", "specificity",
     "accuracy", "tn", "tp", "fn", "fp", "npv", "ppv", "tpr", "tnr",
     "fpr", "fnr", "fdr", "1-specificity", "1-sensitivity", "1-accuracy",
     "1-npv", "1-ppv", "precision", "recall", "lr_pos", "lr_neg",
-    "youden", "closest.topleft", "precision.gain", "recall.gain"
+    "youden", "closest.topleft", "precision.gain", "recall.gain",
+    "rpp", "lift", "f1", "mcc", "dor"
   )))
 
 expected_roc_utils_calc_coords.percent <-
@@ -46,13 +51,18 @@ expected_roc_utils_calc_coords.percent <-
     0.92592592592592571, 0.92592592592592571, 25.231481481481481,
     81.009259259259267, 100,
     0, 0, -3.8511801396211393e-14, NaN,
-    100, 43.055555555555557, -412.49999999999994, -Inf
-  ), dim = c(4L, 28L), dimnames = list(
+    100, 43.055555555555557, -412.49999999999994, -Inf,
+    100, 50, 10.000000000000004, 0, 1, 1, 0.99999999999999978,
+    NaN, 53.246753246753244, 42.051282051282051, 15.678776290630976,
+    0, NaN, 0, -6.1723751151531397e-17, NaN, NaN, 1, 0.99999999999999956,
+    NaN
+  ), dim = c(4L, 33L), dimnames = list(
     NULL, c(
       "threshold", "sensitivity", "specificity", "accuracy",
       "tn", "tp", "fn", "fp", "npv", "ppv", "tpr", "tnr", "fpr",
       "fnr", "fdr", "1-specificity", "1-sensitivity", "1-accuracy",
       "1-npv", "1-ppv", "precision", "recall", "lr_pos", "lr_neg",
-      "youden", "closest.topleft", "precision.gain", "recall.gain"
+      "youden", "closest.topleft", "precision.gain", "recall.gain",
+      "rpp", "lift", "f1", "mcc", "dor"
     )
   ))

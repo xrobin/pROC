@@ -54,7 +54,7 @@ test_that("coords with transpose = TRUE works", {
 
 test_that("coords with ret='all' works", {
   obtained <- coords(r.s100b, "all", ret = "all")
-  expect_equal(dim(obtained), c(51, 28))
+  expect_equal(dim(obtained), c(51, 33))
   expect_equal(obtained[, colnames(expected.coords)], expected.coords)
 })
 
@@ -66,7 +66,7 @@ test_that("coords with ret='all' doesn't accept additional options", {
 
 test_that("coords with percent works", {
   return.rows <- "all"
-  percent.cols <- c("specificity", "sensitivity", "accuracy", "npv", "ppv", "1-specificity", "1-sensitivity", "1-accuracy", "1-npv", "1-ppv", "youden", "closest.topleft", "fdr", "fpr", "tpr", "tnr", "fnr", "precision", "recall", "precision.gain", "recall.gain")
+  percent.cols <- c("specificity", "sensitivity", "accuracy", "npv", "ppv", "1-specificity", "1-sensitivity", "1-accuracy", "1-npv", "1-ppv", "youden", "closest.topleft", "fdr", "fpr", "tpr", "tnr", "fnr", "precision", "recall", "precision.gain", "recall.gain", "rpp", "f1")
   obtained.percent <- coords(r.s100b.percent, "all", ret = return.rows)
   # Adjust for percent
   obtained.percent[, percent.cols] <- obtained.percent[, percent.cols] / 100
@@ -258,16 +258,19 @@ test_that("coords works with smooth.roc and x = 'best' and transpose=TRUE", {
       0.27122177046497115, 0.23526115247320459, 0.35169355618590847,
       0.64830644381409164, 0.55185909980430525, 3.2371629923889809,
       0.54023871990631378, 1.3813829448804404, 0.22989238582583316,
-      0.69108753488142627, 0.53757880220646181
+      0.69108753488142627, 0.53757880220646181,
+      0.3088540375762866, 1.7867958085799565, 0.59620743552373989,
+      0.39689851295490797, 5.9920973325817659
     ), dim = c(
-      27L,
+      32L,
       1L
     ), dimnames = list(c(
       "specificity", "sensitivity", "accuracy",
       "tn", "tp", "fn", "fp", "npv", "ppv", "fdr", "fpr", "tpr", "tnr",
       "fnr", "1-specificity", "1-sensitivity", "1-accuracy", "1-npv",
       "1-ppv", "precision", "recall", "lr_pos", "lr_neg", "youden",
-      "closest.topleft", "precision.gain", "recall.gain"
+      "closest.topleft", "precision.gain", "recall.gain",
+      "rpp", "lift", "f1", "mcc", "dor"
     ), NULL))
 
 
@@ -319,16 +322,19 @@ test_that("coords works with smooth.roc", {
       0.27122177046497115, 0.23526115247320459, 0.35169355618590847,
       0.64830644381409164, 0.55185909980430525, 3.2371629923889809,
       0.54023871990631378, 1.3813829448804404, 0.22989238582583316,
-      0.69108753488142627, 0.53757880220646181
+      0.69108753488142627, 0.53757880220646181,
+      0.3088540375762866, 1.7867958085799565, 0.59620743552373989,
+      0.39689851295490797, 5.9920973325817659
     ), dim = c(
-      27L,
+      32L,
       1L
     ), dimnames = list(c(
       "specificity", "sensitivity", "accuracy",
       "tn", "tp", "fn", "fp", "npv", "ppv", "fdr", "fpr", "tpr", "tnr",
       "fnr", "1-specificity", "1-sensitivity", "1-accuracy", "1-npv",
       "1-ppv", "precision", "recall", "lr_pos", "lr_neg", "youden",
-      "closest.topleft", "precision.gain", "recall.gain"
+      "closest.topleft", "precision.gain", "recall.gain",
+      "rpp", "lift", "f1", "mcc", "dor"
     ), NULL))
 
 
@@ -397,7 +403,10 @@ test_that("coords works with smooth.roc and x = numeric", {
       0.45986919544319704,
       0.59102909315681684
     ), youden = c(1.2700654022784015, 1.3680738161588648), closest.topleft = c(0.30286991922939333, 0.29294546505579305),
-    precision.gain = c(0.35070450052971913, 0.78635848332735936), recall.gain = c(0.82996901449218008, 0.35287469672524086)
+    precision.gain = c(0.35070450052971913, 0.78635848332735936), recall.gain = c(0.82996901449218008, 0.35287469672524086),
+    rpp = c(0.5979883318017275, 0.23354890674972284), lift = c(1.2877599132454938, 2.0041790076348778),
+    f1 = c(0.58159531586143454, 0.56954248866754764), mcc = c(0.26483964664298532, 0.41829580935709038),
+    dor = c(3.3490627766681684, 7.9196408702689896)
   ), class = "data.frame", row.names = c(NA, -2L))
 
   reduced.cols <- c("specificity", "sensitivity", "youden")
@@ -448,7 +457,10 @@ test_that("coords works with smooth.roc and x = numeric and input = 'se'", {
       0.2653255010880029,
       0.65315918865799227
     ),
-    precision.gain = c(0.75240758422771981, 0.1089199308212405), recall.gain = c(0.43055555555555558, 0.93672839506172845)
+    precision.gain = c(0.75240758422771981, 0.1089199308212405), recall.gain = c(0.43055555555555558, 0.93672839506172845),
+    rpp = c(0.26029492891860251, 0.83753972108658059), lift = c(1.920897967844607, 1.0745759005105893),
+    f1 = c(0.5822761367141206, 0.54407931368071238), mcc = c(0.41223109728988111, 0.12777717895333357),
+    dor = c(7.0777918570796343, 2.2223360682011859)
   ), class = "data.frame", row.names = c(
     NA,
     -2L
@@ -1412,4 +1424,63 @@ test_that("coords gains are matched exactly or by unambiguous abbreviations", {
   expect_identical(coords(r.wfns, 0.5, input = "recall"), coords(r.wfns, 0.5, input = "sensitivity"))
   # Not a valid input
   expect_error(coords(r.wfns, 0.5, input = "precision.gain"), "not monotone")
+})
+
+test_that("coords gives rpp, lift, f1, mcc and dor from the counts", {
+  ret <- c("tp", "fp", "tn", "fn", "rpp", "lift", "f1", "mcc", "dor")
+  obtained <- coords(r.wfns, "all", ret = ret)
+  # 41 cases and 72 controls
+  expect_identical(unlist(obtained[2, 1:4]), c(tp = 39, fp = 35, tn = 37, fn = 2))
+  expect_identical(obtained$rpp[2], (39 + 35) / 113)
+  expect_identical(obtained$lift[2], 39 * 113 / (41 * (39 + 35)))
+  expect_identical(obtained$f1[2], 2 * 39 / (2 * 39 + 35 + 2))
+  expect_identical(obtained$mcc[2], (39 * 37 - 35 * 2) / sqrt((39 + 35) * 41 * 72 * (37 + 2)))
+  expect_identical(obtained$dor[2], 39 * 37 / (35 * 2))
+  # The always-positive classifier, and no positive prediction
+  expect_identical(unlist(obtained[1, 5:9]), c(rpp = 1, lift = 1, f1 = 2 * 41 / (2 * 41 + 72), mcc = NaN, dor = NaN))
+  expect_identical(unlist(obtained[6, 5:9]), c(rpp = 0, lift = NaN, f1 = 0, mcc = NaN, dor = NaN))
+  # The other definitions
+  others <- coords(r.wfns, "all", ret = c("threshold", "ppv", "lr_pos", "lr_neg"))
+  expect_equal(obtained$lift, others$ppv / (41 / 113))
+  expect_equal(obtained$dor[2:5], others$lr_pos[2:5] / others$lr_neg[2:5])
+  positive <- outer(as.integer(aSAH$wfns), 2:5, ">=")
+  expect_equal(obtained$mcc[2:5], as.vector(cor(positive, aSAH$outcome == "Poor")))
+  # In percent: rpp and f1 are rates, the others are not
+  obtained.percent <- coords(r.wfns.percent, "all", ret = ret)
+  expect_identical(obtained.percent$rpp[2], 100 * (39 + 35) / 113)
+  expect_equal(obtained.percent, transform(obtained, rpp = rpp * 100, f1 = f1 * 100))
+  # Abbreviations
+  expect_named(coords(r.wfns, "best", ret = c("rp", "li", "m", "d")), c("rpp", "lift", "mcc", "dor"))
+})
+
+test_that("coords takes rpp as input", {
+  ret <- c("threshold", "tp", "fp", "rpp")
+  for (r in list(r.wfns, r.wfns.percent)) {
+    scale <- ifelse(r$percent, 100, 1)
+    all <- coords(r, "all", ret = ret)
+    # A point of the curve
+    expect_equal(coords(r, all$rpp[3], input = "rpp", ret = ret), all[3, ], check.attributes = FALSE)
+    # Between points 2 and 3 (74 and 42 positive predictions), linearly
+    obtained <- coords(r, 0.5 * scale, input = "rpp", ret = ret)
+    expect_true(is.na(obtained$threshold))
+    proportion <- (0.5 * 113 - 42) / (74 - 42)
+    expect_equal(unlist(obtained[, 2:4]), c(tp = 27 + proportion * 12, fp = 15 + proportion * 20, rpp = 0.5 * scale))
+    # The other interpolations: at most this rate, and the nearest
+    expect_equal(coords(r, 0.6 * scale, input = "rpp", ret = ret, interpolate = "conservative"), all[3, ], check.attributes = FALSE)
+    expect_equal(coords(r, 0.6 * scale, input = "rpp", ret = ret, interpolate = "nearest"), all[2, ], check.attributes = FALSE)
+    # Exactly between the points: the lower rate
+    expect_equal(coords(r, 58 / 113 * scale, input = "rpp", ret = ret, interpolate = "nearest"), all[3, ], check.attributes = FALSE)
+  }
+  # Smoothed curves
+  obtained <- coords(smooth(r.s100b), c(0.1, 0.5), input = "rpp", ret = "rpp")
+  expect_equal(obtained$rpp, c(0.1, 0.5))
+  # The other coordinates are not monotone
+  for (input in c("lift", "f1", "mcc", "dor")) {
+    expect_error(coords(r.wfns, 1, input = input), "not monotone")
+  }
+})
+
+test_that("coords 'precision-recall' takes the limit of the lift without positive prediction", {
+  obtained <- coords(r.wfns, "precision-recall", ret = c("precision", "lift"))
+  expect_equal(obtained$lift, obtained$precision / (41 / 113))
 })

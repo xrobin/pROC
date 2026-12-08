@@ -176,6 +176,14 @@ test_that("an average curve has no variance, bootstrap or test", {
   expect_error(cov(r, auc(averaged)), second, fixed = TRUE)
   expect_error(roc.test(r, averaged), second, fixed = TRUE)
   expect_error(power.roc.test(r, averaged), second, fixed = TRUE)
+  first <- "'roc1' must be an object of class 'roc' or 'smooth.roc'."
+  expect_error(cov(roc2 = r, roc1 = averaged), first, fixed = TRUE)
+  expect_error(roc.test(roc2 = r, roc1 = averaged), first, fixed = TRUE)
+  expect_error(power.roc.test(roc2 = r, roc1 = averaged), first, fixed = TRUE)
+  paired.second <- "'roc2' must be an object of class 'roc', 'smooth.roc', 'auc', 'aupr' or 'auprg'."
+  expect_error(are.paired(r, averaged), paired.second, fixed = TRUE)
+  expect_error(are.paired(r, auc(averaged)), paired.second, fixed = TRUE)
+  expect_error(are.paired(roc2 = r, roc1 = averaged), sub("roc2", "roc1", paired.second), fixed = TRUE)
   refused <- function(what) sprintf("'%s' not available for average ROC curves: they hold no observations.", what)
   for (x in list(averaged, auc(averaged))) {
     expect_error(var(x), refused("var"), fixed = TRUE)
@@ -213,6 +221,10 @@ test_that("coords of a curve without observations has no counts", {
   expect_identical(c(co$tp, co$fp, co$ppv, co$accuracy), rep(NA_real_, 4))
   expect_equal(co$fpr, 0.1)
   expect_equal(co$lr_pos, co$sensitivity / 0.1)
+  co <- coords(averaged, 0.9, input = "specificity", ret = c("sensitivity", "rpp", "lift", "f1", "mcc", "dor"))
+  expect_identical(c(co$rpp, co$lift, co$f1, co$mcc), rep(NA_real_, 4))
+  expect_equal(co$dor, co$sensitivity * 0.9 / (0.1 * (1 - co$sensitivity)))
+  expect_error(coords(averaged, 0.5, input = "rpp"), "Input rpp is not available on a ROC curve without observations.", fixed = TRUE)
   unavailable <- "Input tp is not available on a ROC curve without observations."
   expect_error(coords(averaged, 3, input = "tp"), unavailable, fixed = TRUE)
 

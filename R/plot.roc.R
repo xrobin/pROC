@@ -231,34 +231,37 @@ plot.roc.basic.roc <- function(x,
   # would be supplied twice: these wrappers drop them (unused formals are never
   # forced), so the dedicated arguments take precedence. Their own arguments
   # come after ... so that they are only matched exactly (lab is not labels).
+  # The rest of ... goes to every graphics function of the plot: their
+  # warnings on the arguments of the others are suppressed, as for plot().
+  # The AUC label is built outside: a wrong print.auc.pattern warns.
   draw.max.auc.polygon <- function(..., density, angle, border) {
-    roc_utils_draw_max_auc_polygon(x$auc,
+    suppressWarnings(roc_utils_draw_max_auc_polygon(x$auc,
       col = max.auc.polygon.col, lty = max.auc.polygon.lty,
       density = max.auc.polygon.density, angle = max.auc.polygon.angle,
       border = max.auc.polygon.border, ...
-    )
+    ))
   }
   draw.auc.polygon <- function(..., density, angle, border) {
-    roc_utils_draw_auc_polygon(x, x$auc,
+    suppressWarnings(roc_utils_draw_auc_polygon(x, x$auc,
       col = auc.polygon.col, lty = auc.polygon.lty,
       density = auc.polygon.density, angle = auc.polygon.angle,
       border = auc.polygon.border, ...
-    )
+    ))
   }
   draw.thres <- function(..., thresholds, pattern, pch, adj, cex, pattern.cex, best.method, best.weights, labels) {
-    points.basic.roc(x, print.thres,
+    co <- roc_utils_marked_thresholds(x, print.thres, print.thres.best.method, print.thres.best.weights)
+    suppressWarnings(roc_utils_draw_thresholds(x, co,
       pattern = print.thres.pattern, pch = print.thres.pch,
       adj = print.thres.adj, col = print.thres.col, cex = print.thres.cex,
-      pattern.cex = print.thres.pattern.cex, best.method = print.thres.best.method,
-      best.weights = print.thres.best.weights, ...
-    )
+      pattern.cex = print.thres.pattern.cex, ...
+    ))
   }
   draw.auc.text <- function(..., ci.auc.obj, adj, cex) {
-    roc_utils_draw_auc_text(x$auc,
-      ci = ci.auc.obj, pattern = print.auc.pattern,
-      xy = c(print.auc.x, print.auc.y), adj = print.auc.adj,
+    label <- roc_utils_auc_label(x$auc, ci.auc.obj, print.auc.pattern)
+    suppressWarnings(roc_utils_draw_auc_text(
+      auc.label = label, xy = c(print.auc.x, print.auc.y), adj = print.auc.adj,
       col = print.auc.col, cex = print.auc.cex, ...
-    )
+    ))
   }
 
   # Plot the polygon displaying the maximal area

@@ -549,3 +549,30 @@ test_that("plot.roc ignores a print.thres that is not a threshold specification,
   expect_identical(plot(r.s100b, print.thres = NA), r.s100b)
   expect_identical(plot(r.s100b, print.thres = factor("a")), r.s100b)
 })
+
+test_that("the add-ons warn on an invalid graphical parameter, and plot.roc does not", {
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  msg <- "\"colr\" is not a graphical parameter"
+  expect_warning(polygon(auc(r.s100b), colr = "red"), msg, fixed = TRUE)
+  expect_warning(max_polygon(auc(r.s100b), colr = "red"), msg, fixed = TRUE)
+  expect_warning(text(auc(r.s100b), colr = "red"), msg, fixed = TRUE)
+  expect_warning(points(r.s100b, colr = "red"), msg, fixed = TRUE)
+  # The ... of plot.roc goes to all its graphics functions
+  expect_no_warning(plot(r.s100b,
+    partial.auc = c(1, 0.8), auc.polygon = TRUE, max.auc.polygon = TRUE,
+    print.auc = TRUE, print.thres = TRUE, frame.plot = FALSE
+  ))
+  # Nor on the arguments of the curve
+  expect_no_warning(plot(r.s100b, print.auc = TRUE, percent = TRUE))
+  # But it does on the AUC label, as text() of a CI of the AUC. sprintf()
+  # warns on unused arguments since R 4.1.0
+  skip_if(getRversion() < "4.1")
+  ci.curve <- r.s100b
+  ci.curve$ci <- ci.auc(r.s100b)
+  expect_warning(
+    plot(ci.curve, ci = TRUE, print.auc = TRUE, print.auc.pattern = "AUC %.2f"),
+    "arguments not used by format"
+  )
+})
