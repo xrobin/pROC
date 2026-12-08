@@ -835,17 +835,182 @@ test_that("Metz and Kronman's test is refused where it does not apply", {
   expect_error(roc.test(aSAH$outcome, aSAH$s100b, aSAH$ndka, smooth = TRUE, method = "metz.kronman", quiet = TRUE), paired, fixed = TRUE)
   # unless the user says that they are unpaired
   expect_identical(roc.test(s.s100b, s.ndka, method = "metz.kronman", paired = FALSE)$method, "Metz and Kronman's test for two binormal ROC curves")
-  # partial AUC, one-sided alternatives and one curve
+  # partial AUC and one-sided alternatives
   expect_error(
     roc.test(auc(s1, partial.auc = c(1, 0.9)), auc(s2, partial.auc = c(1, 0.9)), method = "metz.kronman"),
     "Metz and Kronman's test is not supported for partial AUC.",
     fixed = TRUE
   )
   expect_error(roc.test(s1, s2, method = "metz.kronman", alternative = "less"), "Only two-sided tests are available for Metz and Kronman's test.", fixed = TRUE)
-  expect_error(roc.test(s1, method = "metz.kronman"), "method=\"metz.kronman\" requires two ROC curves.", fixed = TRUE)
   # proper curves
   skip_if_not_installed("mvtnorm")
   p1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE), method = "proper")
   p2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE), method = "proper")
   expect_error(roc.test(p1, p2, method = "metz.kronman"), binormal, fixed = TRUE)
+})
+
+test_that("Metz and Kronman's test of one curve is their Eq. 2", {
+  male <- aSAH$gender == "Male"
+  s1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE))
+  t <- roc.test(s1, method = "metz.kronman")
+  d <- c(s1$binormal$a, s1$binormal$b - 1)
+  expect_equal(t$statistic, c("X-squared" = drop(d %*% solve(vcov(s1), d))))
+  expect_equal(t$statistic, c("X-squared" = 10.634943395168717))
+  expect_identical(t$parameter, c(df = 2))
+  expect_equal(t$p.value, exp(-t$statistic[[1]] / 2))
+  expect_identical(t$method, "Metz and Kronman's test for one binormal ROC curve")
+  expect_identical(t$null.value, c(a = 0, b = 1))
+  expect_identical(t$estimate, c(a = s1$binormal$a, b = s1$binormal$b))
+  expect_identical(t$alternative, "two.sided")
+  expect_null(t$conf.int)
+  expect_identical(t$roc1$binormal, s1$binormal)
+  expect_identical(t$data.name, "s1")
+  # a and b have no scale
+  s1.percent <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], percent = TRUE, quiet = TRUE))
+  expect_equal(roc.test(s1.percent, method = "metz.kronman")$statistic, t$statistic)
+  # the same from the superseded methods that build the curve
+  from.data <- roc.test(aSAH$outcome[male], aSAH$s100b[male], smooth = TRUE, method = "metz.kronman", quiet = TRUE)
+  expect_equal(from.data$statistic, t$statistic)
+  expect_equal(roc.test(outcome ~ s100b, aSAH[male, ], smooth = TRUE, method = "metz.kronman", quiet = TRUE)$statistic, t$statistic)
+  # an auc object
+  expect_equal(roc.test(auc(s1), method = "metz.kronman")$statistic, t$statistic)
+  # the deprecated 'parallel' warns, as with the other methods
+  expect_warning(roc.test(s1, method = "metz.kronman", parallel = TRUE), "'parallel' is deprecated and ignored; use 'cl' instead.", fixed = TRUE)
+  # never selected automatically
+  expect_identical(roc.test(s1)$method, "Wald test for one binormal ROC curve")
+})
+
+test_that("Metz and Kronman's test of one curve tests the chance line, not the AUC", {
+  # rating data with the expected counts of a binormal curve
+  ratings <- function(a, b, n = 400) {
+    p <- pROC:::binormal_probs(a, b, c(-1, -0.25, 0.25, 1))
+    roc(
+      controls = rep(1:5, round(n * p$controls)), cases = rep(1:5, round(n * p$cases)),
+      direction = "<", quiet = TRUE
+    )
+  }
+  # the chance line
+  expect_gt(roc.test(smooth(ratings(0, 1)), method = "metz.kronman")$p.value, 0.99)
+  # an AUC of 0.5 with b != 1
+  s <- smooth(ratings(0, 0.5))
+  expect_gt(roc.test(s, method = "ml")$p.value, 0.5)
+  expect_lt(roc.test(s, method = "metz.kronman")$p.value, 1e-3)
+})
+
+test_that("Metz and Kronman's test of one curve is refused where it does not apply", {
+  binormal <- "Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\"."
+  expect_error(roc.test(r.s100b, method = "metz.kronman"), binormal, fixed = TRUE)
+  expect_error(roc.test(smooth(r.s100b, method = "density"), method = "metz.kronman"), binormal, fixed = TRUE)
+  expect_error(
+    roc.test(auc(s.s100b, partial.auc = c(1, 0.9)), method = "metz.kronman"),
+    "Metz and Kronman's test is not supported for partial AUC.",
+    fixed = TRUE
+  )
+  expect_error(roc.test(s.s100b, method = "metz.kronman", alternative = "greater"), "Only two-sided tests are available for Metz and Kronman's test.", fixed = TRUE)
+  expect_error(roc.test(s.s100b, method = "metz.kronman", paired = TRUE), "'roc2' is missing for paired test", fixed = TRUE)
+  # the other tests of two curves still need two
+  expect_error(roc.test(r.s100b, method = "venkatraman"), "method=\"venkatraman\" requires two ROC curves.", fixed = TRUE)
+})
+
+test_that("Metz and Kronman's test of a list of curves is their Eq. 8", {
+  male <- aSAH$gender == "Male"
+  s1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE))
+  curves <- list(male = s1, s2, s.ndka)
+  t <- roc.test(curves, method = "metz.kronman", paired = FALSE)
+  # Eq. 8: the deviations from the weighted average of the parameters
+  theta <- lapply(curves, coef)
+  inverses <- lapply(curves, function(curve) solve(vcov(curve)))
+  theta0 <- solve(Reduce(`+`, inverses), Reduce(`+`, Map(`%*%`, inverses, theta)))
+  eq8 <- sum(mapply(function(theta, inverse) crossprod(theta - theta0, inverse %*% (theta - theta0)), theta, inverses))
+  expect_equal(t$statistic, c("X-squared" = eq8))
+  expect_equal(t$statistic, c("X-squared" = 9.760510977086))
+  expect_equal(t$parameter, c(df = 4))
+  expect_equal(t$p.value, pchisq(eq8, 4, lower.tail = FALSE))
+  expect_identical(t$method, "Metz and Kronman's test for 3 binormal ROC curves")
+  expect_identical(t$estimate, stats::setNames(
+    unlist(lapply(theta, unname)),
+    c("a of male", "b of male", "a of roc2", "b of roc2", "a of roc3", "b of roc3")
+  ))
+  expect_null(t$null.value)
+  expect_null(t$conf.int)
+  expect_identical(t$data.name, "curves")
+  # the order of the curves does not matter
+  expect_equal(roc.test(curves[3:1], method = "metz.kronman", paired = FALSE)$statistic, t$statistic)
+  # two curves: Eq. 5
+  two <- roc.test(list(s1, s2), method = "metz.kronman")
+  expect_equal(two$statistic, roc.test(s1, s2, method = "metz.kronman")$statistic)
+  expect_equal(two$parameter, c(df = 2))
+  # a and b have no scale, and auc objects are their curves
+  s1.percent <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], percent = TRUE, quiet = TRUE))
+  expect_equal(roc.test(list(s1.percent, auc(s2), s.ndka), method = "metz.kronman", paired = FALSE)$statistic, t$statistic)
+  # identical curves
+  same <- roc.test(list(s1, s1, s1), method = "metz.kronman", paired = FALSE)
+  expect_identical(same$statistic, c("X-squared" = 0))
+  expect_identical(same$p.value, 1)
+  # never selected automatically
+  expect_identical(roc.test(curves, paired = FALSE)$method, "Wald test for 3 binormal ROC curves")
+})
+
+test_that("Metz and Kronman's test of a list of curves tests contrasts of a and b together", {
+  male <- aSAH$gender == "Male"
+  s1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE))
+  curves <- list(s1, s2, s.ndka)
+  # a pairwise contrast is the test of the two curves
+  pair <- roc.test(curves, contrast = c(1, -1, 0), method = "metz.kronman", paired = FALSE)
+  expect_equal(pair$statistic, roc.test(s1, s2, method = "metz.kronman")$statistic)
+  expect_equal(pair$parameter, c(df = 2))
+  expect_equal(pair$p.value, roc.test(s1, s2, method = "metz.kronman")$p.value)
+  expect_identical(pair$contrast, matrix(c(1, -1, 0), nrow = 1))
+  # the statistic of Eq. 10: C' Wc^-1 C, with C the contrast of (a, b) and
+  # Wc the sum of the ci^2 Si
+  contrast <- c(0.5, 0.5, -1)
+  C <- Reduce(`+`, Map(`*`, contrast, lapply(curves, coef)))
+  Wc <- Reduce(`+`, Map(`*`, contrast^2, lapply(curves, vcov)))
+  t <- roc.test(curves, contrast = contrast, method = "metz.kronman", paired = FALSE)
+  expect_equal(t$statistic, c("X-squared" = drop(C %*% solve(Wc, C))))
+  expect_equal(t$parameter, c(df = 2))
+  # it does not depend on the scale of the contrast
+  expect_equal(roc.test(curves, contrast = 4 * contrast, method = "metz.kronman", paired = FALSE)$statistic, t$statistic)
+  # contrasts that span all the differences: the overall test
+  overall <- roc.test(curves, method = "metz.kronman", paired = FALSE)
+  spanning <- roc.test(curves, contrast = rbind(c(1, -1, 0), contrast), method = "metz.kronman", paired = FALSE)
+  expect_equal(spanning$statistic, overall$statistic)
+  expect_equal(spanning$parameter, c(df = 4))
+  # redundant contrasts add no degree of freedom
+  redundant <- roc.test(curves, contrast = rbind(c(1, -1, 0), c(-2, 2, 0)), method = "metz.kronman", paired = FALSE)
+  expect_equal(redundant$statistic, pair$statistic)
+  expect_equal(redundant$parameter, c(df = 2))
+})
+
+test_that("Metz and Kronman's test of a list of curves is refused where it does not apply", {
+  male <- aSAH$gender == "Male"
+  s1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE))
+  binormal <- "Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\"."
+  expect_warning(
+    expect_error(roc.test(list(s1, s2, r.ndka), method = "metz.kronman", paired = FALSE), binormal, fixed = TRUE),
+    "Different smoothing parameters in the ROC curves.",
+    fixed = TRUE
+  )
+  expect_error(roc.test(list(r.s100b, r.ndka, r.wfns), method = "metz.kronman", paired = FALSE), binormal, fixed = TRUE)
+  # paired curves, as detected or requested
+  paired <- "Metz and Kronman's test is only supported for unpaired ROC curves."
+  expect_error(roc.test(list(s.s100b, s.ndka), method = "metz.kronman"), paired, fixed = TRUE)
+  expect_error(roc.test(list(s.s100b, s.ndka), method = "metz.kronman", paired = TRUE), paired, fixed = TRUE)
+  expect_error(
+    roc.test(lapply(list(s1, s2, s.ndka), auc, partial.auc = c(1, 0.9)), method = "metz.kronman", paired = FALSE),
+    "Metz and Kronman's test is not supported for partial AUC.",
+    fixed = TRUE
+  )
+  one.sided <- "Only two-sided tests are available for Metz and Kronman's test."
+  expect_error(roc.test(list(s1, s2, s.ndka), method = "metz.kronman", paired = FALSE, alternative = "less"), one.sided, fixed = TRUE)
+  expect_error(roc.test(list(s1, s2, s.ndka), contrast = c(1, -1, 0), method = "metz.kronman", paired = FALSE, alternative = "less"), one.sided, fixed = TRUE)
+  # not in cov
+  expect_error(
+    cov(list(s1, s2), method = "metz.kronman"),
+    "Only method = \"delong\", \"bootstrap\" and \"ml\" are available for a list of ROC curves.",
+    fixed = TRUE
+  )
 })

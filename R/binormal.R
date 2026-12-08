@@ -34,8 +34,8 @@ smooth_roc_binormal <- function(roc, n) {
   # Degenerate data are fitted exactly at infinite parameters by horizontal
   # and vertical segments (Pan & Metz 1997, Acad Radiol 4:380-389, p. 381):
   # no finite a and b. The least-squares smoothing of pROC 1.19 refused a
-  # single sensitivity only, and drew a vertical line for a single
-  # specificity, from a slope that was zero up to rounding.
+  # single sensitivity only. For a single specificity it drew a vertical line
+  # when the slope was zero up to rounding, and failed when it was exactly 0.
   if (dim(df)[1] <= 1) { # ROC curve or with only 1 point
     stop("ROC curve not smoothable (not enough points).")
   }

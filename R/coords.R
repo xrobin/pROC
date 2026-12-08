@@ -495,7 +495,7 @@ coords.roc <- function(roc,
       empty <- roc$sensitivities == 0 & roc$specificities == scale
       res.empty <- res$sensitivity == 0 & res$specificity == scale
       if (any(res.empty)) {
-        limit <- c("ppv", "precision", "fdr", "1-ppv", "precision.gain")
+        limit <- c("ppv", "precision", "fdr", "1-ppv", "precision.gain", "lift")
         nxt <- max(which(!empty))
         res[res.empty, limit] <- roc_utils_calc_coords(roc, roc$thresholds[nxt], roc$sensitivities[nxt], roc$specificities[nxt],
           best.weights,

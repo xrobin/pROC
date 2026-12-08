@@ -91,7 +91,8 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   is fitted by maximum likelihood (Dorfman and Alf, 1969). The data are
   first grouped into categories: each run of controls or of cases in the
   sorted predictor values is one category, and tied control and case
-  values form one category (Pesce and Metz, 2007). The fit starts from
+  values form one category (Metz, Herman and Shen, 1998; Pesce and
+  Metz, 2007). The fit starts from
   the least-squares line through the points of the curve on normal
   deviate axes, and maximizes the likelihood over \eqn{a}, \eqn{b} and
   the category boundaries by the method of scoring (Dorfman and Alf,
@@ -334,6 +335,12 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
 
   James E. Hanley (1988) ``The robustness of the ``binormal'' assumptions
   used in fitting ROC curves''. \emph{Medical Decision Making} \bold{8}, 197--203.
+
+  Charles E. Metz, Benjamin A. Herman and Jong-Her Shen (1998) ``Maximum
+  likelihood estimation of receiver operating characteristic (ROC) curves
+  from continuously-distributed data''. \emph{Statistics in Medicine}
+  \bold{17}, 1033--1053.
+  DOI: \doi{10.1002/(SICI)1097-0258(19980515)17:9<1033::AID-SIM784>3.0.CO;2-Z}.
 
   Charles E. Metz, Xiaochuan Pan (1999) ``"Proper" binormal ROC curves:
   theory and maximum-likelihood estimation''. \emph{Journal of
