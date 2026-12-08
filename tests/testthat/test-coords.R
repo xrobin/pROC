@@ -569,6 +569,39 @@ test_that("coords with x = 'local maximas' takes partial AUC into account", {
   expect_equal(obtained$threshold, c(0.065, 0.075))
 })
 
+test_that("coords with x = 'convex hull' returns the thresholds 'best' can return", {
+  for (r in list(r.s100b, r.s100b.percent, r.wfns, r.ndka)) {
+    hull <- coords(r, "convex hull", ret = "threshold")$threshold
+    best <- lapply(10^seq(-3, 3, length.out = 200), function(w) {
+      as.character(coords(r, "best", best.weights = c(w, 0.5), ret = "threshold")$threshold)
+    })
+    expect_setequal(as.character(hull), unlist(best))
+  }
+  expect_equal(coords(r.s100b, "convex hull", ret = "threshold")$threshold, c(-Inf, 0.065, 0.205, 0.51))
+  expect_equal(coords(r.s100b, "conv"), coords(r.s100b, "convex hull"))
+})
+
+test_that("coords with x = 'convex hull' compares each threshold with all the others", {
+  hull <- function(...) coords(roc(..., quiet = TRUE), "convex hull", ret = "threshold")$threshold
+  # Local maximas under the hull (2.25) or collinear with it (2.5) are not reported
+  expect_equal(hull(controls = 1:5, cases = c(0, 2.5), direction = "<"), c(-Inf, Inf))
+  expect_equal(hull(controls = c(1, 2, 3, 5), cases = c(2, 3, 4, 5)), c(1.5, 3.5, Inf))
+  staircase <- list(controls = 1:10, cases = c(6.5, 8.5, 11, 12), direction = "<")
+  expect_equal(do.call(hull, staircase), c(6.25, 10.5))
+  # Within the partial AUC, unless ignore.partial.auc = TRUE
+  expect_equal(do.call(hull, c(staircase, list(partial.auc = c(0.9, 0.5)))), c(6.25, 8.25, 9.5))
+  expect_equal(coords(auc(r.s100b, partial.auc = c(1, 0.8)), "convex hull", ret = "threshold")$threshold, c(0.205, 0.51))
+  expect_equal(
+    coords(auc(r.s100b, partial.auc = c(1, 0.8)), "convex hull", ignore.partial.auc = TRUE),
+    coords(r.s100b, "convex hull")
+  )
+})
+
+test_that("coords with x = 'convex hull' is not available on smoothed curves and in confint", {
+  expect_error(coords(smooth(r.s100b), "convex hull"))
+  expect_error(confint(r.s100b, "coords", x = "convex hull", boot.n = 2), "not available for confidence intervals")
+})
+
 local.maximas <- function(...) coords(roc(..., quiet = TRUE), "local maximas", ret = "threshold")$threshold
 
 test_that("local maximas are the points strictly better than their neighbours for some weighting", {
@@ -683,7 +716,7 @@ test_that("invalid x", {
   expect_error(coords(smooth(r.s100b), x = mean))
   # character but invalid
   expect_error(coords(smooth(r.s100b), x = "c"))
-  expect_error(coords(r.s100b, x = "c"))
+  expect_error(coords(r.s100b, x = "z"))
 })
 
 test_that("Infinite values work with both directions", {

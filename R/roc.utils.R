@@ -494,7 +494,9 @@ roc_utils_thresholds_ordered <- function(predictor, direction) {
 # neighbour. Duplicated points count once, keeping 1.19.1's label.
 # Without counts (fractional observation weights, exact = FALSE): the same test on
 # sp and se, in floating point.
-roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, scale = 1, exact = TRUE) {
+# hull = TRUE: the vertices of the convex hull instead (Provost and Fawcett,
+# 2001), the thresholds strictly better than all the others for some weighting.
+roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, scale = 1, exact = TRUE, hull = FALSE) {
   if (!exact) {
     tn <- sp
     tp <- se
@@ -505,6 +507,9 @@ roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, 
   idx <- if (is.unsorted(sp)) rev(seq_along(sp)) else seq_along(sp)
   o <- idx[order(tn[idx], -tp[idx])]
   o <- o[!duplicated(cbind(tn[o], tp[o]))]
+  if (hull) {
+    o <- roc_utils_hull_idx(tn, tp, o)
+  }
   local.maximas <- rep(FALSE, length(thresholds))
   n <- length(o)
   if (n == 1) {
@@ -515,6 +520,27 @@ roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, 
   dtp <- c(0, diff(tp[o]), -1)
   local.maximas[o[dtn[1:n] * dtp[2:(n + 1)] - dtp[1:n] * dtn[2:(n + 1)] < 0]] <- TRUE
   return(local.maximas)
+}
+
+# The points of o (sorted by tn increasing and tp decreasing, without
+# duplicates) that are vertices of the convex hull: Andrew's monotone chain,
+# dropping collinear points. The virtual first and last points stand for the
+# directions (1, 0) and (0, -1) of roc_utils_max_thresholds_idx, so that each
+# end is compared with the points at the same tp or tn.
+roc_utils_hull_idx <- function(tn, tp, o) {
+  x <- c(min(tn[o]) - 1, tn[o], max(tn[o]))
+  y <- c(max(tp[o]), tp[o], min(tp[o]) - 1)
+  chain <- integer(length(x))
+  k <- 0
+  for (i in seq_along(x)) {
+    while (k >= 2 && (x[chain[k]] - x[chain[k - 1]]) * (y[i] - y[chain[k]]) -
+      (y[chain[k]] - y[chain[k - 1]]) * (x[i] - x[chain[k]]) >= 0) {
+      k <- k - 1
+    }
+    k <- k + 1
+    chain[k] <- i
+  }
+  o[chain[2:(k - 1)] - 1]
 }
 
 # Add the interpolated points of Davis and Goadrich (2006) to the points of

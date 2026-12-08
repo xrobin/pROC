@@ -192,8 +192,8 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
   precision.recall <- identical(special, "precision-recall")
   if (!is.na(special)) {
     x <- special
-    if (x == "all" || x == "local maximas") {
-      stop(simpleError("'all' and 'local maximas' are not available for confidence intervals.", call))
+    if (x %in% c("all", "local maximas", "convex hull")) {
+      stop(simpleError("'all', 'local maximas' and 'convex hull' are not available for confidence intervals.", call))
     }
     if (precision.recall && smooth) {
       stop(simpleError("'precision-recall' is not available for smoothed curves.", call))

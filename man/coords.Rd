@@ -41,7 +41,9 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 		labels when \code{input="threshold"} on an ordered ROC curve),
 		or one of \dQuote{all} (all
 		the points of the ROC curve), \dQuote{local maximas} (the local
-		maximas of the ROC curve; not available on smoothed curves), \dQuote{best} (see \code{best.method}
+		maximas of the ROC curve; not available on smoothed curves),
+		\dQuote{convex hull} (the vertices of the ROC convex hull; not
+		available on smoothed curves), \dQuote{best} (see \code{best.method}
 		argument) or \dQuote{precision-recall} (the points of the
 		precision-recall curve, see \sQuote{Precision-recall curve}; not
 		available on smoothed curves and with observation weights). If missing or \code{NULL}, defaults to \dQuote{all}.
@@ -139,16 +141,23 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   If \code{input="threshold"}, the coordinates for the threshold
   are reported, even if the exact threshold do not define the ROC
   curve. The following convenience characters are allowed: \dQuote{all},
-  \dQuote{local maximas}, \dQuote{best} and \dQuote{precision-recall}.
+  \dQuote{local maximas}, \dQuote{convex hull}, \dQuote{best} and
+  \dQuote{precision-recall}.
   They will return all the
-  thresholds, only the local maximas, only the threshold(s)
+  thresholds, only the local maximas, only the vertices of the convex
+  hull, only the threshold(s)
   corresponding to the best sum of sensitivity + specificity, or the
   points of the precision-recall curve (see \sQuote{Precision-recall
   curve}) respectively. Among the thresholds considered (the whole curve, or only
   those within the partial AUC unless \code{ignore.partial.auc=TRUE}), a
   threshold is a local maximum if, for some weighting of sensitivity
   against specificity, it is strictly better than each of its neighbouring
-  thresholds among those considered. Not available on smoothed curves,
+  thresholds among those considered. A threshold is a vertex of the
+  convex hull (Provost and Fawcett, 2001) if it is strictly better than
+  all the other thresholds considered, for some weighting: these are the
+  thresholds that \dQuote{best} with \code{best.method="youden"} can
+  return for some \code{best.weights}. Local maximas and vertices of the
+  convex hull are not available on smoothed curves,
   which have no thresholds. Note that \dQuote{best} can
   return more than one threshold. If \code{x} is a character, and
   \code{ignore.partial.auc=FALSE} (the default), the coordinates are limited to the
@@ -157,7 +166,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   necessarily to the whole curve.
 
   On an ordered ROC curve a character \code{x} is resolved in this order:
-  an exact keyword (\dQuote{all}, \dQuote{local maximas}, \dQuote{best},
+  an exact keyword (\dQuote{all}, \dQuote{local maximas},
+  \dQuote{convex hull}, \dQuote{best},
   \dQuote{precision-recall}),
   then an exact threshold level, then a unique keyword prefix. If a
   string is both a keyword and a level, the keyword wins and a warning
@@ -376,7 +386,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   and the value was interpolated linearly, threshold is returned as \code{NA}.
 
   Note that if giving a character as \code{x} (\dQuote{all},
-  \dQuote{local maximas}, \dQuote{best} or \dQuote{precision-recall}), you cannot predict the dimension of
+  \dQuote{local maximas}, \dQuote{convex hull}, \dQuote{best} or
+  \dQuote{precision-recall}), you cannot predict the dimension of
   the return value. Even \dQuote{best} may return more than one value (for
   example if the ROC curve is below the identity line, both extreme points). 
 }
@@ -396,6 +407,10 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   Obtained using Two Criteria based on the Receiver Operating
   Characteristic Curve''. \emph{American Journal of Epidemiology}
   \bold{163}(7), 670--675. DOI: \doi{10.1093/aje/kwj063}.
+
+  Foster Provost and Tom Fawcett (2001) ``Robust Classification for
+  Imprecise Environments''. \emph{Machine Learning} \bold{42}(3),
+  203--231. DOI: \doi{10.1023/A:1007601015854}.
   
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
