@@ -193,13 +193,16 @@ points.basic.roc <- function(x, thresholds = "best", pattern = NULL, pch = 20,
   invisible(x)
 }
 
-# The points 'co' of the curve 'roc' and their labels. Shared by points() and
-# plot.roc(print.thres = ...): '...' goes to both points() and text()
+# The points 'co' of the curve 'roc' and their labels (none with pattern = NA).
+# Shared by points() and plot.roc(print.thres = ...): '...' goes to both
+# points() and text()
 roc_utils_draw_thresholds <- function(roc, co, pattern, pch, adj, col, cex, pattern.cex, ...) {
   if (nrow(co) > 0) {
     labels <- roc_utils_threshold_labels(pattern, co$threshold, co$specificity, co$sensitivity, roc$percent)
     points(co$specificity, co$sensitivity, pch = pch, cex = cex, col = col, ...)
-    text(co$specificity, co$sensitivity, labels = labels, adj = adj, cex = pattern.cex, col = col, ...)
+    if (!is.null(labels)) {
+      text(co$specificity, co$sensitivity, labels = labels, adj = adj, cex = pattern.cex, col = col, ...)
+    }
   }
 }
 
