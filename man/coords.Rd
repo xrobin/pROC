@@ -153,10 +153,9 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   threshold is a local maximum if, for some weighting of sensitivity
   against specificity, it is strictly better than each of its neighbouring
   thresholds among those considered. A threshold is a vertex of the
-  convex hull (Provost and Fawcett, 2001) if it is strictly better than
-  all the other thresholds considered, for some weighting: these are the
-  thresholds that \dQuote{best} with \code{best.method="youden"} can
-  return for some \code{best.weights}. Local maximas and vertices of the
+  convex hull (Provost and Fawcett, 2001) if its point of the curve is
+  strictly better than all the other points considered, for some
+  weighting. Local maximas and vertices of the
   convex hull are not available on smoothed curves,
   which have no thresholds. Note that \dQuote{best} can
   return more than one threshold. If \code{x} is a character, and

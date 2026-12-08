@@ -34,7 +34,8 @@ geom_roc_threshold(data, ...)
     per curve (see \sQuote{Lists and facets} in \code{\link{ggroc}}).
   }
   \item{thresholds}{passed as \code{x} to \code{\link{coords}}:
-    \code{"best"}, \code{"all"}, \code{"local maximas"}, numeric
+    \code{"best"}, \code{"all"}, \code{"local maximas"},
+    \code{"convex hull"}, numeric
     cut-offs, or ordered/character level labels on an ordered ROC.
   }
   \item{pattern}{sprintf pattern, as \code{pattern} of

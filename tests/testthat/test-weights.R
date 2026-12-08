@@ -26,7 +26,7 @@ test_that("whole-number weights give the curve of the replicated observations", 
       expect_identical(r.w$thresholds, r.rep$thresholds)
       expect_identical(r.w$direction, r.rep$direction)
       expect_identical(as.numeric(r.w$auc), as.numeric(r.rep$auc))
-      for (x in c("all", "local maximas", "best")) {
+      for (x in c("all", "local maximas", "convex hull", "best")) {
         expect_identical(coords(r.w, x, ret = "all"), coords(r.rep, x, ret = "all"))
       }
     }

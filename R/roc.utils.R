@@ -495,7 +495,9 @@ roc_utils_thresholds_ordered <- function(predictor, direction) {
 # Without counts (fractional observation weights, exact = FALSE): the same test on
 # sp and se, in floating point.
 # hull = TRUE: the vertices of the convex hull instead (Provost and Fawcett,
-# 2001), the thresholds strictly better than all the others for some weighting.
+# 2001), strictly better than all the other points for some weighting. They
+# are local maximas, so the hull is searched among those. Every threshold at
+# a vertex is reported, as "best" reports every tied threshold.
 roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, scale = 1, exact = TRUE, hull = FALSE) {
   if (!exact) {
     tn <- sp
@@ -507,23 +509,21 @@ roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, 
   idx <- if (is.unsorted(sp)) rev(seq_along(sp)) else seq_along(sp)
   o <- idx[order(tn[idx], -tp[idx])]
   o <- o[!duplicated(cbind(tn[o], tp[o]))]
-  if (hull) {
-    o <- roc_utils_hull_idx(tn, tp, o)
-  }
-  local.maximas <- rep(FALSE, length(thresholds))
   n <- length(o)
-  if (n == 1) {
-    local.maximas[o] <- TRUE
-    return(local.maximas)
-  }
   dtn <- c(1, diff(tn[o]), 0)
   dtp <- c(0, diff(tp[o]), -1)
-  local.maximas[o[dtn[1:n] * dtp[2:(n + 1)] - dtp[1:n] * dtn[2:(n + 1)] < 0]] <- TRUE
-  return(local.maximas)
+  o <- o[dtn[1:n] * dtp[2:(n + 1)] - dtp[1:n] * dtn[2:(n + 1)] < 0]
+  if (hull) {
+    o <- roc_utils_hull_idx(tn, tp, o)
+    # The vertices have distinct tn
+    vertex <- match(tn, tn[o])
+    return(!is.na(vertex) & tp == tp[o][vertex])
+  }
+  return(seq_along(thresholds) %in% o)
 }
 
 # The points of o (sorted by tn increasing and tp decreasing, without
-# duplicates) that are vertices of the convex hull: Andrew's monotone chain,
+# duplicates, not empty) that are vertices of the convex hull: Andrew's monotone chain,
 # dropping collinear points. The virtual first and last points stand for the
 # directions (1, 0) and (0, -1) of roc_utils_max_thresholds_idx, so that each
 # end is compared with the points at the same tp or tn.
