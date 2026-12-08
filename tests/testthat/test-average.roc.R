@@ -213,6 +213,10 @@ test_that("coords of a curve without observations has no counts", {
   expect_identical(c(co$tp, co$fp, co$ppv, co$accuracy), rep(NA_real_, 4))
   expect_equal(co$fpr, 0.1)
   expect_equal(co$lr_pos, co$sensitivity / 0.1)
+  co <- coords(averaged, 0.9, input = "specificity", ret = c("sensitivity", "rpp", "lift", "f1", "mcc", "dor"))
+  expect_identical(c(co$rpp, co$lift, co$f1, co$mcc), rep(NA_real_, 4))
+  expect_equal(co$dor, co$sensitivity * 0.9 / (0.1 * (1 - co$sensitivity)))
+  expect_error(coords(averaged, 0.5, input = "rpp"), "Input rpp is not available on a ROC curve without observations.", fixed = TRUE)
   unavailable <- "Input tp is not available on a ROC curve without observations."
   expect_error(coords(averaged, 3, input = "tp"), unavailable, fixed = TRUE)
 

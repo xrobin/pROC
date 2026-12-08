@@ -114,12 +114,12 @@ interpolate=c("linear", "conservative", "nearest"), ...)
     (\dQuote{sensitivity}, \dQuote{fnr}, \dQuote{tp}, \dQuote{fn},
     \dQuote{recall.gain} and their synonyms), or the highest sensitivity if it is a coordinate of the
     controls (\dQuote{specificity}, \dQuote{fpr}, \dQuote{tn},
-    \dQuote{fp} and their synonyms).
+    \dQuote{fp} and their synonyms) or \dQuote{rpp}.
     The better side is the higher values of \dQuote{sensitivity},
     \dQuote{specificity}, \dQuote{tp}, \dQuote{tn}, \dQuote{recall.gain}
     and their synonyms, and
     the lower values of \dQuote{fpr}, \dQuote{fnr}, \dQuote{fp},
-    \dQuote{fn} and their synonyms.
+    \dQuote{fn}, \dQuote{rpp} and their synonyms.
     \dQuote{nearest} and \dQuote{conservative} return a point of the
     curve, with its threshold (\code{NA} on smoothed curves).
   }
@@ -325,8 +325,18 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 		\code{recall.gain} \tab Recall gain \tab
 			1 - (n_cases / n_controls) * fn / tp
 			\tab - \tab Yes \cr
+		\code{rpp} \tab Rate of positive predictions \tab (tp + fp) / N \tab - \tab Yes \cr
+		\code{lift} \tab Lift \tab ppv / (n_cases / N) \tab - \tab No \cr
+		\code{f1} \tab F1 score \tab 2 * tp / (2 * tp + fp + fn) \tab - \tab No \cr
+		\code{mcc} \tab Matthews correlation coefficient \tab
+			(tp * tn - fp * fn) / sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))
+			\tab - \tab No \cr
+		\code{dor} \tab Diagnostic odds ratio \tab (tp * tn) / (fp * fn) \tab - \tab No \cr
 	}
 	
+	With \code{percent=TRUE}, the coordinates are multiplied by 100,
+	except the threshold, the counts, \code{lr_pos}, \code{lr_neg},
+	\code{lift}, \code{mcc} and \code{dor}.
 	The value \dQuote{threshold} is not allowed on smoothed curves.
 	The counts, and the coordinates that depend on the numbers of cases
 	and controls, are \code{NA} on a curve without observations (built
