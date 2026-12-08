@@ -145,8 +145,9 @@ roc_utils_has_counts <- function(roc) {
   is.null(roc$weights) || all(roc$weights == round(roc$weights))
 }
 
-# The variance, covariance and tests need a curve with observations. Only the
-# first curve is dispatched on: 'arg' is the argument of another one.
+# The variance, covariance and tests need a curve with observations. Checks
+# the second curve, and the first one too: with named arguments the generic
+# can dispatch on the second.
 roc_utils_stop_if_not_curve <- function(roc, arg) {
   if (!inherits(roc, c("roc", "smooth.roc"))) {
     stop(sprintf("'%s' must be an object of class 'roc' or 'smooth.roc'.", arg), call. = FALSE)

@@ -56,6 +56,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
                                reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
                                paired = NULL, ncontrols = NULL, ncases = NULL,
                                ...) {
+  roc_utils_stop_if_not_curve(roc1, "roc1")
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
   power_roc_test_stop_if_numeric_density(roc1)
   # Basic sanity checks
