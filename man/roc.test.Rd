@@ -21,7 +21,8 @@
   value without discrimination, the difference between two curves, or
   contrasts of the AUCs of a list of curves. The Venkatraman method tests
   if two curves are perfectly superposed, and Metz and Kronman's method
-  if two unpaired binormal curves have the same parameters. The sensitivity and specificity
+  if one binormal curve is the chance line, or if two or more unpaired
+  binormal curves have the same parameters. The sensitivity and specificity
   methods test if the sensitivity (respectively specificity) of two ROC
   curves are different at the given level of specificity (respectively
   sensitivity).
@@ -45,7 +46,8 @@ conf.level=0.95, cl = NULL, ...)
 alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
 conf.level=0.95, cl = NULL, ...)
-\S3method{roc.test}{list}(rocs, contrast=NULL, method=c("delong", "bootstrap", "ml"),
+\S3method{roc.test}{list}(rocs, contrast=NULL, method=c("delong", "bootstrap", "ml",
+"metz.kronman"),
 alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
 conf.level=0.95, cl = NULL, ...)
@@ -71,10 +73,12 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     objects only or \dQuote{\link{auprg}} objects only. Paired curves
     must be built on the same observations.
   }
-  \item{contrast}{the contrasts of the AUCs to test against 0: a numeric
+  \item{contrast}{the contrasts of the AUCs (with
+    \code{method="metz.kronman"}, of the binormal parameters) to test
+    against 0: a numeric
     vector with one coefficient per curve in \code{rocs}, or a matrix
     with one such row per contrast. If \code{NULL} (default), the
-    equality of all the AUCs is tested.
+    equality of all the AUCs (or binormal parameters) is tested.
   }
   \item{response}{a vector or factor, as for the \link{roc} function.
     The default and formula methods, which build the curves, are
@@ -198,7 +202,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   the AUC, \dQuote{venkatraman} and \dQuote{metz.kronman} the ROC curves themselves, and
   \dQuote{sensitivity} and \dQuote{specificity} one point of the curves
   (see the \dQuote{Computation details} section below). Only the first
-  three are available for one curve and for a list of curves.
+  three and \dQuote{metz.kronman} are available for one curve and for a
+  list of curves.
 
   If \code{method} is not provided, it is the first that applies of:
   \enumerate{
@@ -218,7 +223,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   smoothed curves nor observation weights, and \dQuote{ml} only supports the full AUC of
   binormal or proper smoothed curves if they are unpaired, and of two
   binormal smoothed curves if they are paired. \dQuote{metz.kronman} only
-  supports two unpaired curves smoothed with \code{method="binormal"}.
+  supports curves smoothed with \code{method="binormal"}, unpaired if
+  there are several.
   \dQuote{delong} and
   \dQuote{venkatraman} ignore the \code{direction} of the curves: with
   different directions the comparison is spurious (a warning is issued
@@ -274,6 +280,23 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \code{partial.auc.correct=TRUE}). The contrasts of a list of curves
   are tested against 0 instead: a contrast on one curve of a list is not
   this test.
+
+  With \code{method="metz.kronman"}, the curve is tested against the
+  chance line instead, whose binormal parameters (see
+  \code{\link[=smooth.roc]{smooth}}) are \eqn{a = 0} and
+  \eqn{b = 1} (Metz and Kronman, 1980, Eq. 2). With \var{d} the vector
+  \eqn{(a, b - 1)} and \var{S} the variance-covariance matrix of \var{a}
+  and \var{b} (see \code{\link[=vcov.smooth.roc]{vcov}}),
+  \deqn{
+    X^2=d'S^{-1}d
+  }{
+    X^2=d' S^-1 d
+  }
+  is compared to the chi-square distribution with 2 degrees of freedom.
+  A curve with an AUC of 0.5 is not the chance line unless
+  \eqn{b = 1}. With 50 controls and cases, it rejects more often than
+  the significance level (p. 233). No \code{conf.int} is returned, and the remainder of
+  this section does not apply.
 
   \code{conf.int} is the confidence interval of \eqn{\theta},
   \eqn{\theta \pm z \sqrt{S}}{\theta +/- z sqrt(S)}, so that it agrees
@@ -419,6 +442,20 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   freedom. It requires independent data (p. 220). With 50 controls and
   cases, it rejects much less often than the significance level for
   high curves (pp. 233 and 237).
+  For a list of \var{k} unpaired binormal curves, the contrasts below
+  are tested on \var{a} and on \var{b} together: with \eqn{\theta} the
+  vector of the parameters of the curves and \var{S} its covariance
+  matrix, which holds the variance-covariance matrix of \var{a} and
+  \var{b} of each curve, the \eqn{X^2} of several contrasts is always
+  computed. The default \code{contrast} gives the test of \var{k}
+  curves of Metz and Kronman (1980, Eq. 8), with \eqn{2(k-1)} degrees of
+  freedom. A single contrast gives the statistic of their Equation 10,
+  with 2 degrees of freedom, which suits a contrast chosen before seeing the
+  data: for a \emph{post-hoc} contrast, Metz and Kronman compare it to
+  the chi-square distribution with the \eqn{2(k-1)} degrees of freedom
+  of the overall test (p. 226). The coefficients of a contrast must sum
+  to 0 to compare the curves: \var{b} is 1, not 0, without
+  discrimination.
 
   For a list of \var{k} ROC curves, with \eqn{\theta} the vector
   of their AUCs, \var{S} its covariance matrix (see
@@ -498,7 +535,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \code{"specificity"}), E (\code{method="venkatraman"}) or X-squared
     (\code{method="metz.kronman"}) statistics.
     For a list of curves, Z or D as above with one contrast, and
-    X-squared with several.
+    X-squared with several or with \code{method="metz.kronman"}.
   }
   \item{conf.int}{the confidence interval of the difference or contrast tested,
     or of the AUC of one curve
@@ -514,13 +551,16 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \item{null.value}{the expected value of the statistic under the null
     hypothesis: 0 for a difference or a contrast, and the AUC without
     discrimination for one curve (see the \dQuote{Test of one ROC
-    curve} section). Not returned with several contrasts.}
+    curve} section). With \code{method="metz.kronman"} and one curve,
+    the parameters \var{a} and \var{b} of the chance line. Not returned
+    with several contrasts, or for a list of curves with
+    \code{method="metz.kronman"}.}
   \item{estimate}{the AUC of the ROC curve or curves (with two paired curves,
     the curves rebuilt on the observations complete in both, see
     Details), or the specificities (\code{method="sensitivity"}) or
     sensitivities (\code{method="specificity"}) of the two curves at
-    the given value, or their binormal parameters \var{a} and \var{b}
-    (\code{method="metz.kronman"}). Not returned with \code{method="venkatraman"}.}
+    the given value, or the binormal parameters \var{a} and \var{b} of
+    the curves (\code{method="metz.kronman"}). Not returned with \code{method="venkatraman"}.}
   \item{data.name}{the names of the data that was used.}
   \item{roc1, roc2}{the ROC curve that was tested (\code{roc1} only),
     or the two ROC curves that were compared (with paired
@@ -665,6 +705,10 @@ roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
 # Do they have the same binormal parameters a and b?
 roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
          smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male])),
+         method = "metz.kronman")
+
+# Is the first one different from the chance line (a = 0 and b = 1)?
+roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
          method = "metz.kronman")
 
 # Two paired binormal smoothed curves: ML method
