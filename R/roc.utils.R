@@ -1513,7 +1513,11 @@ roc_utils_marked_thresholds <- function(curve, thresholds, best.method, best.wei
 # specificity, sensitivity. With the default pattern (NULL), the threshold is
 # shown as R prints a number, each one on its own (format() of the vector
 # would pad them to common decimals); a custom pattern gets the number.
+# NULL for no labels (pattern = NA).
 roc_utils_threshold_labels <- function(pattern, threshold, specificity, sensitivity, percent) {
+  if (length(pattern) == 1 && is.na(pattern)) {
+    return(NULL)
+  }
   if (is.ordered(threshold) || is.character(threshold)) {
     threshold <- as.character(threshold)
   }

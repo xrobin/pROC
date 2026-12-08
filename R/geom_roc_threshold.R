@@ -42,15 +42,17 @@ geom_roc_threshold.basic.roc <- function(data,
             extras
           )
         ),
-        do.call(
-          ggplot2::geom_text,
-          c(
-            list(data = co, mapping = text_aes, inherit.aes = FALSE),
-            if (is.null(mapping$hjust)) list(hjust = hjust),
-            if (is.null(mapping$vjust)) list(vjust = vjust),
-            extras
+        if (!is.null(co$label)) {
+          do.call(
+            ggplot2::geom_text,
+            c(
+              list(data = co, mapping = text_aes, inherit.aes = FALSE),
+              if (is.null(mapping$hjust)) list(hjust = hjust),
+              if (is.null(mapping$vjust)) list(vjust = vjust),
+              extras
+            )
           )
-        )
+        }
       )
     }
   )

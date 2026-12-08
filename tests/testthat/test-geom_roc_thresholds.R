@@ -6,6 +6,20 @@ test_that("geom_roc_threshold adds a point and a label in front of the ROC", {
   expect_equal(layer_geom_classes(p), c("GeomLine", "GeomPoint", "GeomText"))
 })
 
+test_that("geom_roc_threshold with pattern = NA adds the points without labels", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  th <- c(0.1, 0.205, 0.5)
+  p <- ggroc(r.s100b) +
+    geom_roc_threshold(r.s100b, th, pattern = NA, mapping = ggplot2::aes(colour = threshold))
+  expect_equal(layer_geom_classes(p), c("GeomLine", "GeomPoint"))
+  expect_equal(p@layers[[2]]$data$threshold, th)
+  p <- ggroc(r.s100b) + geom_roc_threshold(auc(r.s100b), pattern = NA)
+  expect_equal(layer_geom_classes(p), c("GeomLine", "GeomPoint"))
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_silent(print(p))
+})
+
 test_that("geom_roc_threshold labels ordered levels, not integer codes", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   wfns.txt <- aSAH$wfns

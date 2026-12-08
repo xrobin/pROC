@@ -193,7 +193,9 @@ points.basic.roc <- function(x, thresholds = "best", pattern = NULL, pch = 20,
   if (nrow(co) > 0) {
     labels <- roc_utils_threshold_labels(pattern, co$threshold, co$specificity, co$sensitivity, x$percent)
     suppressWarnings(points(co$specificity, co$sensitivity, pch = pch, cex = cex, col = col, ...))
-    suppressWarnings(text(co$specificity, co$sensitivity, labels = labels, adj = adj, cex = pattern.cex, col = col, ...))
+    if (!is.null(labels)) {
+      suppressWarnings(text(co$specificity, co$sensitivity, labels = labels, adj = adj, cex = pattern.cex, col = col, ...))
+    }
   }
   invisible(x)
 }
