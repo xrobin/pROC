@@ -209,11 +209,11 @@ print.average.roc <- function(x, digits = max(3, getOption("digits") - 3), call 
 # the curves: c(0.025, 0.975) is the empirical band of Macskassy & Provost
 # (2004, section 3.2).
 quantile.average.roc <- function(x, probs = seq(0, 1, 0.25), ..., type = 1) {
-  # (quantile checks 'probs' and 'type')
+  # (quantile checks 'probs')
   names <- names(quantile(0, probs, type = type))
   points <- average_roc_points(x, ...)
   quantiles <- lapply(points$runs, function(runs) {
-    matrix(apply(runs, 1, quantile, probs = probs, type = type, names = FALSE), ncol = length(probs), byrow = TRUE)
+    matrix(apply(runs, 1, quantile, probs = probs, type = type, names = FALSE), nrow(runs), length(probs), byrow = TRUE)
   })
   frame <- data.frame(
     input = points$input, x = rep(points$at, length(quantiles)),
@@ -230,12 +230,15 @@ quantile.average.roc <- function(x, probs = seq(0, 1, 0.25), ..., type = 1) {
 # (horizontal boxes, at its sensitivity). Returns the statistics of boxplot()
 # by coordinate.
 boxplot.average.roc <- function(x, ..., pars = NULL, add = FALSE) {
+  if (!is.null(pars) && !is.list(pars)) {
+    stop("'pars' must be a list.")
+  }
   points <- average_roc_points(x, ...)
   if (!add) {
     plot(x)
   }
   # (bxp takes the first of repeated 'pars')
-  pars <- c(as.list(pars), list(boxwex = if (x$percent) 4 else 0.04))
+  pars <- c(pars, list(boxwex = if (x$percent) 4 else 0.04))
   stats <- sapply(names(points$runs), function(coordinate) {
     runs <- points$runs[[coordinate]]
     stats <- boxplot(split(runs, row(runs)), names = as.character(points$at), plot = FALSE)

@@ -98,8 +98,9 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   much the curves differ. They also assume that the curves are
   independent, which the folds of a cross-validation are not: there is
   no unbiased estimator of the variance of K-fold cross-validation valid
-  under all distributions, and estimators that ignore the overlap of the
-  training sets \dQuote{grossly underestimate variance} (Bengio and
+  under all distributions, and estimators that do not take into account
+  the correlations of the errors due to the overlap between training and
+  test sets \dQuote{grossly underestimate variance} (Bengio and
   Grandvalet, 2004).
 
   \code{quantile} and \code{boxplot} describe the curves that were

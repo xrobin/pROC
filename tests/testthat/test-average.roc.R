@@ -436,8 +436,9 @@ test_that("quantile of an average curve is that of the curves at the points of c
     folds <- vapply(fold.rocs, function(r) coords(r, q$x[i], input = "specificity")$sensitivity, numeric(1))
     expect_identical(unlist(q[i, -(1:3)], use.names = FALSE), quantile(folds, seq(0, 1, 0.25), type = 1, names = FALSE))
   }
-  # one probability
+  # one probability, or none, as quantile()
   expect_identical(names(quantile(vertical, 0.5, specificities = c(0.2, 0.8))), c("input", "x", "parm", "50%"))
+  expect_identical(quantile(vertical, numeric(0)), q[, 1:3])
 
   # horizontal: the specificities at sensitivities
   horizontal <- average.roc(fold.rocs, "horizontal")
@@ -458,7 +459,7 @@ test_that("quantile of an average curve is that of the curves at the points of c
   expect_equal(q[["0%"]], c(apply(sp, 1, min), apply(se, 1, min)))
   expect_equal(q[["50%"]], c(apply(sp, 1, median), apply(se, 1, median)))
   expect_equal(q[["100%"]], c(apply(sp, 1, max), apply(se, 1, max)))
-  # the mean of the curves is the average at any threshold
+  # at the points of confint by default
   expect_identical(quantile(threshold, 0.5)$x, confint(threshold)$x)
 
   # percent
@@ -468,6 +469,24 @@ test_that("quantile of an average curve is that of the curves at the points of c
   q.percent <- quantile(percent)
   expect_equal(q.percent$x, quantile(vertical)$x * 100)
   expect_equal(unlist(q.percent[-(1:3)]), unlist(quantile(vertical)[-(1:3)]) * 100)
+})
+
+test_that("the mean of the curves is the average curve at any point, steps included", {
+  vertical <- average.roc(fold.rocs)
+  horizontal <- average.roc(fold.rocs, "horizontal")
+  threshold <- average.roc(fold.rocs, "threshold")
+  smoothed <- average.roc(c(lapply(fold.rocs[1:2], smooth), fold.rocs[3:5]))
+  points <- list(
+    average_roc_points(vertical, specificities = c(seq(0, 1, 0.01), unique(vertical$specificities))),
+    average_roc_points(horizontal, sensitivities = c(seq(0, 1, 0.01), unique(horizontal$sensitivities))),
+    average_roc_points(threshold, thresholds = c(threshold$thresholds, seq(-1, 3, 0.013))),
+    average_roc_points(smoothed, specificities = c(seq(0, 1, 0.01), unique(smoothed$specificities)))
+  )
+  for (p in points) {
+    for (coordinate in names(p$means)) {
+      expect_equal(rowMeans(p$runs[[coordinate]]), p$means[[coordinate]])
+    }
+  }
 })
 
 test_that("quantile of an average curve checks its arguments", {
@@ -492,6 +511,7 @@ test_that("boxplot of an average curve draws the boxplots of the curves at the p
   expect_identical(names(stats), c("specificity", "sensitivity"))
   expect_identical(stats$sensitivity$names, as.character(confint(threshold)$x[1:11]))
   expect_error(boxplot(vertical, col = "red"), "unused argument (col = \"red\")", fixed = TRUE)
+  expect_error(boxplot(vertical, pars = "red"), "'pars' must be a list.", fixed = TRUE)
 })
 
 test_that("boxplot of an average curve draws boxes in the coordinates of the plot", {
