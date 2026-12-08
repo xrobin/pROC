@@ -506,6 +506,7 @@ test_that("ci.coords is one-sided with sides", {
         controls = c(0, 72),
         weighted = c(0, 3 * max),
         gain = c(-Inf, max),
+        correlation = c(-1, 1),
         unbounded = c(if (ret == "threshold") -Inf else 0, Inf)
       )
       expect_equal(lower[[ret]][, 1:2], two.sided[[ret]][, 1:2], check.attributes = FALSE, info = ret)
@@ -529,7 +530,7 @@ test_that("ci.coords is one-sided with sides", {
 
 test_that("every coordinate has an upper limit for one-sided CIs", {
   expect_setequal(names(pROC:::coord.upper.limit), c("threshold", pROC:::roc.utils.valid.coords))
-  expect_true(all(pROC:::coord.upper.limit %in% c("rate", "cases", "controls", "weighted", "gain", "unbounded")))
+  expect_true(all(pROC:::coord.upper.limit %in% c("rate", "cases", "controls", "weighted", "gain", "correlation", "unbounded")))
 })
 
 test_that("ci.coords 'precision-recall' takes 'sides'", {

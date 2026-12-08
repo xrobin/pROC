@@ -462,6 +462,93 @@ expected.coords <-
       -0x1.06522c3f35ba8p+0, -0x1.5955555555555p+0, -0x1.292f684bda12fp+1,
       -0x1.8cccccccccccdp+1, -0x1.111c71c71c71cp+2, -0x1.8da12f684bda1p+2,
       -0x1.4355555555555p+3, -0x1.5c71c71c71c72p+4, -Inf
+    ),
+    rpp = c(
+      0x1p+0, 0x1.fb78121fb7812p-1, 0x1.e4d06cbe4d06dp-1, 0x1.d738a31d738a3p-1,
+      0x1.ce28c75ce28c7p-1, 0x1.a5616a7a5616ap-1, 0x1.85a9e9585a9e9p-1,
+      0x1.616a7a5616a7ap-1, 0x1.38a31d738a31dp-1, 0x1.21fb78121fb78p-1,
+      0x1.1d738a31d738ap-1, 0x1.06cbe4d06cbe5p-1, 0x1.e0487ede0487fp-2,
+      0x1.bc090fdbc091p-2, 0x1.97c9a0d97c9a1p-2, 0x1.85a9e9585a9e9p-2,
+      0x1.7c9a0d97c9a0ep-2, 0x1.6a7a5616a7a56p-2, 0x1.616a7a5616a7ap-2,
+      0x1.585a9e9585a9fp-2, 0x1.4f4ac2d4f4ac3p-2, 0x1.463ae71463ae7p-2,
+      0x1.3d2b0b53d2b0bp-2, 0x1.341b2f9341b3p-2, 0x1.2b0b53d2b0b54p-2,
+      0x1.21fb78121fb78p-2, 0x1.0fdbc090fdbc1p-2, 0x1.fb78121fb7812p-3,
+      0x1.e9585a9e9585bp-3, 0x1.d738a31d738a3p-3, 0x1.c518eb9c518ecp-3,
+      0x1.b2f9341b2f934p-3, 0x1.a0d97c9a0d97dp-3, 0x1.7c9a0d97c9a0ep-3,
+      0x1.6a7a5616a7a56p-3, 0x1.585a9e9585a9fp-3, 0x1.341b2f9341b3p-3,
+      0x1.0fdbc090fdbc1p-3, 0x1.fb78121fb7812p-4, 0x1.b2f9341b2f934p-4,
+      0x1.8eb9c518eb9c5p-4, 0x1.6a7a5616a7a56p-4, 0x1.463ae71463ae7p-4,
+      0x1.21fb78121fb78p-4, 0x1.b2f9341b2f934p-5, 0x1.6a7a5616a7a56p-5,
+      0x1.21fb78121fb78p-5, 0x1.b2f9341b2f934p-6, 0x1.21fb78121fb78p-6,
+      0x1.21fb78121fb78p-7, 0x0p+0
+    ), lift = c(
+      0x1p+0, 0x1.f7f8dd3669412p-1, 0x1.07c2d842c1da5p+0, 0x1.0f5e9e7fc2858p+0,
+      0x1.14b0c9c38514bp+0, 0x1.18b5018b5018bp+0, 0x1.2759e2165ca46p+0,
+      0x1.338d5e4c871fep+0, 0x1.4737789ffd1abp+0, 0x1.55c18f9c18f9cp+0,
+      0x1.4ffb3e24462b7p+0, 0x1.549d9ace439b4p+0, 0x1.676fcd1b36c81p+0,
+      0x1.84c74b905fd32p+0, 0x1.97a84ecfda425p+0, 0x1.aa9e46921409ep+0,
+      0x1.b4c69d958e6bap+0, 0x1.ca9d58a9d58aap+0, 0x1.c4485d7f99893p+0,
+      0x1.bd9e11beee953p+0, 0x1.c9a942a86aa71p+0, 0x1.c2c66ad711582p+0,
+      0x1.bb7ed725a44dcp+0, 0x1.b3c9a42d8b33dp+0, 0x1.c0fe4c0fe4c1p+0,
+      0x1.b8f9c18f9c19p+0, 0x1.bedaf3edaf3eep+0, 0x1.c5932d7dc521p+0,
+      0x1.d65fbd65fbd66p+0, 0x1.cd540d72caafdp+0, 0x1.dfc80dfc80dfdp+0,
+      0x1.d65fbd65fbd66p+0, 0x1.ead334effba81p+0, 0x1.d65fbd65fbd66p+0,
+      0x1.ede486de486dep+0, 0x1.03f18a5a0b2c6p+1, 0x1.22866d73b2228p+1,
+      0x1.31be3b1be3b1cp+1, 0x1.2e621e53d8c0bp+1, 0x1.60c7ce0c7ce0cp+1,
+      0x1.60c7ce0c7ce0cp+1, 0x1.60c7ce0c7ce0cp+1, 0x1.60c7ce0c7ce0cp+1,
+      0x1.60c7ce0c7ce0cp+1, 0x1.60c7ce0c7ce0cp+1, 0x1.60c7ce0c7ce0cp+1,
+      0x1.60c7ce0c7ce0cp+1, 0x1.60c7ce0c7ce0cp+1, 0x1.60c7ce0c7ce0cp+1,
+      0x1.60c7ce0c7ce0cp+1, NaN
+    ), f1 = c(
+      0x1.109f959c427e5p-1, 0x1.0bb6610bb6611p-1, 0x1.14c1bacf914c2p-1,
+      0x1.1a7b9611a7b96p-1, 0x1.1e6efe35b4cfbp-1, 0x1.1abf0b7672a08p-1,
+      0x1.2244891224489p-1, 0x1.2492492492492p-1, 0x1.29e4129e4129ep-1,
+      0x1.2e52e52e52e53p-1, 0x1.2762762762762p-1, 0x1.219dbcc48676fp-1,
+      0x1.2620ae4c415cap-1, 0x1.3333333333333p-1, 0x1.3594d653594d6p-1,
+      0x1.3cf3cf3cf3cf4p-1, 0x1.40c565c87b5fap-1, 0x1.48b0fcd6e9e06p-1,
+      0x1.4p-1, 0x1.3716aefcc26e3p-1, 0x1.3b13b13b13b14p-1, 0x1.31dec0d4c77bp-1,
+      0x1.286bca1af286cp-1, 0x1.1eb851eb851ecp-1, 0x1.22983759f2298p-1,
+      0x1.188c46231188cp-1, 0x1.12073615a240ep-1, 0x1.0b21642c8590bp-1,
+      0x1.0f0f0f0f0f0f1p-1, 0x1.03d226357e16fp-1, 0x1.07c1f07c1f07cp-1,
+      0x1.f81f81f81f82p-2, 0x1p-1, 0x1.ce739ce739ce7p-2, 0x1.d60864b8a7de7p-2,
+      0x1.ddddddddddddep-2, 0x1.ee58469ee5847p-2, 0x1.db6db6db6db6ep-2,
+      0x1.bed61bed61bedp-2, 0x1.cfb2b78c13522p-2, 0x1.b13b13b13b13bp-2,
+      0x1.9191919191919p-2, 0x1.70a3d70a3d70ap-2, 0x1.4e5e0a72f0539p-2,
+      0x1.0572620ae4c41p-2, 0x1.bd37a6f4de9bdp-3, 0x1.6c16c16c16c17p-3,
+      0x1.1745d1745d174p-3, 0x1.7d05f417d05f4p-4, 0x1.8618618618618p-5,
+      0x0p+0
+    ), mcc = c(
+      NaN, -0x1.0072132ee0565p-3, 0x1.8bb7d464ff17p-4, 0x1.3b68a79e9b46ap-3,
+      0x1.7c5b88c131efbp-3, 0x1.41a286a18a8abp-3, 0x1.a7f986c59cd19p-3,
+      0x1.d098cf45da79dp-3, 0x1.0d31b44349f8ap-2, 0x1.27d48d6389de2p-2,
+      0x1.0efe859ba0875p-2, 0x1.064844dbd0f5p-2, 0x1.25713b5e69255p-2,
+      0x1.5eb03ec2e2577p-2, 0x1.74648be96a81ap-2, 0x1.93a45d205a0a1p-2,
+      0x1.a3aee313e819dp-2, 0x1.c4b71555b984dp-2, 0x1.ae1d501399adap-2,
+      0x1.976764900dda3p-2, 0x1.a8b82601e5997p-2, 0x1.91ffbb77bc078p-2,
+      0x1.7b1bb2ac7a6c9p-2, 0x1.640481686835cp-2, 0x1.76252120524ffp-2,
+      0x1.5ef09671d7b54p-2, 0x1.5a58d59e4a8a2p-2, 0x1.5648ca2aae7dfp-2,
+      0x1.6a919ba2d9f19p-2, 0x1.52d06ef0ca61ap-2, 0x1.6807a0fa7aec3p-2,
+      0x1.5005c30380c79p-2, 0x1.665245918bee1p-2, 0x1.35272bdf47757p-2,
+      0x1.4cff394cd021ap-2, 0x1.661c3109b3748p-2, 0x1.9ce18ded89affp-2,
+      0x1.a3cc70e3b85f9p-2, 0x1.8be210305d3ffp-2, 0x1.d3bd5b8ec4c8p-2,
+      0x1.bda0424de5ad5p-2, 0x1.a6d1f498d24cp-2, 0x1.8f307424bc856p-2,
+      0x1.76901264ad838p-2, 0x1.4155c1a4c771p-2, 0x1.23f9e5fdc3bfep-2,
+      0x1.03f3625404582p-2, 0x1.c0325453fd479p-3, 0x1.6c4c8059f0652p-3,
+      0x1.0072132ee0565p-3, NaN
+    ), dor = c(
+      NaN, 0x0p+0, 0x1.7e16ece540f49p+1, 0x1.4p+2, 0x1.9ce739ce739cep+2,
+      0x1.5249249249249p+1, 0x1.95810624dd2f2p+1, 0x1.8ba2e8ba2e8bap+1,
+      0x1.ae82b0d11ae83p+1, 0x1.d4f2094f2094fp+1, 0x1.9c8fde2615283p+1,
+      0x1.81f81f81f81f8p+1, 0x1.b4bf4bf4bf4bfp+1, 0x1.1884fcace213fp+2,
+      0x1.357213c2eb572p+2, 0x1.66e6e6e6e6e6ep+2, 0x1.8444444444444p+2,
+      0x1.cb94b94b94b95p+2, 0x1.9e49249249249p+2, 0x1.7651bf7651bf7p+2,
+      0x1.9a10379a1037ap+2, 0x1.7325325325325p+2, 0x1.5052ea3c1d053p+2,
+      0x1.30fc0fc0fc0fcp+2, 0x1.5p+2, 0x1.30c30c30c30c3p+2, 0x1.32832c6e043b4p+2,
+      0x1.368a0473c1ab7p+2, 0x1.5e9bd37a6f4dfp+2, 0x1.3d55555555555p+2,
+      0x1.6aaaaaaaaaaabp+2, 0x1.47ae147ae147bp+2, 0x1.7c57c57c57c58p+2,
+      0x1.3425ed097b426p+2, 0x1.6d097b425ed09p+2, 0x1.bcae759203caep+2,
+      0x1.7da12f684bda1p+3, 0x1.04p+4, 0x1.cf72c234f72c2p+3, Inf, Inf,
+      Inf, Inf, Inf, Inf, Inf, Inf, Inf, Inf, Inf, NaN
     )
   ), class = "data.frame", row.names = c(NA, -51L))
 r.s100b.reversed <- roc(aSAH$outcome, aSAH$s100b, direction = ">", quiet = TRUE)
@@ -548,4 +635,19 @@ expected.coords.reverse <-
   ), recall.gain = c(
     -0x1.5c71c71c71c72p+4, -0x1.5c71c71c71c72p+4,
     0x1.a8c536fe1a8c5p-7, 0x1.9518a6dfc3519p-1
+  ), rpp = c(
+    0x1.463ae71463ae7p-4, 0x1.463ae71463ae7p-4, 0x1.4ac2d4f4ac2d5p-1,
+    0x1.ce28c75ce28c7p-1
+  ), lift = c(
+    0x1.399528eea7e44p-2, 0x1.399528eea7e44p-2, 0x1.21f4e176f9ed6p-1,
+    0x1.9f092ea5479f1p-1
+  ), f1 = c(
+    0x1.47ae147ae147bp-5, 0x1.47ae147ae147bp-5, 0x1.0d79435e50d79p-2,
+    0x1.ada67d508f378p-2
+  ), mcc = c(
+    -0x1.3b68a79e9b46ap-3, -0x1.3b68a79e9b46ap-3, -0x1.c4b71555b984dp-2,
+    -0x1.bda0424de5ad5p-2
+  ), dor = c(
+    0x1.999999999999ap-3, 0x1.999999999999ap-3, 0x1.1d32edaa70b8bp-3,
+    0x0p+0
   )), class = "data.frame", row.names = c(NA, -4L))

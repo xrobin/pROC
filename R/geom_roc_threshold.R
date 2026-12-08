@@ -28,21 +28,21 @@ geom_roc_threshold.basic.roc <- function(data,
         x = .data[[xcol]],
         y = .data[["sensitivity"]]
       ), mapping)
-      text_aes <- ggroc_add_mapping(ggplot2::aes(
-        x = .data[[xcol]],
-        y = .data[["sensitivity"]],
-        label = .data[["label"]]
-      ), mapping)
-      list(
-        do.call(
-          ggplot2::geom_point,
-          c(
-            list(data = co, mapping = point_aes, inherit.aes = FALSE),
-            if (is.null(mapping$size)) list(size = size),
-            extras
-          )
-        ),
-        do.call(
+      layers <- list(do.call(
+        ggplot2::geom_point,
+        c(
+          list(data = co, mapping = point_aes, inherit.aes = FALSE),
+          if (is.null(mapping$size)) list(size = size),
+          extras
+        )
+      ))
+      if (!is.null(co$label)) {
+        text_aes <- ggroc_add_mapping(ggplot2::aes(
+          x = .data[[xcol]],
+          y = .data[["sensitivity"]],
+          label = .data[["label"]]
+        ), mapping)
+        layers <- c(layers, list(do.call(
           ggplot2::geom_text,
           c(
             list(data = co, mapping = text_aes, inherit.aes = FALSE),
@@ -50,8 +50,9 @@ geom_roc_threshold.basic.roc <- function(data,
             if (is.null(mapping$vjust)) list(vjust = vjust),
             extras
           )
-        )
-      )
+        )))
+      }
+      layers
     }
   )
 }

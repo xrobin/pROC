@@ -509,6 +509,32 @@ test_that("points() needs an open plot", {
   expect_error(points(auc(r.s100b)), "plot")
 })
 
+test_that("points() with pattern = NA draws the points without labels", {
+  skip_if_not_installed("vdiffr")
+  skip_if(getRversion() < "4.1")
+  co <- coords(r.s100b, c(0.1, 0.205, 0.5), ret = c("specificity", "sensitivity"))
+  cols <- c("red", "green", "blue")
+  expect_same_drawing(
+    function() {
+      plot(r.s100b)
+      graphics::points(co$specificity, co$sensitivity, pch = 19, col = cols)
+    },
+    function() {
+      plot(r.s100b)
+      expect_silent(points(r.s100b, c(0.1, 0.205, 0.5), pattern = NA, pch = 19, col = cols))
+    }
+  )
+  expect_same_drawing(
+    function() {
+      plot(r.s100b)
+      points(r.s100b, "best", pattern = NA)
+    },
+    function() {
+      plot(r.s100b, print.thres = "best", print.thres.pattern = NA)
+    }
+  )
+})
+
 test_that("points() draws nothing when no threshold is in the partial AUC window", {
   pdf(NULL)
   on.exit(dev.off())
@@ -522,4 +548,31 @@ test_that("plot.roc ignores a print.thres that is not a threshold specification,
   on.exit(dev.off())
   expect_identical(plot(r.s100b, print.thres = NA), r.s100b)
   expect_identical(plot(r.s100b, print.thres = factor("a")), r.s100b)
+})
+
+test_that("the add-ons warn on an invalid graphical parameter, and plot.roc does not", {
+  pdf(NULL)
+  on.exit(dev.off())
+  plot(r.s100b)
+  msg <- "\"colr\" is not a graphical parameter"
+  expect_warning(polygon(auc(r.s100b), colr = "red"), msg, fixed = TRUE)
+  expect_warning(max_polygon(auc(r.s100b), colr = "red"), msg, fixed = TRUE)
+  expect_warning(text(auc(r.s100b), colr = "red"), msg, fixed = TRUE)
+  expect_warning(points(r.s100b, colr = "red"), msg, fixed = TRUE)
+  # The ... of plot.roc goes to all its graphics functions
+  expect_no_warning(plot(r.s100b,
+    partial.auc = c(1, 0.8), auc.polygon = TRUE, max.auc.polygon = TRUE,
+    print.auc = TRUE, print.thres = TRUE, frame.plot = FALSE
+  ))
+  # Nor on the arguments of the curve
+  expect_no_warning(plot(r.s100b, print.auc = TRUE, percent = TRUE))
+  # But it does on the AUC label, as text() of a CI of the AUC. sprintf()
+  # warns on unused arguments since R 4.1.0
+  skip_if(getRversion() < "4.1")
+  ci.curve <- r.s100b
+  ci.curve$ci <- ci.auc(r.s100b)
+  expect_warning(
+    plot(ci.curve, ci = TRUE, print.auc = TRUE, print.auc.pattern = "AUC %.2f"),
+    "arguments not used by format"
+  )
 })

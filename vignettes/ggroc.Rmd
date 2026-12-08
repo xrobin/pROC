@@ -228,12 +228,18 @@ ticks <- pretty(finite)
 ticks <- ticks[ticks >= finite[1] & ticks <= finite[2]]
 text(9, 5 + 30 * (ticks - finite[1]) / diff(finite), format(ticks), adj = 0, cex = 0.8)
 text(14, 40, "threshold", adj = 0, cex = 0.8)
+th <- rocobj$thresholds[is.finite(rocobj$thresholds)]
+points(rocobj, th, pattern = NA, pch = 21, bg = palette[cut(th, 100)])
 ```
 
 ```{r screenshot-6-ggroc, fig.width = 6.5}
+th <- rocobj$thresholds[is.finite(rocobj$thresholds)]
 ggroc(rocobj, linewidth = 1.5, lineend = "round") +
   aes(colour = threshold) +
-  scale_colour_viridis_c(oob = scales::oob_squish_infinite) +
+  geom_roc_threshold(rocobj, th,
+    pattern = NA, mapping = aes(fill = threshold), shape = 21
+  ) +
+  scale_colour_viridis_c(oob = scales::oob_squish_infinite, aesthetics = c("colour", "fill")) +
   ggtitle("Curve coloured by threshold") +
   theme_ggroc_screenshot(rocobj)
 ```

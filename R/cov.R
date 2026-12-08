@@ -93,6 +93,7 @@ cov.roc <- function(roc1, roc2,
                     paired = NULL,
                     cl = NULL,
                     ...) {
+  roc_utils_stop_if_not_curve(roc1, "roc1")
   # NULL: chosen below
   method.given <- !missing(method) && !is.null(method)
   if (method.given) {

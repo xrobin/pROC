@@ -194,8 +194,9 @@ roc.test.smooth.roc <- function(roc1, roc2, ...) {
 }
 
 # Test of contrasts of the (partial) AUCs of k ROC curves: DeLong et al.
-# (1988) p. 841, with the DeLong, bootstrap or ML covariance matrix
-roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap", "ml"),
+# (1988) p. 841, with the DeLong, bootstrap or ML covariance matrix; or of
+# the binormal parameters of k unpaired curves (Metz and Kronman, 1980)
+roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap", "ml", "metz.kronman"),
                           alternative = c("two.sided", "less", "greater"),
                           paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                           progress = getOption("pROCProgress", interactive()),
@@ -216,7 +217,10 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   scale <- ifelse(vapply(x$rocs, `[[`, logical(1), "percent"), 100, 1)
   x$rocs <- lapply(x$rocs, roc_test_unpercent)
   x$curves <- lapply(x$curves, roc_test_unpercent)
-  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml"))
+  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml", "metz.kronman"))
+  if (method == "metz.kronman") {
+    roc_test_stop_if_no_metz_kronman(x$curves, x$paired, any(vapply(x$rocs, has.partial.auc, logical(1))), alternative)
+  }
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
     warning("roc.test() of ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
   }
@@ -246,6 +250,8 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     estimate = estimate,
     method = if (method == "ml") {
       sprintf("Wald test for %d %sbinormal ROC curves", k, if (x$paired) "correlated " else "")
+    } else if (method == "metz.kronman") {
+      sprintf("Metz and Kronman's test for %d binormal ROC curves", k)
     } else {
       sprintf(
         "%s test for %d %s%s curves", if (method == "delong") "DeLong's" else "Bootstrap", k,
@@ -258,13 +264,21 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   if (method == "bootstrap") {
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
-  calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
-  if (method == "ml" && x$paired) {
-    htest$estimate[] <- calcs$theta * scale # those of the paired fit
+  if (method == "metz.kronman") {
+    # Each contrast of the curves is tested on a and on b together, which
+    # are the estimates
+    calcs <- roc_test_metz_kronman_calcs(x$curves)
+    htest$estimate <- stats::setNames(calcs$theta, paste(c("a", "b"), "of", rep(roc.names, each = 2)))
+    tested <- roc_test_contrasts(kronecker(contrast, diag(2)), calcs$theta, calcs$W, calcs$absW)
+  } else {
+    calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
+    if (method == "ml" && x$paired) {
+      htest$estimate[] <- calcs$theta * scale # those of the paired fit
+    }
+    tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW)
   }
-  tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW)
 
-  if (nrow(contrast) == 1) {
+  if (nrow(contrast) == 1 && method != "metz.kronman") {
     # One contrast: L theta / sqrt(L S L') is standard normal
     d <- tested$d
     sig <- tested$sd
@@ -277,7 +291,11 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   } else {
     # Several contrasts, Eq. 5: (L theta)' (L S L')^-1 (L theta) is chi-square
     # with the rank of L S L' as degrees of freedom. 'tested' holds
-    # uncorrelated combinations of the contrasts: the sum of their (d / sd)^2
+    # uncorrelated combinations of the contrasts: the sum of their (d / sd)^2.
+    # With the binormal parameters of unpaired curves, the successive
+    # differences give Eq. 8 of Metz and Kronman (1980, p. 225), and a single
+    # contrast the statistic of their Eq. 10 (p. 225), with the degrees of
+    # freedom of the parameters tested instead of those of the overall test.
     if (alternative != "two.sided") {
       stop("Only two-sided tests are available with several contrasts.")
     }
@@ -388,6 +406,7 @@ roc.test.roc <- function(roc1, roc2,
                          conf.level = 0.95,
                          cl = NULL,
                          ...) {
+  roc_utils_stop_if_not_curve(roc1, "roc1")
   alternative <- match.arg(alternative)
   paired <- roc_utils_check_paired(paired)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
@@ -428,6 +447,10 @@ roc.test.roc <- function(roc1, roc2,
         }
       } else if (method == "ml") {
         roc_utils_stop_if_no_ml(roc1)
+      } else if (method == "metz.kronman") {
+        roc_test_stop_if_no_metz_kronman(list(roc1), FALSE, has.partial.auc(roc1), alternative)
+        roc_utils_warn_deprecated_parallel(parallel)
+        return(roc_test_metz_kronman_one_curve(roc1, data.names))
       } else if (method != "bootstrap") {
         stop(sprintf("method=\"%s\" requires two ROC curves.", method))
       }
@@ -558,18 +581,7 @@ roc.test.roc <- function(roc1, roc2,
         roc_utils_stop_if_no_paired_ml(input1, input2)
       }
     } else if (method == "metz.kronman") {
-      if (!roc_utils_has_binormal_fits(input1, input2)) {
-        stop("Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\".")
-      }
-      if (paired) {
-        stop("Metz and Kronman's test is only supported for unpaired ROC curves.")
-      }
-      if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
-        stop("Metz and Kronman's test is not supported for partial AUC.")
-      }
-      if (alternative != "two.sided") {
-        stop("Only two-sided tests are available for Metz and Kronman's test.")
-      }
+      roc_test_stop_if_no_metz_kronman(list(input1, input2), paired, has.partial.auc(roc1) || has.partial.auc(roc2), alternative)
     } else if (method %in% c("sensitivity", "specificity") && scale[1] != scale[2]) {
       # 'sensitivity' and 'specificity' are on the scale of the curves
       stop(sprintf("method=\"%s\" requires two ROC curves on the same scale (both with or both without percent = TRUE).", method))
@@ -851,4 +863,60 @@ roc_test_one_curve <- function(roc1, method, alternative, boot.n, boot.stratifie
   }
   class(htest) <- "htest"
   htest
+}
+
+# Metz and Kronman's tests compare the parameters a and b of independent
+# curves smoothed with method = "binormal" (Metz CE, Kronman HB (1980) J
+# Math Psychol 22:218-243, pp. 220 and 242). 'partial': whether a partial AUC
+# was requested.
+roc_test_stop_if_no_metz_kronman <- function(curves, paired, partial, alternative) {
+  if (any(vapply(lapply(curves, `[[`, "binormal"), is.null, logical(1)))) {
+    stop("Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\".", call. = FALSE)
+  }
+  if (paired) {
+    stop("Metz and Kronman's test is only supported for unpaired ROC curves.", call. = FALSE)
+  }
+  if (partial) {
+    stop("Metz and Kronman's test is not supported for partial AUC.", call. = FALSE)
+  }
+  if (alternative != "two.sided") {
+    stop("Only two-sided tests are available for Metz and Kronman's test.", call. = FALSE)
+  }
+}
+
+# Test of one binormal curve against the chance line, a = 0 and b = 1 (Metz
+# and Kronman, 1980, Eq. 2, p. 222): with S the variance-covariance matrix of
+# (a, b), [a, b - 1] S^-1 [a, b - 1]' is chi-square with 2 degrees of freedom
+roc_test_metz_kronman_one_curve <- function(roc1, data.names) {
+  fit <- roc1$binormal
+  null.value <- c(a = 0, b = 1)
+  estimate <- c(a = fit$a, b = fit$b)
+  d <- estimate - null.value
+  stat <- sum(d * solve(binormal_vcov(fit), d))
+  htest <- list(
+    statistic = c("X-squared" = stat),
+    parameter = c(df = 2),
+    p.value = pchisq(stat, 2, lower.tail = FALSE),
+    estimate = estimate,
+    null.value = null.value,
+    alternative = "two.sided",
+    method = "Metz and Kronman's test for one binormal ROC curve",
+    data.names = data.names,
+    data.name = data.names, # the standard htest element
+    roc1 = roc1
+  )
+  class(htest) <- "htest"
+  htest
+}
+
+# The binormal parameters (theta: a and b of each curve in turn) of unpaired
+# curves, and a factor W of their covariance matrix S (S = W'W), which has
+# one block per curve: the curves are independent
+roc_test_metz_kronman_calcs <- function(curves) {
+  fits <- lapply(curves, `[[`, "binormal")
+  W <- matrix(0, 2 * length(fits), 2 * length(fits))
+  for (i in seq_along(fits)) {
+    W[2 * i - 1:0, 2 * i - 1:0] <- chol(binormal_vcov(fits[[i]]))
+  }
+  list(theta = unlist(lapply(fits, function(fit) c(fit$a, fit$b))), W = W, absW = abs(W))
 }
