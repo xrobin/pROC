@@ -3,6 +3,8 @@
 \alias{average.roc}
 \alias{print.average.roc}
 \alias{confint.average.roc}
+\alias{quantile.average.roc}
+\alias{boxplot.average.roc}
 
 \title{
   Average ROC curves
@@ -10,12 +12,15 @@
 \description{
   This function averages several ROC curves, for instance those of the
   folds of a cross-validation, into one curve. \code{confint} computes
-  the binomial confidence intervals of the average.
+  the binomial confidence intervals of the average, and \code{quantile}
+  and \code{boxplot} show how much the curves differ.
 }
 \usage{
 average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
 \S3method{confint}{average.roc}(object, parm, level = 0.95, ...,
   k = object$curves)
+\S3method{quantile}{average.roc}(x, probs = seq(0, 1, 0.25), ..., type = 1)
+\S3method{boxplot}{average.roc}(x, ..., pars = NULL, add = FALSE)
 }
 
 \arguments{
@@ -26,14 +31,15 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
     \code{"threshold"} needs \dQuote{roc} objects with the same
     \code{direction}.
   }
-  \item{object}{an average curve from \code{average.roc}.}
+  \item{object, x}{an average curve from \code{average.roc}.}
   \item{parm}{what the confidence intervals are of: what was averaged,
     that is \dQuote{se} (\code{method = "vertical"}), \dQuote{sp}
     (\dQuote{horizontal}) or \dQuote{thresholds} (\dQuote{threshold}).
     It can be left out.
   }
   \item{level}{the confidence level.}
-  \item{\dots}{where to compute the intervals: \code{specificities}
+  \item{\dots}{where to compute the intervals, quantiles or boxplots:
+    \code{specificities}
     (\code{method = "vertical"}) or \code{sensitivities}
     (\dQuote{horizontal}), by default from 0 to 1 (or 100 with
     \code{percent}) by 0.1 (or 10), or \code{thresholds}
@@ -42,6 +48,19 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   }
   \item{k}{the number of observations of the binomial distribution: by
     default, the number of curves that were averaged.
+  }
+  \item{probs}{the probabilities of the quantiles, passed to
+    \code{\link{quantile}}.
+  }
+  \item{type}{the type of the quantiles, passed to
+    \code{\link{quantile}}.
+  }
+  \item{pars}{a list of graphical parameters passed to
+    \code{\link{bxp}}. The width of the boxes, \code{boxwex}, is 0.04
+    (or 4 with \code{percent}) by default.
+  }
+  \item{add}{if \code{FALSE}, the average curve is plotted with
+    \code{\link[=plot.roc]{plot}} before the boxplots.
   }
 }
 
@@ -76,7 +95,28 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   interval from 0 to 1 (or 100). With \code{method = "threshold"}, both
   the specificity and the sensitivity of each threshold have an interval.
   The intervals only depend on the average and on \code{k}, not on how
-  much the curves differ.
+  much the curves differ. They also assume that the curves are
+  independent, which the folds of a cross-validation are not: there is
+  no unbiased estimator of the variance of K-fold cross-validation valid
+  under all distributions, and estimators that ignore the overlap of the
+  training sets \dQuote{grossly underestimate variance} (Bengio and
+  Grandvalet, 2004).
+
+  \code{quantile} and \code{boxplot} describe the curves that were
+  averaged at the same points as \code{confint}: their sensitivities at
+  \code{specificities} (\code{method = "vertical"}), their
+  specificities at \code{sensitivities} (\dQuote{horizontal}), or both
+  at \code{thresholds} (\dQuote{threshold}). Each curve is taken at a
+  point as the average is, so that the mean of the curves is the average
+  curve. The default \code{type = 1} is the inverse of the empirical
+  distribution function: the quantiles are values of the curves, and
+  \code{probs = c(0.025, 0.975)} gives the empirical band of Macskassy
+  and Provost (2004, section 3.2), which holds at least 95\% of the
+  curves at each point. \code{boxplot} draws vertical boxes of the
+  sensitivities at their specificity and horizontal boxes of the
+  specificities at their sensitivity (both with
+  \code{method = "threshold"}, as the bars of Fawcett, 2006, figure 9d),
+  in the coordinates of the plot of the curve.
 }
 
 \value{
@@ -94,6 +134,10 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   \item{percent}{the \code{percent} of the curves.}
   \item{method}{the averaging method.}
   \item{curves}{the number of curves that were averaged.}
+  \item{runs}{a list with the \code{sensitivities} and the
+    \code{specificities} of each curve that was averaged; with
+    \code{method = "threshold"}, at the \code{thresholds} of the
+    average.}
   \item{call}{how the function was called. See \code{\link{match.call}} for
     more details.}
   \item{auc}{the area under the average curve, a numeric of class
@@ -112,9 +156,22 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   \code{\link{geom_errorbar_confint}} draw as bars, and
   \code{\link[=polygon.confint.roc]{polygon}} as a band (not with
   \code{method = "threshold"}).
+
+  \code{quantile} returns a data frame with one row per point and
+  coordinate, with the columns \code{input}, \code{x} and \code{parm}
+  of \code{confint} and one column per probability, named as by
+  \code{\link{quantile}}.
+
+  \code{boxplot} returns invisibly a list with the statistics of
+  \code{\link{boxplot}} of each coordinate, named \dQuote{sensitivity}
+  and/or \dQuote{specificity}.
 }
 
 \references{
+  Yoshua Bengio and Yves Grandvalet (2004) ``No unbiased estimator of the
+    variance of K-fold cross-validation''. \emph{Journal of Machine
+    Learning Research} \bold{5}, 1089--1105.
+
   Tom Fawcett (2006) ``An introduction to ROC analysis''. \emph{Pattern
     Recognition Letters} \bold{27}, 861--874. DOI:
   \doi{10.1016/j.patrec.2005.10.010}.
@@ -126,7 +183,8 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
 
 \seealso{
   \code{\link{roc}}, \code{\link{auc}}, \code{\link{coords}},
-  \code{\link[=confint.roc]{confint}}
+  \code{\link[=confint.roc]{confint}}, \code{\link{quantile}},
+  \code{\link{boxplot}}
 }
 
 \examples{
@@ -157,6 +215,12 @@ confint(average)
 confint(average, specificities = c(0.9, 0.8), k = 41)
 plot(average)
 arrows(confint(average))
+
+# How much the folds differ
+quantile(average, c(0.025, 0.975))
+boxplot(average)
+boxplot(average.roc(rocs, method = "threshold"),
+        pars = list(boxfill = "lightgrey"))
 
 # With ggplot2: the curves of the folds, their average and its intervals
 if (requireNamespace("ggplot2", quietly = TRUE)) {

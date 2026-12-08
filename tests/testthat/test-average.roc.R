@@ -390,3 +390,118 @@ test_that("the confidence intervals of an average curve can be drawn", {
     expect_s3_class(ggroc(averaged) + geom_errorbar_confint(confint(averaged)), "ggplot")
   }
 })
+
+test_that("average.roc keeps the coordinates of the curves", {
+  for (method in c("vertical", "horizontal")) {
+    averaged <- average.roc(fold.rocs, method)
+    expect_identical(averaged$runs, lapply(fold.rocs, function(r) list(sensitivities = r$sensitivities, specificities = r$specificities)))
+  }
+  # the points of the curves at the thresholds of the average, whose mean it is
+  threshold <- average.roc(fold.rocs, "threshold")
+  expect_length(threshold$runs, 5)
+  for (k in 1:5) {
+    points <- coords(fold.rocs[[k]], threshold$thresholds, input = "threshold", ret = c("sensitivity", "specificity"))
+    expect_identical(threshold$runs[[k]], list(sensitivities = points$sensitivity, specificities = points$specificity))
+  }
+  expect_equal(rowMeans(sapply(threshold$runs, `[[`, "sensitivities")), threshold$sensitivities)
+  expect_equal(rowMeans(sapply(threshold$runs, `[[`, "specificities")), threshold$specificities)
+  # with direction ">", whose points are reversed
+  reversed <- average.roc(lapply(fold.rocs, function(r) {
+    roc(r$original.response, -r$original.predictor, levels = r$levels, direction = ">")
+  }), "threshold")
+  expect_equal(rowMeans(sapply(reversed$runs, `[[`, "specificities")), reversed$specificities)
+  expect_false(is.unsorted(reversed$specificities))
+})
+
+test_that("quantile of an average curve is that of the curves at the points of confint", {
+  vertical <- average.roc(fold.rocs)
+  # issue #217: at specificity 0.5, type 1 is the range of the 5 folds, type 7 is narrower
+  folds <- vapply(fold.rocs, function(r) coords(r, 0.5, input = "specificity")$sensitivity, numeric(1))
+  q <- quantile(vertical, c(0.025, 0.975), specificities = 0.5)
+  expect_identical(class(q), "data.frame")
+  expect_identical(names(q), c("input", "x", "parm", "2.5%", "97.5%"))
+  expect_identical(c(q$input, q$parm), c("specificity", "sensitivity"))
+  expect_identical(unlist(q[4:5], use.names = FALSE), range(folds))
+  expect_equal(unlist(q[4:5], use.names = FALSE), c(0.5454545454545454, 0.9375))
+  q7 <- quantile(vertical, c(0.025, 0.975), specificities = 0.5, type = 7)
+  expect_equal(unlist(q7[4:5], use.names = FALSE), quantile(folds, c(0.025, 0.975), names = FALSE))
+  expect_equal(unlist(q7[4:5], use.names = FALSE), c(0.5575757575757576, 0.93125))
+
+  # at the points of confint by default, with the quartiles as quantile()
+  q <- quantile(vertical)
+  expect_identical(q$x, confint(vertical)$x)
+  expect_identical(names(q), c("input", "x", "parm", "0%", "25%", "50%", "75%", "100%"))
+  expect_identical(q[, 1:3], as.data.frame(confint(vertical))[, 1:3])
+  for (i in seq_len(nrow(q))) {
+    folds <- vapply(fold.rocs, function(r) coords(r, q$x[i], input = "specificity")$sensitivity, numeric(1))
+    expect_identical(unlist(q[i, -(1:3)], use.names = FALSE), quantile(folds, seq(0, 1, 0.25), type = 1, names = FALSE))
+  }
+  # one probability
+  expect_identical(names(quantile(vertical, 0.5, specificities = c(0.2, 0.8))), c("input", "x", "parm", "50%"))
+
+  # horizontal: the specificities at sensitivities
+  horizontal <- average.roc(fold.rocs, "horizontal")
+  q <- quantile(horizontal, c(0, 1), sensitivities = c(0.5, 0.9))
+  expect_identical(q$parm, c("specificity", "specificity"))
+  folds <- sapply(fold.rocs, function(r) coords(r, c(0.5, 0.9), input = "sensitivity")$specificity)
+  expect_identical(q[["0%"]], apply(folds, 1, min))
+  expect_identical(q[["100%"]], apply(folds, 1, max))
+
+  # threshold: both coordinates, from the observations
+  threshold <- average.roc(fold.rocs, "threshold")
+  at <- c(0.075, 0.2, 0.31)
+  q <- quantile(threshold, c(0, 0.5, 1), thresholds = at)
+  expect_identical(q$x, rep(at, 2))
+  expect_identical(q$parm, rep(c("specificity", "sensitivity"), each = 3))
+  sp <- sapply(fold.rocs, function(r) vapply(at, function(t) mean(r$controls < t), numeric(1)))
+  se <- sapply(fold.rocs, function(r) vapply(at, function(t) mean(r$cases >= t), numeric(1)))
+  expect_equal(q[["0%"]], c(apply(sp, 1, min), apply(se, 1, min)))
+  expect_equal(q[["50%"]], c(apply(sp, 1, median), apply(se, 1, median)))
+  expect_equal(q[["100%"]], c(apply(sp, 1, max), apply(se, 1, max)))
+  # the mean of the curves is the average at any threshold
+  expect_identical(quantile(threshold, 0.5)$x, confint(threshold)$x)
+
+  # percent
+  percent <- average.roc(lapply(fold.rocs, function(r) {
+    roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
+  }))
+  q.percent <- quantile(percent)
+  expect_equal(q.percent$x, quantile(vertical)$x * 100)
+  expect_equal(unlist(q.percent[-(1:3)]), unlist(quantile(vertical)[-(1:3)]) * 100)
+})
+
+test_that("quantile of an average curve checks its arguments", {
+  vertical <- average.roc(fold.rocs)
+  expect_error(quantile(vertical, 1.5), "'probs' outside [0,1]", fixed = TRUE)
+  expect_error(quantile(vertical, sensitivities = 0.5), "unused argument (sensitivities = 0.5)", fixed = TRUE)
+  expect_error(quantile(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
+  expect_error(quantile(average.roc(fold.rocs, "threshold"), thresholds = "a"), "'thresholds' must be numbers.", fixed = TRUE)
+})
+
+test_that("boxplot of an average curve draws the boxplots of the curves at the points of confint", {
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  vertical <- average.roc(fold.rocs)
+  expect_silent(stats <- boxplot(vertical, specificities = c(0.2, 0.5, 0.8)))
+  folds <- sapply(fold.rocs, function(r) coords(r, c(0.2, 0.5, 0.8), input = "specificity")$sensitivity)
+  expect_identical(stats, list(sensitivity = boxplot(split(folds, row(folds)), names = c("0.2", "0.5", "0.8"), plot = FALSE)))
+  expect_invisible(boxplot(vertical, add = TRUE))
+  # both coordinates with threshold averaging
+  threshold <- average.roc(fold.rocs, "threshold")
+  stats <- boxplot(threshold, pars = list(boxfill = "grey"))
+  expect_identical(names(stats), c("specificity", "sensitivity"))
+  expect_identical(stats$sensitivity$names, as.character(confint(threshold)$x[1:11]))
+  expect_error(boxplot(vertical, col = "red"), "unused argument (col = \"red\")", fixed = TRUE)
+})
+
+test_that("boxplot of an average curve draws boxes in the coordinates of the plot", {
+  expect_doppelganger("average.roc-boxplot-vertical", function() boxplot(average.roc(fold.rocs)))
+  expect_doppelganger("average.roc-boxplot-horizontal", function() {
+    plot(average.roc(fold.rocs, "horizontal"), col = "blue")
+    boxplot(average.roc(fold.rocs, "horizontal"), sensitivities = c(0.3, 0.6, 0.9), pars = list(boxfill = "lightblue"), add = TRUE)
+  })
+  percent <- average.roc(lapply(fold.rocs, function(r) {
+    roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
+  }), "threshold")
+  expect_doppelganger("average.roc-boxplot-threshold-percent", function() boxplot(percent))
+})

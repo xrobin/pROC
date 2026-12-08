@@ -311,8 +311,8 @@ roc_utils_ci_points <- function(ci, of) {
 # of curves (Macskassy & Provost 2004, section 3.2). What was averaged has an
 # interval: the sensitivity at 'specificities' (vertical), the specificity at
 # 'sensitivities' (horizontal), or both at 'thresholds' of the average curve
-# (threshold): '...' holds these points, matched as the argument of a function
-# is. 'parm' is matched partially, as in confint.roc.
+# (threshold): '...' holds these points (see average_roc_points). 'parm' is
+# matched partially, as in confint.roc.
 confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curves) {
   roc_utils_confint_check(level, ...)
   of <- c(vertical = "se", horizontal = "sp", threshold = "thresholds")[[object$method]]
@@ -323,37 +323,10 @@ confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curv
     stop("'k' must be a single positive number.")
   }
   one <- if (object$percent) 100 else 1
-  # 11 points by default
-  where <- switch(of,
-    se = function(specificities = seq(0, 100, 10) / (100 / one)) specificities,
-    sp = function(sensitivities = seq(0, 100, 10) / (100 / one)) sensitivities,
-    thresholds = function(thresholds = object$thresholds[unique(round(seq(1, length(object$thresholds), length.out = 11)))]) thresholds
-  )
-  at <- where(...)
-  if (of == "thresholds") {
-    if (is.ordered(object$thresholds)) {
-      if (is.numeric(at)) {
-        stop("Numeric 'thresholds' is not supported for ordered ROC curves. Pass level labels as character or ordered.")
-      }
-      if (length(at) == 0 || anyNA(match(at, object$thresholds))) {
-        stop("'thresholds' must be levels of the predictor of the average curve.")
-      }
-    } else if (!is.numeric(at) || length(at) == 0 || anyNA(at)) {
-      stop("'thresholds' must be numbers.")
-    }
-    point <- average_roc_threshold_points(object, at)
-    input <- "threshold"
-    means <- list(specificity = object$specificities[point], sensitivity = object$sensitivities[point])
-  } else {
-    if (!is.numeric(at) || length(at) == 0 || anyNA(at) || any(at < 0 | at > one)) {
-      stop(sprintf("'%s' must be numbers between 0 and %d.", c(se = "specificities", sp = "sensitivities")[[of]], one))
-    }
-    input <- c(se = "specificity", sp = "sensitivity")[[of]]
-    means <- as.list(coords(object, at, input = input, ret = c(se = "sensitivity", sp = "specificity")[[of]]))
-  }
-  bounds <- lapply(means, function(mean) average_roc_binomial_ci(mean / one, k, level) * one)
+  points <- average_roc_points(object, ...)
+  bounds <- lapply(points$means, function(mean) average_roc_binomial_ci(mean / one, k, level) * one)
   frame <- data.frame(
-    input = input, x = rep(at, length(means)), parm = rep(names(means), each = length(at)),
+    input = points$input, x = rep(points$at, length(bounds)), parm = rep(names(bounds), each = length(points$at)),
     lower = unlist(lapply(bounds, `[`, 1, ), use.names = FALSE),
     upper = unlist(lapply(bounds, `[`, 3, ), use.names = FALSE)
   )

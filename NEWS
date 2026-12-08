@@ -15,7 +15,7 @@
   * Added the 'weights' argument of 'roc' and 'multiclass.roc' (issue #96)
   * Added the 'interpolate' argument of 'coords' and 'confint'
   * Added the "rpp", "lift", "f1", "mcc" and "dor" coordinates (issue #215)
-  * Added 'average.roc' to average ROC curves vertically, horizontally or by threshold, with binomial confidence intervals from 'confint' (issue #41)
+  * Added 'average.roc' to average ROC curves vertically, horizontally or by threshold, with binomial confidence intervals from 'confint' (issue #41), and 'quantile' and 'boxplot' of the averaged curves (issue #217)
   * Bootstrap operations can run in parallel with the new 'cl' argument (issue #46)
   * Restored progress bars in bootstrap operations
   * Documented the justification of the stratified bootstrap (issue #131)
