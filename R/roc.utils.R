@@ -1592,8 +1592,7 @@ roc_utils_stop_if_paired_proper <- function(curves) {
 }
 
 # Whether both curves were smoothed with method = "binormal": the ML method
-# of paired curves (binormal_paired_fit) and Metz and Kronman's test apply to
-# them
+# of paired curves (binormal_paired_fit) applies to them
 roc_utils_has_binormal_fits <- function(roc1, roc2) {
   !is.null(roc1$binormal) && !is.null(roc2$binormal)
 }

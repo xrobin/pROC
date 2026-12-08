@@ -1254,7 +1254,7 @@ test_that("roc.test with a list of curves takes the explicit defaults and names"
   rocs <- list(r.s100b, r.ndka, r.wfns)
   expect_no_warning(ht <- roc.test(rocs, method = "delong", paired = TRUE))
   expect_equal(ht$statistic, roc.test(rocs)$statistic)
-  expect_equal(roc.test(rocs, method = c("delong", "bootstrap", "ml"))$statistic, ht$statistic)
+  expect_equal(roc.test(rocs, method = c("delong", "bootstrap", "ml", "metz.kronman"))$statistic, ht$statistic)
   expect_equal(roc.test(rocs, method = "d")$statistic, ht$statistic)
   # Names of the contrast rows do not reach the statistic
   ht <- roc.test(rocs, contrast = rbind(s100b.vs.rest = c(1, -0.5, -0.5)))

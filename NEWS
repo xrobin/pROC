@@ -33,7 +33,7 @@
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
     - The ML method of paired binormal curves uses partially paired data (issue #189)
-    - Added Metz and Kronman's test of two unpaired binormal smoothed curves with 'roc.test(method = "metz.kronman")' (issue #191)
+    - Added Metz and Kronman's tests of binormal smoothed curves with 'roc.test(method = "metz.kronman")': one curve against the chance line, and two or more unpaired curves (issues #191 and #218)
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
     - Added 'coef', 'vcov' and 'confint' methods for binormal and proper smoothed curves (issue #190)
     - More accurate AUC of 'logcondens' smoothed curves
