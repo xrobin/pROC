@@ -263,9 +263,12 @@ points(rocobj, th, pattern = NA, pch = 21, bg = palette[cut(th, 100)])
 ```
 
 ```{r screenshot-7-ggroc}
+th <- rocobj$thresholds[is.finite(rocobj$thresholds)]
 ggroc(rocobj, linewidth = 1.5, lineend = "round") +
   aes(colour = threshold) +
-  geom_roc_threshold(rocobj, th, pattern = NA, mapping = aes(fill = threshold), shape = 21, colour = "black") +
+  geom_roc_threshold(rocobj, th,
+    pattern = NA, mapping = aes(fill = threshold), shape = 21
+  ) +
   scale_colour_viridis_c(oob = scales::oob_squish_infinite, aesthetics = c("colour", "fill")) +
   ggtitle("Curve coloured by threshold") +
   theme_ggroc_screenshot(rocobj, legend.position = c(1, 0))
