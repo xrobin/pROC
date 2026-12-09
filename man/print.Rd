@@ -66,8 +66,8 @@ call=TRUE, ...)
   \item{\dots}{further arguments passed to or from other methods. In
     particular, \code{print.roc} calls \code{print.basic.auc} and the
     \code{print.ci} variants internally, and a \code{digits} argument is
-    propagated. Not used in the print.basic.auc, print.aupr, print.auprg and
-    print.ci variants.
+    propagated. Not used in the print.basic.auc, print.aupr, print.auprg,
+    print.vus, print.hum and print.ci variants.
   }
 }
 

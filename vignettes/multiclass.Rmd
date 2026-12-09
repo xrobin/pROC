@@ -28,7 +28,7 @@ and how.
 
 | Predictor | Classes | Measure | Call |
 |---|---|---|---|
-| one marker | unordered | Hand and Till's *M* | `multiclass.roc(response, marker)` |
+| one marker | unordered | mean AUC of the pairs of classes | `multiclass.roc(response, marker)` |
 | one marker | ordered | volume under the ROC surface | `vus(multiclass.roc(response, marker, ordered = TRUE))` |
 | one score per class | unordered | Hand and Till's *M*, and its weighted averages | `auc(multiclass.roc(response, scores), average = )` |
 | one score per class | unordered | AUC~μ~ | `multiclass.roc(response, scores, score = "difference")` |
@@ -68,10 +68,11 @@ The columns of the scores must be named after the classes.
 
 ## One marker
 
-### Hand and Till's *M*
+### The mean AUC of the pairs of classes
 
 `multiclass.roc` builds one ROC curve per pair of classes. Its AUC is
-the mean of the AUCs of the pairs (Hand and Till, 2001).
+the mean of the AUCs of the pairs. It follows Hand and Till (2001),
+whose *M* is defined for one score per class (see below).
 
 ```{r hand-till}
 mc.marker <- multiclass.roc(asah$outcome3, asah$s100b)
@@ -210,7 +211,7 @@ the same arguments as for ROC curves.
 | Measure | DeLong-type | Bootstrap |
 |---|---|---|
 | *M* with one score per class and AUC~μ~ (`"macro"`), without missing values or weights | yes (default) | yes |
-| *M* with one marker, other averages, one-vs-rest, partial AUC | no | yes |
+| one marker, other averages, one-vs-rest, partial AUC | no | yes |
 | volume under the ROC surface | yes (default) | yes |
 | hypervolume under the manifold | no | yes |
 

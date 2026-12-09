@@ -72,7 +72,8 @@ score = c("class", "difference"), ordered = FALSE)
     \code{predictor}, in the order of \code{levels}. All the pairwise
     curves then have the same \code{direction}: with \dQuote{auto},
     that of the first and the last class. Only for one-vs-one curves
-    without \code{weights}. See \code{\link{vus}}.
+    without \code{weights}. The default \code{levels} of a character
+    \code{response} are in alphabetical order. See \code{\link{vus}}.
   }
   \item{weights}{non-negative weights of the observations, as in
     \code{\link{roc}}. With \code{formula}, \code{weights} is evaluated
@@ -103,7 +104,8 @@ case, a two-class ROC curve is built on the single predictor for each
 pair of levels, and the multi-class AUC is the mean of their AUCs, in
 the form of Hand and Till's equation 7. With the default
 \code{direction="auto"}, the direction of each of these curves is
-chosen separately for each pair of levels (see \code{\link{roc}}).
+chosen separately for each pair of levels (see \code{\link{roc}}),
+unless \code{ordered=TRUE}.
 
 The two curves of a pair can disagree, so that \eqn{M} can be below 1
 when every observation has its highest prediction in the column of its

@@ -186,7 +186,7 @@ test_that("the bootstrap of the vus matches its DeLong-type variance", {
   expect_equal(var(v, method = "bootstrap", progress = FALSE) / var(v), 1, tolerance = 0.25)
 })
 
-test_that("coords of a vus gives the points of the ROC surface", {
+test_that("coords of three ordered classes gives the points of the ROC surface", {
   surface <- coords(mc.ordered)
   expect_named(surface, c("threshold1", "threshold2", "tcf1", "tcf2", "tcf3"))
   thresholds <- length(unique(mc.marker)) + 1
@@ -203,7 +203,7 @@ test_that("coords of a vus gives the points of the ROC surface", {
   expect_identical(unname(as.matrix(edge)), unname(as.matrix(curve)))
 })
 
-test_that("coords of a vus follows the direction, the scale and the type of the predictor", {
+test_that("coords of the ROC surface follows the direction, the scale and the type of the predictor", {
   surface <- coords(mc.ordered)
   decreasing <- coords(multiclass.roc(mc.response, -mc.marker, direction = ">", ordered = TRUE))
   expect_identical(decreasing[3:5], surface[3:5])
@@ -252,7 +252,7 @@ test_that("the ROC surface is only available for three classes, and coords takes
   expect_identical(plot(four), four)
 })
 
-test_that("plot of a vus passes the highest fraction of the second class to persp", {
+test_that("plot of three ordered classes passes the highest fraction of the second class to persp", {
   pdf(NULL)
   on.exit(dev.off())
   v <- mc.ordered
@@ -266,7 +266,7 @@ test_that("plot of a vus passes the highest fraction of the second class to pers
   expect_identical(unname(drawn$z), unname(replace(highest, is.na(highest), 0)))
 })
 
-test_that("plot of a vus draws the ROC surface", {
+test_that("plot of three ordered classes draws the ROC surface", {
   v <- mc.ordered
   expect_doppelganger("ROC surface", function() plot(v))
   expect_doppelganger("ROC surface with persp arguments", function() plot(v, theta = 40, col = "lightblue", zlab = "Middle class"))
@@ -298,6 +298,8 @@ test_that("a perfect vus is exactly 1 with more tuples than whole numbers in a d
 
 test_that("the statistic of roc.test of a vus is named as in the other roc.test methods", {
   expect_named(roc.test(vus(mc.ordered))$statistic, "Z")
+  expect_named(roc.test(vus(mc.ordered), vus(mc.ordered2))$statistic, "Z")
+  expect_named(roc.test(vus(mc.ordered), vus(mc.ordered2), paired = FALSE)$statistic, "D")
   expect_named(roc.test(vus(mc.ordered), method = "bootstrap", boot.n = 10, progress = FALSE)$statistic, "D")
   expect_named(roc.test(vus(mc.ordered), boot.n = -5)$roc1, names(attr(vus(mc.ordered), "roc")))
   two <- roc.test(vus(mc.ordered), vus(mc.ordered2))
@@ -326,4 +328,22 @@ test_that("ordered = TRUE refuses the curves without a single unweighted predict
   expect_error(multiclass.roc(mc.response, mc.marker, ordered = TRUE, versus = "rest"), "one-vs-one")
   expect_error(multiclass.roc(mc.response, mc.marker, ordered = TRUE, weights = mc.weights), "weights")
   expect_error(multiclass.roc(mc.response, mc.marker, ordered = NA), "'ordered' must be TRUE or FALSE")
+})
+
+test_that("ordered = TRUE without observations in the first level gives the error of roc", {
+  expect_error(multiclass.roc(rep(1:3, each = 4), c(NA, NA, NA, NA, 5:12), ordered = TRUE), "No control observation")
+})
+
+test_that("two vus with their levels in opposite orders are paired", {
+  reversed <- multiclass.roc(mc.response, mc.marker, levels = rev(levels(mc.response)), direction = ">", ordered = TRUE)
+  expect_equal(as.numeric(vus(reversed)), as.numeric(vus(mc.ordered)))
+  expect_equal(cov(vus(reversed), vus(mc.ordered)), var(vus(mc.ordered)))
+})
+
+test_that("plot.roc, lines and ggroc of three ordered classes draw the pairwise curves", {
+  expect_doppelganger("pairwise curves of ordered classes", function() {
+    plot.roc(mc.ordered)
+    lines(mc.ordered)
+  })
+  expect_ggroc_doppelganger("ggroc of ordered classes", ggroc(mc.ordered))
 })

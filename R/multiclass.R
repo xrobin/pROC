@@ -70,9 +70,12 @@ multiclass_roc_univariate <- function(response, predictor,
   multiclass.roc$versus <- versus
   if (ordered) {
     # one direction for all the pairs: that of the first and the last class
-    if (direction == "auto") {
-      of.level <- function(level) predictor[response %in% level & !is.na(predictor)]
-      direction <- roc_utils_auto_direction(of.level(levels[1]), of.level(levels[length(levels)]))
+    of.level <- function(level) predictor[response %in% level & !is.na(predictor)]
+    first <- of.level(levels[1])
+    last <- of.level(levels[length(levels)])
+    # without observations, roc() says which level has none
+    if (direction == "auto" && length(first) > 0 && length(last) > 0) {
+      direction <- roc_utils_auto_direction(first, last)
       quiet.given <- function(..., quiet = FALSE) isTRUE(quiet)
       if (!quiet.given(...)) {
         message(sprintf("Setting direction: %s %s %s", levels[1], direction, levels[length(levels)]))

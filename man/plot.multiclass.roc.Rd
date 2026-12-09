@@ -17,7 +17,9 @@
 \description{
   These functions plot the ROC curves of a \code{\link{multiclass.roc}}
   object together: the curves of each class (one-vs-rest) or of each
-  pair of classes (one-vs-one).
+  pair of classes (one-vs-one). \code{plot} of three ordered classes
+  (\code{ordered=TRUE}) draws their ROC surface instead (see
+  \code{\link{vus}}).
 }
 \usage{
 \S3method{plot}{multiclass.roc}(x, ..., col = NULL, lty = 1:2, lwd = 2,

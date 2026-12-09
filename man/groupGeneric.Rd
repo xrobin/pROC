@@ -39,7 +39,7 @@
 \description{
   Redefine \pkg{base} groupGeneric functions to handle \code{\link{auc}}, \code{\link{aupr}}, \code{\link{auprg}}, \code{\link{vus}}, \code{\link{hum}} and superseded \code{\link{ci}} objects (of class \dQuote{ci.auc}, \dQuote{ci.aupr}, \dQuote{ci.auprg}, \dQuote{ci.se}, \dQuote{ci.sp} and \dQuote{ci.parameters}) properly on operations and mathematical operations.
   Attributes are dropped so that the AUC/CI behaves as a numeric value/matrix, respectively.
-  In the case of AUC, AUPR and AUPRG, all attributes are dropped, while in CI only the CI-specific attributes are, keeping those necessary for the matrices.
+  In the case of AUC, AUPR, AUPRG, VUS and HUM, all attributes are dropped, while in CI only the CI-specific attributes are, keeping those necessary for the matrices.
 }
 \usage{
 \special{Math(x, \dots)}
@@ -47,7 +47,7 @@
 }
 		   
 \arguments{
-  \item{x, e1, e2}{\code{\link{auc}}, \code{\link{aupr}}, \code{\link{auprg}}, \code{\link{ci.auc}}, \code{\link{ci.aupr}},
+  \item{x, e1, e2}{\code{\link{auc}}, \code{\link{aupr}}, \code{\link{auprg}}, \code{\link{vus}}, \code{\link{hum}}, \code{\link{ci.auc}}, \code{\link{ci.aupr}},
     \code{\link{ci.auprg}}, \code{\link{ci.se}},
     \code{\link{ci.sp}} or \code{ci.parameters} objects, or mixed numerics and such objects.
   }

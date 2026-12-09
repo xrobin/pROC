@@ -319,6 +319,8 @@ roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
   )
   htest$data.name <- htest$data.names # the standard htest element
   name <- if (method == "delong") "DeLong's" else "Bootstrap"
+  # as roc.test of ROC curves: Z for the DeLong test of one or two paired volumes
+  statistic <- if (method == "delong") "Z" else "D"
   if (missing(roc2)) {
     if (isTRUE(paired)) {
       stop("'roc2' is missing for paired test")
@@ -333,6 +335,9 @@ roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
   } else {
     volume_stop_if_other(roc1, roc2, "roc.test")
     mcs <- volume_two_curves(roc1, roc2, paired)
+    if (!mcs$paired) {
+      statistic <- "D"
+    }
     roc_utils_pr_warn_percent(mcs[1:2])
     if (volume_is_perfect(roc1) && volume_is_perfect(roc2)) {
       volume_warn_perfect(roc1, "roc.test", "has always p.value = 1", two = TRUE)
@@ -359,7 +364,7 @@ roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
     htest$roc2 <- roc_utils_bare_curve(mcs[[2]])
   }
   stat <- roc_test_normal_stat(d, sig)
-  htest$statistic <- stats::setNames(stat, if (method == "delong") "Z" else "D")
+  htest$statistic <- stats::setNames(stat, statistic)
   htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   htest$conf.int <- roc_test_ci_normal(d + unname(htest$null.value), sig, conf.level, alternative)
   class(htest) <- "htest"
