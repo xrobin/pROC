@@ -26,7 +26,7 @@
   * 'multiclass.roc' (issue #175):
     - Added one-vs-rest curves with 'versus = "rest"'
     - Added AUCμ (Kleiman & Page 2019) with 'score = "difference"' (issue #222)
-    - Added weighted, prevalence (AU1P), pairs (AUCSμ) and micro averages with the 'average' argument of 'auc' (issue #223)
+    - Added weighted, direction (AU1P), pairs and micro averages with the 'average' argument of 'auc' (issue #223)
     - The pairwise curves are named, and the AUC of each pair or class is kept and printed
     - The binary curves in '$rocs' hold their (partial) AUC
     - Added 'plot', 'lines' and 'ggroc' methods (issue #56)

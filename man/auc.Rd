@@ -27,7 +27,7 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 \S3method{auc}{roc}(roc, ...)
 \S3method{auc}{smooth.roc}(smooth.roc, ...)
 \S3method{auc}{multiclass.roc}(multiclass.roc, ..., average=c("macro", "weighted",
-"prevalence", "pairs", "micro"))
+"direction", "pairs", "micro"))
 \S3method{auc}{formula}(formula, data, ..., subset, na.action)
 \S3method{auc}{default}(response, predictor, ...)
 }
@@ -162,13 +162,13 @@ allow.invalid.partial.auc.correct = FALSE, ...)
       number of observations: of the two classes for the AUC of a pair
       (one-vs-one), or of the class for the AUC of a class against the
       rest (one-vs-rest; Provost and Domingos, 2000).}
-    \item{\code{average="prevalence"}}{the mean of the AUCs weighted by
+    \item{\code{average="direction"}}{the mean of the AUCs weighted by
       the number of observations of one class: the class of the column
       for each of the two curves of a pair (one-vs-one with one column
       per class and \code{score="class"}). It is the measure AU1P of
       Ferri \emph{et al.} (2009), divided by \eqn{c - 1} instead of
-      \eqn{c(c - 1)}, so that the weights sum to 1 and a perfect
-      classifier has an AUC of 1. For the other curves, which are built
+      \eqn{c(c - 1)}, with \eqn{c} the number of classes, so that the
+      weights sum to 1. For the other curves, which are built
       on both classes of a pair or on a class against the rest, it is
       the same as \dQuote{weighted}.}
     \item{\code{average="pairs"}}{the mean of the AUCs weighted by the
@@ -226,9 +226,10 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   \doi{10.1016/j.patrec.2008.08.010}.
 
   Ross S. Kleiman and David Page (2019)
-  ``\eqn{AUC_\mu}{AUCmu}: A Performance Metric for Multi-Class Machine
-  Learning Models''. \emph{Proceedings of the 36th International
-  Conference on Machine Learning}, PMLR \bold{97}, 3439--3447.
+  \eqn{AUC_\mu}{AUCmu}: A Performance Metric for Multi-Class Machine
+  Learning Models. \emph{Proceedings of the 36th International
+  Conference on Machine Learning}, PMLR \bold{97}, p. 3439--3447.
+  \url{https://proceedings.mlr.press/v97/kleiman19a.html}.
 
   Foster Provost and Pedro Domingos (2000). Well-trained PETs: Improving
   probability estimation trees. CeDER Working Paper IS-00-04, Stern

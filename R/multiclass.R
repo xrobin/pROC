@@ -144,7 +144,7 @@ multiclass_micro_roc <- function(mc) {
 # - weights: the weight of each curve in the multiclass AUC, with sum 1:
 #   - "weighted": a pair weighs as its share of the observations and a class
 #     as its prevalence (as scikit-learn's roc_auc_score);
-#   - "prevalence": a curve weighs as the prevalence of the class whose
+#   - "direction": a curve weighs as the prevalence of the class whose
 #     column it is built on (AU1P of Ferri et al. 2009, p. 30, divided by
 #     c - 1 instead of c (c - 1) so that the weights sum to 1). A curve
 #     built on both classes of its pair, or on a class against the rest,
@@ -175,7 +175,7 @@ multiclass_curves <- function(mc, average = "macro") {
   }
   if (average != "macro") {
     # the class of the column of a curve is its controls
-    own.class <- average == "prevalence" && multiclass_two_per_pair(mc)
+    own.class <- average == "direction" && multiclass_two_per_pair(mc)
     weights <- vapply(rocs, function(roc) {
       sizes <- roc_utils_class_sizes(roc)
       if (rest) sizes[["cases"]] else if (average == "pairs") prod(sizes) else if (own.class) sizes[["controls"]] else sum(sizes)

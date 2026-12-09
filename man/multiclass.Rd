@@ -137,8 +137,8 @@ with its \code{average} argument, and partial AUCs.
 
 With \code{weights}, each observation counts as its weight in every
 curve (see the \sQuote{Observation weights} section of
-\code{\link{roc}}), and in the number of observations of
-\code{average="weighted"}.
+\code{\link{roc}}), and in the numbers of observations of
+the weighted averages of \code{\link{auc}}.
 
 Multiclass curves can be plotted (see
 \code{\link{plot.multiclass.roc}}), and their AUC has a confidence

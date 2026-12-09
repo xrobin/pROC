@@ -64,7 +64,7 @@ auc.smooth.roc <- function(smooth.roc, ...) {
   auc.roc(smooth.roc, ...)
 }
 
-auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weighted", "prevalence", "pairs", "micro")) {
+auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weighted", "direction", "pairs", "micro")) {
   average <- match.arg(average)
   curves <- multiclass_curves(multiclass.roc, average)
   aucs <- lapply(curves$rocs, auc, ...)
@@ -76,7 +76,7 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
   if (average == "weighted") {
     # the AUC of each unit by the weights of its curves
     auc <- sum(vapply(units, function(unit) sum(curves$weights[curves$unit == unit]), numeric(1)) * unit.aucs)
-  } else if (average %in% c("prevalence", "pairs")) {
+  } else if (average %in% c("direction", "pairs")) {
     auc <- sum(curves$weights * unlist(aucs))
   } else if (inherits(multiclass.roc, "mv.multiclass.roc") && multiclass.roc$versus == "one") {
     # Hand & Till formula, as written in pROC <= 1.19 (same floating point result)
