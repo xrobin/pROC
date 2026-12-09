@@ -133,7 +133,10 @@ hum_distinct <- function(scores) {
 
 # The exact sign of the sum of each row of 'terms'. Each pass replaces two
 # neighbours by their rounded sum and its rounding error, itself a double,
-# which keeps the sum of the row. When a pass changes nothing, each term is at most half a unit in the last place of
+# which keeps the sum of the row: the algorithm TwoSum of Knuth, as given by
+# Ogita, Rump & Oishi (2005, SIAM J. Sci. Comput. 26:1955-1988, algorithm 3.1
+# and theorem 3.4, p. 1961-1962), applied to a vector as their algorithm 4.3
+# (VecSum, p. 1965). When a pass changes nothing, each term is at most half a unit in the last place of
 # the next one: the last term has the sign of the sum. A sum of scores that
 # overflows gives NA.
 hum_sum_sign <- function(terms) {
