@@ -165,6 +165,7 @@ multiclass_micro_roc <- function(mc) {
 #     two curves per pair;
 #   - "pairs": a one-vs-one curve weighs as its number of pairs of a case and
 #     a control (AUCSmu of Kleiman and Page 2019, eq. 5);
+#   auc() sums the "weighted" and "pairs" weights of the two curves of a pair;
 # - unit: the index of the pair or class of each curve;
 # - unit.names: the names of the pairs or classes.
 multiclass_curves <- function(mc, average = "macro") {

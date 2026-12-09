@@ -73,10 +73,10 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
   units <- seq_along(curves$unit.names)
   unit.aucs <- vapply(units, function(unit) mean(unlist(aucs[curves$unit == unit])), numeric(1))
   names(unit.aucs) <- curves$unit.names
-  if (average == "weighted") {
+  if (average %in% c("weighted", "pairs")) {
     # the AUC of each unit by the weights of its curves
     auc <- sum(vapply(units, function(unit) sum(curves$weights[curves$unit == unit]), numeric(1)) * unit.aucs)
-  } else if (average %in% c("direction", "pairs")) {
+  } else if (average == "direction") {
     auc <- sum(curves$weights * unlist(aucs))
   } else if (inherits(multiclass.roc, "mv.multiclass.roc") && multiclass.roc$versus == "one") {
     # Hand & Till formula, as written in pROC <= 1.19 (same floating point result)

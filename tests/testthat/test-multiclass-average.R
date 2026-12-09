@@ -51,6 +51,10 @@ test_that("the new averages with observation weights, missing values and partial
   curves <- multiclass_curves(missing, "direction")
   expect_equal(curves$weights, c(15, 15, 15, 25, 15, 25) / 110)
   expect_equal(as.numeric(auc(missing, average = "direction")), sum(curves$weights * vapply(curves$rocs, auc, numeric(1))))
+  # "pairs": the AUC of each pair by the pairs of observations of its two curves
+  # (a/b and a/c: 15 * 15 without the 5 missing 'a' and 20 * 15 or 20 * 25 with them)
+  pairs <- c(15 * 15 + 20 * 15, 15 * 25 + 20 * 25, 2 * 15 * 25)
+  expect_equal(as.numeric(auc(missing, average = "pairs")), sum(pairs / sum(pairs) * attr(missing$auc, "aucs")))
   partial <- auc(mc.ovo, average = "direction", partial.auc = c(1, 0.8))
   curves <- multiclass_curves(mc.ovo, "direction")
   expect_equal(as.numeric(partial), sum(curves$weights * vapply(curves$rocs, auc, numeric(1), partial.auc = c(1, 0.8))))
