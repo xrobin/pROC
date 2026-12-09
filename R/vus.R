@@ -254,6 +254,12 @@ volume_stop_if_other <- function(roc1, roc2, fun) {
 # them: on the observations they share if they are paired ('paired' of the
 # value)
 volume_two_curves <- function(volume1, volume2, paired) {
+  if (length(attr(volume1, "roc")$levels) != length(attr(volume2, "roc")$levels)) {
+    warning(sprintf(
+      "The two %ss have different numbers of classes: their chance levels differ and their difference can be misleading.",
+      volume_type(volume1)$label
+    ), call. = FALSE)
+  }
   # the curves are checked before the pairing is told
   mcs <- multiclass_two_curves(volume_curve(volume1, data = FALSE), volume_curve(volume2, data = FALSE), paired)
   mcs[[1]] <- volume_curve(volume1, mcs[[1]])
