@@ -145,7 +145,7 @@ argument:
 * `"direction"`: each of the two curves of a pair counts as the number
   of observations of the class of its column (AU1P of Ferri *et al.*,
   2009);
-* `"pairs"`: a curve counts as its number of pairs of observations.
+* `"pairs"`: a pair counts as its number of pairs of observations.
 
 ```{r ovo-averages, eval = has.mass}
 auc(mc, average = "weighted")

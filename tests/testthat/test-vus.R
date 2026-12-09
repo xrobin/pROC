@@ -348,11 +348,12 @@ test_that("plot.roc, lines and ggroc of three ordered classes draw the pairwise 
   expect_ggroc_doppelganger("ggroc of ordered classes", ggroc(mc.ordered))
 })
 
-test_that("roc.test and cov warn about volumes of different numbers of classes", {
+test_that("roc.test warns about volumes of different numbers of classes", {
   two <- vus(multiclass.roc(mc.response, mc.marker, levels = c("a", "c"), direction = "<", ordered = TRUE))
   expect_warning(test <- roc.test(vus(mc.ordered), two), "different numbers of classes")
   expect_identical(test$method, "DeLong's test for two ROC surfaces")
-  expect_warning(expect_identical(cov(vus(mc.ordered), two), 0), "different numbers of classes")
+  expect_silent(expect_identical(cov(vus(mc.ordered), two, paired = FALSE), 0))
+  expect_error(expect_silent(cov(vus(mc.ordered), two, paired = "x")), "paired")
   expect_warning(
     roc.test(hum(mc.ovo), hum(multiclass.roc(mc.response, mc.scores, levels = c("a", "c"))), boot.n = 10, progress = FALSE),
     "The two HUMs have different numbers of classes"
