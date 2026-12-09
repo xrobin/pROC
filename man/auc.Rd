@@ -168,9 +168,7 @@ allow.invalid.partial.auc.correct = FALSE, ...)
       per class and \code{score="class"}). It is the measure AU1P of
       Ferri \emph{et al.} (2009), divided by \eqn{c - 1} instead of
       \eqn{c(c - 1)}, with \eqn{c} the number of classes, so that the
-      weights sum to 1. For the other curves, which are built
-      on both classes of a pair or on a class against the rest, it is
-      the same as \dQuote{weighted}.}
+      weights sum to 1. Only for these curves.}
     \item{\code{average="pairs"}}{the mean of the AUCs weighted by the
       number of pairs of observations of the two classes, the product
       of their numbers of observations. With \code{score="difference"}

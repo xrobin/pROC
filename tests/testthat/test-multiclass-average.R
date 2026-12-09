@@ -15,9 +15,9 @@ test_that("average = \"direction\" is AU1P on the two curves of each pair", {
   expect_output(print(result), "Multi-class area under the curve (direction average): ", fixed = TRUE)
 })
 
-test_that("average = \"direction\" is the weighted average with one curve per pair or class", {
+test_that("average = \"direction\" is refused with one curve per pair or class", {
   for (mc in list(mc.mu, mc.uv.ovo, mc.ovr, mc.uv.ovr)) {
-    expect_equal(as.numeric(auc(mc, average = "direction")), as.numeric(auc(mc, average = "weighted")))
+    expect_error(auc(mc, average = "direction"), "'average = \"direction\"' is only available", fixed = TRUE)
   }
 })
 
