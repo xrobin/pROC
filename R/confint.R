@@ -198,6 +198,9 @@ confint.vus <- function(object, parm = "vus", level = 0.95, ...,
   method <- volume_method(object, method)
   name <- class(object)
   parm <- roc_utils_confint_parm(parm, NULL, name)
+  if (method == "bootstrap") {
+    boot.n <- roc_utils_check_boot_n(boot.n)
+  }
   cis <- list()
   if (length(parm$of)) {
     mc <- volume_curve(object)
@@ -214,7 +217,6 @@ confint.vus <- function(object, parm = "vus", level = 0.95, ...,
         roc_utils_normal_ci(as.numeric(object) / percent, sqrt(variance), level, sides) * percent
       }
     } else {
-      boot.n <- roc_utils_check_boot_n(boot.n)
       volumes <- volume_bootstrap(list(mc), boot.n, boot.stratified, progress = progress, cl = cl)
       ci <- roc_utils_ci_quantile(volumes[1, ], level, sides, c(0, percent))
     }

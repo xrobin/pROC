@@ -172,16 +172,16 @@ volume_type <- function(volume) {
   )
 }
 
-# The multiclass curve of a volume, with its type and the data of the
-# volume. An observation that is not in the volume has no predictor
+# The multiclass curve of a volume, with its type and, with 'data', the data
+# of the volume. An observation that is not in the volume has no predictor
 # (hum: a missing score in one column).
-volume_curve <- function(volume, mc = roc_utils_curve_of_area(volume)) {
+volume_curve <- function(volume, mc = roc_utils_curve_of_area(volume), data = TRUE) {
   type <- volume_type(volume)
   if (inherits(volume, "hum")) {
     levels <- as.character(mc$levels)
     mc$predictor[!stats::complete.cases(as.matrix(mc$predictor[, levels, drop = FALSE])), levels] <- NA
   }
-  mc$volume <- c(type, list(values = type$data(mc)))
+  mc$volume <- c(type, if (data) list(values = type$data(mc)))
   mc
 }
 
@@ -214,9 +214,10 @@ volume_is_perfect <- function(volume) {
 }
 
 # The warning of 'fun' for a volume of 1
-volume_warn_perfect <- function(volume, fun, consequence) {
+volume_warn_perfect <- function(volume, fun, consequence, two = FALSE) {
   type <- volume_type(volume)
-  warning(sprintf("%s() of %s with %s == 1 %s and can be misleading.", fun, type$object, type$label, consequence), call. = FALSE)
+  objects <- if (two) paste0("two ", type$object, "s") else paste("a", type$object)
+  warning(sprintf("%s() of %s with %s == 1 %s and can be misleading.", fun, objects, type$label, consequence), call. = FALSE)
 }
 
 # The volume of uninformative predictions, on the scale of the volume: 1/k!
@@ -227,6 +228,9 @@ volume_chance <- function(volume) {
 
 volume_var <- function(volume, method, boot.n, boot.stratified, progress, cl) {
   method <- volume_method(volume, method)
+  if (method == "bootstrap") {
+    boot.n <- roc_utils_check_boot_n(boot.n)
+  }
   mc <- volume_curve(volume)
   if (volume_is_perfect(volume)) {
     volume_warn_perfect(volume, "var", "is always 0")
@@ -261,7 +265,7 @@ volume_stop_if_other <- function(roc1, roc2, fun) {
 # value)
 volume_two_curves <- function(volume1, volume2, paired) {
   # the curves are checked before the pairing is told
-  mcs <- multiclass_two_curves(volume_curve(volume1), volume_curve(volume2), paired)
+  mcs <- multiclass_two_curves(volume_curve(volume1, data = FALSE), volume_curve(volume2, data = FALSE), paired)
   mcs[[1]] <- volume_curve(volume1, mcs[[1]])
   mcs[[2]] <- volume_curve(volume2, mcs[[2]])
   mcs
@@ -269,7 +273,7 @@ volume_two_curves <- function(volume1, volume2, paired) {
 
 are.paired.vus <- are.paired.hum <- function(roc1, roc2, ...) {
   chkDots(...)
-  inherits(roc2, class(roc1)) && !is.null(multiclass_pair(volume_curve(roc1), volume_curve(roc2)))
+  inherits(roc2, class(roc1)) && !is.null(multiclass_pair(volume_curve(roc1, data = FALSE), volume_curve(roc2, data = FALSE)))
 }
 
 cov.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
@@ -278,6 +282,9 @@ cov.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
                     paired = NULL, cl = NULL, ...) {
   chkDots(...)
   method <- volume_method(roc1, method)
+  if (method == "bootstrap") {
+    boot.n <- roc_utils_check_boot_n(boot.n)
+  }
   volume_stop_if_other(roc1, roc2, "cov")
   mcs <- volume_two_curves(roc1, roc2, paired)
   roc_utils_pr_warn_percent(mcs[1:2])
@@ -285,7 +292,7 @@ cov.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
     return(0)
   }
   if (volume_is_perfect(roc1) && volume_is_perfect(roc2)) {
-    volume_warn_perfect(roc1, "cov", "is always 0")
+    volume_warn_perfect(roc1, "cov", "is always 0", two = TRUE)
   }
   if (method == "delong") {
     covariance <- multiclass_delong_cov(vus_placements(mcs[[1]]), vus_placements(mcs[[2]]))
@@ -338,7 +345,7 @@ roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
     mcs <- volume_two_curves(roc1, roc2, paired)
     roc_utils_pr_warn_percent(mcs[1:2])
     if (volume_is_perfect(roc1) && volume_is_perfect(roc2)) {
-      volume_warn_perfect(roc1, "roc.test", "has always p.value = 1")
+      volume_warn_perfect(roc1, "roc.test", "has always p.value = 1", two = TRUE)
     }
     # the volumes of the curves as they are compared, on their scales
     scales <- ifelse(c(mcs[[1]]$percent, mcs[[2]]$percent), 100, 1)

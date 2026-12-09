@@ -100,6 +100,9 @@ hum_data <- function(mc) {
 # eq. 2.2), each counted as many times as it is drawn. NA if a class has no
 # observation.
 hum_value <- function(data, idx) {
+  if (any(lengths(data$rows) == 0)) {
+    return(NA_real_)
+  }
   volume <- data$kernel
   for (class in rev(seq_along(data$rows))) {
     counts <- tabulate(match(idx, data$rows[[class]]), length(data$rows[[class]]))

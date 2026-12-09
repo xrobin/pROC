@@ -1,7 +1,7 @@
 test_that("hum is the proportion of the tuples that are correctly assigned", {
   expect_equal(as.numeric(hum(mc.ties)), hum_brute_force(mc.scores.ties, mc.response))
   # without ties
-  expect_equal(as.numeric(hum(mc.ovo)), mean(hum_data(mc.ovo)$kernel %in% 1))
+  expect_equal(as.numeric(hum(mc.ovo)), hum_brute_force(mc.scores, mc.response))
   # four classes, in another order than the columns
   response <- factor(rep(c("a", "b", "c", "d"), c(5, 4, 6, 3)))
   scores <- sapply(c(a = 1, b = 2, c = 3, d = 4), function(k) {
@@ -122,4 +122,16 @@ test_that("paired hum are compared on the observations they share", {
     boot.n = 20, boot.return = TRUE, paired = TRUE, progress = FALSE
   )
   expect_equal(shared, complete)
+})
+
+test_that("hum is NA when a class has no observation with all its scores", {
+  scores <- cbind(a = c(4, 3, 1, 1, NA, 1), b = c(1, 1, 4, 3, 1, NA), c = c(1, 2, 1, 2, 4, 3)) / 8
+  incomplete <- multiclass.roc(c("a", "a", "b", "b", "c", "c"), scores)
+  expect_identical(as.numeric(hum(incomplete)), NA_real_)
+})
+
+test_that("an invalid boot.n is refused before the tuples are counted", {
+  expect_error(confint(hum(mc.ovo), boot.n = -1), "boot.n")
+  expect_error(var(hum(mc.ovo), boot.n = -1), "boot.n")
+  expect_error(cov(hum(mc.ovo), hum(mc.ovo2), boot.n = -1), "boot.n")
 })

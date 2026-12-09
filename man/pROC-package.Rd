@@ -94,8 +94,8 @@
     \code{\link{coords}} \tab Coordinates of the ROC curve \cr
     \code{\link[=cov.roc]{cov}} \tab Covariance between AUCs\cr
     \code{\link{ggroc}} \tab Plot a ROC curve with \pkg{ggplot2}\cr
-    \code{\link{hum}} \tab Hypervolume under the ROC manifold of several classes \cr
     \code{\link{has.partial.auc}} \tab Determine if the ROC curve has a partial AUC\cr
+    \code{\link{hum}} \tab Hypervolume under the ROC manifold of several classes \cr
     \code{\link{lines.roc}} \tab Add a ROC line to a ROC plot \cr
     \code{\link{multiclass.roc}} \tab Build a multi-class ROC / AUC \cr
     \code{\link{plot.aupr}} \tab Plot a precision-recall or precision-recall-gain curve \cr
