@@ -356,3 +356,61 @@ are.paired.vus <- function(roc1, roc2, ...) {
   vus_stop_if_dots(...)
   inherits(roc2, "vus") && !is.null(multiclass_pair(attr(roc1, "roc"), attr(roc2, "roc")))
 }
+
+# The ROC surface of the three classes of 'mc' (Nakas & Yiannoutsos 2004,
+# p. 3440): the points (F1(c1), F2(c2) - F2(c1), 1 - F3(c2)) for the ordered
+# thresholds c1 <= c2 between the distinct values, as a grid for persp():
+# - x: the distinct true class fractions of the first class;
+# - y: those of the third class;
+# - z: the true class fraction of the second class, the largest over the
+#   threshold pairs with these fractions of the first and third class: the
+#   optimal classifiers (Waegeman et al. 2008, p. 3). NA without such pair.
+# In fraction.
+vus_surface <- function(mc) {
+  tables <- vus_tables(mc)
+  # the cumulative distribution of each class at the thresholds, from below
+  # all the values to above them
+  F <- sweep(rbind(0, apply(tables$w, 2, cumsum)), 2, tables$totals, "/")
+  tcf1 <- F[, 1]
+  tcf3 <- 1 - F[, 3]
+  x <- sort(unique(tcf1))
+  y <- sort(unique(tcf3))
+  # the second class gets the most with the lowest c1 and the highest c2
+  c1 <- match(x, tcf1)
+  c2 <- length(tcf3) + 1 - match(y, rev(tcf3))
+  z <- unname(outer(-F[c1, 2], F[c2, 2], "+"))
+  z[outer(c1, c2, ">")] <- NA
+  list(x = x, y = y, z = z)
+}
+
+plot.vus <- function(x, ..., theta = 135, phi = 25, col = NULL, border = NA,
+                     xlab = NULL, ylab = NULL, zlab = NULL, zlim = NULL, ticktype = "detailed",
+                     identity = TRUE, identity.col = "darkgrey", identity.lty = 1, identity.lwd = 1) {
+  mc <- attr(x, "roc")
+  if (length(mc$levels) != 3) {
+    stop("The ROC surface can only be drawn for three classes.", call. = FALSE)
+  }
+  surface <- vus_surface(mc)
+  scale <- vus_scale(mc)
+  label <- function(level) paste0("True class fraction: ", level, if (mc$percent) " (%)")
+  if (is.null(col)) {
+    # each facet coloured by the mean height of its corners
+    z <- surface$z
+    corners <- cbind(c(z[-1, -1]), c(z[-1, -ncol(z)]), c(z[-nrow(z), -1]), c(z[-nrow(z), -ncol(z)]))
+    col <- hcl.colors(100, "Viridis")[1 + floor(99 * rowMeans(corners, na.rm = TRUE))]
+  }
+  pmat <- persp(surface$x * scale, surface$y * scale, surface$z * scale, ...,
+    theta = theta, phi = phi, col = col, border = border,
+    zlim = if (is.null(zlim)) c(0, scale) else zlim, ticktype = ticktype,
+    xlab = if (is.null(xlab)) label(mc$levels[1]) else xlab,
+    ylab = if (is.null(ylab)) label(mc$levels[3]) else ylab,
+    zlab = if (is.null(zlab)) label(mc$levels[2]) else zlab
+  )
+  if (identity) {
+    # the chance plane: the triangle of the corners of the surface
+    lines(trans3d(c(1, 0, 0, 1) * scale, c(0, 1, 0, 0) * scale, c(0, 0, 1, 0) * scale, pmat),
+      col = identity.col, lty = identity.lty, lwd = identity.lwd
+    )
+  }
+  invisible(pmat)
+}

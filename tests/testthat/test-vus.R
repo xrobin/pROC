@@ -161,3 +161,46 @@ test_that("a vus prints its classes in order and the chance level, and loses its
   expect_identical(v + 0, as.numeric(v))
   expect_identical(sqrt(v), sqrt(as.numeric(v)))
 })
+
+# The points of the ROC surface for every pair of ordered thresholds between
+# the distinct values (Nakas and Yiannoutsos 2004, p. 3440)
+surface_brute <- function(response, predictor, levels, weights = rep(1, length(response))) {
+  v <- sort(unique(predictor[response %in% levels]))
+  thresholds <- c(-Inf, (head(v, -1) + tail(v, -1)) / 2, Inf)
+  F <- function(level, t) sum(weights[response == level & predictor <= t]) / sum(weights[response == level])
+  pairs <- subset(expand.grid(c1 = thresholds, c2 = thresholds), c1 <= c2)
+  t(mapply(function(c1, c2) c(F(levels[1], c1), F(levels[2], c2) - F(levels[2], c1), 1 - F(levels[3], c2)), pairs$c1, pairs$c2))
+}
+
+test_that("the surface drawn has the highest fraction of the middle class at each pair of the other fractions", {
+  for (weights in list(NULL, mc.weights)) {
+    mc <- multiclass.roc(mc.response, mc.marker, direction = "<", weights = weights)
+    surface <- vus_surface(mc)
+    points <- surface_brute(mc.response, mc.marker, c("a", "b", "c"), if (is.null(weights)) rep(1, 60) else weights)
+    expected <- outer(surface$x, surface$y, Vectorize(function(x, y) {
+      heights <- points[points[, 1] == x & points[, 3] == y, 2]
+      if (length(heights)) max(heights) else NA_real_
+    }))
+    expect_equal(surface$z, expected)
+    expect_equal(surface$x, sort(unique(points[, 1])))
+    expect_equal(surface$y, sort(unique(points[, 3])))
+  }
+})
+
+test_that("plot draws the ROC surface of three classes", {
+  pdf(NULL)
+  on.exit(dev.off())
+  v <- vus(multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(5, 4, 3), direction = "<"))
+  expect_equal(dim(plot(v)), c(4, 4))
+  expect_error(plot(vus(multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(5, 4), direction = "<"))), "The ROC surface can only be drawn for three classes.", fixed = TRUE)
+  expect_doppelganger("plot-vus-surface", function() plot(v))
+  # facets with a corner outside the surface, and all values tied
+  expect_doppelganger("plot-vus-surface-ties", function() {
+    par(mfrow = c(1, 2))
+    plot(vus(multiclass.roc(rep(c("a", "b", "c"), c(4, 3, 4)), c(1, 2, 2, 3, 2, 3, 4, 3, 4, 4, 5), levels = c("a", "b", "c"), direction = "<")))
+    plot(vus(multiclass.roc(rep(c("a", "b", "c"), each = 5), rep(1, 15), levels = c("a", "b", "c"), direction = "<")))
+  })
+  expect_doppelganger("plot-vus-surface-percent", function() {
+    plot(vus(multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(5, 4, 3), direction = "<", percent = TRUE)), theta = 30, zlim = c(0, 150), col = "lightblue", border = "black", identity = FALSE)
+  })
+})

@@ -9,6 +9,7 @@
 \alias{cov.vus}
 \alias{roc.test.vus}
 \alias{are.paired.vus}
+\alias{plot.vus}
 
 \title{
   Volume under the ROC surface of ordered classes
@@ -18,7 +19,7 @@
   predictor on ordered classes. The other functions compute its
   confidence interval and variance, and the covariance and the test of
   the difference between two of them, with a DeLong-type variance or the
-  bootstrap.
+  bootstrap. \code{plot} draws the ROC surface of three classes.
 }
 \usage{
 vus(roc)
@@ -41,6 +42,10 @@ vus(roc)
   progress = getOption("pROCProgress", interactive()), conf.level = 0.95,
   cl = NULL, ...)
 \S3method{are.paired}{vus}(roc1, roc2, ...)
+\S3method{plot}{vus}(x, ..., theta = 135, phi = 25, col = NULL,
+  border = NA, xlab = NULL, ylab = NULL, zlab = NULL,
+  zlim = NULL, ticktype = "detailed", identity = TRUE,
+  identity.col = "darkgrey", identity.lty = 1, identity.lwd = 1)
 }
 
 \arguments{
@@ -52,6 +57,20 @@ vus(roc)
   \item{x, object, vus, roc1, roc2}{\dQuote{vus} objects from the
     \code{vus} function.}
   \item{digits}{the number of significant digits to print.}
+  \item{theta, phi, border, ticktype}{the viewing angles, the borders
+    of the facets and the ticks of \code{\link{persp}}. The default view
+    looks down on the surface towards the corner of the second class.}
+  \item{col}{the colour of the facets, as in \code{\link{persp}}. By
+    default each facet has the \dQuote{Viridis} colour of
+    \code{\link{hcl.colors}} of its height.}
+  \item{xlab, ylab, zlab}{the labels of the axes. By default the true
+    class fraction of the first, third and second class.}
+  \item{zlim}{the limits of the height. By default from 0 to 1, or 100
+    in percent.}
+  \item{identity}{if \code{TRUE}, the chance plane is drawn, as the
+    triangle of its edges.}
+  \item{identity.col, identity.lty, identity.lwd}{the colour, line type
+    and line width of the chance plane.}
   \item{parm}{only \dQuote{vus} is available.}
   \item{level, sides}{the width and the sides of the confidence
     interval, as in \code{\link[=confint.roc]{confint}}.
@@ -83,7 +102,9 @@ vus(roc)
   \item{progress, cl}{the progress bar and the cluster of the
     bootstrap, as in \code{\link[=confint.roc]{confint}}.
   }
-  \item{\dots}{for \code{print}, ignored; for \code{confint}, unused:
+  \item{\dots}{for \code{plot}, further arguments for
+    \code{\link{persp}}, such as \code{shade} or \code{main}; for \code{print}, ignored;
+    for \code{confint}, unused:
     other arguments give a warning (\code{\link{chkDots}}). Must be
     empty for the other functions.}
 }
@@ -132,6 +153,22 @@ vus(roc)
   This method is not available with observation weights.
   }
 
+  \subsection{ROC surface}{
+  With three classes, two ordered thresholds \eqn{c_1 \le c_2}{c1 <= c2}
+  give the true class fractions \eqn{F_1(c_1)}{F1(c1)},
+  \eqn{F_2(c_2) - F_2(c_1)}{F2(c2) - F2(c1)} and
+  \eqn{1 - F_3(c_2)}{1 - F3(c2)}, with \eqn{F_i}{Fi} the (weighted)
+  empirical distribution of class \eqn{i} in the order of the classes
+  (Nakas and Yiannoutsos, 2004, p. 3440). \code{plot} draws them with
+  \code{\link{persp}}: the fraction of the second class as the height
+  over those of the first and third classes, the highest where several
+  pairs of thresholds give the same fractions of these classes. The
+  chance plane joins the corners of the surface, where all the
+  observations are assigned to one class. The surface has a facet for
+  each pair of distinct fractions of the first and third classes: its
+  size grows with the product of the sizes of these classes.
+  }
+
   \subsection{Bootstrap}{
   The observations are resampled as for the multiclass AUC (see
   \code{\link{ci.auc.multiclass.roc}}), within each class by default
@@ -150,6 +187,10 @@ vus(roc)
   \code{percent=TRUE}, with the following attributes:
   \item{percent}{if the VUS is given in percent.}
   \item{roc}{the multiclass curve.}
+
+  \code{plot} returns the viewing transformation matrix of
+  \code{\link{persp}} invisibly, to add to the plot with
+  \code{\link{trans3d}}.
 
   \code{confint} returns a data frame of class \dQuote{confint.roc} (see
   \code{\link{confint.roc}}), \code{var} and \code{cov} a number,
@@ -194,6 +235,9 @@ vus1 <- vus(mroc1)
 vus1
 confint(vus1)
 var(vus1)
+
+# The ROC surface
+plot(vus1)
 
 # Compare the two markers
 vus2 <- vus(mroc2)
