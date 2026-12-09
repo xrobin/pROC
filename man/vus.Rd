@@ -4,6 +4,8 @@
 \alias{vus.multiclass.roc}
 \alias{vus.mv.multiclass.roc}
 \alias{print.vus}
+\alias{coords.vus}
+\alias{plot.vus}
 \alias{confint.vus}
 \alias{var.vus}
 \alias{cov.vus}
@@ -21,7 +23,8 @@
   that observations, one from each class, are in the order of the
   classes. Its confidence interval, variance and comparison test are
   computed with the bootstrap or a generalisation of the method of
-  DeLong.
+  DeLong. With three classes, \code{coords} returns the points of the
+  ROC surface and \code{plot} draws it.
 }
 \usage{
 vus(roc)
@@ -43,6 +46,11 @@ vus(roc)
   progress = getOption("pROCProgress", interactive()), conf.level = 0.95,
   cl = NULL, ...)
 \S3method{are.paired}{vus}(roc1, roc2, ...)
+\S3method{coords}{vus}(vus, ...)
+\S3method{plot}{vus}(x, ..., xlab = paste("True class fraction of", levels[1]),
+  ylab = paste("True class fraction of", levels[3]),
+  zlab = paste("True class fraction of", levels[2]),
+  theta = 135, phi = 25, ticktype = "detailed")
 }
 
 \arguments{
@@ -52,7 +60,7 @@ vus(roc)
     give the order of the classes and its \code{direction} that of the
     predictor (see \sQuote{Details}).
   }
-  \item{object, vus, roc1, roc2}{\dQuote{vus} objects from the
+  \item{object, vus, roc1, roc2, x}{\dQuote{vus} objects from the
     \code{vus} function. \code{roc2} can be missing in \code{roc.test}
     (see \sQuote{Details}).
   }
@@ -85,7 +93,13 @@ vus(roc)
   \item{progress, cl}{the progress bar and the cluster of the
     bootstrap, as in \code{\link[=confint.roc]{confint}}.
   }
-  \item{\dots}{must be empty.}
+  \item{xlab, ylab, zlab, theta, phi, ticktype}{the labels of the axes,
+    where \code{levels} are those of the curve, the viewing direction
+    and the type of ticks, as in \code{\link{persp}}.
+  }
+  \item{\dots}{for \code{plot}, further arguments for
+    \code{\link{persp}}, such as \code{col} or \code{shade}. Must be
+    empty for the other functions.}
 }
 
 \details{
@@ -148,6 +162,25 @@ vus(roc)
   replicates. Without \code{roc2}, the volume is tested against the
   chance level (equation 5).
   }
+
+  \subsection{ROC surface}{
+  With three classes and \code{direction="<"}, two thresholds
+  \eqn{c_1 \le c_2}{c1 <= c2} assign an observation to the first class
+  below \eqn{c_1}{c1}, to the second one between \eqn{c_1}{c1} and
+  \eqn{c_2}{c2}, and to the third one above \eqn{c_2}{c2} (Nakas and
+  Yiannoutsos, 2004, p. 3439). With \code{direction=">"} the first
+  class is above \eqn{c_1 \ge c_2}{c1 >= c2} and the third one below
+  \eqn{c_2}{c2}. \code{coords} returns the true class fraction of
+  each class, the proportion of its observations that are assigned to
+  it, for every pair of thresholds. The thresholds are those of a ROC
+  curve of the predictor (see \code{\link{roc}}), so that the number
+  of pairs grows with the square of the number of distinct values. The
+  pairs with equal thresholds, which leave out the second class, are
+  the ROC curve of the first and the third classes.
+
+  \code{plot} draws the true class fraction of the second class over
+  those of the first and of the third one with \code{\link{persp}}.
+  }
 }
 
 \value{
@@ -156,6 +189,13 @@ vus(roc)
   \code{percent=TRUE}, with the following attributes:
   \item{percent}{if the volume is given in percent.}
   \item{roc}{the multiclass curve, without its \code{auc}.}
+
+  \code{coords} returns a data frame with one row per pair of
+  thresholds and the columns \code{threshold1}, \code{threshold2},
+  \code{tcf1}, \code{tcf2} and \code{tcf3}, the true class fractions
+  of the three classes in the order of the levels, in fraction or in
+  percent. \code{plot} returns invisibly the viewing transformation
+  matrix of \code{\link{persp}}.
 
   \code{confint} returns a \dQuote{confint.roc} data frame (see
   \code{\link[=confint.roc]{confint}}), \code{var} and \code{cov} a
@@ -182,7 +222,7 @@ vus(roc)
 
 \seealso{
   \code{\link{multiclass.roc}}, \code{\link[=confint.roc]{confint}},
-  \code{\link{roc.test}}
+  \code{\link{roc.test}}, \code{\link{coords}}
 }
 
 \examples{
@@ -202,6 +242,10 @@ roc.test(v)
 # Compare with NDKA on the same patients
 mc.ndka <- multiclass.roc(aSAH$gos6, aSAH$ndka, levels = c(5, 4, 3), direction = "<")
 roc.test(v, vus(mc.ndka))
+
+# The ROC surface
+head(coords(v))
+plot(v, col = "lightblue")
 
 \dontrun{
 # With the bootstrap

@@ -30,7 +30,7 @@
     - The binary curves in '$rocs' hold their (partial) AUC
     - Added 'plot', 'lines' and 'ggroc' methods (issue #56)
     - Added 'confint', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
-    - Added 'vus', the volume under the ROC surface of ordered classes, with 'confint', 'var', 'cov', 'roc.test' and 'are.paired' methods (issue #219)
+    - Added 'vus', the volume under the ROC surface of ordered classes, with 'confint', 'var', 'cov', 'roc.test' and 'are.paired' methods (issue #219), and 'coords' and 'plot' of the ROC surface of three classes (issue #220)
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
     - The ML method of paired binormal curves uses partially paired data (issue #189)

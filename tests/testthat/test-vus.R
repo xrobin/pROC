@@ -188,3 +188,50 @@ test_that("the bootstrap of the vus matches its DeLong-type variance", {
   v <- vus(mc.ordered)
   expect_equal(var(v, method = "bootstrap", progress = FALSE), var(v), tolerance = 0.15)
 })
+
+test_that("coords of a vus gives the points of the ROC surface", {
+  surface <- coords(vus(mc.ordered))
+  expect_named(surface, c("threshold1", "threshold2", "tcf1", "tcf2", "tcf3"))
+  thresholds <- length(unique(mc.marker)) + 1
+  expect_equal(nrow(surface), thresholds * (thresholds + 1) / 2)
+  expect_true(all(surface$threshold1 <= surface$threshold2))
+  # the decision rule on every pair of thresholds
+  by.class <- split(mc.marker, mc.response)
+  expect_equal(surface$tcf1, vapply(surface$threshold1, function(c1) mean(by.class$a < c1), numeric(1)))
+  expect_equal(surface$tcf2, mapply(function(c1, c2) mean(by.class$b > c1 & by.class$b < c2), surface$threshold1, surface$threshold2))
+  expect_equal(surface$tcf3, vapply(surface$threshold2, function(c2) mean(by.class$c > c2), numeric(1)))
+  # without the second class, the ROC curve of the first and third classes
+  edge <- unique(surface[surface$threshold1 == surface$threshold2, c("tcf1", "tcf3")])
+  curve <- unique(coords(mc.ordered$rocs[["a/c"]], "all", ret = c("specificity", "sensitivity")))
+  expect_equal(unname(as.matrix(edge)), unname(as.matrix(curve)))
+})
+
+test_that("coords of a vus follows the direction, the scale and the type of the predictor", {
+  surface <- coords(vus(mc.ordered))
+  decreasing <- coords(vus(multiclass.roc(mc.response, -mc.marker, direction = ">")))
+  expect_equal(decreasing[3:5], surface[3:5])
+  expect_equal(decreasing$threshold1, -surface$threshold1)
+  expect_true(all(decreasing$threshold1 >= decreasing$threshold2))
+  percent <- coords(vus(multiclass.roc(mc.response, mc.marker, direction = "<", percent = TRUE)))
+  expect_equal(percent[3:5], 100 * surface[3:5])
+  ordered <- vus(multiclass.roc(aSAH$gos6, aSAH$wfns, levels = c(5, 4, 3), direction = "<"))
+  numeric <- vus(multiclass.roc(aSAH$gos6, as.numeric(aSAH$wfns), levels = c(5, 4, 3), direction = "<"))
+  expect_s3_class(coords(ordered)$threshold1, "ordered")
+  expect_equal(coords(ordered)[3:5], coords(numeric)[3:5])
+})
+
+test_that("the ROC surface is only available for three classes", {
+  four <- vus(multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(5, 4, 3, 1), direction = "<"))
+  expect_error(coords(four), "three classes")
+  expect_error(plot(four), "three classes")
+  expect_warning(coords(vus(mc.ordered), "best"), "extra argument")
+})
+
+test_that("plot of a vus draws the ROC surface", {
+  v <- vus(mc.ordered)
+  expect_doppelganger("ROC surface", function() plot(v))
+  expect_doppelganger("ROC surface with persp arguments", function() plot(v, theta = 40, col = "lightblue", zlab = "Middle class"))
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_identical(dim(plot(v)), c(4L, 4L))
+})
