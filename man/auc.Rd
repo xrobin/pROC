@@ -27,7 +27,7 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 \S3method{auc}{roc}(roc, ...)
 \S3method{auc}{smooth.roc}(smooth.roc, ...)
 \S3method{auc}{multiclass.roc}(multiclass.roc, ..., average=c("macro", "weighted",
-"micro"))
+"prevalence", "pairs", "micro"))
 \S3method{auc}{formula}(formula, data, ..., subset, na.action)
 \S3method{auc}{default}(response, predictor, ...)
 }
@@ -146,8 +146,9 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 \section{Multi-class AUCs}{
   With an object of class \dQuote{multiclass.roc} or
   \dQuote{mv.multiclass.roc}, a multi-class AUC is computed from the AUCs
-  of its curves (see \code{\link{multiclass.roc}}), with the definitions
-  of scikit-learn's \code{roc_auc_score}:
+  of its curves (see \code{\link{multiclass.roc}}). \dQuote{macro},
+  \dQuote{weighted} and \dQuote{micro} have the definitions of
+  scikit-learn's \code{roc_auc_score}:
   \describe{
     \item{\code{average="macro"}}{the mean of the AUCs. For one-vs-one
       curves it is the average of the pairwise AUCs, in the form of Hand
@@ -161,6 +162,20 @@ allow.invalid.partial.auc.correct = FALSE, ...)
       number of observations: of the two classes for the AUC of a pair
       (one-vs-one), or of the class for the AUC of a class against the
       rest (one-vs-rest; Provost and Domingos, 2000).}
+    \item{\code{average="prevalence"}}{the mean of the AUCs weighted by
+      the number of observations of one class: the class of the column
+      for each of the two curves of a pair (one-vs-one with one column
+      per class and \code{score="class"}). It is the measure AU1P of
+      Ferri \emph{et al.} (2009), divided by \eqn{c - 1} instead of
+      \eqn{c(c - 1)}, so that the weights sum to 1 and a perfect
+      classifier has an AUC of 1. For the other curves, which are built
+      on both classes of a pair or on a class against the rest, it is
+      the same as \dQuote{weighted}.}
+    \item{\code{average="pairs"}}{the mean of the AUCs weighted by the
+      number of pairs of observations of the two classes, the product
+      of their numbers of observations. With \code{score="difference"}
+      it is the measure \eqn{AUCS_\mu}{AUCSmu} of Kleiman and Page
+      (2019, equation 5). Only for one-vs-one curves.}
     \item{\code{average="micro"}}{the AUC of a single curve built on
       all the pairs of an observation and a class, which are cases if
       the class is that of the observation. It compares the columns of
@@ -204,6 +219,16 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   the Area Under the ROC Curve for Multiple Class Classification
   Problems. \emph{Machine Learning} \bold{45}(2), p. 171--186. DOI:
   \doi{10.1023/A:1010920819831}.
+
+  C. Ferri, J. Hernández-Orallo and R. Modroiu (2009) ``An
+  experimental comparison of performance measures for classification''.
+  \emph{Pattern Recognition Letters} \bold{30}, 27--38. DOI:
+  \doi{10.1016/j.patrec.2008.08.010}.
+
+  Ross S. Kleiman and David Page (2019)
+  ``\eqn{AUC_\mu}{AUCmu}: A Performance Metric for Multi-Class Machine
+  Learning Models''. \emph{Proceedings of the 36th International
+  Conference on Machine Learning}, PMLR \bold{97}, 3439--3447.
 
   Foster Provost and Pedro Domingos (2000). Well-trained PETs: Improving
   probability estimation trees. CeDER Working Paper IS-00-04, Stern

@@ -141,9 +141,16 @@ multiclass_micro_roc <- function(mc) {
 #   multivariate one with score = "class" (named by the class of the column
 #   first: "a/b" is built on the column of a), the classes of a one-vs-rest
 #   curve, or the micro-average curve alone;
-# - weights: the weight of each curve in the multiclass AUC, with sum 1. With
-#   average = "weighted", a pair weighs as its share of the observations and a
-#   class as its prevalence (as scikit-learn's roc_auc_score);
+# - weights: the weight of each curve in the multiclass AUC, with sum 1:
+#   - "weighted": a pair weighs as its share of the observations and a class
+#     as its prevalence (as scikit-learn's roc_auc_score);
+#   - "prevalence": a curve weighs as the prevalence of the class whose
+#     column it is built on (AU1P of Ferri et al. 2009, p. 30, divided by
+#     c - 1 instead of c (c - 1) so that the weights sum to 1). A curve
+#     built on both classes of its pair, or on a class against the rest,
+#     weighs as with "weighted";
+#   - "pairs": a one-vs-one curve weighs as its number of pairs of a case and
+#     a control (AUCSmu of Kleiman and Page 2019, eq. 5);
 # - unit: the index of the pair or class of each curve;
 # - unit.names: the names of the pairs or classes.
 multiclass_curves <- function(mc, average = "macro") {
@@ -163,10 +170,15 @@ multiclass_curves <- function(mc, average = "macro") {
     unit.names <- names(rocs)
     unit <- seq_along(rocs)
   }
-  if (average == "weighted") {
+  if (average == "pairs" && rest) {
+    stop("'average = \"pairs\"' is only available for one-vs-one curves ('versus = \"one\"').", call. = FALSE)
+  }
+  if (average != "macro") {
+    # the class of the column of a curve is its controls
+    own.class <- average == "prevalence" && multiclass_two_per_pair(mc)
     weights <- vapply(rocs, function(roc) {
       sizes <- roc_utils_class_sizes(roc)
-      if (rest) sizes[["cases"]] else sum(sizes)
+      if (rest) sizes[["cases"]] else if (average == "pairs") prod(sizes) else if (own.class) sizes[["controls"]] else sum(sizes)
     }, numeric(1))
     weights <- weights / sum(weights)
   } else {
