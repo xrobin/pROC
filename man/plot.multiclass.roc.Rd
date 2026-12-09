@@ -60,10 +60,9 @@
 }
 
 \details{
-  A one-vs-one curve with one column of predictions per class has two
-  curves for each pair of classes, unless it was built with
-  \code{score="difference"}: one built on the column of each
-  class. They are drawn in the same colour. The curve built on the
+  A one-vs-one curve with one column of predictions per class and
+  \code{score="class"} has two curves for each pair of classes: one
+  built on the column of each class. They are drawn in the same colour. The curve built on the
   column of the second class of the pair has the second line type
   (\code{plot} and \code{lines}, dashed by default) or the line type
   \dQuote{second class} (\code{ggroc}).

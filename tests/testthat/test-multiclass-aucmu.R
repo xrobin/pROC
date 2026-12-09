@@ -152,3 +152,15 @@ test_that("plot, lines and ggroc of score = \"difference\" draw one curve per pa
   expect_doppelganger("multiclass-difference", function() plot(mc.mu))
   expect_ggroc_doppelganger("ggroc-multiclass-difference", function() print(ggroc(mc.mu)))
 })
+
+test_that("the bootstrap of AUCmu leaves out the observations that are in no curve", {
+  scores <- mc.scores
+  scores[1, "a"] <- NA
+  with <- multiclass.roc(mc.response, scores, score = "difference")
+  without <- multiclass.roc(mc.response[-1], mc.scores[-1, ], score = "difference")
+  expect_identical(multiclass_rows(with), seq_along(mc.response)[-1])
+  set.seed(42) # the same resamples
+  expected <- var(without, method = "bootstrap", boot.n = 20, progress = FALSE)
+  set.seed(42)
+  expect_identical(var(with, method = "bootstrap", boot.n = 20, progress = FALSE), expected)
+})

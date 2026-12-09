@@ -118,7 +118,7 @@
   (\eqn{AUC_\mu}{AUCmu}), which are two-sample U-statistics of the
   same form. Xu (2024) does not treat this case.
 
-  \code{confint} returns the normal confidence interval of \eqn{M} with
+  \code{confint} returns the normal confidence interval of the AUC with
   this variance, on the \code{scale} described in
   \code{\link{confint.roc}}, and \code{roc.test} compares
   \deqn{Z=\frac{M1-M2}{\sqrt{var(M1)+var(M2)-2cov(M1,M2)}}}{Z=(M1-M2)/sqrt(var(M1)+var(M2)-2cov(M1,M2))}

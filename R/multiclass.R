@@ -465,7 +465,14 @@ multiclass_from_auc <- function(x) {
 multiclass_rows <- function(mc) {
   in.curves <- mc$response %in% mc$levels
   if (inherits(mc, "mv.multiclass.roc")) {
-    in.curves <- in.curves & rowSums(!is.na(mc$predictor[, as.character(mc$levels), drop = FALSE])) > 0
+    scores <- !is.na(as.matrix(mc$predictor[, as.character(mc$levels), drop = FALSE]))
+    if (identical(mc$score, "difference")) {
+      # a difference needs the column of the class and another one
+      own <- scores[cbind(seq_along(mc$response), match(mc$response, mc$levels))]
+      in.curves <- in.curves & own %in% TRUE & rowSums(scores) > 1
+    } else {
+      in.curves <- in.curves & rowSums(scores) > 0
+    }
   } else {
     in.curves <- in.curves & !is.na(mc$predictor)
   }
