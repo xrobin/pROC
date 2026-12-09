@@ -414,7 +414,7 @@ roc.test.roc <- function(roc1, roc2,
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)
   }
   if (!missing(roc2)) {
-    roc_utils_stop_if_pr_area(roc2, "roc.test")
+    roc_utils_stop_if_area(roc2, "roc.test")
   }
   if (missing(roc2)) {
     # Test of one curve

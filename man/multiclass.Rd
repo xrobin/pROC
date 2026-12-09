@@ -176,7 +176,8 @@ curve in \code{rocs}.
 
 \seealso{
  \code{\link{auc}}, \code{\link{plot.multiclass.roc}},
- \code{\link[=confint.roc]{confint}}, \code{\link[=var.multiclass.roc]{var}}
+ \code{\link[=confint.roc]{confint}}, \code{\link[=var.multiclass.roc]{var}},
+ \code{\link{vus}} for the volume under the ROC surface of ordered classes
 }
 
 \examples{

@@ -44,7 +44,7 @@ ci.se.formula <- function(formula, data, ..., subset, na.action) {
 }
 
 ci.se.default <- function(response, predictor, ...) {
-  roc_utils_stop_if_pr_area(response, "ci.se")
+  roc_utils_stop_if_area(response, "ci.se")
   if (inherits(response, c("multiclass.roc", "multiclass.auc", "mv.multiclass.roc", "mv.multiclass.auc"))) {
     stop("'ci.se' not available for multiclass ROC curves.")
   }
