@@ -8,8 +8,8 @@
 }
 \description{
   This function builds multiple ROC curves to compute a multi-class
-  AUC: one curve per pair of classes, following Hand and Till (2001), or
-  one curve per class against all the others.
+  AUC: one curve per pair of classes, following Hand and Till (2001) or
+  Kleiman and Page (2019), or one curve per class against all the others.
 }
 \usage{
 multiclass.roc(...)
@@ -17,7 +17,8 @@ multiclass.roc(...)
 \S3method{multiclass.roc}{default}(response, predictor,
 levels=base::levels(as.factor(response)), 
 percent=FALSE, direction = c("auto", "<", ">"),
-versus = c("one", "rest"), ..., weights = NULL)
+versus = c("one", "rest"), score = c("class", "difference"), ...,
+weights = NULL)
 
 }
 
@@ -61,6 +62,12 @@ versus = c("one", "rest"), ..., weights = NULL)
     other class (one-vs-one), or \dQuote{rest} to compare each class
     with all the others together (one-vs-rest).
   }
+  \item{score}{for one-vs-one curves with one column per class, what
+    the curves of each pair of classes are built on: \dQuote{class}
+    (default), the column of each of the two classes (Hand and Till's
+    \eqn{M}), or \dQuote{difference}, the difference of the two columns
+    (\enc{AUCμ}{AUCmu}). See \sQuote{Details}.
+  }
   \item{weights}{non-negative weights of the observations, as in
     \code{\link{roc}}. With \code{formula}, \code{weights} is evaluated
     in \code{data}.
@@ -85,7 +92,23 @@ Only the multivariate case, with one column of predictions per class,
 computes the measure \eqn{M} defined by Hand and Till. For each pair of
 levels \eqn{i} and \eqn{j} it builds two curves: one on the column of
 \eqn{i} and one on the column of \eqn{j}, with the class of the column
-as controls. In the univariate
+as controls.
+
+With \code{score="difference"}, it computes instead the
+\enc{AUCμ}{AUCmu} of Kleiman and Page (2019): a single curve for each
+pair of levels \eqn{i} and \eqn{j}, on the difference of their
+columns \eqn{p_i - p_j}{p_i - p_j}, with \eqn{i} as controls (the
+first level of the pair). This difference ranks the observations by
+their position relative to the boundary between \eqn{i} and \eqn{j}
+of the argmax rule (the class with the highest value), and
+\enc{AUCμ}{AUCmu} is the mean of the AUCs of these curves (Kleiman
+and Page's equation 4). It is 1 when the argmax rule classifies every
+observation correctly, which \eqn{M} does not guarantee. With two
+classes it is the AUC of the curve, and equals \eqn{M} if the two
+columns sum to 1. An observation with a missing value in a column is in
+none of the curves of that column.
+
+In the univariate
 case, a two-class ROC curve is built on the single predictor for each
 pair of levels, and the multi-class AUC is the mean of their AUCs, in
 the form of Hand and Till's equation 7. With the default
@@ -148,10 +171,14 @@ curve in \code{rocs}.
   \item{rocs}{the ROC curves. With \code{versus="one"}, a list named by
     pair of levels (such as \dQuote{a/b}) of \dQuote{\link{roc}}
     objects (univariate), or of two \dQuote{\link{roc}} objects each,
-    built on the predictor columns of the two levels (multivariate).
+    built on the predictor columns of the two levels (multivariate),
+    or of one \dQuote{\link{roc}} object each with
+    \code{score="difference"}.
     With \code{versus="rest"}, a list of \dQuote{\link{roc}} objects
     named by level.}
   \item{versus}{\dQuote{one} or \dQuote{rest}, as defined in argument.}
+  \item{score}{\dQuote{class} or \dQuote{difference}, as defined in
+    argument (multivariate only).}
   \item{weights}{the observation weights as passed in argument, as
     numeric, or \code{NULL}.}
   \item{percent}{if the sensitivities, specificities and AUC are
@@ -172,6 +199,12 @@ curve in \code{rocs}.
   the Area Under the ROC Curve for Multiple Class Classification
   Problems. \emph{Machine Learning} \bold{45}(2), p. 171--186. DOI:
   \doi{10.1023/A:1010920819831}.
+
+  Ross S. Kleiman and David Page (2019). \enc{AUCμ}{AUCmu}: A
+  Performance Metric for Multi-Class Machine Learning Models.
+  \emph{Proceedings of the 36th International Conference on Machine
+  Learning}, PMLR \bold{97}, p. 3439--3447.
+  \url{https://proceedings.mlr.press/v97/kleiman19a.html}.
 }
 
 \seealso{
@@ -233,6 +266,8 @@ multiclass.roc(responses, predictor)
 
 # One can change direction, percent, etc:
 multiclass.roc(responses, predictor, direction = ">")
+# AUCmu: one curve per pair, on the difference of the columns
+multiclass.roc(responses, predictor, score = "difference")
 mroc <- multiclass.roc(responses, predictor, percent = TRUE)
 # and compute a partial AUC with auc():
 auc(mroc, partial.auc = c(100, 90), partial.auc.focus = "se")

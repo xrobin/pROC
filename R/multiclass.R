@@ -151,7 +151,7 @@ multiclass_curves <- function(mc, average = "macro") {
   }
   rocs <- mc$rocs
   rest <- mc$versus == "rest"
-  if (!rest && inherits(mc, "mv.multiclass.roc")) {
+  if (!rest && inherits(mc, "mv.multiclass.roc") && !multiclass_is_difference(mc)) {
     unit.names <- names(rocs)
     unit <- rep(seq_along(rocs), each = 2)
     rocs <- unlist(unname(rocs), recursive = FALSE)
@@ -174,15 +174,31 @@ multiclass_curves <- function(mc, average = "macro") {
   list(rocs = rocs, weights = unname(weights), unit = unit, unit.names = unit.names)
 }
 
+# Whether the curves of a multivariate one-vs-one curve are those of AUCmu:
+# one curve per pair, on the difference of the columns
+multiclass_is_difference <- function(mc) {
+  identical(mc$score, "difference")
+}
+
+# The score of the pair of classes i and j in a matrix or data frame of
+# predictions: the column of i, or with 'difference' the column of i minus
+# that of j (Kleiman and Page 2019, with the argmax partition matrix)
+multiclass_pair_score <- function(pred.matrix, i, j, difference) {
+  score <- pred.matrix[, i, drop = TRUE]
+  if (difference) score - pred.matrix[, j, drop = TRUE] else score
+}
+
 # auc and ci in ... (see multiclass.roc.default) are not passed again to roc()
-compute.pair.AUC <- function(pred.matrix, i, j, ref.outcome, levels, percent, direction, weights, ..., auc, ci) {
+compute.pair.AUC <- function(pred.matrix, i, j, ref.outcome, levels, percent, direction, weights, ..., difference = FALSE, auc, ci) {
   # computes A(i|j), the probability that a randomly
   # chosen member of class j has a lower estimated probability (or score)
-  # of belonging to class i than a randomly chosen member of class i
+  # of belonging to class i than a randomly chosen member of class i.
+  # With 'difference', the score is p(G = i) - p(G = j): AUCmu's S(i, j)
   rows.i <- which(ref.outcome %in% i)
   rows.j <- which(ref.outcome %in% j)
-  pred.i <- pred.matrix[rows.i, i, drop = TRUE] # p(G = i) assigned to class i observations
-  pred.j <- pred.matrix[rows.j, i, drop = TRUE] # p(G = i) assigned to class j observations
+  score <- multiclass_pair_score(pred.matrix, i, j, difference)
+  pred.i <- score[rows.i] # score of the class i observations
+  pred.j <- score[rows.j] # score of the class j observations
   classes <- factor(c(rep(i, length(pred.i)), rep(j, length(pred.j))))
   # override levels argument by new levels
   levels <- unique(classes)
@@ -194,7 +210,7 @@ compute.pair.AUC <- function(pred.matrix, i, j, ref.outcome, levels, percent, di
   return(auc)
 }
 
-multiclass_roc_multivariate <- function(response, predictor, levels, percent, direction, versus = "one", weights = NULL, ...) {
+multiclass_roc_multivariate <- function(response, predictor, levels, percent, direction, versus = "one", weights = NULL, score = "class", ...) {
   # Reference: "A Simple Generalisation of the Area Under the ROC
   # Curve for Multiple Class Classification Problems" (Hand and Till, 2001)
   if (!methods::is(predictor, "matrix") && !methods::is(predictor, "data.frame")) {
@@ -243,10 +259,17 @@ multiclass_roc_multivariate <- function(response, predictor, levels, percent, di
   class(multiclass.roc) <- "mv.multiclass.roc"
   multiclass.roc$levels <- levels
   multiclass.roc$versus <- versus
+  multiclass.roc$score <- score
   if (versus == "rest") {
     # 'direction' is given with the class of the column as control, as in the
     # pairwise curves: here that class is the case
     rocs <- multiclass_rocs_rest(response, predictor, levels, percent, ifelse(direction == ">", "<", ">"), weights, ...)
+  } else if (score == "difference") {
+    # AUCmu: one curve per pair, on the difference of the columns
+    rocs <- utils::combn(levels, 2, function(x, ...) {
+      compute.pair.AUC(predictor, x[1], x[2], response, levels, percent, direction, weights, ..., difference = TRUE)
+    }, simplify = FALSE, ...)
+    names(rocs) <- multiclass_pair_names(levels)
   } else {
     rocs <- utils::combn(levels, 2, function(x, predictor, response, levels, percent, direction, ...) {
       A1 <- compute.pair.AUC(predictor, x[1], x[2], response, levels, percent, direction, weights, ...)
@@ -272,9 +295,18 @@ multiclass.roc.default <- function(response, predictor,
                                    percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, the bounds of a partial AUC must be in percent too (auc(roc1, partial.auc = c(100, 80))),
                                    direction = c("auto", "<", ">"),
                                    versus = c("one", "rest"),
+                                   score = c("class", "difference"),
                                    ...,
                                    weights = NULL) {
   versus <- match.arg(versus)
+  score <- match.arg(score)
+  multivariate <- methods::is(predictor, "matrix") || methods::is(predictor, "data.frame")
+  if (score == "difference" && !multivariate) {
+    stop("'score = \"difference\"' needs a 'predictor' with one column per class.")
+  }
+  if (score == "difference" && versus == "rest") {
+    stop("'score = \"difference\"' is only available for one-vs-one curves ('versus = \"one\"').")
+  }
   # A data.frame (e.g. one selected column) would fail in as.factor() for the levels
   if (is.list(response)) {
     stop("'response' must be a vector or factor, not a data.frame or list.")
@@ -311,7 +343,7 @@ multiclass.roc.default <- function(response, predictor,
   }
 
   # implements the approach from Hand & Till (2001)
-  if (methods::is(predictor, "matrix") || methods::is(predictor, "data.frame")) {
+  if (multivariate) {
     # for decision values for multiple classes (e.g. probabilities of individual classes)
     if (missing("direction")) {
       # need to have uni-directional decision values for consistency
@@ -319,7 +351,7 @@ multiclass.roc.default <- function(response, predictor,
     } else {
       direction <- match.arg(direction)
     }
-    mc.roc <- multiclass_roc_multivariate(response, predictor, levels, percent, direction, versus, weights, ...)
+    mc.roc <- multiclass_roc_multivariate(response, predictor, levels, percent, direction, versus, weights, score, ...)
   } else {
     # for a single decision value for separating the classes
     direction <- match.arg(direction)
@@ -421,7 +453,14 @@ multiclass_from_auc <- function(x) {
 multiclass_rows <- function(mc) {
   in.curves <- mc$response %in% mc$levels
   if (inherits(mc, "mv.multiclass.roc")) {
-    in.curves <- in.curves & rowSums(!is.na(mc$predictor[, as.character(mc$levels), drop = FALSE])) > 0
+    has.value <- !is.na(mc$predictor[, as.character(mc$levels), drop = FALSE])
+    if (multiclass_is_difference(mc)) {
+      # a difference needs the column of the class and that of another class
+      own <- has.value[cbind(seq_along(in.curves), match(mc$response, mc$levels))]
+      in.curves <- in.curves & !is.na(own) & own & rowSums(has.value) > 1
+    } else {
+      in.curves <- in.curves & rowSums(has.value) > 0
+    }
   } else {
     in.curves <- in.curves & !is.na(mc$predictor)
   }
@@ -449,14 +488,16 @@ multiclass_resample_idx <- function(mc, stratified) {
 # NULL if a curve lost its controls or its cases.
 multiclass_resample <- function(mc, idx) {
   multivariate <- inherits(mc, "mv.multiclass.roc")
+  difference <- multiclass_is_difference(mc)
   response <- mc$response[idx]
   predictor <- if (multivariate) mc$predictor[idx, , drop = FALSE] else mc$predictor[idx]
   # An observation is resampled with its weight
   weights <- mc$weights[idx]
   # The curve with the direction of 'roc', on the observations of the levels
-  # 'controls' and 'cases' in the column 'column'
+  # 'controls' and 'cases' in the column 'column' (minus the column of the
+  # cases with 'difference')
   rebuild <- function(roc, controls, cases, column) {
-    x <- if (multivariate) predictor[, column, drop = TRUE] else predictor
+    x <- if (multivariate) multiclass_pair_score(predictor, column, cases, difference) else predictor
     is.control <- response %in% controls & !is.na(x)
     is.case <- response %in% cases & !is.na(x)
     if (!any(is.control) || !any(is.case)) {
@@ -482,7 +523,9 @@ multiclass_resample <- function(mc, idx) {
     pairs <- utils::combn(levels, 2, simplify = FALSE)
     rocs <- lapply(seq_along(pairs), function(i) {
       pair <- pairs[[i]]
-      if (multivariate) {
+      if (difference) {
+        rebuild(mc$rocs[[i]], pair[1], pair[2], pair[1])
+      } else if (multivariate) {
         # on the column of each class, with that class as controls
         list(
           rebuild(mc$rocs[[i]][[1]], pair[1], pair[2], pair[1]),
@@ -493,7 +536,8 @@ multiclass_resample <- function(mc, idx) {
       }
     })
   }
-  if (any(vapply(if (multivariate && mc$versus != "rest") unlist(rocs, recursive = FALSE) else rocs, is.null, logical(1)))) {
+  two.per.pair <- multivariate && mc$versus != "rest" && !difference
+  if (any(vapply(if (two.per.pair) unlist(rocs, recursive = FALSE) else rocs, is.null, logical(1)))) {
     return(NULL)
   }
   names(rocs) <- names(mc$rocs)
@@ -545,9 +589,9 @@ bootstrap.multiclass <- function(mcs, boot.n, boot.stratified, paired = FALSE, p
 ##########  DeLong-type variance of M (Xu 2024)  ##########
 
 # Whether the variance of Xu (2024) applies to the AUC of a multiclass curve:
-# Hand and Till's M (the macro-average of full AUCs of one-vs-one curves with
-# one column per class), without observation weights, with every observation
-# in all the curves of its class (no missing value)
+# Hand and Till's M or AUCmu (the macro-average of full AUCs of one-vs-one
+# curves with one column per class), without observation weights, with every
+# observation in all the curves of its class (no missing value)
 multiclass_has_delong <- function(mc) {
   inherits(mc, "mv.multiclass.roc") && mc$versus == "one" &&
     attr(mc$auc, "average") == "macro" && !has.partial.auc(mc) && is.null(mc$weights) &&
@@ -568,10 +612,11 @@ multiclass_method <- function(method, mcs) {
   method
 }
 
-# The centred placements of the observations of each level in M, in
-# fraction: Xu (2024), Algorithm 1. An observation gets the sum of its
+# The centred placements of the observations of each level in M or AUCmu,
+# in fraction: Xu (2024), Algorithm 1. An observation gets the sum of its
 # placements in the curves of its class, as control (the curves on the column
-# of its class) and as case, divided by the number of curves.
+# of its class, or with AUCmu the pairs where its class is first) and as
+# case, divided by the number of curves.
 multiclass_delong_placements <- function(mc) {
   curves <- multiclass_curves(mc)$rocs
   placements <- lapply(curves, function(roc) {
@@ -580,8 +625,13 @@ multiclass_delong_placements <- function(mc) {
   })
   # the levels of the controls and of the cases of each curve
   pairs <- utils::combn(seq_along(mc$levels), 2)
-  controls <- as.vector(pairs)
-  cases <- as.vector(pairs[2:1, , drop = FALSE])
+  if (multiclass_is_difference(mc)) {
+    controls <- pairs[1, ]
+    cases <- pairs[2, ]
+  } else {
+    controls <- as.vector(pairs)
+    cases <- as.vector(pairs[2:1, , drop = FALSE])
+  }
   centred <- lapply(seq_along(mc$levels), function(level) {
     Reduce(`+`, c(
       lapply(placements[controls == level], function(V) V$Y - V$theta),
@@ -693,7 +743,7 @@ multiclass_warn_different_auc <- function(mc1, mc2) {
   specification <- function(mc) {
     c(
       attributes(mc$auc)[c("partial.auc", "partial.auc.focus", "partial.auc.correct", "percent")],
-      list(attr(mc$auc, "average"), mc$versus)
+      list(attr(mc$auc, "average"), mc$versus, multiclass_is_difference(mc))
     )
   }
   if (!identical(specification(mc1), specification(mc2))) {

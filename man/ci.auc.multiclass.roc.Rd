@@ -105,7 +105,10 @@
   Xu (2024) generalises the variance of DeLong \emph{et al.} (1988) to
   the measure \eqn{M} of Hand and Till (2001): the macro-average of the
   full AUCs of one-vs-one curves with one column of predictions per
-  class (see \code{\link{multiclass.roc}}). The variance of \eqn{M},
+  class (see \code{\link{multiclass.roc}}). pROC applies it in the same
+  way to \enc{AUCμ}{AUCmu} (\code{score="difference"}), whose pairwise
+  AUCs are also two-sample U-statistics, with one curve per pair instead
+  of two. The variance of \eqn{M},
   and the covariance of the \eqn{M} of two paired curves, are computed
   from the placements of the observations in the pairwise curves (Xu's
   equations 29 and 30). It is an approximation that neglects terms in

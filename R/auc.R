@@ -77,7 +77,8 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
     unit.weights <- vapply(units, function(unit) sum(curves$weights[curves$unit == unit]), numeric(1))
     auc <- sum(unit.weights * unit.aucs)
   } else if (inherits(multiclass.roc, "mv.multiclass.roc") && multiclass.roc$versus == "one") {
-    # Hand & Till formula, as written in pROC <= 1.19 (same floating point result)
+    # Hand & Till formula, as written in pROC <= 1.19 (same floating point
+    # result), and Kleiman & Page's equation 4 for AUCmu
     count <- length(multiclass.roc$levels)
     auc <- 2 / (count * (count - 1)) * sum(unit.aucs)
   } else {
@@ -90,6 +91,7 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
   attr(auc, "roc") <- roc_utils_bare_curve(multiclass.roc)
   attr(auc, "average") <- average
   attr(auc, "versus") <- multiclass.roc$versus
+  attr(auc, "score") <- multiclass.roc$score
   if (average != "micro") {
     attr(auc, "aucs") <- unit.aucs
   }

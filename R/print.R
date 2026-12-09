@@ -204,6 +204,7 @@ print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ..
   partial <- !identical(attr(x, "partial.auc"), FALSE)
   # What is not the default: partial AUC, one-vs-rest, average
   details <- c(
+    if (identical(attr(x, "score"), "difference")) if (l10n_info()$`UTF-8`) "AUC\u03bc" else "AUCmu",
     if (partial) paste0(attr(x, "partial.auc.focus"), " ", attr(x, "partial.auc")[1], percent, "-", attr(x, "partial.auc")[2], percent),
     if (attr(x, "versus") == "rest") "one-vs-rest",
     if (attr(x, "average") != "macro") paste(attr(x, "average"), "average")
