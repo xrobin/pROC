@@ -283,8 +283,9 @@ for ROC curves.
 
 CRAN packages \pkg{MASS} and \pkg{logcondens} employed in this package.
 
-See \code{vignette("FAQ", package = "pROC")} for frequently asked questions
-and \code{vignette("ggroc", package = "pROC")} for ggplot2 plots.
+See \code{vignette("FAQ", package = "pROC")} for frequently asked questions,
+\code{vignette("ggroc", package = "pROC")} for ggplot2 plots and
+\code{vignette("multiclass", package = "pROC")} for more than two classes.
 }
 \examples{
 data(aSAH)

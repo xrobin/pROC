@@ -135,6 +135,7 @@ browseVignettes("pROC")
 # Or directly:
 vignette("FAQ", package = "pROC")
 vignette("ggroc", package = "pROC")
+vignette("multiclass", package = "pROC")
 ```
 
 ### Installing the development version
