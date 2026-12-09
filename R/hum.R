@@ -70,7 +70,8 @@ hum_permutations <- function(n) {
 # included, it counts 1/t: 1/2 for two classes, as a tie in the AUC.
 # The sums are compared through the gain of each observation in the column of
 # another class: with two classes, exactly the comparison of the AUC of
-# score = "difference".
+# score = "difference". The sign of a sum of gains that is within its rounding
+# error of 0 is computed exactly, from the scores.
 hum_data <- function(mc) {
   if (!is.null(mc$weights)) {
     stop("'hum' is not available for multiclass ROC curves with observation 'weights'.", call. = FALSE)
@@ -87,12 +88,46 @@ hum_data <- function(mc) {
   beaten <- array(FALSE, sizes)
   ties <- array(1, sizes)
   permutations <- hum_permutations(length(levels))
+  bound <- tolerance_hum_sum * length(levels)^2 * max(0, abs(scores[unlist(rows), ]))
   for (p in seq_len(nrow(permutations))[-1]) {
     gain <- Reduce(function(a, b) outer(a, b, "+"), lapply(seq_along(levels), function(class) gains[[class]][, permutations[p, class]]))
+    close <- which(abs(gain) <= bound)
+    if (length(close) > 0) {
+      # the scores of these tuples in the assignment, minus those in their class
+      tuples <- arrayInd(close, sizes)
+      terms <- do.call(cbind, lapply(seq_along(levels), function(class) {
+        tuple.rows <- rows[[class]][tuples[, class]]
+        cbind(scores[tuple.rows, permutations[p, class]], -scores[tuple.rows, class])
+      }))
+      gain[close] <- hum_sum_sign(terms)
+    }
     beaten <- beaten | gain > 0
     ties <- ties + (gain == 0)
   }
   list(rows = rows, kernel = array((!beaten) / ties, sizes))
+}
+
+# The exact sign of the sum of each row of 'terms'. Each pass replaces two
+# neighbours by their rounded sum and its rounding error (the error-free
+# transformation TwoSum of Knuth 1997, The Art of Computer Programming vol. 2,
+# section 4.2.2, theorem B), which keeps the sum of the row. When a pass
+# changes nothing, each term is less than half a unit in the last place of
+# the next one: the last term has the sign of the sum.
+hum_sum_sign <- function(terms) {
+  repeat {
+    before <- terms
+    for (j in seq_len(ncol(terms))[-1]) {
+      a <- terms[, j]
+      b <- terms[, j - 1]
+      sum <- a + b
+      rounded.b <- sum - a
+      terms[, j - 1] <- (a - (sum - rounded.b)) + (b - rounded.b)
+      terms[, j] <- sum
+    }
+    if (identical(terms, before)) {
+      return(sign(terms[, ncol(terms)]))
+    }
+  }
 }
 
 # The HUM of the rows 'idx' of the data of a curve, in fraction: the mean of

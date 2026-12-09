@@ -135,3 +135,21 @@ test_that("an invalid boot.n is refused before the tuples are counted", {
   expect_error(var(hum(mc.ovo), boot.n = -1), "boot.n")
   expect_error(cov(hum(mc.ovo), hum(mc.ovo2), boot.n = -1), "boot.n")
 })
+
+test_that("the assignments of a tuple are compared exactly", {
+  # the six assignments of three identical observations tie
+  for (p in list(c(0.1, 0.2, 0.7), c(0.6, 0.3, 0.1), c(1 / 3, 1 / 3, 1 / 3))) {
+    scores <- rbind(p, p, p)
+    colnames(scores) <- c("a", "b", "c")
+    expect_equal(as.numeric(hum(multiclass.roc(c("a", "b", "c"), scores))), 1 / 6)
+    expect_equal(as.numeric(hum(multiclass.roc(c("a", "b", "c"), scores, direction = "<"))), 1 / 6)
+  }
+  # the sign of sums that floating point gets wrong
+  terms <- rbind(
+    c(0.2, -0.1, 0.7, -0.2, 0.1, -0.7),
+    c(1e17, 1, -1e17, 0, 0, 0),
+    c(1e17, -1, -1e17, 2^-60, 0, 0),
+    c(0.1, 0.2, -0.3, 0, 0, 0)
+  )
+  expect_identical(hum_sum_sign(terms), c(0, 1, -1, 1))
+})

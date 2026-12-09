@@ -104,8 +104,7 @@ hum(roc)
   number. With two classes, this is the AUC of the difference between
   the two columns (see \code{score="difference"} in
   \code{\link{multiclass.roc}}), where two tied observations count 1/2.
-  These sums are compared in floating point: predictions that are equal
-  on paper, such as 0.3 - 0.1 and 0.4 - 0.2, may not tie.
+  The sums of the predictions are compared exactly.
 
   Observations with a missing prediction in the column of one of the
   classes are ignored. The whole array of tuples is computed: its size

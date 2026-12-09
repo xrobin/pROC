@@ -60,6 +60,14 @@ tolerance_difference_step <- 1e-6
 # less than this times the next one (P&M p. 821; proper_binormal_eigen)
 tolerance_singular <- 1e-6
 
+### hum (hum.R)
+
+# Bound of the rounding error of the sum of the gains of an assignment, times
+# the squared number of classes and the largest absolute score: the sign of
+# a sum within it is computed exactly (hum_data). Not a tolerance of the
+# result: the bound only has to be large enough.
+tolerance_hum_sum <- 4 * .Machine$double.eps
+
 ### roc.test (roc.test.R)
 
 # Rounding error of a contrast, times the sum of the dimensions of the
