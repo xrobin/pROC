@@ -206,7 +206,16 @@ print.vus <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   percent <- ifelse(attr(x, "percent"), "%", "")
   cat("Volume under the ROC surface: ", signif(x, digits = digits), percent, " (",
     paste(mc$levels, collapse = paste0(" ", vus_direction(mc), " ")),
-    ", chance level ", signif(vus_chance(x), digits = digits), percent, ")\n",
+    ", chance level ", signif(volume_chance(x), digits = digits), percent, ")\n",
+    sep = ""
+  )
+  invisible(x)
+}
+
+print.hum <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  percent <- ifelse(attr(x, "percent"), "%", "")
+  cat("Hypervolume under the manifold: ", signif(x, digits = digits), percent, " (",
+    length(attr(x, "roc")$levels), " classes, chance level ", signif(volume_chance(x), digits = digits), percent, ")\n",
     sep = ""
   )
   invisible(x)

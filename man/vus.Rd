@@ -221,8 +221,8 @@ vus(roc)
 }
 
 \seealso{
-  \code{\link{multiclass.roc}}, \code{\link[=confint.roc]{confint}},
-  \code{\link{roc.test}}, \code{\link{coords}}
+  \code{\link{multiclass.roc}}, \code{\link{hum}},
+  \code{\link[=confint.roc]{confint}}, \code{\link{roc.test}}, \code{\link{coords}}
 }
 
 \examples{

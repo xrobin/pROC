@@ -1,0 +1,109 @@
+# pROC: Tools Receiver operating characteristic (ROC curves) with
+# (partial) area under the curve, confidence intervals and comparison.
+# Copyright (C) 2026 Xavier Robin
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# Hypervolume under the manifold (HUM) of Li & Fine (2008) of a multiclass
+# curve with one column of scores per class: the probability that M
+# observations, one of each class, are all assigned to their class by the
+# assignment with the smallest sum of squared distances between the scores of
+# an observation and the vertex of its class (rule R_III, p. 569). The object
+# mirrors 'vus'.
+
+hum <- function(roc) {
+  UseMethod("hum")
+}
+
+hum.mv.multiclass.roc <- function(roc) {
+  data <- hum_data(roc)
+  volume <- hum_value(data, multiclass_rows(roc)) * ifelse(roc$percent, 100, 1)
+  attr(volume, "percent") <- roc$percent
+  attr(volume, "roc") <- roc_utils_bare_curve(roc)
+  class(volume) <- "hum"
+  volume
+}
+
+hum.multiclass.roc <- function(roc) {
+  stop("'hum' needs a multiclass ROC curve with one column of predictions per class. See vus() for a single predictor on ordered classes.", call. = FALSE)
+}
+
+# The 'direction' a multivariate multiclass curve was built with: ">" if the
+# observations of a class have higher values in its column
+multiclass_direction <- function(mc) {
+  if (mc$versus == "rest") {
+    # the class of the column is the cases of the curve
+    return(ifelse(mc$rocs[[1]]$direction == ">", "<", ">"))
+  }
+  if (multiclass_two_per_pair(mc)) mc$rocs[[1]][[1]]$direction else mc$rocs[[1]]$direction
+}
+
+# All the permutations of 1..n, one per row, the identity first
+hum_permutations <- function(n) {
+  if (n == 1) {
+    return(matrix(1L, 1, 1))
+  }
+  shorter <- hum_permutations(n - 1L)
+  do.call(rbind, lapply(seq_len(n), function(first) cbind(first, matrix(seq_len(n)[-first][shorter], ncol = n - 1L))))
+}
+
+# The data of the HUM of a multiclass curve:
+# - rows: the rows of the observations of each level, with all their scores;
+# - kernel: an array with one dimension per level, over these observations:
+#   whether each tuple of one observation per class is correctly assigned.
+# The sum of squared distances of an assignment is a constant minus twice the
+# sum of the scores of the observations in the column of the class they are
+# assigned to: the tuple is correct if no other assignment has a higher sum
+# (a lower one with direction "<") than that of each observation in its own
+# class. When t assignments have that same highest sum, the correct one
+# included, it counts 1/t: 1/2 for two classes, as a tie in the AUC.
+# The sums are compared through the gain of each observation in the column of
+# another class: with two classes, exactly the comparison of the AUC of
+# score = "difference".
+hum_data <- function(mc) {
+  if (!is.null(mc$weights)) {
+    stop("'hum' is not available for multiclass ROC curves with observation 'weights'.", call. = FALSE)
+  }
+  levels <- as.character(mc$levels)
+  scores <- as.matrix(mc$predictor[, levels, drop = FALSE])
+  if (multiclass_direction(mc) == "<") {
+    scores <- -scores
+  }
+  rows <- lapply(levels, function(level) which(mc$response %in% level & stats::complete.cases(scores)))
+  # the gain of each observation of each class in the columns of the others
+  gains <- lapply(seq_along(levels), function(class) scores[rows[[class]], , drop = FALSE] - scores[rows[[class]], class])
+  sizes <- lengths(rows)
+  beaten <- array(FALSE, sizes)
+  ties <- array(1, sizes)
+  permutations <- hum_permutations(length(levels))
+  for (p in seq_len(nrow(permutations))[-1]) {
+    gain <- Reduce(function(a, b) outer(a, b, "+"), lapply(seq_along(levels), function(class) gains[[class]][, permutations[p, class]]))
+    beaten <- beaten | gain > 0
+    ties <- ties + (gain == 0)
+  }
+  list(rows = rows, kernel = array((!beaten) / ties, sizes))
+}
+
+# The HUM of the rows 'idx' of the data of a curve, in fraction: the mean of
+# the kernel of hum_data() over the tuples of these rows (Li & Fine 2008,
+# eq. 2.2), each counted as many times as it is drawn. NA if a class has no
+# observation.
+hum_value <- function(data, idx) {
+  volume <- data$kernel
+  for (class in rev(seq_along(data$rows))) {
+    counts <- tabulate(match(idx, data$rows[[class]]), length(data$rows[[class]]))
+    volume <- matrix(volume, ncol = length(counts)) %*% counts / sum(counts)
+  }
+  if (is.nan(volume)) NA_real_ else as.numeric(volume)
+}

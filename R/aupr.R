@@ -129,9 +129,9 @@ roc_utils_pr_labels <- function(type) {
   )
 }
 
-# An area under the PR or PRG curve, or a VUS, is not a ROC curve or its AUC
+# An area under the PR or PRG curve, a VUS or a HUM is not a ROC curve or its AUC
 roc_utils_stop_if_pr_area <- function(x, fun) {
-  if (inherits(x, c("aupr", "auprg", "vus"))) {
+  if (inherits(x, c("aupr", "auprg", "vus", "hum"))) {
     stop(sprintf("'%s' cannot take an '%s' object for a ROC curve or its AUC.", fun, class(x)), call. = FALSE)
   }
 }

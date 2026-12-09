@@ -154,77 +154,116 @@ vus_placements <- function(mc) {
   placements
 }
 
-# The VUS of a multiclass curve on the rows 'idx' of its data, on the scale
-# of the curve, for the bootstrap (see multiclass_resampled_auc)
-vus_resampled <- function(mc, idx) {
-  vus_value(mc$vus.data, idx) * ifelse(mc$percent, 100, 1)
+##########  Methods of the volumes: VUS and HUM  ##########
+
+# What differs between the volumes: the data and the value of the volume on
+# rows of the data (see vus_data() and vus_value()), the methods of the
+# variance, and the names
+volume_type <- function(volume) {
+  switch(class(volume)[1],
+    vus = list(data = vus_data, value = vus_value, methods = c("delong", "bootstrap"), label = "VUS", object = "ROC surface"),
+    hum = list(data = hum_data, value = hum_value, methods = "bootstrap", label = "HUM", object = "ROC manifold")
+  )
 }
 
-# The multiclass curve of a 'vus' object, with the data of its VUS
-vus_curve <- function(vus) {
-  mc <- roc_utils_curve_of_area(vus)
-  mc$vus.data <- vus_data(mc)
+# The multiclass curve of a volume, with its type and the data of the
+# volume. An observation that is not in the volume has no predictor
+# (hum: a missing score in one column).
+volume_curve <- function(volume, mc = roc_utils_curve_of_area(volume)) {
+  type <- volume_type(volume)
+  if (inherits(volume, "hum")) {
+    levels <- as.character(mc$levels)
+    mc$predictor[!stats::complete.cases(as.matrix(mc$predictor[, levels, drop = FALSE])), levels] <- NA
+  }
+  mc$volume <- c(type, list(values = type$data(mc)))
   mc
 }
 
-# The method of confint, var, cov and roc.test for a VUS
-vus_method <- function(method) {
-  match.arg(method, c("delong", "bootstrap"))
+# The volume of a curve of volume_curve() on the rows 'idx' of its data, on
+# the scale of the curve, for the bootstrap (see multiclass_resampled_auc)
+volume_resampled <- function(mc, idx) {
+  mc$volume$value(mc$volume$values, idx) * ifelse(mc$percent, 100, 1)
 }
 
-# The bootstrap replicates of the VUS of each of the curves 'mcs' (of
-# vus_curve()), one row per curve and one column per replicate
-vus_bootstrap <- function(mcs, boot.n, boot.stratified, paired = FALSE, progress = FALSE, cl = NULL) {
-  bootstrap.multiclass(mcs, boot.n, boot.stratified, paired = paired, progress = progress, cl = cl, statistic = vus_resampled)
+# The method of confint, var, cov and roc.test for a volume
+volume_method <- function(volume, method) {
+  type <- volume_type(volume)
+  tryCatch(match.arg(method, type$methods), error = function(e) {
+    if (length(type$methods) > 1) {
+      stop(e)
+    }
+    stop(sprintf("Only method = \"bootstrap\" is available for the %s.", type$label), call. = FALSE)
+  })
 }
 
-# Whether a VUS is 1: no variance
-vus_is_perfect <- function(vus) {
-  isTRUE(as.numeric(vus) == ifelse(attr(vus, "percent"), 100, 1))
+# The bootstrap replicates of the volume of each of the curves 'mcs' (of
+# volume_curve()), one row per curve and one column per replicate
+volume_bootstrap <- function(mcs, boot.n, boot.stratified, paired = FALSE, progress = FALSE, cl = NULL) {
+  bootstrap.multiclass(mcs, boot.n, boot.stratified, paired = paired, progress = progress, cl = cl, statistic = volume_resampled)
 }
 
-# The VUS of an uninformative predictor, on the scale of the VUS: 1/k!
-# (Nakas & Yiannoutsos 2004, p. 3441)
-vus_chance <- function(vus) {
-  ifelse(attr(vus, "percent"), 100, 1) / factorial(length(attr(vus, "roc")$levels))
+# Whether a volume is 1: no variance
+volume_is_perfect <- function(volume) {
+  isTRUE(as.numeric(volume) == ifelse(attr(volume, "percent"), 100, 1))
+}
+
+# The warning of 'fun' for a volume of 1
+volume_warn_perfect <- function(volume, fun, consequence) {
+  type <- volume_type(volume)
+  warning(sprintf("%s() of %s with %s == 1 %s and can be misleading.", fun, type$object, type$label, consequence), call. = FALSE)
+}
+
+# The volume of uninformative predictions, on the scale of the volume: 1/k!
+# (Nakas & Yiannoutsos 2004, p. 3441; Li & Fine 2008, p. 569-570)
+volume_chance <- function(volume) {
+  ifelse(attr(volume, "percent"), 100, 1) / factorial(length(attr(volume, "roc")$levels))
+}
+
+volume_var <- function(volume, method, boot.n, boot.stratified, progress, cl) {
+  method <- volume_method(volume, method)
+  mc <- volume_curve(volume)
+  if (volume_is_perfect(volume)) {
+    volume_warn_perfect(volume, "var", "is always 0")
+  }
+  if (method == "delong") {
+    return(multiclass_delong_cov(vus_placements(mc)) * ifelse(mc$percent, 100^2, 1))
+  }
+  var(volume_bootstrap(list(mc), boot.n, boot.stratified, progress = progress, cl = cl)[1, ])
 }
 
 var.vus <- function(vus, method = c("delong", "bootstrap"), boot.n = 2000, boot.stratified = TRUE,
                     progress = getOption("pROCProgress", interactive()), cl = NULL, ...) {
   chkDots(...)
-  method <- vus_method(method)
-  mc <- vus_curve(vus)
-  if (vus_is_perfect(vus)) {
-    warning("var() of a ROC surface with VUS == 1 is always 0 and can be misleading.")
-  }
-  if (method == "delong") {
-    return(multiclass_delong_cov(vus_placements(mc)) * ifelse(mc$percent, 100^2, 1))
-  }
-  var(vus_bootstrap(list(mc), boot.n, boot.stratified, progress = progress, cl = cl)[1, ])
+  volume_var(vus, method, boot.n, boot.stratified, progress, cl)
 }
 
-# A VUS is compared with another VUS
-vus_stop_if_not_vus <- function(roc2, fun) {
-  if (!inherits(roc2, "vus")) {
-    stop(sprintf("'%s' compares a 'vus' object with another 'vus' object.", fun), call. = FALSE)
+var.hum <- function(hum, method = "bootstrap", boot.n = 2000, boot.stratified = TRUE,
+                    progress = getOption("pROCProgress", interactive()), cl = NULL, ...) {
+  chkDots(...)
+  volume_var(hum, method, boot.n, boot.stratified, progress, cl)
+}
+
+# A volume is compared with another volume of the same class
+volume_stop_if_other <- function(roc1, roc2, fun) {
+  if (!inherits(roc2, class(roc1))) {
+    stop(sprintf("'%s' compares a '%s' object with another '%s' object.", fun, class(roc1), class(roc1)), call. = FALSE)
   }
 }
 
-# The curves (of vus_curve()) of two VUS as roc.test and cov compare them:
-# on the observations they share if they are paired ('paired' of the value)
-vus_two_curves <- function(vus1, vus2, paired) {
-  # the directions are checked before the pairing is told
-  mcs <- multiclass_two_curves(vus_curve(vus1), vus_curve(vus2), paired)
-  mcs[1:2] <- lapply(mcs[1:2], function(mc) {
-    mc$vus.data <- vus_data(mc)
-    mc
-  })
+# The curves (of volume_curve()) of two volumes as roc.test and cov compare
+# them: on the observations they share if they are paired ('paired' of the
+# value)
+volume_two_curves <- function(volume1, volume2, paired) {
+  # the curves are checked before the pairing is told
+  mcs <- multiclass_two_curves(volume_curve(volume1), volume_curve(volume2), paired)
+  mcs[[1]] <- volume_curve(volume1, mcs[[1]])
+  mcs[[2]] <- volume_curve(volume2, mcs[[2]])
   mcs
 }
 
-are.paired.vus <- function(roc1, roc2, ...) {
+are.paired.vus <- are.paired.hum <- function(roc1, roc2, ...) {
   chkDots(...)
-  inherits(roc2, "vus") && !is.null(multiclass_pair(vus_curve(roc1), vus_curve(roc2)))
+  inherits(roc2, class(roc1)) && !is.null(multiclass_pair(volume_curve(roc1), volume_curve(roc2)))
 }
 
 cov.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
@@ -232,21 +271,21 @@ cov.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
                     progress = getOption("pROCProgress", interactive()),
                     paired = NULL, cl = NULL, ...) {
   chkDots(...)
-  method <- vus_method(method)
-  vus_stop_if_not_vus(roc2, "cov")
-  mcs <- vus_two_curves(roc1, roc2, paired)
+  method <- volume_method(roc1, method)
+  volume_stop_if_other(roc1, roc2, "cov")
+  mcs <- volume_two_curves(roc1, roc2, paired)
   roc_utils_pr_warn_percent(mcs[1:2])
   if (!mcs$paired) {
     return(0)
   }
-  if (vus_is_perfect(roc1) && vus_is_perfect(roc2)) {
-    warning("cov() of two ROC surfaces with VUS == 1 is always 0 and can be misleading.")
+  if (volume_is_perfect(roc1) && volume_is_perfect(roc2)) {
+    volume_warn_perfect(roc1, "cov", "is always 0")
   }
   if (method == "delong") {
     covariance <- multiclass_delong_cov(vus_placements(mcs[[1]]), vus_placements(mcs[[2]]))
     return(covariance * ifelse(mcs[[1]]$percent, 100, 1) * ifelse(mcs[[2]]$percent, 100, 1))
   }
-  volumes <- vus_bootstrap(mcs[1:2], boot.n, boot.stratified, paired = TRUE, progress = progress, cl = cl)
+  volumes <- volume_bootstrap(mcs[1:2], boot.n, boot.stratified, paired = TRUE, progress = progress, cl = cl)
   cov <- stats::cov(volumes[1, ], volumes[2, ])
   if (boot.return) {
     attr(cov, "resampled.values") <- volumes
@@ -254,19 +293,20 @@ cov.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
   cov
 }
 
-# Tests of the VUS: of two VUS (Nakas & Yiannoutsos 2004, eq. 6), or of one
-# VUS against that of an uninformative predictor, 1/k! (eq. 5)
+# Tests of the volumes: of two volumes (Nakas & Yiannoutsos 2004, eq. 6), or
+# of one volume against that of uninformative predictions, 1/k! (eq. 5)
 roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
                          alternative = c("two.sided", "less", "greater"),
                          paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                          progress = getOption("pROCProgress", interactive()),
                          conf.level = 0.95, cl = NULL, ...) {
   chkDots(...)
-  method <- vus_method(method)
+  method <- volume_method(roc1, method)
   alternative <- match.arg(alternative)
   paired <- roc_utils_check_paired(paired)
   roc_test_check_conf_level(conf.level)
   boot.n <- roc_utils_check_boot_n(boot.n)
+  type <- volume_type(roc1)
   htest <- list(
     parameter = if (method == "bootstrap") c(boot.n = boot.n, boot.stratified = boot.stratified),
     alternative = alternative,
@@ -279,22 +319,22 @@ roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
       stop("'roc2' is missing for paired test")
     }
     d <- as.numeric(roc1)
-    sig <- sqrt(var(roc1, method = method, boot.n = boot.n, boot.stratified = boot.stratified, progress = progress, cl = cl))
-    htest$estimate <- htest$null.value <- c(VUS = d)
-    htest$null.value[] <- vus_chance(roc1)
-    d <- d - vus_chance(roc1)
-    htest$method <- paste(name, "test for one ROC surface")
+    sig <- sqrt(volume_var(roc1, method, boot.n, boot.stratified, progress, cl))
+    htest$estimate <- htest$null.value <- stats::setNames(d, type$label)
+    htest$null.value[] <- volume_chance(roc1)
+    d <- d - volume_chance(roc1)
+    htest$method <- paste(name, "test for one", type$object)
     htest$roc1 <- attr(roc1, "roc")
   } else {
-    vus_stop_if_not_vus(roc2, "roc.test")
-    mcs <- vus_two_curves(roc1, roc2, paired)
+    volume_stop_if_other(roc1, roc2, "roc.test")
+    mcs <- volume_two_curves(roc1, roc2, paired)
     roc_utils_pr_warn_percent(mcs[1:2])
-    if (vus_is_perfect(roc1) && vus_is_perfect(roc2)) {
-      warning("roc.test() of two ROC surfaces with VUS == 1 has always p.value = 1 and can be misleading.")
+    if (volume_is_perfect(roc1) && volume_is_perfect(roc2)) {
+      volume_warn_perfect(roc1, "roc.test", "has always p.value = 1")
     }
-    # the VUS of the curves as they are compared, on their scales
+    # the volumes of the curves as they are compared, on their scales
     scales <- ifelse(c(mcs[[1]]$percent, mcs[[2]]$percent), 100, 1)
-    estimate <- c(vus_resampled(mcs[[1]], multiclass_rows(mcs[[1]])), vus_resampled(mcs[[2]], multiclass_rows(mcs[[2]])))
+    estimate <- c(volume_resampled(mcs[[1]], multiclass_rows(mcs[[1]])), volume_resampled(mcs[[2]], multiclass_rows(mcs[[2]])))
     d <- estimate[1] - estimate[2]
     if (method == "delong") {
       V1 <- vus_placements(mcs[[1]])
@@ -303,14 +343,14 @@ roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
         if (mcs$paired) 2 * multiclass_delong_cov(V1, V2) * prod(scales) else 0
       sig <- sqrt(variance)
     } else {
-      volumes <- vus_bootstrap(mcs[1:2], boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)
+      volumes <- volume_bootstrap(mcs[1:2], boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)
       sig <- sd(volumes[1, ] - volumes[2, ])
     }
-    htest$estimate <- stats::setNames(estimate, c("VUS of roc1", "VUS of roc2"))
-    htest$null.value <- c("difference in VUS" = 0)
-    htest$method <- paste(name, "test for two", if (mcs$paired) "correlated ROC surfaces" else "ROC surfaces")
-    htest$roc1 <- roc_utils_bare_curve(replace(mcs[[1]], "vus.data", list(NULL)))
-    htest$roc2 <- roc_utils_bare_curve(replace(mcs[[2]], "vus.data", list(NULL)))
+    htest$estimate <- stats::setNames(estimate, paste(type$label, "of", c("roc1", "roc2")))
+    htest$null.value <- stats::setNames(0, paste("difference in", type$label))
+    htest$method <- paste0(name, " test for two ", if (mcs$paired) "correlated ", type$object, "s")
+    htest$roc1 <- roc_utils_bare_curve(replace(mcs[[1]], "volume", list(NULL)))
+    htest$roc2 <- roc_utils_bare_curve(replace(mcs[[2]], "volume", list(NULL)))
   }
   stat <- roc_test_normal_stat(d, sig)
   htest$statistic <- c(Z = stat)
@@ -319,6 +359,10 @@ roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
   class(htest) <- "htest"
   htest
 }
+
+cov.hum <- cov.vus
+roc.test.hum <- roc.test.vus
+formals(cov.hum)$method <- formals(roc.test.hum)$method <- "bootstrap"
 
 ##########  ROC surface of three classes  ##########
 

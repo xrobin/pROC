@@ -797,6 +797,7 @@ roc.test.multiclass.roc <- function(roc1, roc2,
                                     ...) {
   multiclass_stop_if_dots(...)
   data.names <- roc_test_data_names(substitute(roc1), substitute(roc2))
+  roc_utils_stop_if_pr_area(roc2, "roc.test")
   multiclass_stop_if_not_multiclass(roc2)
   alternative <- match.arg(alternative)
   roc_test_check_conf_level(conf.level)
