@@ -17,7 +17,7 @@
 
 # A single function for all classes: R only dispatches to the method when
 # both operands have identical methods (e.g. an auc and a ci.auc)
-Ops.basic.auc <- Ops.aupr <- Ops.auprg <- Ops.ci.se <- Ops.ci.sp <- Ops.ci.parameters <- Ops.ci.auc <- Ops.ci.aupr <- Ops.ci.auprg <- function(e1, e2) {
+Ops.basic.auc <- Ops.aupr <- Ops.auprg <- Ops.vus <- Ops.ci.se <- Ops.ci.sp <- Ops.ci.parameters <- Ops.ci.auc <- Ops.ci.aupr <- Ops.ci.auprg <- function(e1, e2) {
   e1 <- remove.auc.ci.attributes(e1)
   # e2 is missing for unary operators
   if (!missing(e2)) {
@@ -26,7 +26,7 @@ Ops.basic.auc <- Ops.aupr <- Ops.auprg <- Ops.ci.se <- Ops.ci.sp <- Ops.ci.param
   NextMethod()
 }
 
-Math.basic.auc <- Math.aupr <- Math.auprg <- function(x, ...) {
+Math.basic.auc <- Math.aupr <- Math.auprg <- Math.vus <- function(x, ...) {
   attributes(x) <- NULL
   NextMethod()
 }
@@ -38,7 +38,7 @@ Math.ci.se <- Math.ci.sp <- Math.ci.parameters <- Math.ci.auc <- Math.ci.aupr <-
 }
 
 remove.auc.ci.attributes <- function(x) {
-  if (inherits(x, c("basic.auc", "aupr", "auprg"))) {
+  if (inherits(x, c("basic.auc", "aupr", "auprg", "vus"))) {
     attributes(x) <- NULL
   } else if (inherits(x, c("ci.se", "ci.sp", "ci.parameters", "ci.auc", "ci.aupr", "ci.auprg"))) {
     x <- remove.ci.attributes(x)

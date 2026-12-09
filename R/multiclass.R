@@ -518,10 +518,10 @@ multiclass_resampled_auc <- function(mc, idx) {
   )))
 }
 
-# One bootstrap replicate of the AUC of each of the multiclass curves 'mcs'.
-# The whole data is resampled once per curve, or once for all the curves if
-# they are paired.
-bootstrap.multiclass.replicate <- function(n, mcs, stratified, paired) {
+# One bootstrap replicate of the AUC of each of the multiclass curves 'mcs',
+# or of another 'statistic' of a curve on rows of its data. The whole data is
+# resampled once per curve, or once for all the curves if they are paired.
+bootstrap.multiclass.replicate <- function(n, mcs, stratified, paired, statistic = multiclass_resampled_auc) {
   # Draw every index before building anything, so that the random stream
   # does not depend on which replicates fail
   idx <- if (paired) {
@@ -529,14 +529,15 @@ bootstrap.multiclass.replicate <- function(n, mcs, stratified, paired) {
   } else {
     lapply(mcs, multiclass_resample_idx, stratified)
   }
-  vapply(seq_along(mcs), function(i) multiclass_resampled_auc(mcs[[i]], idx[[i]]), numeric(1))
+  vapply(seq_along(mcs), function(i) statistic(mcs[[i]], idx[[i]]), numeric(1))
 }
 
 # The bootstrap replicates of the AUC of each of the multiclass curves 'mcs',
 # one row per curve and one column per replicate, without the NA replicates
-bootstrap.multiclass <- function(mcs, boot.n, boot.stratified, paired = FALSE, progress = FALSE, cl = NULL) {
+bootstrap.multiclass <- function(mcs, boot.n, boot.stratified, paired = FALSE, progress = FALSE, cl = NULL,
+                                 statistic = multiclass_resampled_auc) {
   aucs <- bootstrap.replicates(boot.n, bootstrap.multiclass.replicate,
-    mcs = mcs, stratified = boot.stratified, paired = paired,
+    mcs = mcs, stratified = boot.stratified, paired = paired, statistic = statistic,
     FUN.VALUE = rep(NA_real_, length(mcs)), progress = roc_utils_normalise_progress(progress), cl = cl
   )
   roc_utils_drop_na_replicates(matrix(aucs, nrow = length(mcs)), margin = 2L)
@@ -639,7 +640,7 @@ multiclass_is_perfect <- function(mc) {
 # paired (roc_utils_can_pair()), or NULL if they cannot be paired: they need
 # the same response, the same levels and the same observation weights, and
 # observations of every class in both. The curves are built again if one has
-# observations the other lacks.
+# observations the other lacks, with their AUC if they carry one.
 multiclass_pair <- function(mc1, mc2) {
   if (!identical(unname(mc1$response), unname(mc2$response)) || !setequal(mc1$levels, mc2$levels) ||
     !identical(mc1$weights, mc2$weights)) {
@@ -653,7 +654,7 @@ multiclass_pair <- function(mc1, mc2) {
   rows <- intersect(rows1, rows2)
   paired <- lapply(list(mc1, mc2), function(mc) {
     shared <- multiclass_resample(mc, rows)
-    if (!is.null(shared)) {
+    if (!is.null(shared) && !is.null(mc$auc)) {
       shared$auc <- do.call(auc, c(list(shared), bootstrap.auc.args(mc$auc), list(average = attr(mc$auc, "average"))))
     }
     shared

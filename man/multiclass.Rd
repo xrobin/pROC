@@ -124,7 +124,8 @@ curve (see the \sQuote{Observation weights} section of
 Multiclass curves can be plotted (see
 \code{\link{plot.multiclass.roc}}), and their AUC has a confidence
 interval, a variance and a comparison test (see
-\link[=var.multiclass.roc]{Confidence interval, variance and comparison of multiclass AUCs}). Smoothing is not implemented. The functions that work on a
+\link[=var.multiclass.roc]{Confidence interval, variance and comparison of multiclass AUCs}). \code{\link{vus}} computes the volume under the ROC surface
+of a single predictor on ordered classes. Smoothing is not implemented. The functions that work on a
 single curve, such as \code{\link{coords}}, can be applied to each
 curve in \code{rocs}.
 }
@@ -175,7 +176,7 @@ curve in \code{rocs}.
 }
 
 \seealso{
- \code{\link{auc}}, \code{\link{plot.multiclass.roc}},
+ \code{\link{auc}}, \code{\link{vus}}, \code{\link{plot.multiclass.roc}},
  \code{\link[=confint.roc]{confint}}, \code{\link[=var.multiclass.roc]{var}}
 }
 

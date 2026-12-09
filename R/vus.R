@@ -1,0 +1,318 @@
+# pROC: Tools Receiver operating characteristic (ROC curves) with
+# (partial) area under the curve, confidence intervals and comparison.
+# Copyright (C) 2026 Xavier Robin
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# Volume under the ROC surface (VUS) of a single marker on ordered classes
+# (Nakas & Yiannoutsos 2004): the probability that k observations, one of
+# each class, are in the order of the classes. The object mirrors 'aupr': a
+# number with the multiclass curve in attr(, "roc") and its scale in
+# attr(, "percent").
+
+vus <- function(roc) {
+  UseMethod("vus")
+}
+
+vus.multiclass.roc <- function(roc) {
+  data <- vus_data(roc)
+  volume <- vus_value(data, multiclass_rows(roc)) * ifelse(roc$percent, 100, 1)
+  attr(volume, "percent") <- roc$percent
+  attr(volume, "roc") <- roc_utils_bare_curve(roc)
+  class(volume) <- "vus"
+  volume
+}
+
+vus.mv.multiclass.roc <- function(roc) {
+  stop("'vus' needs a multiclass ROC curve of a single predictor, whose values order the classes.", call. = FALSE)
+}
+
+# The order of the predictor across the levels of a multiclass curve: "<" if
+# it increases from the first level to the last one, ">" if it decreases. It
+# is the direction of the pairwise curves, which must agree.
+vus_direction <- function(mc) {
+  if (mc$versus != "one") {
+    stop("'vus' is not available for one-vs-rest curves: build the multiclass ROC curve with versus = \"one\".", call. = FALSE)
+  }
+  if (!is.null(mc$weights)) {
+    stop("'vus' is not available for multiclass ROC curves with observation 'weights'.", call. = FALSE)
+  }
+  direction <- unique(vapply(mc$rocs, `[[`, character(1), "direction"))
+  if (length(direction) > 1) {
+    stop("The pairwise curves have different directions: build the multiclass ROC curve with direction = \"<\" or \">\", the order of the predictor across 'levels'.", call. = FALSE)
+  }
+  direction
+}
+
+# The data of the VUS of a multiclass curve, for each row of its data: the
+# index of its level ('class') and the rank of its predictor among the
+# distinct values ('rank', increasing in the order of the classes), with the
+# number of levels 'k' and of distinct values 'values'.
+vus_data <- function(mc) {
+  direction <- vus_direction(mc)
+  values <- sort(unique(mc$predictor[multiclass_rows(mc)]))
+  rank <- match(mc$predictor, values)
+  if (direction == ">") {
+    rank <- length(values) + 1L - rank
+  }
+  list(class = match(mc$response, mc$levels), rank = rank, k = length(mc$levels), values = length(values))
+}
+
+# The number of observations of each class (rows) with each rank (columns)
+# among the rows 'rows' of the data of vus_data()
+vus_counts <- function(data, rows) {
+  matrix(tabulate((data$rank[rows] - 1L) * data$k + data$class[rows], data$k * data$values), nrow = data$k)
+}
+
+# Counts the ordered k-tuples of the 'counts' of vus_counts(), one
+# observation per class, with ties as in Nakas & Yiannoutsos (2004, p. 3440):
+# a tuple in non-decreasing order counts 1 / (m1! m2! ...), where m1, m2, ...
+# are the lengths of its runs of tied observations (1/2 if X1 = X2 < X3 or
+# X1 < X2 = X3, 1/6 if X1 = X2 = X3). A tuple is a chain of runs: classes
+# a..b at one value, above the chain of the classes before a.
+# Returns below[[j + 1]]: for each value, j! times the count of the chains of
+# the first j classes strictly below it (1 without class), and 'total', k!
+# times the count of the tuples. The counts are multiplied by factorials to
+# stay whole numbers (exact up to 2^53): a chain of j classes weighs
+# j! / (m1! m2! ...), a multinomial coefficient.
+vus_chains_below <- function(counts) {
+  k <- nrow(counts)
+  values <- ncol(counts)
+  below <- vector("list", k + 1)
+  below[[1]] <- rep(1, values)
+  for (j in seq_len(k)) {
+    # the chains ending with a run of the classes (j - m + 1)..j at each value
+    ending <- numeric(values)
+    run <- rep(1, values)
+    for (m in seq_len(j)) {
+      run <- run * counts[j - m + 1, ]
+      ending <- ending + choose(j, m) * run * below[[j - m + 1]]
+    }
+    below[[j + 1]] <- c(0, cumsum(ending)[-values])
+  }
+  list(below = below, total = sum(ending))
+}
+
+# The VUS of the rows 'rows' of the data of vus_data(), in fraction: the
+# mean of the ordering kernel over all the k-tuples (Nakas & Yiannoutsos
+# 2004, eq. 3 and 4). NA if a class has no observation.
+vus_value <- function(data, rows) {
+  counts <- vus_counts(data, rows)
+  tuples <- prod(rowSums(counts))
+  if (tuples == 0) {
+    return(NA_real_)
+  }
+  vus_chains_below(counts)$total / factorial(data$k) / tuples
+}
+
+# The placements of the observations of each level of a multiclass curve in
+# its VUS, in fraction: the mean of the ordering kernel over the tuples of
+# the observation, as the placements of DeLong et al. (1988) in the AUC. A
+# list named by level, in the order of the rows of the data.
+vus_placements <- function(mc) {
+  data <- vus_data(mc)
+  rows <- multiclass_rows(mc)
+  counts <- vus_counts(data, rows)
+  k <- data$k
+  sizes <- rowSums(counts)
+  below <- vus_chains_below(counts)$below
+  # above[[j + 1]]: the chains of the last j classes strictly above each value
+  above <- lapply(vus_chains_below(counts[k:1, data$values:1, drop = FALSE])$below, rev)
+  placements <- lapply(seq_len(k), function(j) {
+    # k! times the count of the tuples through an observation of class j at
+    # each value: its run is the classes a..b, between the chains of the
+    # classes before a and after b
+    through <- numeric(data$values)
+    for (a in seq_len(j)) {
+      for (b in j:k) {
+        run <- rep(1, data$values)
+        for (class in setdiff(a:b, j)) {
+          run <- run * counts[class, ]
+        }
+        multinomial <- factorial(k) / (factorial(a - 1) * factorial(b - a + 1) * factorial(k - b))
+        through <- through + multinomial * run * below[[a]] * above[[k - b + 1]]
+      }
+    }
+    class.rows <- rows[data$class[rows] == j]
+    through[data$rank[class.rows]] / factorial(k) / prod(sizes[-j])
+  })
+  names(placements) <- mc$levels
+  placements
+}
+
+# The VUS of a multiclass curve on the rows 'idx' of its data, on the scale
+# of the curve, for the bootstrap (see multiclass_resampled_auc)
+vus_resampled <- function(mc, idx) {
+  vus_value(mc$vus.data, idx) * ifelse(mc$percent, 100, 1)
+}
+
+# The multiclass curve of a 'vus' object, with the data of its VUS
+vus_curve <- function(vus) {
+  mc <- roc_utils_curve_of_area(vus)
+  mc$vus.data <- vus_data(mc)
+  mc
+}
+
+# The method of confint, var, cov and roc.test for a VUS
+vus_method <- function(method) {
+  match.arg(method, c("delong", "bootstrap"))
+}
+
+# The bootstrap replicates of the VUS of each of the curves 'mcs' (of
+# vus_curve()), one row per curve and one column per replicate
+vus_bootstrap <- function(mcs, boot.n, boot.stratified, paired = FALSE, progress = FALSE, cl = NULL) {
+  bootstrap.multiclass(mcs, boot.n, boot.stratified, paired = paired, progress = progress, cl = cl, statistic = vus_resampled)
+}
+
+# Whether a VUS is 1: no variance
+vus_is_perfect <- function(vus) {
+  isTRUE(as.numeric(vus) == ifelse(attr(vus, "percent"), 100, 1))
+}
+
+# The VUS of an uninformative predictor, on the scale of the VUS: 1/k!
+# (Nakas & Yiannoutsos 2004, p. 3441)
+vus_chance <- function(vus) {
+  ifelse(attr(vus, "percent"), 100, 1) / factorial(length(attr(vus, "roc")$levels))
+}
+
+var.vus <- function(vus, method = c("delong", "bootstrap"), boot.n = 2000, boot.stratified = TRUE,
+                    progress = getOption("pROCProgress", interactive()), cl = NULL, ...) {
+  chkDots(...)
+  method <- vus_method(method)
+  mc <- vus_curve(vus)
+  if (vus_is_perfect(vus)) {
+    warning("var() of a ROC surface with VUS == 1 is always 0 and can be misleading.")
+  }
+  if (method == "delong") {
+    return(multiclass_delong_cov(vus_placements(mc)) * ifelse(mc$percent, 100^2, 1))
+  }
+  var(vus_bootstrap(list(mc), boot.n, boot.stratified, progress = progress, cl = cl)[1, ])
+}
+
+# A VUS is compared with another VUS
+vus_stop_if_not_vus <- function(roc2, fun) {
+  if (!inherits(roc2, "vus")) {
+    stop(sprintf("'%s' compares a 'vus' object with another 'vus' object.", fun), call. = FALSE)
+  }
+}
+
+# The curves (of vus_curve()) of two VUS as roc.test and cov compare them:
+# on the observations they share if they are paired ('paired' of the value)
+vus_two_curves <- function(vus1, vus2, paired) {
+  # the directions are checked before the pairing is told
+  mcs <- multiclass_two_curves(vus_curve(vus1), vus_curve(vus2), paired)
+  mcs[1:2] <- lapply(mcs[1:2], function(mc) {
+    mc$vus.data <- vus_data(mc)
+    mc
+  })
+  mcs
+}
+
+are.paired.vus <- function(roc1, roc2, ...) {
+  chkDots(...)
+  inherits(roc2, "vus") && !is.null(multiclass_pair(vus_curve(roc1), vus_curve(roc2)))
+}
+
+cov.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
+                    boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
+                    progress = getOption("pROCProgress", interactive()),
+                    paired = NULL, cl = NULL, ...) {
+  chkDots(...)
+  method <- vus_method(method)
+  vus_stop_if_not_vus(roc2, "cov")
+  mcs <- vus_two_curves(roc1, roc2, paired)
+  roc_utils_pr_warn_percent(mcs[1:2])
+  if (!mcs$paired) {
+    return(0)
+  }
+  if (vus_is_perfect(roc1) && vus_is_perfect(roc2)) {
+    warning("cov() of two ROC surfaces with VUS == 1 is always 0 and can be misleading.")
+  }
+  if (method == "delong") {
+    covariance <- multiclass_delong_cov(vus_placements(mcs[[1]]), vus_placements(mcs[[2]]))
+    return(covariance * ifelse(mcs[[1]]$percent, 100, 1) * ifelse(mcs[[2]]$percent, 100, 1))
+  }
+  volumes <- vus_bootstrap(mcs[1:2], boot.n, boot.stratified, paired = TRUE, progress = progress, cl = cl)
+  cov <- stats::cov(volumes[1, ], volumes[2, ])
+  if (boot.return) {
+    attr(cov, "resampled.values") <- volumes
+  }
+  cov
+}
+
+# Tests of the VUS: of two VUS (Nakas & Yiannoutsos 2004, eq. 6), or of one
+# VUS against that of an uninformative predictor, 1/k! (eq. 5)
+roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
+                         alternative = c("two.sided", "less", "greater"),
+                         paired = NULL, boot.n = 2000, boot.stratified = TRUE,
+                         progress = getOption("pROCProgress", interactive()),
+                         conf.level = 0.95, cl = NULL, ...) {
+  chkDots(...)
+  method <- vus_method(method)
+  alternative <- match.arg(alternative)
+  paired <- roc_utils_check_paired(paired)
+  roc_test_check_conf_level(conf.level)
+  boot.n <- roc_utils_check_boot_n(boot.n)
+  htest <- list(
+    parameter = if (method == "bootstrap") c(boot.n = boot.n, boot.stratified = boot.stratified),
+    alternative = alternative,
+    data.names = roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
+  )
+  htest$data.name <- htest$data.names # the standard htest element
+  name <- if (method == "delong") "DeLong's" else "Bootstrap"
+  if (missing(roc2)) {
+    if (isTRUE(paired)) {
+      stop("'roc2' is missing for paired test")
+    }
+    d <- as.numeric(roc1)
+    sig <- sqrt(var(roc1, method = method, boot.n = boot.n, boot.stratified = boot.stratified, progress = progress, cl = cl))
+    htest$estimate <- htest$null.value <- c(VUS = d)
+    htest$null.value[] <- vus_chance(roc1)
+    d <- d - vus_chance(roc1)
+    htest$method <- paste(name, "test for one ROC surface")
+    htest$roc1 <- attr(roc1, "roc")
+  } else {
+    vus_stop_if_not_vus(roc2, "roc.test")
+    mcs <- vus_two_curves(roc1, roc2, paired)
+    roc_utils_pr_warn_percent(mcs[1:2])
+    if (vus_is_perfect(roc1) && vus_is_perfect(roc2)) {
+      warning("roc.test() of two ROC surfaces with VUS == 1 has always p.value = 1 and can be misleading.")
+    }
+    # the VUS of the curves as they are compared, on their scales
+    scales <- ifelse(c(mcs[[1]]$percent, mcs[[2]]$percent), 100, 1)
+    estimate <- c(vus_resampled(mcs[[1]], multiclass_rows(mcs[[1]])), vus_resampled(mcs[[2]], multiclass_rows(mcs[[2]])))
+    d <- estimate[1] - estimate[2]
+    if (method == "delong") {
+      V1 <- vus_placements(mcs[[1]])
+      V2 <- vus_placements(mcs[[2]])
+      variance <- multiclass_delong_cov(V1) * scales[1]^2 + multiclass_delong_cov(V2) * scales[2]^2 -
+        if (mcs$paired) 2 * multiclass_delong_cov(V1, V2) * prod(scales) else 0
+      sig <- sqrt(variance)
+    } else {
+      volumes <- vus_bootstrap(mcs[1:2], boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)
+      sig <- sd(volumes[1, ] - volumes[2, ])
+    }
+    htest$estimate <- stats::setNames(estimate, c("VUS of roc1", "VUS of roc2"))
+    htest$null.value <- c("difference in VUS" = 0)
+    htest$method <- paste(name, "test for two", if (mcs$paired) "correlated ROC surfaces" else "ROC surfaces")
+    htest$roc1 <- roc_utils_bare_curve(replace(mcs[[1]], "vus.data", list(NULL)))
+    htest$roc2 <- roc_utils_bare_curve(replace(mcs[[2]], "vus.data", list(NULL)))
+  }
+  stat <- roc_test_normal_stat(d, sig)
+  htest$statistic <- c(Z = stat)
+  htest$p.value <- roc_test_normal_pvalue(stat, alternative)
+  htest$conf.int <- roc_test_ci_normal(d + unname(htest$null.value), sig, conf.level, alternative)
+  class(htest) <- "htest"
+  htest
+}

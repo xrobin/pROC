@@ -14,3 +14,18 @@ mc.ovo <- multiclass.roc(mc.response, mc.scores)
 mc.ovr <- multiclass.roc(mc.response, mc.scores, versus = "rest")
 mc.uv.ovo <- multiclass.roc(mc.response, mc.marker, quiet = TRUE)
 mc.uv.ovr <- multiclass.roc(mc.response, mc.marker, versus = "rest", quiet = TRUE)
+
+# Ordered classes: the marker increases from a to c, with ties, and a second
+# marker on the same observations
+mc.ordered <- multiclass.roc(mc.response, mc.marker, direction = "<")
+mc.marker2 <- round(as.integer(mc.response) + 2 * sin(seq_len(60) * 2.3), 1)
+mc.ordered2 <- multiclass.roc(mc.response, mc.marker2, direction = "<")
+
+# The VUS over all the tuples, with the ties of Nakas & Yiannoutsos (2004,
+# p. 3440): 'x' is a list of the values of each class, in increasing order
+vus_brute_force <- function(x) {
+  kernel <- apply(as.matrix(expand.grid(x)), 1, function(tuple) {
+    if (is.unsorted(tuple)) 0 else 1 / prod(factorial(rle(tuple)$lengths))
+  })
+  mean(kernel)
+}

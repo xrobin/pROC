@@ -183,6 +183,50 @@ confint.auprg <- confint.aupr
 
 formals(confint.auprg)$parm <- "auprg"
 
+# A VUS only has the CI of that volume: the normal interval of the
+# DeLong-type variance, or the bootstrap percentiles
+confint.vus <- function(object, parm = "vus", level = 0.95, ...,
+                        method = c("delong", "bootstrap"),
+                        boot.n = 2000,
+                        boot.stratified = TRUE,
+                        sides = c("two.sided", "lower", "upper"),
+                        progress = getOption("pROCProgress", interactive()),
+                        cl = NULL) {
+  roc_utils_confint_check(level, ...)
+  chkDots(...)
+  sides <- match.arg(sides)
+  method <- vus_method(method)
+  parm <- roc_utils_confint_parm(parm, NULL, "vus")
+  cis <- list()
+  if (length(parm$of)) {
+    mc <- vus_curve(object)
+    if (vus_is_perfect(object)) {
+      warning("confint() of a ROC surface with VUS == 1 always gives null intervals, which can be misleading.")
+    }
+    percent <- ifelse(mc$percent, 100, 1)
+    if (method == "delong") {
+      variance <- multiclass_delong_cov(vus_placements(mc))
+      ci <- if (is.na(variance)) {
+        # a single observation in a class: no variance
+        rep(NA_real_, 3)
+      } else {
+        roc_utils_normal_ci(as.numeric(object) / percent, sqrt(variance), level, sides) * percent
+      }
+    } else {
+      boot.n <- roc_utils_check_boot_n(boot.n)
+      volumes <- vus_bootstrap(list(mc), boot.n, boot.stratified, progress = progress, cl = cl)
+      ci <- roc_utils_ci_quantile(volumes[1, ], level, sides, c(0, percent))
+    }
+    attr(ci, "sides") <- sides
+    attr(ci, "method") <- method
+    attr(ci, "boot.n") <- boot.n
+    attr(ci, "boot.stratified") <- boot.stratified
+    attr(ci, "vus") <- object
+    cis$vus <- ci
+  }
+  roc_utils_confint_result(parm, level, cis)
+}
+
 # The warning of confint for a perfect curve
 roc_utils_confint_perfect <- "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading."
 

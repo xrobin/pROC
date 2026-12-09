@@ -199,6 +199,19 @@ print_pr_area <- function(x, curve, digits) {
   invisible(x)
 }
 
+# A VUS, with the order of the classes and the VUS of an uninformative
+# predictor
+print.vus <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  mc <- attr(x, "roc")
+  percent <- ifelse(attr(x, "percent"), "%", "")
+  cat("Volume under the ROC surface: ", signif(x, digits = digits), percent, " (",
+    paste(mc$levels, collapse = paste0(" ", vus_direction(mc), " ")),
+    ", chance level ", signif(vus_chance(x), digits = digits), percent, ")\n",
+    sep = ""
+  )
+  invisible(x)
+}
+
 print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   percent <- ifelse(attr(x, "percent"), "%", "")
   partial <- !identical(attr(x, "partial.auc"), FALSE)

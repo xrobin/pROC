@@ -104,7 +104,8 @@
     \code{\link[=print.roc]{print}} \tab Print a ROC curve object \cr
     \code{\link{roc.test}} \tab Test one or more ROC curves \cr
     \code{\link[=smooth.roc]{smooth}} \tab Smooth a ROC curve \cr
-    \code{\link[=var.roc]{var}} \tab Variance of the AUC
+    \code{\link[=var.roc]{var}} \tab Variance of the AUC \cr
+    \code{\link{vus}} \tab Volume under the ROC surface of ordered classes
   }
 }
 
