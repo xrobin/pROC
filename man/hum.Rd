@@ -101,10 +101,11 @@ hum(roc)
   lower values indicate the class of the column and it is the lowest
   sum. When several assignments have the same sum as the correct one
   and none has a better one, the tuple counts as the inverse of their
-  number. With two classes, this is the AUC of the difference between
-  the two columns (see \code{score="difference"} in
-  \code{\link{multiclass.roc}}), where two tied observations count 1/2.
-  The sums of the predictions are compared exactly.
+  number. The sums are compared exactly, as the values of the
+  predictions are stored. With two classes, this is the AUC of the
+  difference between the two columns (see \code{score="difference"} in
+  \code{\link{multiclass.roc}}), where two tied observations count
+  1/2, except that this AUC compares rounded differences.
 
   Observations with a missing prediction in the column of one of the
   classes are ignored. The whole array of tuples is computed: its size

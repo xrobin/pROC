@@ -60,8 +60,10 @@ hum_permutations <- function(n) {
 
 # The data of the HUM of a multiclass curve:
 # - rows: the rows of the observations of each level, with all their scores;
-# - kernel: an array with one dimension per level, over these observations:
-#   whether each tuple of one observation per class is correctly assigned.
+# - vector: the index of the scores of each of these rows among the distinct
+#   vectors of scores of the level;
+# - kernel: an array with one dimension per level, over these vectors:
+#   whether each tuple of one vector per class is correctly assigned.
 # The sum of squared distances of an assignment is a constant minus twice the
 # sum of the scores of the observations in the column of the class they are
 # assigned to: the tuple is correct if no other assignment has a higher sum
@@ -69,52 +71,76 @@ hum_permutations <- function(n) {
 # class. When t assignments have that same highest sum, the correct one
 # included, it counts 1/t: 1/2 for two classes, as a tie in the AUC.
 # The sums are compared through the gain of each observation in the column of
-# another class: with two classes, exactly the comparison of the AUC of
-# score = "difference". The sign of a sum of gains that is within its rounding
-# error of 0 is computed exactly, from the scores.
+# another class: with two classes, the comparison of the AUC of
+# score = "difference", which rounds the two differences. The sign of a sum
+# of gains that is within its rounding error of 0 is computed exactly, from
+# the scores.
 hum_data <- function(mc) {
   if (!is.null(mc$weights)) {
     stop("'hum' is not available for multiclass ROC curves with observation 'weights'.", call. = FALSE)
   }
   levels <- as.character(mc$levels)
   scores <- as.matrix(mc$predictor[, levels, drop = FALSE])
+  storage.mode(scores) <- "double"
   if (multiclass_direction(mc) == "<") {
     scores <- -scores
   }
-  rows <- lapply(levels, function(level) which(mc$response %in% level & stats::complete.cases(scores)))
-  # the gain of each observation of each class in the columns of the others
-  gains <- lapply(seq_along(levels), function(class) scores[rows[[class]], , drop = FALSE] - scores[rows[[class]], class])
-  sizes <- lengths(rows)
+  complete <- stats::complete.cases(scores)
+  rows <- lapply(levels, function(level) which(mc$response %in% level & complete))
+  distinct <- lapply(rows, function(class.rows) hum_distinct(scores[class.rows, , drop = FALSE]))
+  vectors <- lapply(seq_along(levels), function(class) scores[rows[[class]][distinct[[class]]$first], , drop = FALSE])
+  # the gain of each vector of each class in the columns of the others
+  gains <- lapply(seq_along(levels), function(class) vectors[[class]] - vectors[[class]][, class])
+  sizes <- vapply(vectors, nrow, integer(1))
   beaten <- array(FALSE, sizes)
   ties <- array(1, sizes)
   permutations <- hum_permutations(length(levels))
-  bound <- tolerance_hum_sum * length(levels)^2 * max(0, abs(scores[unlist(rows), ]))
+  tuples.sum <- function(values) Reduce(function(a, b) outer(a, b, "+"), values)
+  largest <- lapply(vectors, function(vector) do.call(pmax, c(list(0), lapply(seq_along(levels), function(col) abs(vector[, col])))))
+  bound <- tolerance_hum_sum * length(levels) * tuples.sum(largest)
   for (p in seq_len(nrow(permutations))[-1]) {
-    gain <- Reduce(function(a, b) outer(a, b, "+"), lapply(seq_along(levels), function(class) gains[[class]][, permutations[p, class]]))
+    gain <- tuples.sum(lapply(seq_along(levels), function(class) gains[[class]][, permutations[p, class]]))
     close <- which(abs(gain) <= bound)
     if (length(close) > 0) {
       # the scores of these tuples in the assignment, minus those in their class
       tuples <- arrayInd(close, sizes)
       terms <- do.call(cbind, lapply(seq_along(levels), function(class) {
-        tuple.rows <- rows[[class]][tuples[, class]]
-        cbind(scores[tuple.rows, permutations[p, class]], -scores[tuple.rows, class])
+        vector <- vectors[[class]][tuples[, class], , drop = FALSE]
+        cbind(vector[, permutations[p, class]], -vector[, class])
       }))
       gain[close] <- hum_sum_sign(terms)
     }
     beaten <- beaten | gain > 0
     ties <- ties + (gain == 0)
   }
-  list(rows = rows, kernel = array((!beaten) / ties, sizes))
+  list(rows = rows, vector = lapply(distinct, `[[`, "id"), kernel = array((!beaten) / ties, sizes))
+}
+
+# The distinct rows of a matrix of scores: the index of the distinct row of
+# each row ('id') and the first row of each distinct one ('first')
+hum_distinct <- function(scores) {
+  n <- nrow(scores)
+  if (n == 0) {
+    return(list(id = integer(0), first = integer(0)))
+  }
+  order <- do.call(base::order, lapply(seq_len(ncol(scores)), function(col) scores[, col]))
+  sorted <- scores[order, , drop = FALSE]
+  new <- c(TRUE, rowSums(sorted[-1, , drop = FALSE] != sorted[-n, , drop = FALSE]) > 0)
+  id <- integer(n)
+  id[order] <- cumsum(new)
+  list(id = id, first = order[new])
 }
 
 # The exact sign of the sum of each row of 'terms'. Each pass replaces two
 # neighbours by their rounded sum and its rounding error (the error-free
 # transformation TwoSum of Knuth 1997, The Art of Computer Programming vol. 2,
 # section 4.2.2, theorem B), which keeps the sum of the row. When a pass
-# changes nothing, each term is less than half a unit in the last place of
-# the next one: the last term has the sign of the sum.
+# changes nothing, each term is at most half a unit in the last place of
+# the next one: the last term has the sign of the sum. A sum of scores that
+# overflows gives NA.
 hum_sum_sign <- function(terms) {
-  repeat {
+  # a few passes are enough: one more than the terms in every case tried
+  for (pass in seq_len(10 * ncol(terms))) {
     before <- terms
     for (j in seq_len(ncol(terms))[-1]) {
       a <- terms[, j]
@@ -128,6 +154,7 @@ hum_sum_sign <- function(terms) {
       return(sign(terms[, ncol(terms)]))
     }
   }
+  stop("The exact comparison of the assignments of 'hum' did not end.")
 }
 
 # The HUM of the rows 'idx' of the data of a curve, in fraction: the mean of
@@ -140,7 +167,7 @@ hum_value <- function(data, idx) {
   }
   volume <- data$kernel
   for (class in rev(seq_along(data$rows))) {
-    counts <- tabulate(match(idx, data$rows[[class]]), length(data$rows[[class]]))
+    counts <- tabulate(data$vector[[class]][match(idx, data$rows[[class]])], dim(data$kernel)[class])
     volume <- matrix(volume, ncol = length(counts)) %*% counts / sum(counts)
   }
   if (is.nan(volume)) NA_real_ else as.numeric(volume)

@@ -63,8 +63,9 @@ tolerance_singular <- 1e-6
 ### hum (hum.R)
 
 # Bound of the rounding error of the sum of the gains of an assignment, times
-# the squared number of classes and the largest absolute score: the sign of
-# a sum within it is computed exactly (hum_data). Not a tolerance of the
+# the number of classes and the sum of the largest absolute score of each
+# observation of the tuple: the sign of a sum within it is computed exactly
+# (hum_data). Not a tolerance of the
 # result: the bound only has to be large enough.
 tolerance_hum_sum <- 4 * .Machine$double.eps
 

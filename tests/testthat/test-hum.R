@@ -153,3 +153,18 @@ test_that("the assignments of a tuple are compared exactly", {
   )
   expect_identical(hum_sum_sign(terms), c(0, 1, -1, 1))
 })
+
+test_that("hum takes integer scores and counts each distinct vector of scores once", {
+  p <- c(0L, 1000000000L, 2000000000L)
+  scores <- rbind(p, p, p)
+  colnames(scores) <- c("a", "b", "c")
+  expect_equal(as.numeric(hum(multiclass.roc(c("a", "b", "c"), scores))), 1 / 6)
+  # repeated observations: the kernel is over the distinct vectors
+  repeated <- multiclass.roc(rep(mc.response, 2), rbind(mc.scores.ties, mc.scores.ties))
+  data <- hum_data(repeated)
+  expect_identical(dim(data$kernel), dim(hum_data(mc.ties)$kernel))
+  expect_equal(as.numeric(hum(repeated)), as.numeric(hum(mc.ties)))
+  rows <- c(1, 1, 2, 61, 25, 85, 30, 40, 41, 41, 119)
+  resample <- multiclass.roc(rep(mc.response, 2)[rows], rbind(mc.scores.ties, mc.scores.ties)[rows, ])
+  expect_equal(hum_value(data, rows), as.numeric(hum(resample)))
+})
