@@ -70,3 +70,13 @@ test_that("the new averages have bootstrap confidence intervals and tests", {
     expect_identical(test$method, "Bootstrap test for two correlated multiclass ROC curves")
   }
 })
+
+test_that("the weighted average of pairs with missing values weights the AUC of each pair", {
+  scores <- mc.scores
+  scores[1:5, "a"] <- NA
+  weighted <- auc(multiclass.roc(mc.response, scores), average = "weighted")
+  sizes <- table(mc.response)
+  # a/b and a/c: all of the other class, with the 5 missing 'a' in one of the two curves
+  pairs <- c(2 * sizes[["a"]] - 5 + 2 * sizes[["b"]], 2 * sizes[["a"]] - 5 + 2 * sizes[["c"]], 2 * sizes[["b"]] + 2 * sizes[["c"]])
+  expect_equal(as.numeric(weighted), sum(pairs / sum(pairs) * attr(weighted, "aucs")))
+})
