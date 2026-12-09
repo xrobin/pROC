@@ -700,7 +700,7 @@ multiclass_pair <- function(mc1, mc2) {
   rows <- intersect(rows1, rows2)
   paired <- lapply(list(mc1, mc2), function(mc) {
     shared <- multiclass_resample(mc, rows)
-    if (!is.null(shared) && !is.null(mc$auc)) {
+    if (!is.null(shared) && is.null(mc$volume)) {
       shared$auc <- do.call(auc, c(list(shared), bootstrap.auc.args(mc$auc), list(average = attr(mc$auc, "average"))))
     }
     shared

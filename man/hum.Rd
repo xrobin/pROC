@@ -3,14 +3,11 @@
 \alias{hum}
 \alias{hum.mv.multiclass.roc}
 \alias{hum.multiclass.roc}
-\alias{print.hum}
 \alias{confint.hum}
 \alias{var.hum}
 \alias{cov.hum}
 \alias{roc.test.hum}
 \alias{are.paired.hum}
-\alias{Ops.hum}
-\alias{Math.hum}
 
 \title{
   Hypervolume under the ROC manifold of multiple classes

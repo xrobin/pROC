@@ -15,6 +15,10 @@
 \alias{Math.aupr}
 \alias{Ops.auprg}
 \alias{Math.auprg}
+\alias{Ops.vus}
+\alias{Math.vus}
+\alias{Ops.hum}
+\alias{Math.hum}
 \alias{Ops.ci.se}
 \alias{Math.ci.se}
 \alias{Ops.ci.sp}
@@ -33,7 +37,7 @@
   pROC Group Generic Functions
 }
 \description{
-  Redefine \pkg{base} groupGeneric functions to handle \code{\link{auc}}, \code{\link{aupr}}, \code{\link{auprg}} and superseded \code{\link{ci}} objects (of class \dQuote{ci.auc}, \dQuote{ci.aupr}, \dQuote{ci.auprg}, \dQuote{ci.se}, \dQuote{ci.sp} and \dQuote{ci.parameters}) properly on operations and mathematical operations.
+  Redefine \pkg{base} groupGeneric functions to handle \code{\link{auc}}, \code{\link{aupr}}, \code{\link{auprg}}, \code{\link{vus}}, \code{\link{hum}} and superseded \code{\link{ci}} objects (of class \dQuote{ci.auc}, \dQuote{ci.aupr}, \dQuote{ci.auprg}, \dQuote{ci.se}, \dQuote{ci.sp} and \dQuote{ci.parameters}) properly on operations and mathematical operations.
   Attributes are dropped so that the AUC/CI behaves as a numeric value/matrix, respectively.
   In the case of AUC, AUPR and AUPRG, all attributes are dropped, while in CI only the CI-specific attributes are, keeping those necessary for the matrices.
 }

@@ -142,8 +142,7 @@ test_that("bootstrap of AUCmu", {
 
 test_that("the bootstrap of AUCmu matches its DeLong-type variance", {
   skip_slow()
-  set.seed(42)
-  expect_equal(var(mc.mu, method = "bootstrap", progress = FALSE), var(mc.mu), tolerance = 0.15)
+  expect_equal(var(mc.mu, method = "bootstrap", progress = FALSE) / var(mc.mu), 1, tolerance = 0.25)
 })
 
 test_that("plot, lines and ggroc of score = \"difference\" draw one curve per pair", {

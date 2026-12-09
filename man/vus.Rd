@@ -3,7 +3,6 @@
 \alias{vus}
 \alias{vus.multiclass.roc}
 \alias{vus.mv.multiclass.roc}
-\alias{print.vus}
 \alias{coords.vus}
 \alias{plot.vus}
 \alias{confint.vus}
@@ -11,8 +10,6 @@
 \alias{cov.vus}
 \alias{roc.test.vus}
 \alias{are.paired.vus}
-\alias{Ops.vus}
-\alias{Math.vus}
 
 \title{
   Volume under the ROC surface of ordered classes
@@ -47,9 +44,8 @@ vus(roc)
   cl = NULL, ...)
 \S3method{are.paired}{vus}(roc1, roc2, ...)
 \S3method{coords}{vus}(vus, ...)
-\S3method{plot}{vus}(x, ..., xlab = paste("True class fraction of", levels[1]),
-  ylab = paste("True class fraction of", levels[3]),
-  zlab = paste("True class fraction of", levels[2]),
+\S3method{plot}{vus}(x, ..., xlab = labels[1], ylab = labels[3], zlab = labels[2],
+  xlim = limits, ylim = limits, zlim = limits,
   theta = 135, phi = 25, ticktype = "detailed")
 }
 
@@ -93,9 +89,11 @@ vus(roc)
   \item{progress, cl}{the progress bar and the cluster of the
     bootstrap, as in \code{\link[=confint.roc]{confint}}.
   }
-  \item{xlab, ylab, zlab, theta, phi, ticktype}{the labels of the axes,
-    where \code{levels} are those of the curve, the viewing direction
-    and the type of ticks, as in \code{\link{persp}}.
+  \item{xlab, ylab, zlab, xlim, ylim, zlim, theta, phi, ticktype}{the
+    labels and the limits of the axes, the viewing direction and the
+    type of ticks, as in \code{\link{persp}}. By default the \code{labels}
+    name the levels of the curve and the \code{limits} are the range of
+    a true class fraction.
   }
   \item{\dots}{for \code{plot}, further arguments for
     \code{\link{persp}}, such as \code{col} or \code{shade}. Must be
@@ -106,7 +104,7 @@ vus(roc)
   With \eqn{k} ordered classes, \eqn{k - 1} ordered thresholds assign
   an observation to a class, and give \eqn{k} true class fractions.
   Varying the thresholds traces the ROC surface (\eqn{k = 3}) or
-  hypersurface in the unit cube. The volume under it is
+  hypersurface in the unit hypercube. The volume under it is
   \eqn{P(X_1 < X_2 < \dots < X_k)}{P(X1 < X2 < ... < Xk)}, where
   \eqn{X_i}{Xi} is the predictor of an observation of class \eqn{i}
   (Nakas and Yiannoutsos, 2004). It is 1 when the classes are perfectly
@@ -133,13 +131,12 @@ vus(roc)
   al.} (1988) in the AUC. The variance of the volume is the sum over the
   classes of the variance of the placements of the class, divided by
   its number of observations, and the covariance of two paired volumes
-  is the same sum of the covariances of their placements. It is an
-  approximation of the variance of the U-statistic (Dreiseitl
-  \emph{et al.}, 2000, equations 1 and 4; Nakas and Yiannoutsos, 2004,
-  p. 3448) that neglects its terms in
-  \eqn{1/(n_i n_j)}{1/(n_i n_j)}, with \eqn{n_i} the number of
-  observations of a class. With two classes it is the variance of
-  DeLong.
+  is the same sum of the covariances of their placements. Its leading
+  terms, in \eqn{1/n_i}{1/n_i} with \eqn{n_i} the number of
+  observations of a class, are those of the variance of the U-statistic
+  (Dreiseitl \emph{et al.}, 2000, equations 1 and 4; Nakas and
+  Yiannoutsos, 2004, p. 3448--3449). With two classes it is the
+  variance of DeLong.
 
   \code{confint} returns the normal confidence interval of the volume
   with this variance.
@@ -173,13 +170,16 @@ vus(roc)
   \eqn{c_2}{c2}. \code{coords} returns the true class fraction of
   each class, the proportion of its observations that are assigned to
   it, for every pair of thresholds. The thresholds are those of a ROC
-  curve of the predictor (see \code{\link{roc}}), so that the number
-  of pairs grows with the square of the number of distinct values. The
+  curve of the values of the predictor in the classes (see
+  \code{\link{roc}}). The
   pairs with equal thresholds, which leave out the second class, are
   the ROC curve of the first and the third classes.
 
   \code{plot} draws the true class fraction of the second class over
-  those of the first and of the third one with \code{\link{persp}}.
+  those of the first and of the third one with \code{\link{persp}}:
+  the highest one that a pair of thresholds reaches, and 0 where none
+  does. \code{persp} joins these points with flat facets, without
+  the steps of the empirical surface.
   }
 }
 

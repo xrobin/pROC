@@ -79,7 +79,8 @@ vus_counts <- function(data, rows) {
 }
 
 # Counts the ordered k-tuples of the 'counts' of vus_counts(), one
-# observation per class, with ties as in Nakas & Yiannoutsos (2004, p. 3440):
+# observation per class, with ties as in Nakas & Yiannoutsos (2004, p. 3440,
+# and p. 3441 "in analogy" for more than three classes):
 # a tuple in non-decreasing order counts 1 / (m1! m2! ...), where m1, m2, ...
 # are the lengths of its runs of tied observations (1/2 if X1 = X2 < X3 or
 # X1 < X2 = X3, 1/6 if X1 = X2 = X3). A tuple is a chain of runs: classes
@@ -115,6 +116,11 @@ vus_value <- function(data, rows) {
   tuples <- prod(rowSums(counts))
   if (tuples == 0) {
     return(NA_real_)
+  }
+  # all the tuples in order without ties: exactly 1, whatever their number
+  present <- (counts > 0) + 0
+  if (all(max.col(present, "last")[-data$k] < max.col(present, "first")[-1])) {
+    return(1)
   }
   vus_chains_below(counts)$total / factorial(data$k) / tuples
 }
@@ -305,7 +311,9 @@ roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
   alternative <- match.arg(alternative)
   paired <- roc_utils_check_paired(paired)
   roc_test_check_conf_level(conf.level)
-  boot.n <- roc_utils_check_boot_n(boot.n)
+  if (method == "bootstrap") {
+    boot.n <- roc_utils_check_boot_n(boot.n)
+  }
   type <- volume_type(roc1)
   htest <- list(
     parameter = if (method == "bootstrap") c(boot.n = boot.n, boot.stratified = boot.stratified),
@@ -349,11 +357,12 @@ roc.test.vus <- function(roc1, roc2, method = c("delong", "bootstrap"),
     htest$estimate <- stats::setNames(estimate, paste(type$label, "of", c("roc1", "roc2")))
     htest$null.value <- stats::setNames(0, paste("difference in", type$label))
     htest$method <- paste0(name, " test for two ", if (mcs$paired) "correlated ", type$object, "s")
-    htest$roc1 <- roc_utils_bare_curve(replace(mcs[[1]], "volume", list(NULL)))
-    htest$roc2 <- roc_utils_bare_curve(replace(mcs[[2]], "volume", list(NULL)))
+    mcs[[1]]$volume <- mcs[[2]]$volume <- NULL
+    htest$roc1 <- roc_utils_bare_curve(mcs[[1]])
+    htest$roc2 <- roc_utils_bare_curve(mcs[[2]])
   }
   stat <- roc_test_normal_stat(d, sig)
-  htest$statistic <- c(Z = stat)
+  htest$statistic <- stats::setNames(stat, if (method == "delong") "Z" else "D")
   htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   htest$conf.int <- roc_test_ci_normal(d + unname(htest$null.value), sig, conf.level, alternative)
   class(htest) <- "htest"
@@ -388,9 +397,13 @@ vus_surface <- function(vus) {
   counts <- vus_counts(data, rows)
   predictor <- mc$predictor[rows]
   thresholds <- roc_utils_thresholds(if (is.factor(predictor)) droplevels(predictor) else predictor, data$direction)
+  if (is.factor(predictor)) {
+    # the thresholds of the levels in use, with all the levels of the curves
+    thresholds <- factor(thresholds, levels = levels(roc_utils_thresholds(predictor, data$direction)), ordered = TRUE)
+  }
   list(
     thresholds = if (data$direction == ">") rev(thresholds) else thresholds,
-    below = cbind(0, t(apply(counts, 1, cumsum))),
+    below = t(apply(cbind(0, counts), 1, cumsum)),
     sizes = rowSums(counts),
     scale = ifelse(mc$percent, 100, 1),
     levels = mc$levels
@@ -399,45 +412,52 @@ vus_surface <- function(vus) {
 
 # The points of the ROC surface: one row per pair of thresholds
 coords.vus <- function(vus, ...) {
-  chkDots(...)
+  if (...length() > 0) {
+    stop("'coords' of a vus returns all the points of the ROC surface and takes no other argument.", call. = FALSE)
+  }
   surface <- vus_surface(vus)
   count <- length(surface$thresholds)
   first <- rep(seq_len(count), times = count:1)
   second <- sequence(count:1, from = seq_len(count))
-  rates <- surface$scale / surface$sizes
+  # a single rounding, as the points of a ROC curve
   data.frame(
     threshold1 = surface$thresholds[first],
     threshold2 = surface$thresholds[second],
-    tcf1 = surface$below[1, first] * rates[1],
-    tcf2 = (surface$below[2, second] - surface$below[2, first]) * rates[2],
-    tcf3 = (surface$sizes[3] - surface$below[3, second]) * rates[3]
+    tcf1 = surface$scale * surface$below[1, first] / surface$sizes[1],
+    tcf2 = surface$scale * (surface$below[2, second] - surface$below[2, first]) / surface$sizes[2],
+    tcf3 = surface$scale * (surface$sizes[3] - surface$below[3, second]) / surface$sizes[3]
   )
 }
 
-# The ROC surface with persp(): the true class fraction of the second class
-# over those of the first and of the third one (Nakas & Yiannoutsos 2004,
-# eq. 1). Each true class fraction of the first class is taken at its first
-# threshold and each one of the third class at its last one, where that of
-# the second class is the highest. Returns the viewing transformation of
-# persp(), invisibly.
-plot.vus <- function(x, ...,
-                     xlab = paste("True class fraction of", levels[1]),
-                     ylab = paste("True class fraction of", levels[3]),
-                     zlab = paste("True class fraction of", levels[2]),
-                     theta = 135, phi = 25, ticktype = "detailed") {
-  surface <- vus_surface(x)
-  levels <- surface$levels
+# The grid of the ROC surface for persp(): the true class fraction of the
+# second class (z) over those of the first (x) and of the third one (y)
+# (Nakas & Yiannoutsos 2004, eq. 1). Each true class fraction of the first
+# class is taken at its first threshold and each one of the third class at
+# its last one, where that of the second class is the highest.
+vus_surface_grid <- function(surface) {
   first <- which(!duplicated(surface$below[1, ]))
   # by increasing true class fraction of the third class
   second <- rev(which(!duplicated(surface$below[3, ], fromLast = TRUE)))
-  rates <- surface$scale / surface$sizes
-  tcf2 <- pmax(outer(surface$below[2, first], surface$below[2, second], function(first, second) second - first), 0) * rates[2]
+  tcf2 <- pmax(outer(surface$below[2, first], surface$below[2, second], function(first, second) second - first), 0)
+  list(
+    x = surface$scale * surface$below[1, first] / surface$sizes[1],
+    y = surface$scale * (surface$sizes[3] - surface$below[3, second]) / surface$sizes[3],
+    z = surface$scale * tcf2 / surface$sizes[2]
+  )
+}
+
+# The ROC surface with persp(). Returns the viewing transformation of
+# persp(), invisibly.
+plot.vus <- function(x, ..., xlab = labels[1], ylab = labels[3], zlab = labels[2],
+                     xlim = limits, ylim = limits, zlim = limits,
+                     theta = 135, phi = 25, ticktype = "detailed") {
+  surface <- vus_surface(x)
+  labels <- paste0("True class fraction of ", surface$levels, ifelse(surface$scale == 100, " (%)", ""))
   limits <- c(0, surface$scale)
+  grid <- vus_surface_grid(surface)
   invisible(persp(
-    x = surface$below[1, first] * rates[1],
-    y = (surface$sizes[3] - surface$below[3, second]) * rates[3],
-    z = tcf2,
-    xlim = limits, ylim = limits, zlim = limits,
+    x = grid$x, y = grid$y, z = grid$z,
+    xlim = xlim, ylim = ylim, zlim = zlim,
     xlab = xlab, ylab = ylab, zlab = zlab, theta = theta, phi = phi, ticktype = ticktype, ...
   ))
 }

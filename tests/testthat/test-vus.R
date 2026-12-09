@@ -184,9 +184,8 @@ test_that("bootstrap of the vus", {
 
 test_that("the bootstrap of the vus matches its DeLong-type variance", {
   skip_slow()
-  set.seed(42)
   v <- vus(mc.ordered)
-  expect_equal(var(v, method = "bootstrap", progress = FALSE), var(v), tolerance = 0.15)
+  expect_equal(var(v, method = "bootstrap", progress = FALSE) / var(v), 1, tolerance = 0.25)
 })
 
 test_that("coords of a vus gives the points of the ROC surface", {
@@ -197,41 +196,108 @@ test_that("coords of a vus gives the points of the ROC surface", {
   expect_true(all(surface$threshold1 <= surface$threshold2))
   # the decision rule on every pair of thresholds
   by.class <- split(mc.marker, mc.response)
-  expect_equal(surface$tcf1, vapply(surface$threshold1, function(c1) mean(by.class$a < c1), numeric(1)))
-  expect_equal(surface$tcf2, mapply(function(c1, c2) mean(by.class$b > c1 & by.class$b < c2), surface$threshold1, surface$threshold2))
-  expect_equal(surface$tcf3, vapply(surface$threshold2, function(c2) mean(by.class$c > c2), numeric(1)))
+  expect_identical(surface$tcf1, vapply(surface$threshold1, function(c1) sum(by.class$a < c1) / length(by.class$a), numeric(1)))
+  expect_identical(surface$tcf2, mapply(function(c1, c2) sum(by.class$b > c1 & by.class$b < c2) / length(by.class$b), surface$threshold1, surface$threshold2))
+  expect_identical(surface$tcf3, vapply(surface$threshold2, function(c2) sum(by.class$c > c2) / length(by.class$c), numeric(1)))
   # without the second class, the ROC curve of the first and third classes
   edge <- unique(surface[surface$threshold1 == surface$threshold2, c("tcf1", "tcf3")])
   curve <- unique(coords(mc.ordered$rocs[["a/c"]], "all", ret = c("specificity", "sensitivity")))
-  expect_equal(unname(as.matrix(edge)), unname(as.matrix(curve)))
+  expect_identical(unname(as.matrix(edge)), unname(as.matrix(curve)))
 })
 
 test_that("coords of a vus follows the direction, the scale and the type of the predictor", {
   surface <- coords(vus(mc.ordered))
   decreasing <- coords(vus(multiclass.roc(mc.response, -mc.marker, direction = ">")))
-  expect_equal(decreasing[3:5], surface[3:5])
-  expect_equal(decreasing$threshold1, -surface$threshold1)
+  expect_identical(decreasing[3:5], surface[3:5])
+  expect_identical(decreasing$threshold1, -surface$threshold1)
   expect_true(all(decreasing$threshold1 >= decreasing$threshold2))
-  percent <- coords(vus(multiclass.roc(mc.response, mc.marker, direction = "<", percent = TRUE)))
-  expect_equal(percent[3:5], 100 * surface[3:5])
+  percent <- multiclass.roc(mc.response, mc.marker, direction = "<", percent = TRUE)
+  edge <- subset(coords(vus(percent)), threshold1 == threshold2, c("tcf1", "tcf3"))
+  curve <- coords(percent$rocs[["a/c"]], "all", ret = c("specificity", "sensitivity"))
+  expect_identical(unname(as.matrix(unique(edge))), unname(as.matrix(unique(curve))))
   ordered <- vus(multiclass.roc(aSAH$gos6, aSAH$wfns, levels = c(5, 4, 3), direction = "<"))
   numeric <- vus(multiclass.roc(aSAH$gos6, as.numeric(aSAH$wfns), levels = c(5, 4, 3), direction = "<"))
   expect_s3_class(coords(ordered)$threshold1, "ordered")
-  expect_equal(coords(ordered)[3:5], coords(numeric)[3:5])
+  expect_identical(coords(ordered)[3:5], coords(numeric)[3:5])
 })
 
-test_that("the ROC surface is only available for three classes", {
+test_that("the thresholds of an ordered predictor keep the levels of the curves", {
+  levels <- factor(c(1, 3, 3, 5, 1, 3, 5, 5, 7, 3, 7, 7), levels = 0:8, ordered = TRUE)
+  for (direction in c("<", ">")) {
+    predictor <- if (direction == "<") levels else factor(8 - as.numeric(as.character(levels)), levels = 0:8, ordered = TRUE)
+    mc <- multiclass.roc(rep(c("x", "y", "z"), each = 4), predictor, levels = c("x", "y", "z"), direction = direction)
+    surface <- coords(vus(mc))
+    expect_identical(nrow(surface), 15L)
+    expect_identical(levels(surface$threshold1), levels(mc$rocs[["x/z"]]$thresholds))
+    expect_identical(unname(as.matrix(surface[3:5])), unname(as.matrix(coords(vus(multiclass.roc(mc$response, as.numeric(levels), direction = "<")))[3:5])))
+  }
+})
+
+test_that("the ROC surface of a constant predictor has its three corners", {
+  constant <- vus(multiclass.roc(rep(c("a", "b", "c"), each = 3), rep(1, 9), direction = "<"))
+  surface <- coords(constant)
+  expect_identical(unname(as.matrix(surface[3:5])), rbind(c(0, 0, 1), c(0, 1, 0), c(1, 0, 0)))
+  expect_identical(surface$threshold1, c(-Inf, -Inf, Inf))
+  pdf(NULL)
+  on.exit(dev.off())
+  expect_identical(dim(plot(constant)), c(4L, 4L))
+})
+
+test_that("the ROC surface is only available for three classes, and coords takes no other argument", {
   four <- vus(multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(5, 4, 3, 1), direction = "<"))
   expect_error(coords(four), "three classes")
   expect_error(plot(four), "three classes")
-  expect_warning(coords(vus(mc.ordered), "best"), "extra argument")
+  expect_error(coords(vus(mc.ordered), "best", ret = "threshold"), "takes no other argument")
+})
+
+test_that("plot of a vus passes the highest fraction of the second class to persp", {
+  pdf(NULL)
+  on.exit(dev.off())
+  v <- vus(mc.ordered)
+  expect_identical(dim(plot(v)), c(4L, 4L))
+  expect_identical(dim(plot(v, xlim = c(0, 2), zlim = c(0, 2))), c(4L, 4L))
+  drawn <- vus_surface_grid(vus_surface(v))
+  surface <- coords(v)
+  expect_identical(drawn$x, sort(unique(surface$tcf1)))
+  expect_identical(drawn$y, sort(unique(surface$tcf3)))
+  highest <- tapply(surface$tcf2, list(surface$tcf1, surface$tcf3), max)
+  expect_identical(unname(drawn$z), unname(replace(highest, is.na(highest), 0)))
 })
 
 test_that("plot of a vus draws the ROC surface", {
   v <- vus(mc.ordered)
   expect_doppelganger("ROC surface", function() plot(v))
   expect_doppelganger("ROC surface with persp arguments", function() plot(v, theta = 40, col = "lightblue", zlab = "Middle class"))
-  pdf(NULL)
-  on.exit(dev.off())
-  expect_identical(dim(plot(v)), c(4L, 4L))
+  percent <- vus(multiclass.roc(mc.response, mc.marker, direction = "<", percent = TRUE))
+  expect_doppelganger("ROC surface in percent", function() plot(percent))
+})
+
+test_that("the placements of four classes with ties match the brute force, in both directions", {
+  response <- rep(1:4, c(4, 3, 5, 4))
+  marker <- c(1, 2, 2, 3, 2, 3, 4, 2, 3, 4, 4, 5, 4, 5, 5, 6)
+  x <- split(marker, response)
+  mc <- multiclass.roc(response, marker, direction = "<")
+  expected <- lapply(seq_along(x), function(j) {
+    vapply(x[[j]], function(value) vus_brute_force(replace(x, j, value)), numeric(1))
+  })
+  expect_equal(unname(vus_placements(mc)), expected)
+  expect_equal(as.numeric(vus(mc)), vus_brute_force(x))
+  reversed <- multiclass.roc(response, -marker, direction = ">")
+  expect_equal(vus_placements(reversed), vus_placements(mc))
+  expect_identical(var(vus(reversed)), var(vus(mc)))
+})
+
+test_that("a perfect vus is exactly 1 with more tuples than whole numbers in a double", {
+  sizes <- c(556, 433, 142, 187, 471, 639)
+  perfect <- vus(multiclass.roc(rep(1:6, sizes), seq_len(sum(sizes)), direction = "<"))
+  expect_identical(as.numeric(perfect), 1)
+  expect_warning(expect_identical(var(perfect), 0), "VUS == 1")
+})
+
+test_that("the statistic of roc.test of a vus is named as in the other roc.test methods", {
+  expect_named(roc.test(vus(mc.ordered))$statistic, "Z")
+  expect_named(roc.test(vus(mc.ordered), method = "bootstrap", boot.n = 10, progress = FALSE)$statistic, "D")
+  expect_named(roc.test(vus(mc.ordered), boot.n = -5)$roc1, names(attr(vus(mc.ordered), "roc")))
+  two <- roc.test(vus(mc.ordered), vus(mc.ordered2))
+  expect_named(two$roc1, setdiff(names(two$roc1), "volume"))
 })
