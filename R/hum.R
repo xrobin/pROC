@@ -132,10 +132,8 @@ hum_distinct <- function(scores) {
 }
 
 # The exact sign of the sum of each row of 'terms'. Each pass replaces two
-# neighbours by their rounded sum and its rounding error (the error-free
-# transformation TwoSum of Knuth 1997, The Art of Computer Programming vol. 2,
-# section 4.2.2, theorem B), which keeps the sum of the row. When a pass
-# changes nothing, each term is at most half a unit in the last place of
+# neighbours by their rounded sum and its rounding error, itself a double,
+# which keeps the sum of the row. When a pass changes nothing, each term is at most half a unit in the last place of
 # the next one: the last term has the sign of the sum. A sum of scores that
 # overflows gives NA.
 hum_sum_sign <- function(terms) {
