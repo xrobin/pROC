@@ -29,3 +29,6 @@ vus_brute_force <- function(x) {
   })
   mean(kernel)
 }
+
+# One curve per pair on the difference of the scores of its classes (AUCmu)
+mc.mu <- multiclass.roc(mc.response, mc.scores, score = "difference")

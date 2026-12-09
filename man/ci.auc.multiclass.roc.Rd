@@ -113,6 +113,11 @@
   observations of a class. With two classes and complementary columns,
   such as probabilities, it is the variance of DeLong.
 
+  The same variance is computed for the macro-average of the full AUCs
+  of the curves built with \code{score="difference"}
+  (\eqn{AUC_\mu}{AUCmu}), which are two-sample U-statistics of the
+  same form. Xu (2024) does not treat this case.
+
   \code{confint} returns the normal confidence interval of \eqn{M} with
   this variance, on the \code{scale} described in
   \code{\link{confint.roc}}, and \code{roc.test} compares

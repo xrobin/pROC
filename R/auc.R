@@ -90,6 +90,7 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
   attr(auc, "roc") <- roc_utils_bare_curve(multiclass.roc)
   attr(auc, "average") <- average
   attr(auc, "versus") <- multiclass.roc$versus
+  attr(auc, "score") <- multiclass.roc$score
   if (average != "micro") {
     attr(auc, "aucs") <- unit.aucs
   }

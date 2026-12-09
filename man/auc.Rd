@@ -155,7 +155,8 @@ allow.invalid.partial.auc.correct = FALSE, ...)
       the univariate measure differs from their \eqn{M}):
       \deqn{auc=\frac{2}{c(c-1)}\sum{aucs}}{2/(count * (count -
       1))*sum(aucs)}
-      with aucs all the pairwise AUCs.}
+      with aucs all the pairwise AUCs. With \code{score="difference"}
+      it is \eqn{AUC_\mu}{AUCmu} (see \code{\link{multiclass.roc}}).}
     \item{\code{average="weighted"}}{the mean of the AUCs weighted by the
       number of observations: of the two classes for the AUC of a pair
       (one-vs-one), or of the class for the AUC of a class against the
@@ -188,6 +189,8 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   \item{average}{only for a multi-class AUC, as defined in argument.}
   \item{versus}{only for a multi-class AUC, \code{"one"} (one-vs-one) or
     \code{"rest"} (one-vs-rest), as the \code{versus} of the curve.}
+  \item{score}{only for a multivariate multi-class AUC, the
+    \code{score} of the curve.}
   \item{aucs}{only for a multi-class AUC, the AUC of each pair of
     classes (one-vs-one) or of each class (one-vs-rest), named as the
     curves. Not with \code{average="micro"}.}

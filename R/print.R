@@ -215,10 +215,11 @@ print.vus <- function(x, digits = max(3, getOption("digits") - 3), ...) {
 print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   percent <- ifelse(attr(x, "percent"), "%", "")
   partial <- !identical(attr(x, "partial.auc"), FALSE)
-  # What is not the default: partial AUC, one-vs-rest, average
+  # What is not the default: partial AUC, one-vs-rest, score, average
   details <- c(
     if (partial) paste0(attr(x, "partial.auc.focus"), " ", attr(x, "partial.auc")[1], percent, "-", attr(x, "partial.auc")[2], percent),
     if (attr(x, "versus") == "rest") "one-vs-rest",
+    if (identical(attr(x, "score"), "difference")) "AUC\u03bc",
     if (attr(x, "average") != "macro") paste(attr(x, "average"), "average")
   )
   cat("Multi-class ", if (partial && identical(attr(x, "partial.auc.correct"), TRUE)) "corrected ",
