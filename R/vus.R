@@ -25,7 +25,7 @@ vus <- function(roc) {
   UseMethod("vus")
 }
 
-vus.multiclass.roc <- function(roc) {
+vus.ordered.multiclass.roc <- function(roc) {
   data <- vus_data(roc)
   volume <- vus_value(data, multiclass_rows(roc)) * ifelse(roc$percent, 100, 1)
   attr(volume, "percent") <- roc$percent
@@ -34,25 +34,15 @@ vus.multiclass.roc <- function(roc) {
   volume
 }
 
-vus.mv.multiclass.roc <- function(roc) {
-  stop("'vus' needs a multiclass ROC curve of a single predictor, whose values order the classes.", call. = FALSE)
+vus.multiclass.roc <- vus.mv.multiclass.roc <- function(roc) {
+  stop("'vus' needs a multiclass ROC curve of ordered classes: build it with a single predictor and ordered = TRUE.", call. = FALSE)
 }
 
-# The order of the predictor across the levels of a multiclass curve: "<" if
-# it increases from the first level to the last one, ">" if it decreases. It
-# is the direction of the pairwise curves, which must agree.
+# The order of the predictor across the levels of an ordered multiclass
+# curve: "<" if it increases from the first level to the last one, ">" if it
+# decreases. It is the direction of all its pairwise curves.
 vus_direction <- function(mc) {
-  if (mc$versus != "one") {
-    stop("'vus' is not available for one-vs-rest curves: build the multiclass ROC curve with versus = \"one\".", call. = FALSE)
-  }
-  if (!is.null(mc$weights)) {
-    stop("'vus' is not available for multiclass ROC curves with observation 'weights'.", call. = FALSE)
-  }
-  direction <- unique(vapply(mc$rocs, `[[`, character(1), "direction"))
-  if (length(direction) > 1) {
-    stop("The pairwise curves have different directions: build the multiclass ROC curve with direction = \"<\" or \">\", the order of the predictor across 'levels'.", call. = FALSE)
-  }
-  direction
+  mc$rocs[[1]]$direction
 }
 
 # The data of the VUS of a multiclass curve, for each row of its data: the
@@ -394,8 +384,7 @@ formals(cov.hum)$method <- formals(roc.test.hum)$method <- "bootstrap"
 #   the first class of each threshold (columns);
 # - sizes: the number of observations of each class;
 # - scale: 100 in percent, 1 otherwise.
-vus_surface <- function(vus) {
-  mc <- roc_utils_curve_of_area(vus)
+vus_surface <- function(mc) {
   if (length(mc$levels) != 3) {
     stop("The ROC surface is only available for three classes.", call. = FALSE)
   }
@@ -418,11 +407,11 @@ vus_surface <- function(vus) {
 }
 
 # The points of the ROC surface: one row per pair of thresholds
-coords.vus <- function(vus, ...) {
+coords.ordered.multiclass.roc <- function(roc, ...) {
   if (...length() > 0) {
-    stop("'coords' of a vus returns all the points of the ROC surface and takes no other argument.", call. = FALSE)
+    stop("'coords' of ordered classes returns all the points of the ROC surface and takes no other argument.", call. = FALSE)
   }
-  surface <- vus_surface(vus)
+  surface <- vus_surface(roc)
   count <- length(surface$thresholds)
   first <- rep(seq_len(count), times = count:1)
   second <- sequence(count:1, from = seq_len(count))
@@ -453,11 +442,15 @@ vus_surface_grid <- function(surface) {
   )
 }
 
-# The ROC surface with persp(). Returns the viewing transformation of
-# persp(), invisibly.
-plot.vus <- function(x, ..., xlab = labels[1], ylab = labels[3], zlab = labels[2],
-                     xlim = limits, ylim = limits, zlim = limits,
-                     theta = 135, phi = 25, ticktype = "detailed") {
+# The ROC surface of three ordered classes with persp(): returns its viewing
+# transformation, invisibly. The pairwise curves with another number of
+# classes.
+plot.ordered.multiclass.roc <- function(x, ..., xlab = labels[1], ylab = labels[3], zlab = labels[2],
+                                        xlim = limits, ylim = limits, zlim = limits,
+                                        theta = 135, phi = 25, ticktype = "detailed") {
+  if (length(x$levels) != 3) {
+    return(NextMethod())
+  }
   surface <- vus_surface(x)
   labels <- paste0("True class fraction of ", surface$levels, ifelse(surface$scale == 100, " (%)", ""))
   limits <- c(0, surface$scale)

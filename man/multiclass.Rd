@@ -18,7 +18,7 @@ multiclass.roc(...)
 levels=base::levels(as.factor(response)), 
 percent=FALSE, direction = c("auto", "<", ">"),
 versus = c("one", "rest"), ..., weights = NULL,
-score = c("class", "difference"))
+score = c("class", "difference"), ordered = FALSE)
 
 }
 
@@ -67,6 +67,12 @@ score = c("class", "difference"))
     curves per pair of classes, one on the column of each class, or
     \dQuote{difference} for one curve per pair, on the difference of
     the two columns (see \sQuote{Details}).
+  }
+  \item{ordered}{if the classes are ordered by a single
+    \code{predictor}, in the order of \code{levels}. All the pairwise
+    curves then have the same \code{direction}: with \dQuote{auto},
+    that of the first and the last class. Only for one-vs-one curves
+    without \code{weights}. See \code{\link{vus}}.
   }
   \item{weights}{non-negative weights of the observations, as in
     \code{\link{roc}}. With \code{formula}, \code{weights} is evaluated
@@ -144,7 +150,7 @@ Multiclass curves can be plotted (see
 \code{\link{plot.multiclass.roc}}), and their AUC has a confidence
 interval, a variance and a comparison test (see
 \link[=var.multiclass.roc]{Confidence interval, variance and comparison of multiclass AUCs}). \code{\link{vus}} computes the volume under the ROC surface
-of a single predictor on ordered classes, and \code{\link{hum}} the
+of a curve of ordered classes (\code{ordered=TRUE}), and \code{\link{hum}} the
 hypervolume under the ROC manifold of one column of predictions per class. Smoothing is not implemented. The functions that work on a
 single curve, such as \code{\link{coords}}, can be applied to each
 curve in \code{rocs}.
@@ -152,7 +158,8 @@ curve in \code{rocs}.
 
 \value{
   A list of class \dQuote{multiclass.roc} if \code{predictor} is a vector
-  (univariate), or \dQuote{mv.multiclass.roc} if it is a matrix or
+  (univariate), also of class \dQuote{ordered.multiclass.roc} with
+  \code{ordered=TRUE}, or \dQuote{mv.multiclass.roc} if it is a matrix or
   data.frame (multivariate), with the following fields: 
   \item{auc}{the multi-class AUC, always computed: a numeric of class
     \dQuote{multiclass.auc} (univariate) or \dQuote{mv.multiclass.auc}

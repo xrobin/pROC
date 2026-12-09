@@ -50,7 +50,7 @@ multiclass_roc_univariate <- function(response, predictor,
                                       direction,
                                       versus = "one",
                                       weights = NULL,
-                                      ...) {
+                                      ..., ordered = FALSE) {
   multiclass.roc <- list(
     response = response,
     predictor = predictor,
@@ -68,6 +68,18 @@ multiclass_roc_univariate <- function(response, predictor,
   }
   multiclass.roc$levels <- levels
   multiclass.roc$versus <- versus
+  if (ordered) {
+    # one direction for all the pairs: that of the first and the last class
+    if (direction == "auto") {
+      of.level <- function(level) predictor[response %in% level & !is.na(predictor)]
+      direction <- roc_utils_auto_direction(of.level(levels[1]), of.level(levels[length(levels)]))
+      quiet.given <- function(..., quiet = FALSE) isTRUE(quiet)
+      if (!quiet.given(...)) {
+        message(sprintf("Setting direction: %s %s %s", levels[1], direction, levels[length(levels)]))
+      }
+    }
+    class(multiclass.roc) <- c("ordered.multiclass.roc", "multiclass.roc")
+  }
 
   if (versus == "rest") {
     rocs <- multiclass_rocs_rest(response, predictor, levels, percent, direction, weights, ...)
@@ -310,9 +322,25 @@ multiclass.roc.default <- function(response, predictor,
                                    versus = c("one", "rest"),
                                    ...,
                                    weights = NULL,
-                                   score = c("class", "difference")) {
+                                   score = c("class", "difference"),
+                                   ordered = FALSE) {
   versus <- match.arg(versus)
   score <- match.arg(score)
+  if (!isTRUE(ordered) && !isFALSE(ordered)) {
+    stop("'ordered' must be TRUE or FALSE.")
+  }
+  if (ordered) {
+    # the classes are ordered by a single predictor (see vus)
+    if (methods::is(predictor, "matrix") || methods::is(predictor, "data.frame")) {
+      stop("'ordered = TRUE' needs a single 'predictor', whose values order the classes.")
+    }
+    if (versus == "rest") {
+      stop("'ordered = TRUE' is only available for one-vs-one curves ('versus = \"one\"').")
+    }
+    if (!is.null(weights)) {
+      stop("'ordered = TRUE' is not available with observation 'weights'.")
+    }
+  }
   if (score == "difference" && versus == "rest") {
     stop("'score = \"difference\"' is only available for one-vs-one curves ('versus = \"one\"').")
   }
@@ -367,7 +395,7 @@ multiclass.roc.default <- function(response, predictor,
       stop("'score = \"difference\"' needs a 'predictor' with one column per class.")
     }
     direction <- match.arg(direction)
-    mc.roc <- multiclass_roc_univariate(response, predictor, levels, percent, direction, versus, weights, ...)
+    mc.roc <- multiclass_roc_univariate(response, predictor, levels, percent, direction, versus, weights, ..., ordered = ordered)
   }
   mc.roc$call <- match.call()
   return(mc.roc)

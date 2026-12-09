@@ -85,7 +85,11 @@ print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), ca
     formula.attrs <- attributes(terms(as.formula(x$call$formula), data = x$data))
     response.name <- rownames(formula.attrs$factors)[formula.attrs$response]
   }
-  cat("Data: ", predictor.name, " with ", length(x$levels), " levels of ", response.name, ": ", paste(x$levels, collapse = ", "), ".\n", sep = "")
+  if (inherits(x, "ordered.multiclass.roc")) {
+    cat("Data: ", predictor.name, " with ", length(x$levels), " ordered levels of ", response.name, ": ", paste(x$levels, collapse = paste0(" ", x$rocs[[1]]$direction, " ")), ".\n", sep = "")
+  } else {
+    cat("Data: ", predictor.name, " with ", length(x$levels), " levels of ", response.name, ": ", paste(x$levels, collapse = ", "), ".\n", sep = "")
+  }
 
   # AUC if exists
   if (!is.null(x$auc)) {

@@ -17,9 +17,9 @@ mc.uv.ovr <- multiclass.roc(mc.response, mc.marker, versus = "rest", quiet = TRU
 
 # Ordered classes: the marker increases from a to c, with ties, and a second
 # marker on the same observations
-mc.ordered <- multiclass.roc(mc.response, mc.marker, direction = "<")
+mc.ordered <- multiclass.roc(mc.response, mc.marker, direction = "<", ordered = TRUE)
 mc.marker2 <- round(as.integer(mc.response) + 2 * sin(seq_len(60) * 2.3), 1)
-mc.ordered2 <- multiclass.roc(mc.response, mc.marker2, direction = "<")
+mc.ordered2 <- multiclass.roc(mc.response, mc.marker2, direction = "<", ordered = TRUE)
 
 # The VUS over all the tuples, with the ties of Nakas & Yiannoutsos (2004,
 # p. 3440): 'x' is a list of the values of each class, in increasing order

@@ -1,10 +1,11 @@
 \encoding{UTF-8}
 \name{vus}
 \alias{vus}
+\alias{vus.ordered.multiclass.roc}
 \alias{vus.multiclass.roc}
 \alias{vus.mv.multiclass.roc}
-\alias{coords.vus}
-\alias{plot.vus}
+\alias{coords.ordered.multiclass.roc}
+\alias{plot.ordered.multiclass.roc}
 \alias{confint.vus}
 \alias{var.vus}
 \alias{cov.vus}
@@ -20,12 +21,12 @@
   that observations, one from each class, are in the order of the
   classes. Its confidence interval, variance and comparison test are
   computed with the bootstrap or a generalisation of the method of
-  DeLong. With three classes, \code{coords} returns the points of the
-  ROC surface and \code{plot} draws it.
+  DeLong. With three classes, \code{coords} of the curve returns the
+  points of the ROC surface and \code{plot} draws it.
 }
 \usage{
 vus(roc)
-\S3method{vus}{multiclass.roc}(roc)
+\S3method{vus}{ordered.multiclass.roc}(roc)
 \S3method{confint}{vus}(object, parm = "vus", level = 0.95, ...,
   method = c("delong", "bootstrap"), boot.n = 2000,
   boot.stratified = TRUE, sides = c("two.sided", "lower", "upper"),
@@ -43,20 +44,19 @@ vus(roc)
   progress = getOption("pROCProgress", interactive()), conf.level = 0.95,
   cl = NULL, ...)
 \S3method{are.paired}{vus}(roc1, roc2, ...)
-\S3method{coords}{vus}(vus, ...)
-\S3method{plot}{vus}(x, ..., xlab = labels[1], ylab = labels[3], zlab = labels[2],
+\S3method{coords}{ordered.multiclass.roc}(roc, ...)
+\S3method{plot}{ordered.multiclass.roc}(x, ..., xlab = labels[1], ylab = labels[3], zlab = labels[2],
   xlim = limits, ylim = limits, zlim = limits,
   theta = 135, phi = 25, ticktype = "detailed")
 }
 
 \arguments{
-  \item{roc}{a \dQuote{multiclass.roc} object from the
-    \code{\link{multiclass.roc}} function, with a single predictor and
-    one-vs-one curves, without observation weights. Its \code{levels}
-    give the order of the classes and its \code{direction} that of the
-    predictor (see \sQuote{Details}).
+  \item{roc, x}{a multiclass curve of ordered classes, from the
+    \code{\link{multiclass.roc}} function with \code{ordered=TRUE}.
+    Its \code{levels} give the order of the classes and its
+    \code{direction} that of the predictor (see \sQuote{Details}).
   }
-  \item{object, vus, roc1, roc2, x}{\dQuote{vus} objects from the
+  \item{object, vus, roc1, roc2}{\dQuote{vus} objects from the
     \code{vus} function. \code{roc2} can be missing in \code{roc.test}
     (see \sQuote{Details}).
   }
@@ -114,9 +114,8 @@ vus(roc)
 
   The classes are ordered as the \code{levels} of the multiclass curve,
   and the predictor increases from the first level to the last one with
-  \code{direction="<"}, or decreases with \code{direction=">"}. With
-  \code{direction="auto"} the direction of each pairwise curve is
-  chosen separately: \code{vus} stops if they disagree.
+  \code{direction="<"}, or decreases with \code{direction=">"} (see
+  \code{ordered} in \code{\link{multiclass.roc}}).
 
   The volume is estimated by the proportion of the tuples of
   observations, one from each class, that are in the order of the
@@ -195,7 +194,9 @@ vus(roc)
   \code{tcf1}, \code{tcf2} and \code{tcf3}, the true class fractions
   of the three classes in the order of the levels, in fraction or in
   percent. \code{plot} returns invisibly the viewing transformation
-  matrix of \code{\link{persp}}.
+  matrix of \code{\link{persp}}. With another number of classes,
+  \code{plot} draws the pairwise curves (see
+  \code{\link{plot.multiclass.roc}}).
 
   \code{confint} returns a \dQuote{confint.roc} data frame (see
   \code{\link[=confint.roc]{confint}}), \code{var} and \code{cov} a
@@ -230,7 +231,7 @@ data(aSAH)
 
 # The Glasgow outcome score from 5 (good recovery) to 3 (severe
 # disability): S100B increases as the outcome worsens
-mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(5, 4, 3), direction = "<")
+mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(5, 4, 3), ordered = TRUE)
 v <- vus(mc)
 v
 
@@ -240,12 +241,13 @@ var(v)
 roc.test(v)
 
 # Compare with NDKA on the same patients
-mc.ndka <- multiclass.roc(aSAH$gos6, aSAH$ndka, levels = c(5, 4, 3), direction = "<")
+mc.ndka <- multiclass.roc(aSAH$gos6, aSAH$ndka, levels = c(5, 4, 3),
+  direction = "<", ordered = TRUE)
 roc.test(v, vus(mc.ndka))
 
 # The ROC surface
-head(coords(v))
-plot(v, col = "lightblue")
+head(coords(mc))
+plot(mc, col = "lightblue")
 
 \dontrun{
 # With the bootstrap
