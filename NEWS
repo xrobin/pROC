@@ -13,16 +13,16 @@
     - ROC curves, smoothed curves and AUCs have a second class, 'basic.roc' or 'basic.auc': curves saved by an earlier version must be built again
   * Bumped dependencies to R >= 4.0.0, and ggplot2 >= 4.0.0
   * Added the 'weights' argument of 'roc' and 'multiclass.roc' (issue #96)
-  * Added the 'interpolate' argument of 'coords' and 'confint'
-  * Added the "rpp", "lift", "f1", "mcc" and "dor" coordinates (issue #215)
-  * New values of 'x' in 'coords':
-    - "precision-recall", with the Davis–Goadrich interpolation, also in 'ci.coords' (issue #171)
-    - "convex hull" (issue #216)
+  * 'coords':
+    - Added the 'interpolate' argument, also in 'confint'
+    - Added the "rpp", "lift", "f1", "mcc" and "dor" coordinates (issue #215)
+    - Added the "convex hull" value of 'x' (issue #216)
   * Added 'average.roc' to average ROC curves vertically, horizontally or by threshold, with binomial confidence intervals from 'confint' (issue #41)
   * Bootstrap operations can run in parallel with the new 'cl' argument (issue #46)
   * Restored progress bars in bootstrap operations
   * Documented the justification of the stratified bootstrap (issue #131)
   * Precision-recall:
+    - 'coords' and 'ci.coords' use the Davis–Goadrich interpolation with 'x = "precision-recall"' (issue #171)
     - Added the "precision.gain" and "recall.gain" coordinates (issue #173)
     - Added 'aupr' and 'auprg', the areas under the precision-recall and precision-recall-gain curves, with 'confint', 'var', 'cov', 'roc.test', 'are.paired' and plot methods (issue #176)
   * 'multiclass.roc' (issue #175):
