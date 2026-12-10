@@ -33,11 +33,12 @@ test_that("rocch of a list is exact on curves of the same class sizes", {
   hull <- rocch(list(a = a, b = b))
   expect_identical(hull$curve, c("a", "b", "b"))
   expect_equal(hull$threshold, c(0.5, 3.5, 5.5))
-  # Whole-number weights are counts
-  expect_identical(
-    rocch(list(r.s100b, roc(aSAH$outcome, aSAH$ndka, weights = rep(2, nrow(aSAH)), quiet = TRUE))),
-    rocch(list(r.s100b, roc(rep(aSAH$outcome, 2), rep(aSAH$ndka, 2), quiet = TRUE)))
+  # Fractional weights are not counts, even with the same class sizes:
+  # rounding would lose the vertices -Inf and 2.5
+  fractional <- roc(rep(0:1, each = 4), c(3, 4, 1, 2, 0, 3, 2, 3),
+    weights = c(0.5, 1.5, 1, 1, 0.5, 1.5, 1, 1), direction = "<", quiet = TRUE
   )
+  expect_equal(rocch(list(fractional, fractional))$threshold, rep(c(-Inf, 1.5, 2.5, Inf), each = 2))
 })
 
 test_that("rocch of a list takes percent curves, direction and the sensitivity focus", {

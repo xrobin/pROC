@@ -100,7 +100,7 @@ ggroc_name_list <- function(data, arg = "data") {
     names(data)[unnamed] <- which(unnamed)
   }
   if (any(duplicated(names(data)))) {
-    stop(sprintf("Names of '%s' must be unique", arg))
+    stop(sprintf("Names of '%s' must be unique", arg), call. = FALSE)
   }
   data
 }
