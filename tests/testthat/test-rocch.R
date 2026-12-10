@@ -26,6 +26,38 @@ test_that("rocch of a list gives the hull of all the curves", {
   )
 })
 
+test_that("rocch of a list is exact on curves of the same class sizes", {
+  a <- roc(controls = c(3, 0, 0, 2, 1, 6, 4, 3), cases = c(3, 6, 3, 1, 3, 4, 4, 6, 4, 4, 2), direction = "<", quiet = TRUE)
+  b <- roc(controls = c(3, 3, 1, 3, 1, 5, 2, 3), cases = c(4, 4, 0, 2, 0, 6, 6, 5, 1, 0, 4), direction = "<", quiet = TRUE)
+  # 2.5 of a (tn 4, tp 9) is collinear with 0.5 of a (2, 11) and 3.5 of b (7, 6)
+  hull <- rocch(list(a = a, b = b))
+  expect_identical(hull$curve, c("a", "b", "b"))
+  expect_equal(hull$threshold, c(0.5, 3.5, 5.5))
+  # Whole-number weights are counts
+  expect_identical(
+    rocch(list(r.s100b, roc(aSAH$outcome, aSAH$ndka, weights = rep(2, nrow(aSAH)), quiet = TRUE))),
+    rocch(list(r.s100b, roc(rep(aSAH$outcome, 2), rep(aSAH$ndka, 2), quiet = TRUE)))
+  )
+})
+
+test_that("rocch of a list takes percent curves, direction and the sensitivity focus", {
+  percent <- rocch(list(s100b = r.s100b.percent, ndka = r.ndka.percent))
+  expect_equal(percent$specificity, rocch(list(s100b = r.s100b, ndka = r.ndka))$specificity * 100)
+  mirrored <- roc(aSAH$outcome, -aSAH$s100b, direction = ">", quiet = TRUE)
+  expect_equal(rocch(list(mirrored, r.ndka))$threshold, c(3.44, -0.065, -0.205, -0.51))
+  # -Inf of s100b and 1 of wfns are the same point
+  hull <- rocch(list(auc(r.s100b, partial.auc = c(1, 0.9), partial.auc.focus = "se"), r.wfns))
+  expect_identical(hull$curve, c("1", "2", "2", "2", "2", "2"))
+  expect_equal(lapply(hull$threshold, as.character), list("-Inf", "1", "2", "4", "5", "Inf"))
+})
+
+test_that("rocch of a list names the curves as ggroc does", {
+  curves <- list(r.s100b, r.ndka, r.wfns)
+  names(curves)[2] <- "ndka"
+  expect_identical(unique(rocch(curves)$curve), c("ndka", "3", "1"))
+  expect_error(rocch(list(a = r.s100b, a = r.ndka)), "unique")
+})
+
 test_that("rocch of a list of one curve adds its name", {
   expect_identical(rocch(list(a = r.s100b)), cbind(curve = "a", coords(r.s100b, "convex hull"), stringsAsFactors = FALSE))
 })
@@ -61,6 +93,8 @@ test_that("rocch refuses what has no thresholds or mixes scales", {
   expect_error(rocch(auc(smooth(r.s100b))), "smoothed")
   expect_error(rocch(list(r.s100b, smooth(r.s100b))), "smoothed")
   expect_error(rocch(list(r.s100b, r.s100b.percent)), "percent")
+  # before any computation
+  expect_no_warning(expect_error(rocch(list(auc(r.ndka, partial.auc = c(0.51, 0.505)), r.s100b.percent)), "percent"))
   expect_error(rocch(list()), "at least one")
   expect_error(rocch(list(r.s100b, 1)), "must be 'roc' or 'auc'")
   expect_error(rocch(aupr(r.s100b)))

@@ -23,11 +23,12 @@ rocch <- function(x, ...) {
 
 rocch.roc <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
   chkDots(...)
-  coords(x, "convex hull", ret = ret)
+  coords(x, "convex hull", ret = roc_utils_match_coords_ret_args(ret, call = sys.call(-1)))
 }
 
 rocch.auc <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
-  rocch(roc_utils_with_auc(x), ret = ret, ...)
+  chkDots(...)
+  rocch(roc_utils_with_auc(x), ret = roc_utils_match_coords_ret_args(ret, call = sys.call(-1)))
 }
 
 rocch.smooth.roc <- function(x, ...) {
@@ -44,19 +45,16 @@ rocch.list <- function(x, ret = c("threshold", "specificity", "sensitivity"), ..
   if (!all(vapply(x, inherits, logical(1), c("roc", "smooth.roc", "auc")))) {
     stop("All the elements of 'x' must be 'roc' or 'auc' objects.", call. = FALSE)
   }
-  ret <- roc_utils_match_coords_ret_args(ret)
-  name <- names(x)
-  if (is.null(name)) {
-    name <- rep("", length(x))
-  }
-  name[name == ""] <- seq_along(x)[name == ""]
-  # A vertex of the joint hull is a vertex of the hull of its own curve
-  vertices <- lapply(x, rocch, ret = union(c("specificity", "sensitivity"), ret))
+  ret <- roc_utils_match_coords_ret_args(ret, call = sys.call(-1))
+  x <- ggroc_name_list(x, "x")
   curves <- lapply(x, function(curve) if (inherits(curve, "auc")) roc_utils_curve_of_area(curve) else curve)
   percent <- vapply(curves, function(curve) curve$percent, logical(1))
   if (length(unique(percent)) > 1) {
     stop("The ROC curves must all have the same 'percent'.", call. = FALSE)
   }
+  # A vertex of the joint hull is a vertex of the hull of its own curve
+  vertices <- lapply(x, rocch, ret = union(c("specificity", "sensitivity"), ret))
+  name <- names(x)
   found <- !vapply(vertices, is.null, logical(1)) # NULL: no point in a partial AUC
   if (!any(found)) {
     return(NULL)
@@ -82,7 +80,7 @@ rocch.list <- function(x, ret = c("threshold", "specificity", "sensitivity"), ..
       unlist(lapply(vertices, `[[`, col), use.names = FALSE)
     }
   }
-  res <- res[on.hull, , drop = FALSE][order(points$specificity[on.hull], -points$sensitivity[on.hull]), , drop = FALSE]
+  res <- res[on.hull, , drop = FALSE][order(points$specificity[on.hull]), , drop = FALSE]
   rownames(res) <- NULL
   res
 }

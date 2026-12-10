@@ -39,17 +39,17 @@ rocch(x, ...)
 \details{
   With one curve, \code{rocch} returns the same as
   \code{\link{coords}(x, "convex hull", ret = ret)}: see there for the
-  definition of the vertices. With an \dQuote{auc} object, only the
-  thresholds within its partial AUC are considered: pass the curve to
-  consider all its thresholds.
+  definition of the vertices. With an \dQuote{auc} object, or a curve
+  with a partial AUC, only the thresholds within the partial AUC are
+  considered.
 
-  With a list, the vertices are those of the convex hull of all the
-  points of all the curves (or within the partial AUC of each
-  \dQuote{auc} object). Each vertex is a vertex of the hull of its own
-  curve. A point of several curves is reported once for each of them.
-  When the curves have the same class sizes, the vertices are decided
-  exactly, like those of one curve. Otherwise they are decided on the
-  sensitivities and specificities, in floating point.
+  With a list, the vertices are those of the convex hull of the points
+  of all the curves considered. Each vertex is a vertex of the hull of
+  its own curve. Every threshold at a vertex is reported, also when
+  several curves have that point. When the curves have the same class
+  sizes and whole-number (or no) observation weights, the vertices are
+  decided exactly, like those of one curve. Otherwise they are decided
+  on the sensitivities and specificities, in floating point.
 
   Smoothed curves have no thresholds and are not supported.
 }
