@@ -369,6 +369,9 @@ S3method("geom_errorbar_confint", "confint.roc")
 S3method("geom_errorbar_confint", "list")
 S3method("geom_errorbar_confint", "default")
 S3method("geom_errorbar_confint", "ci")
+
+export(geom_boxplot_average)
+S3method("geom_boxplot_average", "average.roc")
 # Delayed registration: ggplot2 is in Suggests (R >= 3.6)
 S3method(ggplot2::ggplot_add, ggroc_layer)
 

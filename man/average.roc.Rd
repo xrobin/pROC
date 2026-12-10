@@ -171,7 +171,8 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
 
   \code{boxplot} returns invisibly a list with the statistics of
   \code{\link{boxplot}} of each coordinate, named \dQuote{sensitivity}
-  and/or \dQuote{specificity}.
+  and/or \dQuote{specificity}. \code{\link{geom_boxplot_average}} draws
+  the same boxplots on a \code{\link{ggroc}} plot.
 }
 
 \references{
@@ -191,7 +192,7 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
 \seealso{
   \code{\link{roc}}, \code{\link{auc}}, \code{\link{coords}},
   \code{\link[=confint.roc]{confint}}, \code{\link{quantile}},
-  \code{\link{boxplot}}
+  \code{\link{boxplot}}, \code{\link{geom_boxplot_average}}
 }
 
 \examples{
@@ -235,6 +236,7 @@ if (requireNamespace("ggplot2", quietly = TRUE)) {
     ggplot2::scale_colour_manual(values = c(rep("grey60", 5), "black")) +
     ggplot2::scale_linewidth_manual(values = c(rep(0.4, 5), 1.2)) +
     geom_errorbar_confint(confint(average))
+  ggroc(average) + geom_boxplot_average(average)
 }
 }
 

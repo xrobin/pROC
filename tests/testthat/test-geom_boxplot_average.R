@@ -1,0 +1,133 @@
+# Five curves on parts of aSAH, as in test-average.roc.R
+fold <- rep(1:5, length.out = nrow(aSAH))
+fold.rocs <- lapply(1:5, function(k) {
+  roc(aSAH$outcome[fold == k], aSAH$s100b[fold == k], levels = c("Good", "Poor"), direction = "<")
+})
+fold.rocs.percent <- lapply(fold.rocs, function(r) {
+  roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
+})
+
+# The boxes of a layer, with their position and orientation, and those of
+# boxplot.average.roc. With 5 curves the hinges of ggplot2 (quantile type 7)
+# are those of boxplot (fivenum).
+layer_boxes <- function(plot, i) {
+  data <- ggplot2::layer_data(plot, i)
+  flipped <- isTRUE(data$flipped_aes[1])
+  boxes <- if (flipped) {
+    data.frame(at = data$y, data[c("xmin", "xlower", "xmiddle", "xupper", "xmax")])
+  } else {
+    data.frame(at = data$x, data[c("ymin", "lower", "middle", "upper", "ymax")])
+  }
+  boxes <- boxes[order(boxes$at), ]
+  list(flipped = flipped, at = boxes$at, stats = unname(t(as.matrix(boxes[-1]))))
+}
+boxplot_boxes <- function(stats, at) {
+  o <- order(at)
+  list(at = at[o], stats = unname(stats$stats[, o, drop = FALSE]))
+}
+
+test_that("geom_boxplot_average draws the boxes of boxplot.average.roc", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+
+  # vertical: boxes of the sensitivities at the specificities
+  vertical <- average.roc(fold.rocs)
+  p <- ggroc(vertical) + geom_boxplot_average(vertical)
+  expect_identical(layer_geom_classes(p), c("GeomLine", "GeomRocBoxplot"))
+  stats <- boxplot(vertical)
+  boxes <- layer_boxes(p, 2)
+  expect_false(boxes$flipped)
+  # the x scale of ggroc is reversed
+  expected <- boxplot_boxes(stats$sensitivity, -seq(0, 1, 0.1))
+  expect_equal(boxes$at, expected$at)
+  expect_equal(boxes$stats, expected$stats)
+  # with legacy axes, at 1 - specificity
+  boxes <- layer_boxes(ggroc(vertical, legacy.axes = TRUE) + geom_boxplot_average(vertical), 2)
+  expect_equal(boxes$at, seq(0, 1, 0.1))
+
+  # horizontal: boxes of the specificities at the sensitivities
+  horizontal <- average.roc(fold.rocs, "horizontal")
+  at <- c(0.3, 0.6, 0.9)
+  p <- ggroc(horizontal) + geom_boxplot_average(horizontal, sensitivities = at)
+  stats <- boxplot(horizontal, sensitivities = at)
+  boxes <- layer_boxes(p, 2)
+  expect_true(boxes$flipped)
+  expected <- boxplot_boxes(stats$specificity, at)
+  expect_equal(boxes$at, expected$at)
+  # (on the reversed scale)
+  expect_equal(boxes$stats, -expected$stats[5:1, ])
+  boxes <- layer_boxes(ggroc(horizontal, legacy.axes = TRUE) + geom_boxplot_average(horizontal, sensitivities = at), 2)
+  expect_equal(boxes$stats, 1 - expected$stats[5:1, ])
+
+  # threshold: both, at the points of the average curve, with percent
+  threshold <- average.roc(fold.rocs.percent, "threshold")
+  at <- c(0.1, 0.2, 0.3, 0.5)
+  p <- ggroc(threshold) + geom_boxplot_average(threshold, thresholds = at)
+  expect_identical(layer_geom_classes(p), c("GeomLine", "GeomRocBoxplot", "GeomRocBoxplot"))
+  stats <- boxplot(threshold, thresholds = at)
+  means <- confint(threshold, thresholds = at, level = 0)
+  se <- means$lower[means$parm == "sensitivity"]
+  sp <- means$lower[means$parm == "specificity"]
+  # (in the order of boxplot: specificity, then sensitivity)
+  boxes <- layer_boxes(p, 2)
+  expected <- boxplot_boxes(stats$specificity, se)
+  expect_equal(boxes$at, expected$at)
+  expect_equal(boxes$stats, -expected$stats[5:1, ])
+  boxes <- layer_boxes(p, 3)
+  expected <- boxplot_boxes(stats$sensitivity, -sp)
+  expect_equal(boxes$at, expected$at)
+  expect_equal(boxes$stats, expected$stats)
+  # the width scales with percent
+  vertical.boxes <- ggplot2::layer_data(p, 3)
+  expect_equal(vertical.boxes$xmax - vertical.boxes$xmin, rep(4, 4))
+})
+
+test_that("geom_boxplot_average draws whole boxes at the limits of the axis", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  vertical <- average.roc(fold.rocs)
+  # ggplot2's own boxes lose the side beyond the limits of the scale of ggroc
+  plain <- ggroc(vertical) + ggplot2::geom_boxplot(
+    ggplot2::aes(x = specificity, y = sensitivity, group = specificity),
+    data = data.frame(specificity = rep(c(0, 1), each = 3), sensitivity = c(0.9, 1, 1, 0.2, 0.3, 0.5)),
+    width = 0.04, inherit.aes = FALSE
+  )
+  expect_warning(ggplot2::ggplotGrob(plain))
+  expect_no_warning(ggplot2::ggplotGrob(ggroc(vertical) + geom_boxplot_average(vertical)))
+  expect_no_warning(ggplot2::ggplotGrob(ggroc(vertical, legacy.axes = TRUE) + geom_boxplot_average(vertical)))
+})
+
+test_that("geom_boxplot_average takes the points and the arguments of geom_boxplot", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  vertical <- average.roc(fold.rocs)
+  p <- ggroc(vertical) + geom_boxplot_average(vertical, spec = c(0.2, 0.8), fill = "red", width = 0.1)
+  data <- ggplot2::layer_data(p, 2)
+  expect_equal(sort(data$x), c(-0.8, -0.2))
+  expect_identical(unique(data$fill), "red")
+  expect_equal(data$xmax - data$xmin, c(0.1, 0.1))
+})
+
+test_that("geom_boxplot_average checks its arguments", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  vertical <- average.roc(fold.rocs)
+  threshold <- average.roc(fold.rocs, "threshold")
+  # as boxplot.average.roc
+  expect_error(geom_boxplot_average(vertical, sensitivities = 0.5), "unused argument (sensitivities = 0.5)", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, specificities = 2), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
+  expect_error(geom_boxplot_average(threshold, thresholds = "a"), "'thresholds' must be numbers.", fixed = TRUE)
+  # what the points set
+  expect_error(geom_boxplot_average(vertical, orientation = "y"), "'orientation' is set by the averaging method (\"vertical\").", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, x = 0.5), "'x' is set by 'specificities'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(threshold, mapping = ggplot2::aes(group = 1)), "'mapping' cannot set 'group': it is set by 'thresholds'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(r.s100b), "no applicable method", fixed = TRUE)
+})
+
+test_that("geom_boxplot_average draws the boxes in the coordinates of the plot", {
+  vertical <- average.roc(fold.rocs)
+  expect_ggroc_doppelganger("geom_boxplot_average-vertical", ggroc(vertical) + geom_boxplot_average(vertical))
+  threshold <- average.roc(fold.rocs.percent, "threshold")
+  expect_ggroc_doppelganger(
+    "geom_boxplot_average-threshold-legacy-percent",
+    ggroc(threshold, legacy.axes = TRUE) + geom_boxplot_average(threshold, thresholds = c(0.1, 0.2, 0.3, 0.5), fill = "lightgrey")
+  )
+})
