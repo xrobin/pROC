@@ -397,6 +397,10 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   International Conference on Machine Learning}, 233--240. DOI:
   \doi{10.1145/1143844.1143874}.
 
+  Chris Drummond and Robert C. Holte (2006) ``Cost curves: An improved
+  method for visualizing classifier performance''. \emph{Machine
+  Learning} \bold{65}(1), 95--130. DOI: \doi{10.1007/s10994-006-8199-5}.
+
   Peter A. Flach and Meelis Kull (2015) ``Precision-Recall-Gain Curves:
   PR Analysis Done Right''. \emph{Advances in Neural Information
   Processing Systems} \bold{28}.
@@ -450,6 +454,15 @@ coords(roc1, "best")
 coords(roc1, "best", best.method = "closest.topleft")
 # With weights
 coords(roc1, "best", best.weights = c(2, 0.2))
+
+# The thresholds that are the best for some weights
+coords(roc1, "convex hull")
+# The cost curve (Drummond and Holte, 2006) is the lower envelope of the
+# lines of normalized expected cost of these thresholds
+hull <- coords(roc1, "convex hull", ret = c("fpr", "fnr"))
+plot(NA, xlim = c(0, 1), ylim = c(0, 1),
+     xlab = "Probability cost", ylab = "Normalized expected cost")
+segments(0, hull$fpr, 1, hull$fnr)
 
 # Return other values
 coords(roc1, "best", ret = c("threshold", "accuracy", "ppv", "npv"))
