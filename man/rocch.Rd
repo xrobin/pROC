@@ -1,0 +1,103 @@
+\encoding{UTF-8}
+\name{rocch}
+\alias{rocch}
+\alias{rocch.roc}
+\alias{rocch.auc}
+\alias{rocch.list}
+\alias{rocch.smooth.roc}
+\alias{rocch.multiclass.roc}
+\alias{rocch.mv.multiclass.roc}
+\alias{rocch.multiclass.auc}
+\alias{rocch.mv.multiclass.auc}
+
+\title{
+  ROC convex hull of one or several curves
+}
+\description{
+  This function returns the thresholds whose points are the vertices of
+  the ROC convex hull (Provost and Fawcett, 2001) of one curve, or of
+  several curves together: the thresholds that are optimal for some
+  cost and prevalence, and with several curves, which curve they come
+  from.
+}
+\usage{
+rocch(x, ...)
+\S3method{rocch}{roc}(x, ret = c("threshold", "specificity", "sensitivity"), ...)
+\S3method{rocch}{auc}(x, ret = c("threshold", "specificity", "sensitivity"), ...)
+\S3method{rocch}{list}(x, ret = c("threshold", "specificity", "sensitivity"), ...)
+}
+
+\arguments{
+  \item{x}{a \dQuote{roc} object from the \code{\link{roc}} function,
+    an \dQuote{auc} object from the \code{\link{auc}} function, or a
+    list of these, with the same \code{percent}.
+  }
+  \item{ret}{the coordinates to return, as in \code{\link{coords}}.}
+  \item{\dots}{ignored, with a warning.}
+}
+
+\details{
+  With one curve, \code{rocch} returns the same as
+  \code{\link{coords}(x, "convex hull", ret = ret)}: see there for the
+  definition of the vertices. With an \dQuote{auc} object, only the
+  thresholds within its partial AUC are considered: pass the curve to
+  consider all its thresholds.
+
+  With a list, the vertices are those of the convex hull of all the
+  points of all the curves (or within the partial AUC of each
+  \dQuote{auc} object). Each vertex is a vertex of the hull of its own
+  curve. A point of several curves is reported once for each of them.
+  When the curves have the same class sizes, the vertices are decided
+  exactly, like those of one curve. Otherwise they are decided on the
+  sensitivities and specificities, in floating point.
+
+  Smoothed curves have no thresholds and are not supported.
+}
+
+\value{
+  A \code{data.frame} of the vertices, by increasing specificity, with
+  \code{ret} as columns. With a list, it has a first column
+  \dQuote{curve} with the names of the list, or the indices of the
+  curves without names. The \dQuote{threshold} column holds the
+  thresholds as numbers if all the curves are numeric, as an ordered
+  factor if they are all ordered with the same levels, and as a list
+  otherwise.
+
+  \code{NULL}, with a warning, if no threshold is within the partial
+  AUC.
+}
+
+\references{
+  Foster Provost and Tom Fawcett (2001) ``Robust Classification for
+  Imprecise Environments''. \emph{Machine Learning} \bold{42}(3),
+  203--231. DOI: \doi{10.1023/A:1007601015854}.
+}
+
+\seealso{
+  \code{\link{coords}}, \code{\link{roc}}
+}
+
+\examples{
+data(aSAH)
+roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
+roc.wfns <- roc(aSAH$outcome, aSAH$wfns)
+roc.ndka <- roc(aSAH$outcome, aSAH$ndka)
+
+# One curve
+rocch(roc.s100b)
+
+# Several curves: which curve and threshold are optimal for some cost
+hull <- rocch(list(s100b = roc.s100b, wfns = roc.wfns, ndka = roc.ndka))
+hull
+
+# Draw the hull, closed at the corner of specificity 1
+plot(roc.s100b)
+lines(roc.wfns, col = "grey")
+lines(roc.ndka, col = "grey")
+lines(c(hull$specificity, 1), c(hull$sensitivity, 0), col = "red", lty = 2)
+}
+
+\keyword{univar}
+\keyword{nonparametric}
+\keyword{utilities}
+\keyword{roc}

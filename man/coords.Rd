@@ -422,7 +422,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 }
 
 \seealso{
-\code{\link{roc}}, \code{\link[=confint.roc]{confint}}
+\code{\link{roc}}, \code{\link[=confint.roc]{confint}},
+\code{\link{rocch}} for the convex hull of several curves
 }
 \examples{
 data(aSAH)
