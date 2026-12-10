@@ -20,7 +20,8 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
 \S3method{confint}{average.roc}(object, parm, level = 0.95, ...,
   k = object$curves)
 \S3method{quantile}{average.roc}(x, probs = seq(0, 1, 0.25), ..., type = 1)
-\S3method{boxplot}{average.roc}(x, ..., pars = NULL, add = FALSE)
+\S3method{boxplot}{average.roc}(x, specificities, sensitivities, thresholds,
+  ..., add = FALSE)
 }
 
 \arguments{
@@ -38,13 +39,22 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
     It can be left out.
   }
   \item{level}{the confidence level.}
-  \item{\dots}{where to compute the intervals, quantiles or boxplots:
-    \code{specificities}
+  \item{specificities, sensitivities, thresholds}{where to compute the
+    intervals, quantiles or boxplots, given in \code{\dots} to
+    \code{confint} and \code{quantile}: \code{specificities}
     (\code{method = "vertical"}) or \code{sensitivities}
     (\dQuote{horizontal}), by default from 0 to 1 (or 100 with
     \code{percent}) by 0.1 (or 10), or \code{thresholds}
     (\dQuote{threshold}), by default 11 of those of the average curve at
-    regular intervals of their ranks.
+    regular intervals of their ranks. Only the argument of the method
+    can be given.
+  }
+  \item{\dots}{for \code{confint} and \code{quantile}, the points
+    (see above). For \code{boxplot}, further arguments passed to
+    \code{\link{boxplot}}, such as \code{col}. The width of the boxes,
+    \code{boxwex}, is 0.04 (or 4 with \code{percent}) by default. Their
+    positions (\code{at}) and directions (\code{horizontal}) are set by
+    the points and the method.
   }
   \item{k}{the number of observations of the binomial distribution: by
     default, the number of curves that were averaged.
@@ -54,10 +64,6 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
   }
   \item{type}{the type of the quantiles, passed to
     \code{\link{quantile}}.
-  }
-  \item{pars}{a list of graphical parameters passed to
-    \code{\link{bxp}}. The width of the boxes, \code{boxwex}, is 0.04
-    (or 4 with \code{percent}) by default.
   }
   \item{add}{if \code{FALSE}, the average curve is plotted with
     \code{\link[=plot.roc]{plot}} before the boxplots.
@@ -220,8 +226,7 @@ arrows(confint(average))
 # How much the folds differ
 quantile(average, c(0.025, 0.975))
 boxplot(average)
-boxplot(average.roc(rocs, method = "threshold"),
-        pars = list(boxfill = "lightgrey"))
+boxplot(average.roc(rocs, method = "threshold"), col = "lightgrey")
 
 # With ggplot2: the curves of the folds, their average and its intervals
 if (requireNamespace("ggplot2", quietly = TRUE)) {

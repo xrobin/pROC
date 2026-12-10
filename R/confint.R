@@ -323,7 +323,7 @@ confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curv
     stop("'k' must be a single positive number.")
   }
   one <- if (object$percent) 100 else 1
-  points <- average_roc_points(object, ...)
+  points <- average_roc_points(object, list(...))
   bounds <- lapply(points$means, function(mean) average_roc_binomial_ci(mean / one, k, level) * one)
   frame <- data.frame(
     input = points$input, x = rep(points$at, length(bounds)), parm = rep(names(bounds), each = length(points$at)),

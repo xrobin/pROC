@@ -477,10 +477,10 @@ test_that("the mean of the curves is the average curve at any point, steps inclu
   threshold <- average.roc(fold.rocs, "threshold")
   smoothed <- average.roc(c(lapply(fold.rocs[1:2], smooth), fold.rocs[3:5]))
   points <- list(
-    average_roc_points(vertical, specificities = c(seq(0, 1, 0.01), unique(vertical$specificities))),
-    average_roc_points(horizontal, sensitivities = c(seq(0, 1, 0.01), unique(horizontal$sensitivities))),
-    average_roc_points(threshold, thresholds = c(threshold$thresholds, seq(-1, 3, 0.013))),
-    average_roc_points(smoothed, specificities = c(seq(0, 1, 0.01), unique(smoothed$specificities)))
+    average_roc_points(vertical, list(specificities = c(seq(0, 1, 0.01), unique(vertical$specificities)))),
+    average_roc_points(horizontal, list(sensitivities = c(seq(0, 1, 0.01), unique(horizontal$sensitivities)))),
+    average_roc_points(threshold, list(thresholds = c(threshold$thresholds, seq(-1, 3, 0.013)))),
+    average_roc_points(smoothed, list(specificities = c(seq(0, 1, 0.01), unique(smoothed$specificities))))
   )
   for (p in points) {
     for (coordinate in names(p$means)) {
@@ -505,20 +505,39 @@ test_that("boxplot of an average curve draws the boxplots of the curves at the p
   folds <- sapply(fold.rocs, function(r) coords(r, c(0.2, 0.5, 0.8), input = "specificity")$sensitivity)
   expect_identical(stats, list(sensitivity = boxplot(split(folds, row(folds)), names = c("0.2", "0.5", "0.8"), plot = FALSE)))
   expect_invisible(boxplot(vertical, add = TRUE))
+  # the points by default, matched as in confint
+  expect_identical(boxplot(vertical)$sensitivity$names, as.character(confint(vertical)$x))
+  expect_identical(boxplot(vertical, spec = c(0.2, 0.5, 0.8)), stats)
+  # '...' goes to boxplot
+  expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), col = "red", border = "blue"), stats)
+  expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), range = 0)$sensitivity$out, numeric(0))
   # both coordinates with threshold averaging
   threshold <- average.roc(fold.rocs, "threshold")
-  stats <- boxplot(threshold, pars = list(boxfill = "grey"))
+  stats <- boxplot(threshold, col = "grey")
   expect_identical(names(stats), c("specificity", "sensitivity"))
   expect_identical(stats$sensitivity$names, as.character(confint(threshold)$x[1:11]))
-  expect_error(boxplot(vertical, col = "red"), "unused argument (col = \"red\")", fixed = TRUE)
-  expect_error(boxplot(vertical, pars = "red"), "'pars' must be a list.", fixed = TRUE)
+})
+
+test_that("boxplot of an average curve checks its arguments", {
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  vertical <- average.roc(fold.rocs)
+  threshold <- average.roc(fold.rocs, "threshold")
+  # only the points of the method, as in confint
+  expect_error(boxplot(vertical, sensitivities = 0.5), "unused argument (sensitivities = 0.5)", fixed = TRUE)
+  expect_error(boxplot(threshold, specificities = 0.5), "unused argument (specificities = 0.5)", fixed = TRUE)
+  expect_error(boxplot(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
+  # the points set the positions and directions of the boxes, first
+  expect_error(boxplot(vertical, at = 0.1), "'at' is set by 'specificities'.", fixed = TRUE)
+  expect_error(boxplot(threshold, specificities = 90, at = 0.1), "'at' is set by 'thresholds'.", fixed = TRUE)
+  expect_error(boxplot(average.roc(fold.rocs, "horizontal"), horizontal = FALSE), "'horizontal' is set by the averaging method (\"horizontal\").", fixed = TRUE)
 })
 
 test_that("boxplot of an average curve draws boxes in the coordinates of the plot", {
   expect_doppelganger("average.roc-boxplot-vertical", function() boxplot(average.roc(fold.rocs)))
   expect_doppelganger("average.roc-boxplot-horizontal", function() {
     plot(average.roc(fold.rocs, "horizontal"), col = "blue")
-    boxplot(average.roc(fold.rocs, "horizontal"), sensitivities = c(0.3, 0.6, 0.9), pars = list(boxfill = "lightblue"), add = TRUE)
+    boxplot(average.roc(fold.rocs, "horizontal"), sensitivities = c(0.3, 0.6, 0.9), col = "lightblue", add = TRUE)
   })
   percent <- average.roc(lapply(fold.rocs, function(r) {
     roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)

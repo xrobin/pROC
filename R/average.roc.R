@@ -134,8 +134,8 @@ average_roc_threshold_points <- function(roc, thresholds) {
 # The points of an average curve where confint, quantile and boxplot look at
 # what was averaged: the sensitivity at 'specificities' (vertical), the
 # specificity at 'sensitivities' (horizontal), or both at 'thresholds' of the
-# average curve (threshold). '...' holds these points, matched as the argument
-# of a function is, 11 by default. Returns:
+# average curve (threshold). 'points' is a list of these points, matched as
+# the arguments of a function are, 11 by default. Returns:
 # - input: what the points are ("specificity", "sensitivity" or "threshold");
 # - at: the points;
 # - means: the average curve at the points, by coordinate;
@@ -143,15 +143,14 @@ average_roc_threshold_points <- function(roc, thresholds) {
 #   matrix with one column per curve. Each curve is evaluated by the same rule
 #   as the average, so their mean is the average curve, steps included.
 # Errors name the call of the caller.
-average_roc_points <- function(object, ...) {
-  call <- sys.call(-1)
+average_roc_points <- function(object, points = list(), call = sys.call(-1)) {
   one <- if (object$percent) 100 else 1
   where <- switch(object$method,
     vertical = function(specificities = seq(0, 100, 10) / (100 / one)) specificities,
     horizontal = function(sensitivities = seq(0, 100, 10) / (100 / one)) sensitivities,
     threshold = function(thresholds = object$thresholds[unique(round(seq(1, length(object$thresholds), length.out = 11)))]) thresholds
   )
-  at <- where(...)
+  at <- do.call("where", points)
   if (object$method == "threshold") {
     if (is.ordered(object$thresholds)) {
       if (is.numeric(at)) {
@@ -211,7 +210,7 @@ print.average.roc <- function(x, digits = max(3, getOption("digits") - 3), call 
 quantile.average.roc <- function(x, probs = seq(0, 1, 0.25), ..., type = 1) {
   # (quantile checks 'probs')
   names <- names(quantile(0, probs, type = type))
-  points <- average_roc_points(x, ...)
+  points <- average_roc_points(x, list(...))
   quantiles <- lapply(points$runs, function(runs) {
     matrix(apply(runs, 1, quantile, probs = probs, type = type, names = FALSE), nrow(runs), length(probs), byrow = TRUE)
   })
@@ -227,25 +226,32 @@ quantile.average.roc <- function(x, probs = seq(0, 1, 0.25), ..., type = 1) {
 # Boxplots of the curves that were averaged, at the points of
 # confint.average.roc, on the plot of the average curve: of the sensitivity
 # (vertical boxes, at the specificity of the point) and/or of the specificity
-# (horizontal boxes, at its sensitivity). Returns the statistics of boxplot()
-# by coordinate.
-boxplot.average.roc <- function(x, ..., pars = NULL, add = FALSE) {
-  if (!is.null(pars) && !is.list(pars)) {
-    stop("'pars' must be a list.")
+# (horizontal boxes, at its sensitivity). The points are given as in confint
+# (the argument of the method only), and '...' goes to boxplot(). Returns the
+# statistics of boxplot() by coordinate.
+boxplot.average.roc <- function(x, specificities, sensitivities, thresholds, ..., add = FALSE) {
+  # where and in which direction the boxes are drawn is set by the points
+  dots <- names(substitute(list(...)))
+  if ("at" %in% dots) {
+    stop(sprintf("'at' is set by '%s'.", c(vertical = "specificities", horizontal = "sensitivities", threshold = "thresholds")[[x$method]]))
   }
-  points <- average_roc_points(x, ...)
+  if ("horizontal" %in% dots) {
+    stop(sprintf("'horizontal' is set by the averaging method (\"%s\").", x$method))
+  }
+  given <- c(specificities = !missing(specificities), sensitivities = !missing(sensitivities), thresholds = !missing(thresholds))
+  points <- average_roc_points(x, mget(names(given)[given]))
   if (!add) {
     plot(x)
   }
-  # (bxp takes the first of repeated 'pars')
-  pars <- c(pars, list(boxwex = if (x$percent) 4 else 0.04))
+  draw <- function(groups, at, horizontal, ..., boxwex = if (x$percent) 4 else 0.04) {
+    boxplot(groups, at = at, horizontal = horizontal, add = TRUE, axes = FALSE, boxwex = boxwex, ...)
+  }
   stats <- sapply(names(points$runs), function(coordinate) {
     runs <- points$runs[[coordinate]]
-    stats <- boxplot(split(runs, row(runs)), names = as.character(points$at), plot = FALSE)
+    groups <- stats::setNames(split(runs, row(runs)), as.character(points$at))
     other <- setdiff(c("sensitivity", "specificity"), coordinate)
     at <- if (points$input == other) points$at else points$means[[other]]
-    bxp(stats, at = at, horizontal = coordinate == "specificity", add = TRUE, axes = FALSE, pars = pars)
-    stats
+    draw(groups, at, coordinate == "specificity", ...)
   }, simplify = FALSE)
   invisible(stats)
 }
