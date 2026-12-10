@@ -1,0 +1,247 @@
+---
+title: "ROC analysis with more than two classes"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{ROC analysis with more than two classes}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  message = FALSE,
+  warning = FALSE,
+  fig.width = 5,
+  fig.height = 5,
+  fig.align = "center",
+  dpi = 120
+)
+has.mass <- requireNamespace("MASS", quietly = TRUE)
+```
+
+A ROC curve compares two classes. With more classes there are several
+ways to summarise how well a predictor separates them, and pROC
+implements the most common ones. This vignette shows which one to use
+and how.
+
+| Predictor | Classes | Measure | Call |
+|---|---|---|---|
+| one marker | unordered | mean AUC of the pairs of classes | `multiclass.roc(response, marker)` |
+| one marker | ordered | volume under the ROC surface | `vus(multiclass.roc(response, marker, ordered = TRUE))` |
+| one score per class | unordered | Hand and Till's *M*, and its weighted averages | `auc(multiclass.roc(response, scores), average = )` |
+| one score per class | unordered | AUC~μ~ | `multiclass.roc(response, scores, score = "difference")` |
+| one score per class | unordered | one-vs-rest averages (macro, weighted, micro) | `auc(multiclass.roc(response, scores, versus = "rest"), average = )` |
+| one score per class | unordered | hypervolume under the manifold | `hum(multiclass.roc(response, scores))` |
+
+Bootstrap confidence intervals and tests use `boot.n = 200` here so the
+vignette stays fast. The default is `boot.n = 2000`.
+
+## Data
+
+The examples use three of the Glasgow outcome scores of the `aSAH`
+data: good recovery (5), severe disability (3) and death (1).
+
+```{r setup}
+library(pROC)
+data(aSAH)
+asah <- aSAH[aSAH$gos6 %in% c(5, 3, 1), ]
+asah$outcome3 <- factor(asah$gos6, levels = c(5, 3, 1))
+table(asah$outcome3)
+```
+
+Two kinds of predictors are used:
+
+* a single marker, here S100B, with one value per patient;
+* one score per class, here the class probabilities of a linear
+  discriminant analysis, computed for each patient by leave-one-out
+  cross-validation.
+
+```{r scores, eval = has.mass}
+fit <- MASS::lda(outcome3 ~ s100b + ndka + age, data = asah, CV = TRUE)
+scores <- fit$posterior
+head(scores, 3)
+```
+
+The columns of the scores must be named after the classes.
+
+## One marker
+
+### The mean AUC of the pairs of classes
+
+`multiclass.roc` builds one ROC curve per pair of classes. Its AUC is
+the mean of the AUCs of the pairs. It follows Hand and Till (2001),
+whose *M* is defined for one score per class (see below).
+
+```{r hand-till}
+mc.marker <- multiclass.roc(asah$outcome3, asah$s100b)
+mc.marker
+```
+
+By default each pair chooses its own `direction`, as `roc` does. The
+curves of the pairs are in `mc.marker$rocs`, and `plot` draws them.
+
+```{r hand-till-plot}
+plot(mc.marker)
+```
+
+### Ordered classes: the volume under the ROC surface
+
+When the classes are ordered and the marker is expected to increase (or
+decrease) from the first class to the last one, build the curve with
+`ordered = TRUE`. The order of the classes is that of `levels`. All the
+pairs then have the same direction: with the default
+`direction = "auto"`, that of the first and the last class.
+
+```{r ordered}
+mc.ordered <- multiclass.roc(asah$outcome3, asah$s100b, ordered = TRUE)
+mc.ordered
+```
+
+`vus` computes the volume under the ROC surface (Nakas and Yiannoutsos,
+2004): the probability that three patients, one of each class, have
+their markers in the order of the classes. An uninformative marker has
+a volume of 1/6 with three classes, and 1/*k*! with *k* classes.
+
+```{r vus}
+v <- vus(mc.ordered)
+v
+confint(v)
+# Against the chance level
+roc.test(v)
+# Against another marker on the same patients
+mc.ndka <- multiclass.roc(asah$outcome3, asah$ndka, direction = "<", ordered = TRUE)
+roc.test(v, vus(mc.ndka))
+```
+
+With three classes, two thresholds assign a patient to a class.
+`coords` returns the proportion of each class that is correctly
+assigned (true class fraction) for every pair of thresholds, and `plot`
+draws the ROC surface.
+
+```{r surface}
+head(coords(mc.ordered))
+plot(mc.ordered, col = "lightblue")
+```
+
+## One score per class
+
+### One-vs-one: Hand and Till's *M* and its averages
+
+With a matrix of scores, each pair of classes has two curves: one on the
+column of each class. *M* is the mean of their AUCs.
+
+```{r ovo, eval = has.mass}
+mc <- multiclass.roc(asah$outcome3, scores)
+mc
+```
+
+`auc` computes other averages of the same curves with its `average`
+argument:
+
+* `"macro"` (default): all the pairs count the same;
+* `"weighted"`: a pair counts as its number of observations;
+* `"direction"`: each of the two curves of a pair counts as the number
+  of observations of the class of its column (AU1P of Ferri *et al.*,
+  2009);
+* `"pairs"`: a pair counts as its number of pairs of observations.
+
+```{r ovo-averages, eval = has.mass}
+auc(mc, average = "weighted")
+auc(mc, average = "direction")
+auc(mc, average = "pairs")
+```
+
+### AUC~μ~
+
+With `score = "difference"`, each pair of classes has a single curve,
+built on the difference of the two columns. The mean of the AUCs is
+AUC~μ~ (Kleiman and Page, 2019). `average = "pairs"` gives their
+AUCS~μ~.
+
+```{r aucmu, eval = has.mass}
+mc.mu <- multiclass.roc(asah$outcome3, scores, score = "difference")
+mc.mu$auc
+auc(mc.mu, average = "pairs")
+```
+
+### One-vs-rest and micro-averaging
+
+With `versus = "rest"`, each class has one curve, which compares it
+with all the other classes on its column. The AUCs of the classes are
+averaged (`"macro"`, or `"weighted"` by the number of observations of
+the class), or a single curve is built on all the pairs of a patient
+and a class (`"micro"`).
+
+```{r ovr, eval = has.mass}
+mc.rest <- multiclass.roc(asah$outcome3, scores, versus = "rest")
+mc.rest
+auc(mc.rest, average = "weighted")
+auc(mc.rest, average = "micro")
+plot(mc.rest, micro = TRUE)
+```
+
+The one-vs-rest averages depend on the proportions of the classes. The
+micro-average also compares the columns with each other, so they must
+be on the same scale.
+
+### The hypervolume under the manifold
+
+`hum` takes one patient of each class and asks whether assigning each
+of them to their own class is the best of all the possible assignments
+(Li and Fine, 2008). The hypervolume under the manifold is the
+proportion of such sets of patients. Its chance level is 1/*k*!, as for
+the volume under the ROC surface, but the classes need no order.
+
+```{r hum, eval = has.mass}
+h <- hum(mc)
+h
+confint(h, boot.n = 200, progress = FALSE)
+```
+
+The number of sets of patients is the product of the sizes of the
+classes, so `hum` is slow with many classes or large classes.
+
+## Confidence intervals and tests
+
+`confint`, `var`, `cov` and `roc.test` work on all these measures, with
+the same arguments as for ROC curves.
+
+| Measure | DeLong-type | Bootstrap |
+|---|---|---|
+| *M* with one score per class and AUC~μ~ (`"macro"`), without missing values or weights | yes (default) | yes |
+| one marker, other averages, one-vs-rest, partial AUC | no | yes |
+| volume under the ROC surface | yes (default) | yes |
+| hypervolume under the manifold | no | yes |
+
+```{r inference, eval = has.mass}
+confint(mc)
+confint(mc.mu)
+confint(auc(mc.rest, average = "micro"), boot.n = 200, progress = FALSE)
+
+# Two sets of scores on the same patients
+fit2 <- MASS::lda(outcome3 ~ s100b + ndka, data = asah, CV = TRUE)
+mc2 <- multiclass.roc(asah$outcome3, fit2$posterior)
+roc.test(mc, mc2)
+roc.test(hum(mc), hum(mc2), boot.n = 200, progress = FALSE)
+```
+
+## References
+
+* César Ferri, José Hernández-Orallo and R. Modroiu (2009) "An
+  experimental comparison of performance measures for classification".
+  *Pattern Recognition Letters* **30**, 27--38.
+* David J. Hand and Robert J. Till (2001) "A Simple Generalisation of
+  the Area Under the ROC Curve for Multiple Class Classification
+  Problems". *Machine Learning* **45**, 171--186.
+* Ross S. Kleiman and David Page (2019) "AUC~μ~: A Performance Metric
+  for Multi-Class Machine Learning Models". *Proceedings of the 36th
+  International Conference on Machine Learning*, PMLR **97**,
+  3439--3447.
+* Jialiang Li and Jason P. Fine (2008) "ROC analysis with multiple
+  classes and multiple tests: methodology and its application in
+  microarray studies". *Biostatistics* **9**, 566--576.
+* Christos T. Nakas and Constantin T. Yiannoutsos (2004) "Ordered
+  multiple-class ROC analysis with continuous measurements".
+  *Statistics in Medicine* **23**, 3437--3449.

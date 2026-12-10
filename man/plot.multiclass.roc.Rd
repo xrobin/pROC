@@ -17,7 +17,9 @@
 \description{
   These functions plot the ROC curves of a \code{\link{multiclass.roc}}
   object together: the curves of each class (one-vs-rest) or of each
-  pair of classes (one-vs-one).
+  pair of classes (one-vs-one). \code{plot} of three ordered classes
+  (\code{ordered=TRUE}) draws their ROC surface instead (see
+  \code{\link{vus}}).
 }
 \usage{
 \S3method{plot}{multiclass.roc}(x, ..., col = NULL, lty = 1:2, lwd = 2,
@@ -60,9 +62,9 @@
 }
 
 \details{
-  A one-vs-one curve with one column of predictions per class has two
-  curves for each pair of classes: one built on the column of each
-  class. They are drawn in the same colour. The curve built on the
+  A one-vs-one curve with one column of predictions per class and
+  \code{score="class"} has two curves for each pair of classes: one
+  built on the column of each class. They are drawn in the same colour. The curve built on the
   column of the second class of the pair has the second line type
   (\code{plot} and \code{lines}, dashed by default) or the line type
   \dQuote{second class} (\code{ggroc}).

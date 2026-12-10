@@ -17,7 +17,8 @@ multiclass.roc(...)
 \S3method{multiclass.roc}{default}(response, predictor,
 levels=base::levels(as.factor(response)), 
 percent=FALSE, direction = c("auto", "<", ">"),
-versus = c("one", "rest"), ..., weights = NULL)
+versus = c("one", "rest"), ..., weights = NULL,
+score = c("class", "difference"), ordered = FALSE)
 
 }
 
@@ -61,6 +62,19 @@ versus = c("one", "rest"), ..., weights = NULL)
     other class (one-vs-one), or \dQuote{rest} to compare each class
     with all the others together (one-vs-rest).
   }
+  \item{score}{what the one-vs-one curves of a multivariate
+    \code{predictor} are built on: \dQuote{class} (default) for two
+    curves per pair of classes, one on the column of each class, or
+    \dQuote{difference} for one curve per pair, on the difference of
+    the two columns (see \sQuote{Details}).
+  }
+  \item{ordered}{if the classes are ordered by a single
+    \code{predictor}, in the order of \code{levels}. All the pairwise
+    curves then have the same \code{direction}: with \dQuote{auto},
+    that of the first and the last class. Only for one-vs-one curves
+    without \code{weights}. The default \code{levels} of a character
+    \code{response} are in alphabetical order. See \code{\link{vus}}.
+  }
   \item{weights}{non-negative weights of the observations, as in
     \code{\link{roc}}. With \code{formula}, \code{weights} is evaluated
     in \code{data}.
@@ -90,7 +104,20 @@ case, a two-class ROC curve is built on the single predictor for each
 pair of levels, and the multi-class AUC is the mean of their AUCs, in
 the form of Hand and Till's equation 7. With the default
 \code{direction="auto"}, the direction of each of these curves is
-chosen separately for each pair of levels (see \code{\link{roc}}).
+chosen separately for each pair of levels (see \code{\link{roc}}),
+unless \code{ordered=TRUE}.
+
+The two curves of a pair can disagree, so that \eqn{M} can be below 1
+when every observation has its highest prediction in the column of its
+class. With \code{score="difference"}, a single curve is built for
+each pair of levels \eqn{i} and \eqn{j}, on the difference between the
+columns of \eqn{i} and \eqn{j}, with \eqn{i} as controls: the
+position of the observations relative to the boundary between the two
+classes. The multi-class AUC is then the measure
+\eqn{AUC_\mu}{AUCmu} of Kleiman and Page (2019, equation 4, with the
+argmax partition matrix), which is 1 in that case. An observation with
+a missing value in one of the two columns is not in the curve of the
+pair.
 }
 
 \subsection{One-vs-rest}{
@@ -118,20 +145,23 @@ with its \code{average} argument, and partial AUCs.
 
 With \code{weights}, each observation counts as its weight in every
 curve (see the \sQuote{Observation weights} section of
-\code{\link{roc}}), and in the number of observations of
-\code{average="weighted"}.
+\code{\link{roc}}), and in the numbers of observations of
+the weighted averages of \code{\link{auc}}.
 
 Multiclass curves can be plotted (see
 \code{\link{plot.multiclass.roc}}), and their AUC has a confidence
 interval, a variance and a comparison test (see
-\link[=var.multiclass.roc]{Confidence interval, variance and comparison of multiclass AUCs}). Smoothing is not implemented. The functions that work on a
+\link[=var.multiclass.roc]{Confidence interval, variance and comparison of multiclass AUCs}). \code{\link{vus}} computes the volume under the ROC surface
+of a curve of ordered classes (\code{ordered=TRUE}), and \code{\link{hum}} the
+hypervolume under the ROC manifold of one column of predictions per class. Smoothing is not implemented. The functions that work on a
 single curve, such as \code{\link{coords}}, can be applied to each
 curve in \code{rocs}.
 }
 
 \value{
   A list of class \dQuote{multiclass.roc} if \code{predictor} is a vector
-  (univariate), or \dQuote{mv.multiclass.roc} if it is a matrix or
+  (univariate), also of class \dQuote{ordered.multiclass.roc} with
+  \code{ordered=TRUE}, or \dQuote{mv.multiclass.roc} if it is a matrix or
   data.frame (multivariate), with the following fields: 
   \item{auc}{the multi-class AUC, always computed: a numeric of class
     \dQuote{multiclass.auc} (univariate) or \dQuote{mv.multiclass.auc}
@@ -147,11 +177,14 @@ curve in \code{rocs}.
     \sQuote{Warnings}).}
   \item{rocs}{the ROC curves. With \code{versus="one"}, a list named by
     pair of levels (such as \dQuote{a/b}) of \dQuote{\link{roc}}
-    objects (univariate), or of two \dQuote{\link{roc}} objects each,
-    built on the predictor columns of the two levels (multivariate).
+    objects (univariate, or \code{score="difference"}), or of two
+    \dQuote{\link{roc}} objects each, built on the predictor columns of
+    the two levels (multivariate with \code{score="class"}).
     With \code{versus="rest"}, a list of \dQuote{\link{roc}} objects
     named by level.}
   \item{versus}{\dQuote{one} or \dQuote{rest}, as defined in argument.}
+  \item{score}{\dQuote{class} or \dQuote{difference}, as defined in
+    argument (multivariate only).}
   \item{weights}{the observation weights as passed in argument, as
     numeric, or \code{NULL}.}
   \item{percent}{if the sensitivities, specificities and AUC are
@@ -172,10 +205,16 @@ curve in \code{rocs}.
   the Area Under the ROC Curve for Multiple Class Classification
   Problems. \emph{Machine Learning} \bold{45}(2), p. 171--186. DOI:
   \doi{10.1023/A:1010920819831}.
+
+  Ross S. Kleiman and David Page (2019)
+  \eqn{AUC_\mu}{AUCmu}: A Performance Metric for Multi-Class Machine
+  Learning Models. \emph{Proceedings of the 36th International
+  Conference on Machine Learning}, PMLR \bold{97}, p. 3439--3447.
+  \url{https://proceedings.mlr.press/v97/kleiman19a.html}.
 }
 
 \seealso{
- \code{\link{auc}}, \code{\link{plot.multiclass.roc}},
+ \code{\link{auc}}, \code{\link{vus}}, \code{\link{hum}}, \code{\link{plot.multiclass.roc}},
  \code{\link[=confint.roc]{confint}}, \code{\link[=var.multiclass.roc]{var}}
 }
 
@@ -237,6 +276,9 @@ mroc <- multiclass.roc(responses, predictor, percent = TRUE)
 # and compute a partial AUC with auc():
 auc(mroc, partial.auc = c(100, 90), partial.auc.focus = "se")
 
+
+# One curve per pair, on the difference of the columns (AUCmu)
+multiclass.roc(responses, predictor, score = "difference")
 
 # One curve per class against all the others, and other averages
 mroc.rest <- multiclass.roc(responses, predictor, versus = "rest")

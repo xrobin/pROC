@@ -95,6 +95,7 @@
     \code{\link[=cov.roc]{cov}} \tab Covariance between AUCs\cr
     \code{\link{ggroc}} \tab Plot a ROC curve with \pkg{ggplot2}\cr
     \code{\link{has.partial.auc}} \tab Determine if the ROC curve has a partial AUC\cr
+    \code{\link{hum}} \tab Hypervolume under the ROC manifold of several classes \cr
     \code{\link{lines.roc}} \tab Add a ROC line to a ROC plot \cr
     \code{\link{multiclass.roc}} \tab Build a multi-class ROC / AUC \cr
     \code{\link{plot.aupr}} \tab Plot a precision-recall or precision-recall-gain curve \cr
@@ -104,7 +105,8 @@
     \code{\link[=print.roc]{print}} \tab Print a ROC curve object \cr
     \code{\link{roc.test}} \tab Test one or more ROC curves \cr
     \code{\link[=smooth.roc]{smooth}} \tab Smooth a ROC curve \cr
-    \code{\link[=var.roc]{var}} \tab Variance of the AUC
+    \code{\link[=var.roc]{var}} \tab Variance of the AUC \cr
+    \code{\link{vus}} \tab Volume under the ROC surface of ordered classes
   }
 }
 
@@ -281,8 +283,9 @@ for ROC curves.
 
 CRAN packages \pkg{MASS} and \pkg{logcondens} employed in this package.
 
-See \code{vignette("FAQ", package = "pROC")} for frequently asked questions
-and \code{vignette("ggroc", package = "pROC")} for ggplot2 plots.
+See \code{vignette("FAQ", package = "pROC")} for frequently asked questions,
+\code{vignette("ggroc", package = "pROC")} for ggplot2 plots and
+\code{vignette("multiclass", package = "pROC")} for more than two classes.
 }
 \examples{
 data(aSAH)

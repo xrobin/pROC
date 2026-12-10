@@ -17,6 +17,8 @@
 \alias{print.basic.auc}
 \alias{print.aupr}
 \alias{print.auprg}
+\alias{print.vus}
+\alias{print.hum}
 \alias{print.multiclass.auc}
 
 \title{
@@ -37,6 +39,8 @@ call=TRUE, ...)
 \S3method{print}{multiclass.auc}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{aupr}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{auprg}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{vus}(x, digits=max(3, getOption("digits") - 3), ...)
+\S3method{print}{hum}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.auc}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.aupr}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{ci.auprg}(x, digits=max(3, getOption("digits") - 3), ...)
@@ -50,8 +54,8 @@ call=TRUE, ...)
 
 		   
 \arguments{
-  \item{x}{a roc, auc, aupr, auprg, confint.roc or ci object, from the
-    \link{roc}, \link{auc}, \link{aupr}, \link{auprg},
+  \item{x}{a roc, auc, aupr, auprg, vus, hum, confint.roc or ci object, from the
+    \link{roc}, \link{auc}, \link{aupr}, \link{auprg}, \link{vus}, \link{hum},
     \link[=confint.roc]{confint} or superseded \link{ci} functions
     respectively.
   }
@@ -62,8 +66,8 @@ call=TRUE, ...)
   \item{\dots}{further arguments passed to or from other methods. In
     particular, \code{print.roc} calls \code{print.basic.auc} and the
     \code{print.ci} variants internally, and a \code{digits} argument is
-    propagated. Not used in the print.basic.auc, print.aupr, print.auprg and
-    print.ci variants.
+    propagated. Not used in the print.basic.auc, print.aupr, print.auprg,
+    print.vus, print.hum and print.ci variants.
   }
 }
 

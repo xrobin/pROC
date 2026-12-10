@@ -85,7 +85,11 @@ print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), ca
     formula.attrs <- attributes(terms(as.formula(x$call$formula), data = x$data))
     response.name <- rownames(formula.attrs$factors)[formula.attrs$response]
   }
-  cat("Data: ", predictor.name, " with ", length(x$levels), " levels of ", response.name, ": ", paste(x$levels, collapse = ", "), ".\n", sep = "")
+  if (inherits(x, "ordered.multiclass.roc")) {
+    cat("Data: ", predictor.name, " with ", length(x$levels), " ordered levels of ", response.name, ": ", paste(x$levels, collapse = paste0(" ", x$rocs[[1]]$direction, " ")), ".\n", sep = "")
+  } else {
+    cat("Data: ", predictor.name, " with ", length(x$levels), " levels of ", response.name, ": ", paste(x$levels, collapse = ", "), ".\n", sep = "")
+  }
 
   # AUC if exists
   if (!is.null(x$auc)) {
@@ -199,13 +203,36 @@ print_pr_area <- function(x, curve, digits) {
   invisible(x)
 }
 
+# A VUS, with the order of the classes and the VUS of an uninformative
+# predictor
+print.vus <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  mc <- attr(x, "roc")
+  percent <- ifelse(attr(x, "percent"), "%", "")
+  cat("Volume under the ROC surface: ", signif(x, digits = digits), percent, " (",
+    paste(mc$levels, collapse = paste0(" ", vus_direction(mc), " ")),
+    ", chance level ", signif(volume_chance(x), digits = digits), percent, ")\n",
+    sep = ""
+  )
+  invisible(x)
+}
+
+print.hum <- function(x, digits = max(3, getOption("digits") - 3), ...) {
+  percent <- ifelse(attr(x, "percent"), "%", "")
+  cat("Hypervolume under the manifold: ", signif(x, digits = digits), percent, " (",
+    length(attr(x, "roc")$levels), " classes, chance level ", signif(volume_chance(x), digits = digits), percent, ")\n",
+    sep = ""
+  )
+  invisible(x)
+}
+
 print.multiclass.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   percent <- ifelse(attr(x, "percent"), "%", "")
   partial <- !identical(attr(x, "partial.auc"), FALSE)
-  # What is not the default: partial AUC, one-vs-rest, average
+  # What is not the default: partial AUC, one-vs-rest, score, average
   details <- c(
     if (partial) paste0(attr(x, "partial.auc.focus"), " ", attr(x, "partial.auc")[1], percent, "-", attr(x, "partial.auc")[2], percent),
     if (attr(x, "versus") == "rest") "one-vs-rest",
+    if (identical(attr(x, "score"), "difference")) "AUC\u03bc",
     if (attr(x, "average") != "macro") paste(attr(x, "average"), "average")
   )
   cat("Multi-class ", if (partial && identical(attr(x, "partial.auc.correct"), TRUE)) "corrected ",
