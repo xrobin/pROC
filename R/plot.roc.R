@@ -161,7 +161,7 @@ plot.roc.basic.roc <- function(x,
   if (isTRUE(print.thres)) {
     print.thres <- "best"
   }
-  special.thres <- coords_special_x(print.thres, roc = x, keywords = c("no", "all", "local maximas", "best"))
+  special.thres <- coords_special_x(print.thres, roc = x, keywords = c("no", "all", "local maximas", "convex hull", "best"))
   if (!is.na(special.thres)) {
     print.thres <- special.thres
   }
@@ -171,7 +171,7 @@ plot.roc.basic.roc <- function(x,
   print.thres.requested <- !(is.null(print.thres) || identical(print.thres, "no") || identical(print.thres, FALSE))
 
   # we need the auc here. The thresholds also depend on it: with a partial AUC,
-  # coords(x, "best"/"all"/"local maximas") only look inside its window
+  # coords(x, "best"/"all"/"local maximas"/"convex hull") only look inside its window
   if (max.auc.polygon | auc.polygon | print.auc | print.thres.requested) {
     if (is.null(x$auc) | !reuse.auc) {
       x$auc <- auc(x, ...)

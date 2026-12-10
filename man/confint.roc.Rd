@@ -148,14 +148,14 @@
   \item{thresholds}{the thresholds of \dQuote{thresholds}: their numeric
     values, level labels as character or ordered (for ordered ROC curves,
     where numeric values are not allowed), a logical vector (as index of
-    the thresholds of the curve), or \dQuote{all}, \dQuote{local maximas}
-    or \dQuote{best}, determined on the curve with \code{\link{coords}}
+    the thresholds of the curve), or \dQuote{all}, \dQuote{local maximas},
+    \dQuote{convex hull} or \dQuote{best}, determined on the curve with \code{\link{coords}}
     (not on the replicates).
   }
   \item{x, input, ret, best.method, best.weights, interpolate}{the
     points and coordinates of \dQuote{coords}, as in \code{\link{coords}},
-    except that \code{x} cannot be \dQuote{all} or \dQuote{local
-    maximas}. With \code{x="precision-recall"}, the intervals are
+    except that \code{x} cannot be \dQuote{all}, \dQuote{local
+    maximas} or \dQuote{convex hull}. With \code{x="precision-recall"}, the intervals are
     computed at each recall of the precision-recall curve, and
     \code{ret} defaults to \dQuote{precision} (not on smoothed curves
     and with observation weights). \code{input} defaults to
@@ -245,8 +245,8 @@
 
 \section{Points of the curve}{
   With a partial AUC, the \dQuote{best} point of \dQuote{coords}, and
-  the \code{thresholds} \dQuote{best}, \dQuote{local maximas} and
-  \dQuote{all}, are searched within the partial AUC. The default
+  the \code{thresholds} \dQuote{best}, \dQuote{local maximas},
+  \dQuote{convex hull} and \dQuote{all}, are searched within the partial AUC. The default
   \code{specificities} of \dQuote{se} are 11 specificities across the
   range of an AUC that is partial in specificity, and from 0 to 1 (or
   100 if \code{percent}) otherwise; and likewise for the

@@ -149,7 +149,8 @@ panel.last=NULL,
 	displayed. \code{TRUE} or \dQuote{best}: the threshold with the
 	highest sum sensitivity + specificity is plotted (this might be more
 	than one threshold). \dQuote{all}: all the points of the ROC
-	curve. \dQuote{local maximas}: all the local maximas. Numeric
+	curve. \dQuote{local maximas}: all the local maximas.
+	\dQuote{convex hull}: the vertices of the convex hull. Numeric
 	vector: direct definition of the thresholds to display on a numeric
 	ROC curve. Character or ordered: level labels to display on an
 	ordered ROC curve (numeric values are not allowed then).
@@ -311,7 +312,8 @@ panel.last=NULL,
   \code{print.auc}, \code{auc.polygon} and \code{max.auc.polygon} draw
   the AUC of the curve, full or partial. The specification is also used
   for \code{print.thres}: with a partial AUC, the \dQuote{best},
-  \dQuote{all} and \dQuote{local maximas} thresholds are looked for only
+  \dQuote{all}, \dQuote{local maximas} and \dQuote{convex hull}
+  thresholds are looked for only
   inside its window (see \code{\link{coords}}). It is the \dQuote{auc}
   field of the curve, or the partial AUC arguments in \code{\dots},
   depending on \code{reuse.auc}: this is superseded (see

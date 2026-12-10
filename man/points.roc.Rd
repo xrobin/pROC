@@ -33,7 +33,8 @@
     \dQuote{best}) are searched within it.
   }
   \item{thresholds}{passed as \code{x} to \code{\link{coords}}:
-    \code{"best"}, \code{"all"}, \code{"local maximas"}, numeric
+    \code{"best"}, \code{"all"}, \code{"local maximas"},
+    \code{"convex hull"}, numeric
     cut-offs, or ordered/character level labels on an ordered ROC.
     Only \code{"best"} is available on smoothed curves, which have no
     thresholds.

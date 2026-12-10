@@ -21,7 +21,7 @@ coords <- function(...) {
   UseMethod("coords")
 }
 
-coords_special_x <- function(x, roc = NULL, keywords = c("all", "local maximas", "best", "precision-recall")) {
+coords_special_x <- function(x, roc = NULL, keywords = c("all", "local maximas", "convex hull", "best", "precision-recall")) {
   if (!is.character(x) || length(x) != 1) {
     return(NA_character_)
   }
@@ -296,7 +296,7 @@ coords.roc <- function(roc,
       if (x == "precision-recall") {
         res <- roc_utils_interpolate_tp(roc, res)
       }
-    } else if (x == "local maximas") {
+    } else if (x == "local maximas" || x == "convex hull") {
       # Pre-filter thresholds based on partial.auc
       if (is.null(roc$auc) || identical(partial.auc, FALSE) || ignore.partial.auc) {
         se <- roc$sensitivities
@@ -322,7 +322,8 @@ coords.roc <- function(roc,
       lm.idx <- roc_utils_max_thresholds_idx(thres,
         sp = sp, se = se,
         ncontrols = roc_utils_class_sizes(roc)[["controls"]], ncases = roc_utils_class_sizes(roc)[["cases"]],
-        scale = ifelse(roc$percent, 100, 1), exact = roc_utils_has_counts(roc)
+        scale = ifelse(roc$percent, 100, 1), exact = roc_utils_has_counts(roc),
+        hull = x == "convex hull"
       )
       res <- roc_utils_coords_basic(thres[lm.idx], sp[lm.idx], se[lm.idx])
     } else { # x == "best"
@@ -360,13 +361,13 @@ coords.roc <- function(roc,
     }
   } else if (input == "threshold") {
     if (is.character(x) && !roc_utils_is_ordered_roc(roc)) {
-      stop("'x' must be a numeric or one of \"all\", \"local maximas\", \"best\", \"precision-recall\".")
+      stop("'x' must be a numeric or one of \"all\", \"local maximas\", \"convex hull\", \"best\", \"precision-recall\".")
     }
     if (is.numeric(x) && roc_utils_is_ordered_roc(roc)) {
       stop("Numeric 'x' is not supported for ordered ROC thresholds. Pass the level as character or ordered.")
     }
     if (!(is.numeric(x) || is.character(x) || is.ordered(x))) {
-      stop("'x' must be numeric, or a character/ordered threshold, or one of \"all\", \"local maximas\", \"best\", \"precision-recall\".")
+      stop("'x' must be numeric, or a character/ordered threshold, or one of \"all\", \"local maximas\", \"convex hull\", \"best\", \"precision-recall\".")
     }
     thr_idx <- roc_utils_thr_idx(roc, x)
     thr_col <- if (roc_utils_is_ordered_roc(roc)) roc$thresholds[thr_idx] else x
@@ -474,7 +475,7 @@ coords.roc <- function(roc,
     }
     res <- roc_utils_coords_basic(res.thr, res.sp, res.se)
   } else {
-    stop("'x' must be numeric, or a character/ordered threshold, or one of \"all\", \"local maximas\", \"best\", \"precision-recall\".")
+    stop("'x' must be numeric, or a character/ordered threshold, or one of \"all\", \"local maximas\", \"convex hull\", \"best\", \"precision-recall\".")
   }
 
   if (any(!ret %in% colnames(res))) {

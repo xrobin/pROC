@@ -251,7 +251,8 @@ weights = NULL)
 
   With \code{direction="auto"}, the weighted medians are compared.
   With weights that are not whole numbers, the ties of
-  \code{\link{coords}} (\dQuote{best}, \dQuote{local maximas}, the
+  \code{\link{coords}} (\dQuote{best}, \dQuote{local maximas},
+  \dQuote{convex hull}, the
   matching of an input value to a point of the curve and
   \code{interpolate="nearest"}) are decided in floating point.
 

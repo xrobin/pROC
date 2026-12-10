@@ -83,7 +83,7 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
   }
 
   # Check and prepare thresholds
-  special <- coords_special_x(thresholds, roc = roc, keywords = c("all", "best", "local maximas"))
+  special <- coords_special_x(thresholds, roc = roc, keywords = c("all", "best", "local maximas", "convex hull"))
   if (!is.na(special)) {
     thresholds <- special
     thresholds.num <- coords(roc, x = thresholds, input = "threshold", ret = "threshold", ...)[, 1]
@@ -106,7 +106,7 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
       if (is.character(thresholds) && length(thresholds) != 1) {
         stop(simpleError("'thresholds' of class character must be of length 1.", call))
       }
-      stop(simpleError("'thresholds' must be a numeric or one of \"all\", \"local maximas\", \"best\".", call))
+      stop(simpleError("'thresholds' must be a numeric or one of \"all\", \"local maximas\", \"convex hull\", \"best\".", call))
     }
     thresholds.num <- thresholds
     if (ordered_roc) {
@@ -192,8 +192,8 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
   precision.recall <- identical(special, "precision-recall")
   if (!is.na(special)) {
     x <- special
-    if (x == "all" || x == "local maximas") {
-      stop(simpleError("'all' and 'local maximas' are not available for confidence intervals.", call))
+    if (x %in% c("all", "local maximas", "convex hull")) {
+      stop(simpleError("'all', 'local maximas' and 'convex hull' are not available for confidence intervals.", call))
     }
     if (precision.recall && smooth) {
       stop(simpleError("'precision-recall' is not available for smoothed curves.", call))
