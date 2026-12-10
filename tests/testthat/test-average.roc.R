@@ -1,8 +1,4 @@
-# Five curves on parts of aSAH, with ties and steps at the same specificity
-fold <- rep(1:5, length.out = nrow(aSAH))
-fold.rocs <- lapply(1:5, function(k) {
-  roc(aSAH$outcome[fold == k], aSAH$s100b[fold == k], levels = c("Good", "Poor"), direction = "<")
-})
+# fold.rocs: in helper-average.R
 fold.aucs <- vapply(fold.rocs, function(r) as.numeric(auc(r)), numeric(1))
 
 test_that("average.roc returns a basic.roc without observations", {
@@ -203,9 +199,7 @@ test_that("power.roc.test takes the AUC of an average curve as its value", {
   averaged <- average.roc(fold.rocs)
   expected <- power.roc.test(auc = as.numeric(auc(averaged)), ncontrols = 50, ncases = 50)
   expect_equal(power.roc.test(auc = auc(averaged), ncontrols = 50, ncases = 50)$power, expected$power)
-  percent <- average.roc(lapply(fold.rocs, function(r) {
-    roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
-  }))
+  percent <- average.roc(fold.rocs.percent)
   expect_equal(power.roc.test(auc = auc(percent), ncontrols = 50, ncases = 50)$power, expected$power)
   expect_error(
     power.roc.test(auc = auc(averaged, partial.auc = c(1, 0.9)), ncontrols = 50, ncases = 50),
@@ -293,9 +287,7 @@ test_that("confint of an average curve is that of what was averaged", {
   expect_equal(ci$upper, pmin(c(sp + half(sp), se + half(se)), 1))
 
   # Percent
-  percent <- average.roc(lapply(fold.rocs, function(r) {
-    roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
-  }))
+  percent <- average.roc(fold.rocs.percent)
   ci <- confint(vertical)
   ci.percent <- confint(percent)
   expect_equal(ci.percent$x, ci$x * 100)
@@ -463,9 +455,7 @@ test_that("quantile of an average curve is that of the curves at the points of c
   expect_identical(quantile(threshold, 0.5)$x, confint(threshold)$x)
 
   # percent
-  percent <- average.roc(lapply(fold.rocs, function(r) {
-    roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
-  }))
+  percent <- average.roc(fold.rocs.percent)
   q.percent <- quantile(percent)
   expect_equal(q.percent$x, quantile(vertical)$x * 100)
   expect_equal(unlist(q.percent[-(1:3)]), unlist(quantile(vertical)[-(1:3)]) * 100)
@@ -511,6 +501,7 @@ test_that("boxplot of an average curve draws the boxplots of the curves at the p
   # '...' goes to boxplot
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), col = "red", border = "blue"), stats)
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), range = 0)$sensitivity$out, numeric(0))
+  expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), pars = NULL), stats)
   # both coordinates with threshold averaging
   threshold <- average.roc(fold.rocs, "threshold")
   stats <- boxplot(threshold, col = "grey")
@@ -524,8 +515,11 @@ test_that("boxplot of an average curve checks its arguments", {
   vertical <- average.roc(fold.rocs)
   threshold <- average.roc(fold.rocs, "threshold")
   # only the points of the method, as in confint
-  expect_error(boxplot(vertical, sensitivities = 0.5), "unused argument (sensitivities = 0.5)", fixed = TRUE)
-  expect_error(boxplot(threshold, specificities = 0.5), "unused argument (specificities = 0.5)", fixed = TRUE)
+  expect_error(boxplot(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
+  expect_error(boxplot(threshold, specificities = 0.5), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
+  # (a point given by position is 'specificities')
+  expect_error(boxplot(threshold, c(0.1, 0.2)), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
+  expect_error(boxplot(vertical, pars = "red"), "'pars' must be a list.", fixed = TRUE)
   expect_error(boxplot(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   # the points set the positions and directions of the boxes, first
   expect_error(boxplot(vertical, at = 0.1), "'at' is set by 'specificities'.", fixed = TRUE)
@@ -539,8 +533,11 @@ test_that("boxplot of an average curve draws boxes in the coordinates of the plo
     plot(average.roc(fold.rocs, "horizontal"), col = "blue")
     boxplot(average.roc(fold.rocs, "horizontal"), sensitivities = c(0.3, 0.6, 0.9), col = "lightblue", add = TRUE)
   })
-  percent <- average.roc(lapply(fold.rocs, function(r) {
-    roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
-  }), "threshold")
+  percent <- average.roc(fold.rocs.percent, "threshold")
   expect_doppelganger("average.roc-boxplot-threshold-percent", function() boxplot(percent))
+  # 'pars' of the user over the narrower boxes; arguments matched exactly,
+  # as by boxplot: 'horiz' is not 'horizontal'
+  expect_doppelganger("average.roc-boxplot-pars", function() {
+    boxplot(average.roc(fold.rocs), specificities = c(0.2, 0.5, 0.8), pars = list(boxwex = 0.1), horiz = TRUE)
+  })
 })

@@ -66,7 +66,9 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
     \code{\link{quantile}}.
   }
   \item{add}{if \code{FALSE}, the average curve is plotted with
-    \code{\link[=plot.roc]{plot}} before the boxplots.
+    \code{plot(x)} before the boxplots, without other arguments. For
+    titles, labels or limits, plot it first and add the boxplots:
+    \code{plot(x, main = "Folds"); boxplot(x, add = TRUE)}.
   }
 }
 

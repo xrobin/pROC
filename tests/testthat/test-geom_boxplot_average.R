@@ -1,15 +1,7 @@
-# Five curves on parts of aSAH, as in test-average.roc.R
-fold <- rep(1:5, length.out = nrow(aSAH))
-fold.rocs <- lapply(1:5, function(k) {
-  roc(aSAH$outcome[fold == k], aSAH$s100b[fold == k], levels = c("Good", "Poor"), direction = "<")
-})
-fold.rocs.percent <- lapply(fold.rocs, function(r) {
-  roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
-})
+# fold.rocs and fold.rocs.percent: in helper-average.R
 
 # The boxes of a layer, with their position and orientation, and those of
-# boxplot.average.roc. With 5 curves the hinges of ggplot2 (quantile type 7)
-# are those of boxplot (fivenum).
+# boxplot.average.roc
 layer_boxes <- function(plot, i) {
   data <- ggplot2::layer_data(plot, i)
   flipped <- isTRUE(data$flipped_aes[1])
@@ -83,8 +75,54 @@ test_that("geom_boxplot_average draws the boxes of boxplot.average.roc", {
   expect_equal(vertical.boxes$xmax - vertical.boxes$xmin, rep(4, 4))
 })
 
+test_that("geom_boxplot_average has the statistics of boxplot.average.roc with any number of curves", {
+  skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  # The statistics and outliers of the boxes of a layer, in the order of
+  # boxplot, on the scale of the values: the specificities of ggroc are
+  # reversed, or 1 - specificity with legacy axes
+  layer_stats <- function(plot, i, legacy.axes) {
+    data <- ggplot2::layer_data(plot, i)
+    data <- data[order(data$group), ]
+    if (isTRUE(data$flipped_aes[1])) {
+      value <- if (legacy.axes) function(x) 1 - x else function(x) -x
+      stats <- value(t(as.matrix(data[c("xmax", "xupper", "xmiddle", "xlower", "xmin")])))
+      list(stats = unname(stats), out = lapply(data$outliers, function(out) sort(value(out))))
+    } else {
+      list(stats = unname(t(as.matrix(data[c("ymin", "lower", "middle", "upper", "ymax")]))), out = lapply(data$outliers, sort))
+    }
+  }
+  boxplot_stats <- function(stats) {
+    out <- split(stats$out, factor(stats$group, levels = seq_len(ncol(stats$stats))))
+    list(stats = unname(stats$stats), out = unname(lapply(out, sort)))
+  }
+  # with an even number of curves, quantile type 7 of stat_boxplot is not fivenum
+  for (n in c(4, 10)) {
+    rocs <- folds_of_aSAH(n)
+    for (method in c("vertical", "horizontal", "threshold")) {
+      averaged <- average.roc(rocs, method)
+      stats <- boxplot(averaged)
+      for (legacy.axes in c(FALSE, TRUE)) {
+        p <- ggroc(averaged, legacy.axes = legacy.axes) + geom_boxplot_average(averaged)
+        for (i in seq_along(stats)) {
+          expect_equal(layer_stats(p, i + 1, legacy.axes), boxplot_stats(stats[[i]]), info = paste(n, method, legacy.axes, names(stats)[i]))
+        }
+      }
+    }
+  }
+  # (with outliers)
+  expect_gt(length(boxplot(average.roc(folds_of_aSAH(10), "threshold"))$sensitivity$out), 0)
+  # 'coef' is the 'range' of boxplot
+  vertical <- average.roc(fold.rocs)
+  p <- ggroc(vertical) + geom_boxplot_average(vertical, coef = 0)
+  expect_equal(layer_stats(p, 2, FALSE), boxplot_stats(boxplot(vertical, range = 0)$sensitivity))
+})
+
 test_that("geom_boxplot_average draws whole boxes at the limits of the axis", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
   vertical <- average.roc(fold.rocs)
   # ggplot2's own boxes lose the side beyond the limits of the scale of ggroc
   plain <- ggroc(vertical) + ggplot2::geom_boxplot(
@@ -112,13 +150,17 @@ test_that("geom_boxplot_average checks its arguments", {
   vertical <- average.roc(fold.rocs)
   threshold <- average.roc(fold.rocs, "threshold")
   # as boxplot.average.roc
-  expect_error(geom_boxplot_average(vertical, sensitivities = 0.5), "unused argument (sensitivities = 0.5)", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(threshold, c(0.1, 0.2)), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, coef = -1), "'coef' must be a single non-negative number.", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, stat = "boxplot"), "'stat' is set by geom_boxplot_average: the statistics are those of 'boxplot'.", fixed = TRUE)
   expect_error(geom_boxplot_average(vertical, specificities = 2), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(geom_boxplot_average(threshold, thresholds = "a"), "'thresholds' must be numbers.", fixed = TRUE)
   # what the points set
   expect_error(geom_boxplot_average(vertical, orientation = "y"), "'orientation' is set by the averaging method (\"vertical\").", fixed = TRUE)
-  expect_error(geom_boxplot_average(vertical, x = 0.5), "'x' is set by 'specificities'.", fixed = TRUE)
-  expect_error(geom_boxplot_average(threshold, mapping = ggplot2::aes(group = 1)), "'mapping' cannot set 'group': it is set by 'thresholds'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, x = 0.5), "'x' is set by geom_boxplot_average: the positions of the boxes by 'specificities' and their values by the curves.", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, middle = 0.5), "'middle' is set by geom_boxplot_average", fixed = TRUE)
+  expect_error(geom_boxplot_average(threshold, mapping = ggplot2::aes(group = 1)), "'mapping' cannot set 'group': the positions of the boxes by 'thresholds' and their values by the curves.", fixed = TRUE)
   expect_error(geom_boxplot_average(r.s100b), "no applicable method", fixed = TRUE)
 })
 

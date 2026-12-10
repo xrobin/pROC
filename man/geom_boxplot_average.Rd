@@ -15,7 +15,7 @@
 \usage{
 geom_boxplot_average(data, ...)
 \S3method{geom_boxplot_average}{average.roc}(data, specificities,
-  sensitivities, thresholds, mapping = NULL, ...)
+  sensitivities, thresholds, mapping = NULL, ..., coef = 1.5)
 }
 
 \arguments{
@@ -33,6 +33,10 @@ geom_boxplot_average(data, ...)
     \code{percent}) by default, and their \code{position} is
     \code{"identity"}.
   }
+  \item{coef}{the length of the whiskers as a multiple of the
+    interquartile range, as \code{range} in
+    \code{\link[=boxplot.average.roc]{boxplot}}.
+  }
 }
 
 \details{
@@ -40,9 +44,16 @@ geom_boxplot_average(data, ...)
   \code{\link[=boxplot.average.roc]{boxplot}} draws them: vertical boxes
   of the sensitivities at their specificity, and horizontal boxes of the
   specificities at their sensitivity (both with
-  \code{method = "threshold"}). Their positions (\code{x}, \code{y},
-  \code{group}) and directions (\code{orientation}) are set by the
-  points and the averaging method. It follows the parent
+  \code{method = "threshold"}). The statistics of the boxes are those of
+  \code{\link[=boxplot.average.roc]{boxplot}}
+  (\code{\link{boxplot.stats}}), drawn with \code{stat = "identity"}.
+  The positions of the boxes are set by the points and their values by
+  the curves: the aesthetics \code{x}, \code{y}, \code{group},
+  \code{xmin}, \code{xlower}, \code{xmiddle}, \code{xupper},
+  \code{xmax}, \code{ymin}, \code{lower}, \code{middle},
+  \code{upper}, \code{ymax}, \code{notchlower}, \code{notchupper} and
+  \code{outliers}, and the arguments \code{orientation} and
+  \code{stat}, cannot be set. It follows the parent
   \code{\link{ggroc}} plot's axes; there is no \code{legacy.axes}
   argument.
 }

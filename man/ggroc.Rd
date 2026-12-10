@@ -58,7 +58,9 @@ ggroc(data, ...)
   their index) and the plot has a \code{name} column, so that
   \code{facet_grid(. ~ name)} draws each curve in its own panel.
 
-  The \code{geom_*} layers also accept a list, named the same way. Their
+  The \code{geom_*} layers, except \code{\link{geom_roc_identity}},
+  \code{\link{geom_pr_identity}} and \code{\link{geom_boxplot_average}},
+  also accept a list, named the same way. Their
   data get the same \code{name} column, so each curve's polygon, point
   or label is drawn in the panel of its curve. The other arguments of
   the layer apply to all the curves, and its \code{mapping} can map
@@ -78,7 +80,8 @@ ggroc(data, ...)
   filled with it at 25\% opacity. The threshold points and AUC text
   (\code{\link{geom_roc_threshold}}, \code{\link{geom_text_auc}} and
   \code{\link{geom_text_confint}}) are in the theme's ink, which stands
-  out over the polygons. A
+  out over the polygons. The boxplots of \code{\link{geom_boxplot_average}}
+  have the colours of \code{\link[ggplot2:geom_boxplot]{geom_boxplot}}. A
   \code{colour} (\code{fill} for the polygons), set or mapped, replaces
   these defaults.
 }
@@ -89,7 +92,7 @@ ggroc(data, ...)
 \code{\link{geom_roc_identity}}, \code{\link{geom_polygon_max_auc}},
 \code{\link{geom_text_auc}}, \code{\link{geom_roc_threshold}},
 \code{\link{geom_ribbon_confint}}, \code{\link{geom_errorbar_confint}},
-\code{\link{geom_text_confint}},
+\code{\link{geom_text_confint}}, \code{\link{geom_boxplot_average}},
 \code{\link{plot.aupr}} for precision-recall curves,
 \pkg{\link[ggplot2:ggplot2-package]{ggplot2}}
 }
