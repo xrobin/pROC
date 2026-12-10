@@ -46,14 +46,14 @@ geom_boxplot_average(data, ...)
   specificities at their sensitivity (both with
   \code{method = "threshold"}). The statistics of the boxes are those of
   \code{\link[=boxplot.average.roc]{boxplot}}
-  (\code{\link{boxplot.stats}}), drawn with \code{stat = "identity"}.
+  (\code{\link{boxplot.stats}}), computed on the scale of the plot when
+  it is drawn, as \code{\link[ggplot2:geom_boxplot]{stat_boxplot}} does.
   The positions of the boxes are set by the points and their values by
   the curves: the aesthetics \code{x}, \code{y}, \code{group},
   \code{xmin}, \code{xlower}, \code{xmiddle}, \code{xupper},
   \code{xmax}, \code{ymin}, \code{lower}, \code{middle},
-  \code{upper}, \code{ymax}, \code{notchlower}, \code{notchupper} and
-  \code{outliers}, and the arguments \code{orientation} and
-  \code{stat}, cannot be set. It follows the parent
+  \code{upper}, \code{ymax} and \code{weight}, and the arguments
+  \code{orientation} and \code{stat}, cannot be set. It follows the parent
   \code{\link{ggroc}} plot's axes; there is no \code{legacy.axes}
   argument.
 }

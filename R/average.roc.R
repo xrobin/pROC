@@ -135,7 +135,8 @@ average_roc_threshold_points <- function(roc, thresholds) {
 # what was averaged: the sensitivity at 'specificities' (vertical), the
 # specificity at 'sensitivities' (horizontal), or both at 'thresholds' of the
 # average curve (threshold). 'points' is a list of these points, matched as
-# the arguments of a function are, 11 by default. Returns:
+# the arguments of a function are, 11 by default; the argument of another
+# method is refused. Returns:
 # - input: what the points are ("specificity", "sensitivity" or "threshold");
 # - at: the points;
 # - means: the average curve at the points, by coordinate;
@@ -145,6 +146,18 @@ average_roc_threshold_points <- function(roc, thresholds) {
 # Errors name the call of the caller.
 average_roc_points <- function(object, points = list(), call = sys.call(-1)) {
   one <- if (object$percent) 100 else 1
+  argument <- average_roc_points_argument(object)
+  # (a name that matches the argument of the method is matched by where())
+  arguments <- c("specificities", "sensitivities", "thresholds")
+  for (name in setdiff(names(points), "")) {
+    other <- arguments[pmatch(name, arguments)]
+    if (!startsWith(argument, name) && !is.na(other)) {
+      stop(simpleError(sprintf(
+        "'%s' is not available for a curve averaged with method = \"%s\": use '%s'.",
+        other, object$method, argument
+      ), call))
+    }
+  }
   where <- switch(object$method,
     vertical = function(specificities = seq(0, 100, 10) / (100 / one)) specificities,
     horizontal = function(sensitivities = seq(0, 100, 10) / (100 / one)) sensitivities,
@@ -168,7 +181,7 @@ average_roc_points <- function(object, points = list(), call = sys.call(-1)) {
     values <- function(curve) list(specificity = curve$specificities[point], sensitivity = curve$sensitivities[point])
   } else {
     if (!is.numeric(at) || length(at) == 0 || anyNA(at) || any(at < 0 | at > one)) {
-      stop(simpleError(sprintf("'%s' must be numbers between 0 and %d.", average_roc_points_argument(object), one), call))
+      stop(simpleError(sprintf("'%s' must be numbers between 0 and %d.", argument, one), call))
     }
     input <- c(vertical = "specificity", horizontal = "sensitivity")[[object$method]]
     ret <- c(vertical = "sensitivity", horizontal = "specificity")[[object$method]]
@@ -194,13 +207,6 @@ average_roc_points_argument <- function(object) {
 # the default points
 average_roc_boxplot_points <- function(object, specificities, sensitivities, thresholds, call = sys.call(-1)) {
   given <- c(specificities = !missing(specificities), sensitivities = !missing(sensitivities), thresholds = !missing(thresholds))
-  other <- setdiff(names(given)[given], average_roc_points_argument(object))
-  if (length(other) > 0) {
-    stop(simpleError(sprintf(
-      "'%s' is not available for a curve averaged with method = \"%s\": use '%s'.",
-      other[1], object$method, average_roc_points_argument(object)
-    ), call))
-  }
   average_roc_points(object, mget(names(given)[given]), call)
 }
 

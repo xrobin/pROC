@@ -8,7 +8,7 @@ geom_boxplot_average <- function(data, ...) {
 # Vertical boxes of the sensitivities at the specificity of each point, and/or
 # horizontal boxes of the specificities at its sensitivity, with the
 # statistics of boxplot.average.roc: those of boxplot() ('coef' is its
-# 'range'), drawn with stat = "identity". One group per box.
+# 'range'), computed by ggroc_stat_boxplot(). One group per box.
 geom_boxplot_average.average.roc <- function(data, specificities, sensitivities, thresholds, mapping = NULL, ..., coef = 1.5) {
   load.ggplot2()
   # what the points and the curves set
@@ -16,12 +16,15 @@ geom_boxplot_average.average.roc <- function(data, specificities, sensitivities,
   if ("orientation" %in% dots) {
     stop(sprintf("'orientation' is set by the averaging method (\"%s\").", data$method))
   }
-  if ("stat" %in% dots) {
-    stop("'stat' is set by geom_boxplot_average: the statistics are those of 'boxplot'.")
+  for (statistics in c("stat", "weight")) {
+    if (statistics %in% c(dots, names(mapping))) {
+      stop(sprintf("'%s' is set by geom_boxplot_average: the statistics are those of 'boxplot'.", statistics))
+    }
   }
+  # the positions and the statistics of the boxes
   aesthetics <- c(
     "x", "y", "group", "xmin", "xmax", "ymin", "ymax", "lower", "middle", "upper",
-    "xlower", "xmiddle", "xupper", "notchlower", "notchupper", "outliers"
+    "xlower", "xmiddle", "xupper"
   )
   set.by <- sprintf("the positions of the boxes by '%s' and their values by the curves", average_roc_points_argument(data))
   positions <- intersect(dots, aesthetics)
@@ -50,18 +53,27 @@ geom_boxplot_average.average.roc <- function(data, specificities, sensitivities,
     behind = FALSE,
     make_layers = function(plot, named = FALSE) {
       legacy.axes <- ggroc_legacy_axes_from_plot(plot)
+      .data <- rlang::.data
       lapply(boxes, function(box) {
+        # one row per curve and box: the value of the curve at the position
+        # of the box, in the coordinates of the plot
+        position <- rep(as.numeric(box$at), times = length(box$groups[[1]]))
+        value <- as.vector(do.call(rbind, box$groups))
+        if (legacy.axes && box$horizontal) {
+          value <- one - value
+        } else if (legacy.axes) {
+          position <- one - position
+        }
+        df <- data.frame(position = position, value = value, box = rep(seq_along(box$at), times = length(box$groups[[1]])))
+        xy <- if (box$horizontal) c(x = "value", y = "position") else c(x = "position", y = "value")
+        aes <- ggplot2::aes(x = .data[[!!xy[["x"]]]], y = .data[[!!xy[["y"]]]], group = .data$box)
         layer <- do.call(ggplot2::geom_boxplot, c(
-          list(stat = "identity", inherit.aes = FALSE, orientation = if (box$horizontal) "y" else "x"),
+          list(
+            mapping = ggroc_add_mapping(aes, mapping), data = df, stat = ggroc_stat_boxplot(),
+            inherit.aes = FALSE, orientation = if (box$horizontal) "y" else "x", coef = coef
+          ),
           extras
         ))
-        df <- ggroc_boxplot_data(box, plot, legacy.axes, one, coef)
-        layer$data <- df
-        # (set here: geom_boxplot does not know the aesthetics of the
-        # outliers and notches that stat_boxplot computes)
-        layer$mapping <- ggroc_add_mapping(ggplot2::aes(!!!lapply(rlang::set_names(names(df)), function(column) {
-          rlang::expr(.data[[!!column]])
-        })), mapping)
         layer$geom <- ggroc_geom_boxplot(layer$geom)
         layer
       })
@@ -69,33 +81,27 @@ geom_boxplot_average.average.roc <- function(data, specificities, sensitivities,
   )
 }
 
-# The data of the boxes of geom_boxplot_average: one row per box, with the
-# statistics of boxplot() (see average_roc_boxes) in the aesthetics of
-# geom_boxplot. As stat_boxplot, they are computed on the scale of the
-# values in the plot (reversed for the specificities of ggroc): the
-# outliers and notches stay on that scale, and the other statistics are
-# transformed back to the values, that the scale transforms.
-ggroc_boxplot_data <- function(box, plot, legacy.axes, one, coef) {
-  position <- as.numeric(box$at)
-  values <- box$groups
-  if (legacy.axes && box$horizontal) {
-    values <- lapply(values, function(specificities) one - specificities)
-  } else if (legacy.axes) {
-    position <- one - position
-  }
-  axis <- if (box$horizontal) "x" else "y"
-  scale <- plot@scales$get_scales(axis)
-  transformation <- if (is.null(scale)) list(transform = identity, inverse = identity) else scale$get_transformation()
-  stats <- boxplot(lapply(values, transformation$transform), range = coef, plot = FALSE)
-  columns <- if (box$horizontal) {
-    c("xmin", "xlower", "xmiddle", "xupper", "xmax")
-  } else {
-    c("ymin", "lower", "middle", "upper", "ymax")
-  }
-  df <- data.frame(position, seq_along(position), t(transformation$inverse(stats$stats)), t(stats$conf))
-  names(df) <- c(if (box$horizontal) "y" else "x", "group", columns, "notchlower", "notchupper")
-  df$outliers <- unname(split(stats$out, factor(stats$group, levels = seq_along(position))))
-  df
+# The statistics of the boxes of geom_boxplot_average: those of boxplot()
+# (boxplot.stats), in the columns of stat_boxplot. As in stat_boxplot, they
+# are computed when the plot is built, on the scale of the values in the plot
+# (reversed for the specificities of ggroc).
+# Created when a layer is built: ggplot2 is only suggested.
+ggroc_stat_boxplot <- function() {
+  ggplot2::ggproto("StatRocBoxplot", ggplot2::StatBoxplot,
+    compute_group = function(data, scales, width = NULL, na.rm = FALSE, coef = 1.5, flipped_aes = FALSE) {
+      data <- ggplot2::flip_data(data, flipped_aes)
+      stats <- grDevices::boxplot.stats(data$y, coef)
+      df <- as.data.frame(as.list(stats::setNames(stats$stats, c("ymin", "lower", "middle", "upper", "ymax"))))
+      df$outliers <- list(stats$out)
+      df$notchlower <- stats$conf[1]
+      df$notchupper <- stats$conf[2]
+      df$x <- data$x[1]
+      df$width <- width
+      df$relvarwidth <- sqrt(stats$n)
+      df$flipped_aes <- flipped_aes
+      ggplot2::flip_data(df, flipped_aes)
+    }
+  )
 }
 
 # The geom of the boxes. ggroc() sets limits on its x scale, and a scale
