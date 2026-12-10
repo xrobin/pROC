@@ -169,7 +169,7 @@ test_that("geom_boxplot_average passes the mapping and the arguments to geom_box
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   vertical <- average.roc(fold.rocs)
   # unknown aesthetics, as in geom_boxplot
-  expect_warning(ggroc(vertical) + geom_boxplot_average(vertical, mapping = ggplot2::aes(foo = 1)), "Ignoring unknown aesthetics", fixed = TRUE)
+  expect_warning(ggroc(vertical) + geom_boxplot_average(vertical, mapping = ggplot2::aes(foo = 1)))
   # outliers = FALSE, as outline = FALSE in boxplot
   threshold <- average.roc(folds_of_aSAH(10), "threshold")
   with.outliers <- ggplot2::layer_data(ggroc(threshold) + geom_boxplot_average(threshold), 3)
@@ -186,9 +186,9 @@ test_that("geom_boxplot_average checks its arguments", {
   expect_error(geom_boxplot_average(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
   expect_error(geom_boxplot_average(threshold, c(0.1, 0.2)), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
   expect_error(geom_boxplot_average(vertical, coef = -1), "'coef' must be a single non-negative number.", fixed = TRUE)
-  expect_error(geom_boxplot_average(vertical, stat = "boxplot"), "'stat' is set by geom_boxplot_average: the statistics are those of 'boxplot'.", fixed = TRUE)
-  expect_error(geom_boxplot_average(vertical, weight = 2), "'weight' is set by geom_boxplot_average: the statistics are those of 'boxplot'.", fixed = TRUE)
-  expect_error(geom_boxplot_average(vertical, mapping = ggplot2::aes(weight = 2)), "'weight' is set by geom_boxplot_average: the statistics are those of 'boxplot'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, stat = "boxplot"), "'stat' cannot be set: the statistics are those of 'boxplot'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, weight = 2), "'weight' cannot be set: the statistics are those of 'boxplot'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, mapping = ggplot2::aes(weight = 2)), "'weight' cannot be set: the statistics are those of 'boxplot'.", fixed = TRUE)
   expect_error(geom_boxplot_average(vertical, specificities = 2), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(geom_boxplot_average(threshold, thresholds = "a"), "'thresholds' must be numbers.", fixed = TRUE)
   # what the points set

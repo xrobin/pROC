@@ -18,7 +18,7 @@ geom_boxplot_average.average.roc <- function(data, specificities, sensitivities,
   }
   for (statistics in c("stat", "weight")) {
     if (statistics %in% c(dots, names(mapping))) {
-      stop(sprintf("'%s' is set by geom_boxplot_average: the statistics are those of 'boxplot'.", statistics))
+      stop(sprintf("'%s' cannot be set: the statistics are those of 'boxplot'.", statistics))
     }
   }
   # the positions and the statistics of the boxes
