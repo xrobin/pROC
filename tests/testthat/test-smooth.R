@@ -556,6 +556,17 @@ test_that("density smoothing passes only density arguments from roc() to density
   expect_equal(s$sensitivities, r$sensitivities)
 })
 
+test_that("density smoothing takes percent and direction from the curve", {
+  s <- smooth(r.s100b, method = "density")
+  for (obtained in list(
+    smooth(r.s100b, method = "density", percent = TRUE),
+    smooth(r.s100b, method = "density", direction = ">")
+  )) {
+    expect_identical(obtained$sensitivities, s$sensitivities)
+    expect_identical(obtained$specificities, s$specificities)
+  }
+})
+
 test_that("the graphical adj argument does not change density smoothing", {
   pdf(NULL)
   on.exit(dev.off())

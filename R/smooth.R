@@ -136,7 +136,6 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
 smooth_roc_density <- function(roc, n, density.controls, density.cases, bw,
                                # catch args for density
                                cut = 3, adjust = 1, kernel = window, window = "gaussian",
-                               percent = roc$percent, direction = roc$direction,
                                ...) {
   if (!is.numeric(density.controls) || !is.numeric(density.cases)) {
     predictor <- c(roc$controls, roc$cases)
@@ -184,11 +183,11 @@ smooth_roc_density <- function(roc, n, density.controls, density.cases, bw,
   density.controls <- pmax.int(0, density.controls)
   density.cases <- pmax.int(0, density.cases)
 
-  perfs <- sapply((1:length(density.controls)) + .5, roc_utils_perfs_dens, x = (1:length(density.controls)) + .5, dens.controls = density.controls, dens.cases = density.cases, direction = direction)
+  perfs <- sapply((1:length(density.controls)) + .5, roc_utils_perfs_dens, x = (1:length(density.controls)) + .5, dens.controls = density.controls, dens.cases = density.cases, direction = roc$direction)
 
   return(list(
-    sensitivities = perfs[2, ] * ifelse(percent, 100, 1),
-    specificities = perfs[1, ] * ifelse(percent, 100, 1)
+    sensitivities = perfs[2, ] * ifelse(roc$percent, 100, 1),
+    specificities = perfs[1, ] * ifelse(roc$percent, 100, 1)
   ))
 }
 

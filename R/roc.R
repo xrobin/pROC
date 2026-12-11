@@ -349,7 +349,7 @@ roc.default <- function(response, predictor,
     } else {
       dir <- direction
     }
-    smooth.roc <- smooth_roc_density(density.controls = density.controls, density.cases = density.cases, percent = percent, direction = dir)
+    smooth.roc <- smooth_roc_density(list(percent = percent, direction = dir), density.controls = density.controls, density.cases = density.cases)
     class(smooth.roc) <- c("smooth.roc", "basic.roc")
     smooth.roc <- sort_smooth_roc(smooth.roc) # sort se and sp
     # anchor SE/SP at 0/100
