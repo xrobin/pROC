@@ -374,8 +374,8 @@ lines.multiclass.roc <- function(x, ..., legend = FALSE) {
   plot.multiclass.roc(x, ..., legend = legend, add = TRUE)
 }
 
-plot.mv.multiclass.roc <- plot.roc.multiclass.roc <- plot.roc.mv.multiclass.roc <- plot.multiclass.roc
-lines.mv.multiclass.roc <- lines.roc.multiclass.roc <- lines.roc.mv.multiclass.roc <- lines.multiclass.roc
+plot.mv.multiclass.roc <- plot.multiclass.roc
+lines.mv.multiclass.roc <- lines.multiclass.roc
 
 ggroc.multiclass.roc <- function(data, aes = "colour", legacy.axes = FALSE, ..., micro = FALSE) {
   curves <- multiclass_plot_curves(data, micro)
