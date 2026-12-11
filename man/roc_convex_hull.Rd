@@ -4,11 +4,6 @@
 \alias{roc_convex_hull.roc}
 \alias{roc_convex_hull.auc}
 \alias{roc_convex_hull.list}
-\alias{roc_convex_hull.smooth.roc}
-\alias{roc_convex_hull.multiclass.roc}
-\alias{roc_convex_hull.mv.multiclass.roc}
-\alias{roc_convex_hull.multiclass.auc}
-\alias{roc_convex_hull.mv.multiclass.auc}
 
 \title{
   ROC convex hull of one or several curves
@@ -49,10 +44,6 @@ roc_convex_hull(x, ...)
   sizes and whole-number (or no) observation weights, the vertices are
   decided exactly, like those of one curve. Otherwise they are decided
   on the sensitivities and specificities, in floating point.
-
-  Curves without thresholds are not supported: smoothed curves, and
-  curves without observations such as those of \code{\link{average_roc}}
-  and \code{\link{density_roc}}.
 }
 
 \value{

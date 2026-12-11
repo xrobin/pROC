@@ -32,20 +32,12 @@ roc_convex_hull.auc <- function(x, ret = c("threshold", "specificity", "sensitiv
   roc_convex_hull(roc_utils_with_auc(x), ret = ret)
 }
 
-roc_convex_hull.smooth.roc <- function(x, ...) {
-  stop("'roc_convex_hull' is not available for smoothed ROC curves, which have no thresholds.", call. = FALSE)
-}
-
-roc_convex_hull.multiclass.roc <- roc_convex_hull.mv.multiclass.roc <-
-  roc_convex_hull.multiclass.auc <- roc_convex_hull.mv.multiclass.auc <-
-  multiclass_not_available("roc_convex_hull")
-
 roc_convex_hull.list <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
   chkDots(...)
   if (length(x) == 0) {
     stop("'x' must contain at least one ROC curve.", call. = FALSE)
   }
-  if (!all(vapply(x, inherits, logical(1), c("roc", "smooth.roc", "auc")))) {
+  if (!all(vapply(x, inherits, logical(1), c("roc", "auc")))) {
     stop("All the elements of 'x' must be 'roc' or 'auc' objects.", call. = FALSE)
   }
   ret <- roc_utils_match_coords_ret_args(ret, call = sys.call(-1))
