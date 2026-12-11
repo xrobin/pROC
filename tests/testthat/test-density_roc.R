@@ -33,6 +33,27 @@ test_that("density_roc builds the curve of roc(density.controls = , density.case
       }
     }
   }
+  # the same coordinates and partial AUC
+  curve <- density_roc(dens.controls, dens.cases)
+  expected <- roc(density.controls = dens.controls, density.cases = dens.cases)
+  expect_identical(coords(curve), coords(expected))
+  expect_identical(coords(curve, "best"), coords(expected, "best"))
+  expect_identical(
+    as.numeric(auc(curve, partial.auc = c(1, 0.9), partial.auc.correct = TRUE)),
+    as.numeric(auc(expected, partial.auc = c(1, 0.9), partial.auc.correct = TRUE))
+  )
+  # the same errors, each under its own name, and the same NaN
+  numeric <- "'density.cases' and 'density.controls' must be numeric values of density (over the y axis)."
+  lengths <- "Length of 'density.controls' and 'density.cases' differ."
+  expect_identical(
+    conditionCall(expect_error(roc(density.controls = dnorm, density.cases = dens.cases), numeric, fixed = TRUE))[[1]],
+    quote(roc.default)
+  )
+  expect_identical(
+    conditionCall(expect_error(roc(density.controls = dens.controls, density.cases = dens.cases[-1]), lengths, fixed = TRUE))[[1]],
+    quote(roc.default)
+  )
+  expect_identical(as.numeric(roc(density.controls = c(0, 0), density.cases = c(0, 0))$auc), NaN)
 })
 
 test_that("density_roc resolves direction = \"auto\" to the curve above the diagonal", {
@@ -44,7 +65,7 @@ test_that("density_roc resolves direction = \"auto\" to the curve above the diag
   expect_identical(density_roc(dens.cases, dens.controls, percent = TRUE)$direction, ">")
 })
 
-test_that("density_roc sets negative densities to 0, as roc does", {
+test_that("density_roc sets negative densities to 0, as density() does", {
   negative <- replace(dens.controls, 1, -1e-17)
   curve <- density_roc(negative, dens.cases)
   expect_identical(curve$specificities, density_roc(replace(dens.controls, 1, 0), dens.cases)$specificities)
@@ -58,37 +79,29 @@ test_that("density_roc checks its arguments", {
   expect_error(density_roc(dens.controls, dens.cases[-1]), lengths, fixed = TRUE)
   expect_error(density_roc(dens.controls, dens.cases, percent = NA), "'percent' must be TRUE or FALSE.", fixed = TRUE)
   expect_error(density_roc(dens.controls, dens.cases, direction = "="), "'arg' should be one of")
-  # roc() gives the same errors, and both under their own name
-  expect_identical(
-    conditionCall(expect_error(roc(density.controls = dnorm, density.cases = dens.cases), numeric, fixed = TRUE))[[1]],
-    quote(roc.default)
-  )
-  expect_identical(
-    conditionCall(expect_error(roc(density.controls = dens.controls, density.cases = dens.cases[-1]), lengths, fixed = TRUE))[[1]],
-    quote(roc.default)
-  )
+  # under its own name
   expect_identical(conditionCall(expect_error(density_roc(dnorm, dens.cases)))[[1]], quote(density_roc))
   expect_identical(conditionCall(expect_error(density_roc(dens.controls, dens.cases[-1])))[[1]], quote(density_roc))
 })
 
-test_that("degenerate densities give a curve with NaN or NA, as roc does", {
+test_that("degenerate densities give a curve with NaN or NA", {
   expect_identical(as.numeric(density_roc(c(0, 0), c(0, 0))$auc), NaN)
-  expect_identical(as.numeric(roc(density.controls = c(0, 0), density.cases = c(0, 0))$auc), NaN)
   expect_identical(as.numeric(density_roc(c(NA, 1), c(1, 2))$auc), NA_real_)
 })
 
 test_that("a density curve has coordinates, an AUC and a printed summary", {
   curve <- density_roc(dens.controls, dens.cases)
-  expected <- roc(density.controls = dens.controls, density.cases = dens.cases)
-  expect_identical(coords(curve, 0.9, input = "specificity"), coords(expected, 0.9, input = "specificity"))
-  expect_identical(coords(curve, "best"), coords(expected, "best"))
-  expect_identical(coords(curve), coords(expected))
+  # the binormal curve of N(0, 1) and N(1.5, 1)
+  binormal <- function(specificity) pnorm(1.5 - qnorm(specificity))
+  expect_equal(coords(curve, 0.9, input = "specificity")$sensitivity, binormal(0.9), tolerance = 1e-3)
+  expect_named(coords(curve, "best"), c("specificity", "sensitivity"))
+  expect_identical(dim(coords(curve)), c(502L, 2L))
   expect_true(all(is.na(coords(curve, "best", ret = c("tp", "ppv")))))
   expect_error(coords(curve, 0.5, input = "tp"), "Input tp is not available on a ROC curve without observations.", fixed = TRUE)
-  partial <- auc(curve, partial.auc = c(1, 0.9), partial.auc.correct = TRUE)
+  partial <- auc(curve, partial.auc = c(1, 0.9))
   expect_s3_class(partial, c("basic.auc", "numeric"), exact = TRUE)
   expect_true(has.partial.auc(partial))
-  expect_identical(as.numeric(partial), as.numeric(auc(expected, partial.auc = c(1, 0.9), partial.auc.correct = TRUE)))
+  expect_equal(as.numeric(partial), integrate(binormal, 0.9, 1)$value, tolerance = 1e-3)
   expect_identical(
     capture.output(print(curve)),
     c(

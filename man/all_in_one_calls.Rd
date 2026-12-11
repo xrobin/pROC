@@ -188,7 +188,7 @@ a warning.
     \code{\link[=points.roc]{points}} methods (\code{print.thres}).
     \code{polygon} and \code{\link[=arrows.confint.roc]{arrows}} draw
     the confidence intervals of \code{\link[=confint.roc]{confint}}
-    (\code{plot.roc(ci.type = )} and \code{plot(ci)}).
+    (\code{ci.type} of \code{plot.roc}, and \code{plot(ci)}).
   \item \code{\link{plot.roc}} gains \code{panel.first} and
     \code{panel.last} arguments, to draw the add-on functions under or
     over the curve.

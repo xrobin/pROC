@@ -258,7 +258,7 @@ var_per_case <- function(roc, method, kappa = NULL, ...) {
     # the method var() chose
     method <- if (roc_utils_has_ml(roc)) {
       "ml"
-    } else if (inherits(roc, "smooth.roc") || has.partial.auc(roc)) {
+    } else if (inherits(roc, "smooth.roc") || has.partial.auc(roc$auc)) {
       "bootstrap"
     } else {
       "delong"

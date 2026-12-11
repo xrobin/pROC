@@ -273,7 +273,7 @@ plot(rocobj, main = "ROC curve with free aspect ratio", asp = NA)
 
 **Note:** Having a squared ROC curve is important for visual interpretation, as it
 allows you to compare distances to the diagonal accurately. The default `asp = 1`
-in `plot.roc()` (and `coord_fixed()` in `ggroc()`) enforces this. To drop the
+in `plot()` (and `coord_fixed()` in `ggroc()`) enforces this. To drop the
 fixed aspect ratio on a ggplot, replace the coord:
 `ggroc(rocobj) + coord_cartesian()`.
 

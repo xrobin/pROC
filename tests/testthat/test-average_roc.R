@@ -229,7 +229,7 @@ test_that("coords of a curve without observations has no counts", {
   expect_error(coords(averaged, 3, input = "tp"), unavailable, fixed = TRUE)
 
   # a curve built from densities
-  densities <- roc(density.controls = dnorm(seq(-3, 6, 0.1)), density.cases = dnorm(seq(-3, 6, 0.1), mean = 2))
+  densities <- density_roc(dnorm(seq(-3, 6, 0.1)), dnorm(seq(-3, 6, 0.1), mean = 2))
   co <- coords(densities, 0.9, input = "specificity", ret = c("sensitivity", "tp", "ppv", "fpr"))
   expect_identical(c(co$tp, co$ppv), rep(NA_real_, 2))
   expect_equal(co$fpr, 0.1)

@@ -16,8 +16,8 @@
   This convenience function adds a ROC line to a ROC curve.
 }
 \usage{
-\S3method{lines}{basic.roc}(x, ...)
-\S3method{lines.roc}{basic.roc}(x, lwd=2, ...)
+\S3method{lines}{basic.roc}(x, lwd=2, ...)
+\S3method{lines.roc}{basic.roc}(x, ...)
 \S3method{lines.roc}{formula}(x, data, ..., subset, na.action)
 \S3method{lines.roc}{default}(x, predictor, ...)
 
@@ -45,10 +45,10 @@
 }
 
 \details{
-  \code{lines} is called on the curve (\code{lines.basic.roc}), with the
-  arguments of \code{lines.roc.basic.roc}. Calling \code{lines.roc} on
-  the curve is superseded (see \link{all_in_one_calls}), like its formula
-  and default methods.
+  \code{lines} is called on the curve (\code{lines.basic.roc}). Calling
+  \code{lines.roc} on the curve (\code{lines.roc.basic.roc}) is
+  superseded (see \link{all_in_one_calls}), like its formula and default
+  methods.
 }
 
 \value{

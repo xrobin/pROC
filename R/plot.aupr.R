@@ -25,7 +25,7 @@
 roc_utils_pr_points <- function(roc, n = 201) {
   ret <- c("recall", "precision")
   points <- rbind(
-    coords(roc, "all", ret = ret, ignore.partial.auc = TRUE),
+    coords(roc_utils_bare_curve(roc), "all", ret = ret),
     coords(roc, seq(0, ifelse(roc$percent, 100, 1), length.out = n), input = "recall", ret = ret)
   )
   # Without positive prediction the precision is 0 / 0: the curve starts at

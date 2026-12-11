@@ -824,7 +824,9 @@ test_that("power.roc.test refuses the methods that var and cov refuse for smooth
   # Corrected partial AUCs, as with empirical curves
   corrected <- auc(s1, partial.auc = c(1, 0.8), partial.auc.correct = TRUE)
   expect_error(power.roc.test(corrected), "Cannot compute power with corrected partial AUCs", fixed = TRUE)
-  # Curves smoothed from numeric densities cannot be resampled
+})
+
+test_that("power.roc.test errors on curves built from numeric densities", {
   x <- seq(-5, 6, length.out = 512)
   numeric.density <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
   msg <- "Cannot compute the power of ROC curves smoothed with numeric density.controls and density.cases."

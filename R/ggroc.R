@@ -1,6 +1,6 @@
 # Returns the coords as a data.frame in the right ordering for ggplot2
-get.coords.for.ggplot <- function(roc, ignore.partial.auc) {
-  df <- coords(roc, "all", transpose = FALSE, ignore.partial.auc = ignore.partial.auc)
+get.coords.for.ggplot <- function(roc) {
+  df <- coords(roc, "all", transpose = FALSE)
   df[["1-specificity"]] <- ifelse(roc$percent, 100, 1) - df[["specificity"]]
   return(df[rev(seq(nrow(df))), ])
 }
@@ -75,7 +75,7 @@ ggroc <- function(data, ...) {
 ggroc.basic.roc <- function(data, legacy.axes = FALSE, ...) {
   load.ggplot2()
   # Get the roc data with coords
-  df <- get.coords.for.ggplot(data, ignore.partial.auc = TRUE)
+  df <- get.coords.for.ggplot(roc_utils_bare_curve(data))
 
   # Prepare the aesthetics
   aes <- get.aes.for.ggplot(data, legacy.axes)
@@ -132,7 +132,7 @@ ggroc.list <- function(data, aes = c("colour", "alpha", "linetype", "linewidth",
   data <- ggroc_name_list(data)
 
   # Get the coords
-  coord.dfs <- sapply(data, get.coords.for.ggplot, simplify = FALSE, ignore.partial.auc = TRUE)
+  coord.dfs <- lapply(lapply(data, roc_utils_bare_curve), get.coords.for.ggplot)
 
   # Add a "name" column and keep columns shared by roc and smooth.roc
   shared.cols <- c("specificity", "sensitivity", "1-specificity", "name")

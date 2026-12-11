@@ -17,7 +17,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
+# (also found as the lines method of class "roc", see plot.roc)
 lines.roc <- function(x, ...) {
+  if (roc_utils_dispatched_from("lines")) {
+    return(NextMethod())
+  }
   UseMethod("lines.roc")
 }
 
@@ -39,7 +43,7 @@ lines.roc.formula <- function(x, data, ..., subset, na.action) {
   if (!roc_utils_is_curve(roc, plot = TRUE)) {
     return(invisible(roc))
   }
-  lines.roc.basic.roc(roc, ...)
+  lines.basic.roc(roc, ...)
   invisible(roc_utils_set_call_names(roc, match.call(), roc.data$predictor.names, roc.data$response.name))
 }
 
@@ -48,15 +52,16 @@ lines.roc.default <- function(x, predictor, ...) {
   if (!roc_utils_is_curve(roc, plot = TRUE)) {
     return(invisible(roc))
   }
-  lines.roc.basic.roc(roc, ...)
+  lines.basic.roc(roc, ...)
   invisible(roc_utils_set_call_names(roc, match.call()))
 }
 
-lines.basic.roc <- function(x, ...) {
-  lines.roc(x, ...)
+# The superseded direct call lines.roc(roc1): see lines.basic.roc
+lines.roc.basic.roc <- function(x, ...) {
+  lines.basic.roc(x, ...)
 }
 
-lines.roc.basic.roc <- function(x, lwd = 2, ...) {
+lines.basic.roc <- function(x, lwd = 2, ...) {
   suppressWarnings(lines(x$specificities, x$sensitivities, lwd = lwd, ...))
   invisible(x)
 }

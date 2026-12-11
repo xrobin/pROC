@@ -90,12 +90,27 @@ roc.data.frame <- function(data, response, predictor,
     warning("This method uses non-standard evaluation (NSE). Did you want to use the `roc_` function instead?")
   }
 
-  r <- roc_(data, response_name, predictor_name, ret = ret, ..., weights = weights_name)
+  r <- roc_(data, response_name, predictor_name, ..., weights = weights_name)
 
-  if (ret == "roc" && roc_utils_is_curve(r)) {
+  if (roc_utils_is_curve(r)) {
     r <- roc_utils_set_call_names(r, match.call())
   }
-  return(r)
+  roc_utils_ret(r, ret)
+}
+
+# The superseded 'ret' of roc_ and roc.data.frame: the coordinates of the
+# curve instead of the curve
+roc_utils_ret <- function(r, ret) {
+  if (ret == "roc" || !roc_utils_is_curve(r)) {
+    return(r) # (NA or NaN: no curve, no coordinates)
+  }
+  co <- if (ret == "coords") {
+    coords(r, x = "all", transpose = FALSE)
+  } else {
+    coords(r, x = "all", ret = "all", transpose = FALSE)
+  }
+  rownames(co) <- NULL
+  co
 }
 
 roc_ <- function(data, response, predictor,
@@ -130,19 +145,10 @@ roc_ <- function(data, response, predictor,
 
   r <- roc(data[[response]], data[[predictor]], ..., weights = weights)
 
-  if (!roc_utils_is_curve(r)) {
-    return(r) # NA or NaN: no curve, no coordinates
-  } else if (ret == "roc") {
-    return(roc_utils_set_call_names(r, match.call()))
-  } else if (ret == "coords") {
-    co <- coords(r, x = "all", transpose = FALSE)
-    rownames(co) <- NULL
-    return(co)
-  } else if (ret == "all_coords") {
-    co <- coords(r, x = "all", ret = "all", transpose = FALSE)
-    rownames(co) <- NULL
-    return(co)
+  if (roc_utils_is_curve(r)) {
+    r <- roc_utils_set_call_names(r, match.call())
   }
+  roc_utils_ret(r, ret)
 }
 
 roc.default <- function(response, predictor,
@@ -342,25 +348,20 @@ roc.default <- function(response, predictor,
     response.given <- FALSE
   } else if (!missing(density.cases) && !is.null(density.cases) && !missing(density.controls) && !is.null(density.controls)) {
     smooth.roc <- density_roc_curve(density.controls, density.cases, percent, if (direction == "auto") "<" else direction)
-    class(smooth.roc) <- c("smooth.roc", "basic.roc")
-    smooth.roc$call <- match.call()
     # The AUC is needed to resolve direction = "auto", even if auc = FALSE.
     # Use the uncorrected (partial) AUC: the corrected partial AUC is not
     # defined for a curve below the diagonal, which is when it must be flipped
     if (direction == "auto") {
       # Pass ... on unevaluated: it may hold plot arguments such as panel.first
       uncorrected.auc <- (function(..., partial.auc.correct) {
-        auc.smooth.roc(smooth.roc, ..., partial.auc.correct = FALSE)
+        auc(smooth.roc, ..., partial.auc.correct = FALSE)
       })(...)
       if (isTRUE(uncorrected.auc < roc_utils_min_partial_auc_auc(uncorrected.auc))) {
-        smooth.roc <- roc.default(
-          density.controls = density.controls, density.cases = density.cases, levels = levels,
-          percent = percent, direction = ">", auc = auc, ci = ci, plot = plot, ...
-        )
-        smooth.roc$call <- match.call()
-        return(smooth.roc)
+        smooth.roc <- density_roc_curve(density.controls, density.cases, percent, ">")
       }
     }
+    class(smooth.roc) <- c("smooth.roc", "basic.roc")
+    smooth.roc$call <- match.call()
     if (auc) {
       smooth.roc$auc <- auc(smooth.roc, ...)
     }

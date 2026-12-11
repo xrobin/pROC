@@ -219,7 +219,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   x$curves <- lapply(x$curves, roc_test_unpercent)
   method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml", "metz.kronman"))
   if (method == "metz.kronman") {
-    roc_test_stop_if_no_metz_kronman(x$curves, x$paired, any(vapply(x$rocs, has.partial.auc, logical(1))), alternative)
+    roc_test_stop_if_no_metz_kronman(x$curves, x$paired, any(vapply(x$rocs, function(roc) has.partial.auc(roc$auc), logical(1))), alternative)
   }
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
     warning("roc.test() of ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
@@ -431,7 +431,7 @@ roc.test.roc <- function(roc1, roc2,
       # As var()
       method <- if (roc_utils_has_ml(roc1)) {
         "ml"
-      } else if (has.partial.auc(roc1) || smooth || !is.null(roc1$weights)) {
+      } else if (has.partial.auc(roc1$auc) || smooth || !is.null(roc1$weights)) {
         "bootstrap"
       } else {
         "delong"
@@ -439,7 +439,7 @@ roc.test.roc <- function(roc1, roc2,
     } else {
       method <- match.arg(method)
       if (method == "delong") {
-        if (has.partial.auc(roc1)) {
+        if (has.partial.auc(roc1$auc)) {
           stop(roc_utils_no_delong("partial AUC"))
         }
         if (smooth) {
@@ -448,7 +448,7 @@ roc.test.roc <- function(roc1, roc2,
       } else if (method == "ml") {
         roc_utils_stop_if_no_ml(roc1)
       } else if (method == "metz.kronman") {
-        roc_test_stop_if_no_metz_kronman(list(roc1), FALSE, has.partial.auc(roc1), alternative)
+        roc_test_stop_if_no_metz_kronman(list(roc1), FALSE, has.partial.auc(roc1$auc), alternative)
         roc_utils_warn_deprecated_parallel(parallel)
         return(roc_test_metz_kronman_one_curve(roc1, data.names))
       } else if (method != "bootstrap") {
@@ -529,7 +529,7 @@ roc.test.roc <- function(roc1, roc2,
     if (paired) {
       roc_utils_stop_if_paired_proper(list(input1, input2))
     }
-    if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
+    if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
     } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && (!paired || roc_utils_has_binormal_fits(input1, input2))) {
@@ -550,7 +550,7 @@ roc.test.roc <- function(roc1, roc2,
     method <- match.arg(method)
     if (method == "delong") {
       # delong NA to pAUC: warn + change
-      if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
+      if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
         stop(roc_utils_no_delong("partial AUC"))
       }
       if (smooth1 || smooth2) {
@@ -562,7 +562,7 @@ roc.test.roc <- function(roc1, roc2,
     } else if (method == "venkatraman") {
       roc_utils_stop_if_weighted(roc1, "Venkatraman's test")
       roc_utils_stop_if_weighted(roc2, "Venkatraman's test")
-      if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
+      if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
         stop("Venkatraman's test is not supported for partial AUC.")
       }
       if (smooth1 || smooth2) {
@@ -581,7 +581,7 @@ roc.test.roc <- function(roc1, roc2,
         roc_utils_stop_if_no_paired_ml(input1, input2)
       }
     } else if (method == "metz.kronman") {
-      roc_test_stop_if_no_metz_kronman(list(input1, input2), paired, has.partial.auc(roc1) || has.partial.auc(roc2), alternative)
+      roc_test_stop_if_no_metz_kronman(list(input1, input2), paired, has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc), alternative)
     } else if (method %in% c("sensitivity", "specificity") && scale[1] != scale[2]) {
       # 'sensitivity' and 'specificity' are on the scale of the curves
       stop(sprintf("method=\"%s\" requires two ROC curves on the same scale (both with or both without percent = TRUE).", method))

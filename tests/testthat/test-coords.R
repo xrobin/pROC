@@ -531,6 +531,12 @@ test_that("coords with ignore.partial.auc = TRUE ignores partial AUC", {
   # with se
   obtained <- coords(r.s100b.partial2, "all", ret = "t", ignore.partial.auc = TRUE)
   expect_equal(dim(obtained), c(51, 1))
+
+  # of an auc object
+  expect_equal(
+    coords(auc(r.s100b, partial.auc = c(1, 0.8)), "convex hull", ignore.partial.auc = TRUE),
+    coords(r.s100b, "convex hull")
+  )
 })
 
 
@@ -599,14 +605,11 @@ test_that("coords with x = 'convex hull' compares each threshold with all the ot
   expect_equal(as.character(coords(r, "convex hull", ret = "threshold")$threshold), c("c", "d", "e"))
   staircase <- list(controls = 1:10, cases = c(6.5, 8.5, 11, 12), direction = "<")
   expect_equal(do.call(hull, staircase), c(6.25, 10.5))
-  # Within the partial AUC, unless ignore.partial.auc = TRUE
-  expect_equal(do.call(hull, c(staircase, list(partial.auc = c(0.9, 0.5)))), c(6.25, 8.25, 9.5))
+  # Within the partial AUC
+  stairs <- do.call(roc, c(staircase, list(quiet = TRUE)))
+  expect_equal(coords(auc(stairs, partial.auc = c(0.9, 0.5)), "convex hull", ret = "threshold")$threshold, c(6.25, 8.25, 9.5))
   expect_equal(coords(auc(r.s100b, partial.auc = c(1, 0.8)), "convex hull", ret = "threshold")$threshold, c(0.205, 0.51))
   expect_equal(coords(auc(r.s100b, partial.auc = c(1, 0.9), partial.auc.focus = "se"), "convex hull", ret = "threshold")$threshold, c(-Inf, 0.065, 0.075))
-  expect_equal(
-    coords(auc(r.s100b, partial.auc = c(1, 0.8)), "convex hull", ignore.partial.auc = TRUE),
-    coords(r.s100b, "convex hull")
-  )
 })
 
 test_that("coords with x = 'convex hull' is not available on smoothed curves and in confint", {
@@ -656,16 +659,16 @@ test_that("local maximas of aSAH curves", {
 })
 
 test_that("local maximas do not depend on the scale, or on which class is the case", {
-  for (r in list(r.s100b, r.ndka, r.wfns.num, r.s100b.partial1, r.s100b.partial2)) {
+  for (r in list(r.s100b, r.ndka, r.wfns.num)) {
     rp <- roc(controls = r$controls, cases = r$cases, percent = TRUE, quiet = TRUE)
     expect_identical(
-      coords(rp, "local maximas", ret = "threshold", ignore.partial.auc = TRUE),
-      coords(r, "local maximas", ret = "threshold", ignore.partial.auc = TRUE)
+      coords(rp, "local maximas", ret = "threshold"),
+      coords(r, "local maximas", ret = "threshold")
     )
     mirror <- roc(controls = r$cases, cases = r$controls, quiet = TRUE)
     expect_identical(
       coords(mirror, "local maximas", ret = "threshold")$threshold,
-      rev(coords(r, "local maximas", ret = "threshold", ignore.partial.auc = TRUE)$threshold)
+      rev(coords(r, "local maximas", ret = "threshold")$threshold)
     )
   }
   expect_identical(

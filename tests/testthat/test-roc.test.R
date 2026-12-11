@@ -472,6 +472,7 @@ test_that("roc.test errors on curves smoothed with numeric densities", {
   s1 <- smooth(r.s100b, method = "density", density.controls = dnorm(x, .2, .2), density.cases = dnorm(x, .5, .2))
   s2 <- smooth(r.ndka, method = "density", density.controls = dnorm(x, .2, .2), density.cases = dnorm(x, .4, .2))
   expect_error(roc.test(s1, s2, boot.n = 2), "smoothed with numeric density.controls and density.cases")
+  expect_error(roc.test(list(s1, smooth(r.ndka))), "smoothed with numeric density")
 })
 
 test_that("roc.test errors on curves built from numeric densities", {
@@ -480,6 +481,7 @@ test_that("roc.test errors on curves built from numeric densities", {
   d1 <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
   d2 <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 2))
   expect_error(roc.test(d1, d2, boot.n = 2), "smoothed with numeric density.controls and density.cases")
+  expect_error(roc.test(d1, boot.n = 2), "Cannot compute the statistic on ROC curves smoothed with numeric density", fixed = TRUE)
 })
 
 test_that("roc.test of one curve tests the AUC against 0.5", {
@@ -596,9 +598,6 @@ test_that("roc.test of one curve refuses the methods that need two curves", {
   # The errors of the two-curve test
   expect_error(roc.test(r.ndka.partial, method = "delong"), "DeLong's method is not supported for partial AUC", fixed = TRUE)
   expect_error(roc.test(smooth(r.ndka), method = "delong"), "DeLong's method is not supported for smoothed ROCs", fixed = TRUE)
-  x <- seq(-4, 6, length.out = 64)
-  numeric.density <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
-  expect_error(roc.test(numeric.density, boot.n = 2), "Cannot compute the statistic on ROC curves smoothed with numeric density", fixed = TRUE)
   expect_error(roc.test(r.ndka, conf.level = 2), "conf.level must be between 0 and 1")
   # A list is a comparison
   expect_error(roc.test(list(r.ndka)), "Use roc.test(roc) to test a single curve", fixed = TRUE)
@@ -1234,9 +1233,6 @@ test_that("roc.test with a list of curves refuses what it does not support", {
   expect_error(roc.test(rocs, alternative = "less"), "Only two-sided tests")
   expect_error(roc.test(list(r.s100b.partial, r.ndka.partial, r.wfns.partial), method = "delong"), "not supported for partial AUC")
   expect_error(roc.test(list(smooth(r.s100b), smooth(r.ndka)), method = "delong"), "not supported for smoothed ROCs")
-  density <- seq(0, 1, length.out = 512)
-  numeric.density <- smooth(r.s100b, method = "density", density.controls = density, density.cases = density)
-  expect_error(roc.test(list(numeric.density, smooth(r.ndka))), "smoothed with numeric density")
   unpaired <- roc(aSAH$outcome[-1], aSAH$ndka[-1], quiet = TRUE)
   expect_error(roc.test(list(r.s100b, unpaired, r.wfns), paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
   expect_error(roc.test(rocs, method = "venkatraman"), "available for a list of ROC curves")

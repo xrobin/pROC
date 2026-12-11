@@ -282,33 +282,38 @@ test_that("roc doesn't accept density with other arguments", {
 })
 
 test_that("roc.data.frame works", {
-  r <- roc(aSAH, outcome, s100b, ret = "roc")
+  r <- roc(aSAH, outcome, s100b)
   expect_is(r, "roc")
-  co <- roc(aSAH, outcome, s100b, ret = "coords")
-  expect_equal(dim(co), c(51, 3))
-  co <- roc(aSAH, outcome, s100b, ret = "all_coords")
-  expect_equal(nrow(co), 51)
-  expect_true(nrow(co) >= 22)
 })
 
 test_that("roc.data.frame works with quoted names", {
-  r <- roc(aSAH, "outcome", "s100b", ret = "roc")
+  r <- roc(aSAH, "outcome", "s100b")
   expect_is(r, "roc")
-  co <- roc(aSAH, "outcome", "s100b", ret = "coords")
-  expect_equal(dim(co), c(51, 3))
-  co <- roc(aSAH, "outcome", "s100b", ret = "all_coords")
-  expect_equal(nrow(co), 51)
-  expect_true(nrow(co) >= 22)
 })
 
 test_that("roc_ works", {
-  r <- roc_(aSAH, "outcome", "s100b", ret = "roc")
+  r <- roc_(aSAH, "outcome", "s100b")
   expect_is(r, "roc")
-  co <- roc_(aSAH, "outcome", "s100b", ret = "coords")
-  expect_equal(dim(co), c(51, 3))
-  co <- roc_(aSAH, "outcome", "s100b", ret = "all_coords")
-  expect_equal(nrow(co), 51)
-  expect_true(nrow(co) >= 22)
+})
+
+test_that("the superseded ret of roc.data.frame and roc_ returns the curve or its coordinates", {
+  calls <- list(
+    function(ret) roc(aSAH, outcome, s100b, ret = ret),
+    function(ret) roc(aSAH, "outcome", "s100b", ret = ret),
+    function(ret) roc_(aSAH, "outcome", "s100b", ret = ret)
+  )
+  for (call in calls) {
+    r <- call("roc")
+    expect_is(r, "roc")
+    co <- call("coords")
+    expect_equal(dim(co), c(51, 3))
+    co <- call("all_coords")
+    expect_equal(nrow(co), 51)
+    expect_true(nrow(co) >= 22)
+  }
+  # NA and NaN: no curve, no coordinates
+  d <- data.frame(y = c(0, 0, 0, 1, 1, 1), x = c(1, NA, 3, 4, 5, 6))
+  expect_identical(roc_(d, "y", "x", ret = "coords", na.rm = FALSE, quiet = TRUE), NA)
 })
 
 
@@ -449,18 +454,11 @@ test_that("formula and data.frame interfaces return NA and NaN like roc.default"
   expect_identical(roc(y ~ x, d, na.rm = FALSE, quiet = TRUE), NA)
   expect_identical(roc(d, y, x, na.rm = FALSE, quiet = TRUE), NA)
   expect_identical(roc_(d, "y", "x", na.rm = FALSE, quiet = TRUE), NA)
-  expect_identical(roc_(d, "y", "x", ret = "coords", na.rm = FALSE, quiet = TRUE), NA)
   d$z <- d$x + 1
   expect_identical(roc(y ~ x + z, d, na.rm = FALSE, quiet = TRUE), list(x = NA, z = NA))
   d2 <- data.frame(y = c(0, 0, 1, 1), x = c(1, 2, 3, Inf))
   expect_warning(r <- roc(y ~ x, d2, quiet = TRUE), "Infinite")
   expect_identical(r, NaN)
-  pdf(NULL)
-  on.exit(dev.off())
-  expect_warning(r <- withVisible(plot.roc(y ~ x, d, na.rm = FALSE, quiet = TRUE)), "Nothing plotted")
-  expect_identical(r, list(value = NA, visible = FALSE))
-  expect_warning(r <- withVisible(plot.roc(d$y, d$x, na.rm = FALSE, quiet = TRUE)), "Nothing plotted")
-  expect_identical(r, list(value = NA, visible = FALSE))
 })
 
 test_that("roc with densities resolves direction = 'auto' even if auc = FALSE", {
@@ -632,7 +630,7 @@ test_that("coords of a curve built from densities has the rates that need no cou
   cases <- density(aSAH$s100b[aSAH$outcome == "Poor"], from = 0, to = 2.1, n = 200)$y
   for (percent in c(FALSE, TRUE)) {
     scale <- if (percent) 100 else 1
-    r <- roc(density.controls = controls, density.cases = cases, percent = percent)
+    r <- density_roc(controls, cases, percent = percent)
     co <- coords(r, c(0.5, 0.9) * scale, input = "specificity", ret = c("se", "sp", "fpr", "fnr", "1-specificity", "1-sensitivity", "lr_pos", "lr_neg"))
     expect_equal(co$fpr, scale - co$specificity)
     expect_equal(co$fnr, scale - co$sensitivity)

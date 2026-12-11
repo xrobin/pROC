@@ -19,8 +19,7 @@
   arguments to tweak the appearance of the plot.
 }
 \usage{
-\S3method{plot}{basic.roc}(x, ...)
-\S3method{plot.roc}{basic.roc}(x, add=FALSE, reuse.auc=TRUE,
+\S3method{plot}{basic.roc}(x, add=FALSE, reuse.auc=TRUE,
 axes=TRUE, legacy.axes=FALSE,
 # Generic arguments for par:
 xlim=if(x$percent){c(100, 0)} else{c(1, 0)},
@@ -95,6 +94,7 @@ ci.col=ifelse(ci.type=="bars", par("fg"), "gainsboro"),
 panel.first=NULL,
 panel.last=NULL,
 ...)
+\S3method{plot.roc}{basic.roc}(x, ...)
 \S3method{plot.roc}{formula}(x, data, ..., subset, na.action)
 \S3method{plot.roc}{default}(x, predictor, ...)
 
@@ -284,8 +284,8 @@ panel.last=NULL,
 \details{
   \code{plot} is called on a ROC curve built with \code{\link{roc}}
   or smoothed with \code{\link[=smooth.roc]{smooth}}
-  (\code{plot.basic.roc}), with the arguments of
-  \code{plot.roc.basic.roc}. Calling \code{plot.roc} on the curve, the
+  (\code{plot.basic.roc}). Calling \code{plot.roc} on the curve
+  (\code{plot.roc.basic.roc}), the
   shortcut \code{roc(\dots, plot=TRUE)} and the \code{plot.roc.formula}
   and \code{plot.roc.default} methods, which build the curve with
   \code{\link{roc}} first, are superseded (see \link{all_in_one_calls}).
