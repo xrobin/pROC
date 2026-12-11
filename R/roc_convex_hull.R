@@ -17,27 +17,30 @@
 
 # The ROC convex hull (Provost and Fawcett, 2001) of one or several curves
 
-rocch <- function(x, ...) {
-  UseMethod("rocch")
+roc_convex_hull <- function(x, ...) {
+  UseMethod("roc_convex_hull")
 }
 
-rocch.roc <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
+roc_convex_hull.roc <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
   chkDots(...)
   coords(x, "convex hull", ret = roc_utils_match_coords_ret_args(ret, call = sys.call(-1)))
 }
 
-rocch.auc <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
+roc_convex_hull.auc <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
   chkDots(...)
-  rocch(roc_utils_with_auc(x), ret = roc_utils_match_coords_ret_args(ret, call = sys.call(-1)))
+  ret <- roc_utils_match_coords_ret_args(ret, call = sys.call(-1))
+  roc_convex_hull(roc_utils_with_auc(x), ret = ret)
 }
 
-rocch.smooth.roc <- function(x, ...) {
-  stop("'rocch' is not available for smoothed ROC curves, which have no thresholds.", call. = FALSE)
+roc_convex_hull.smooth.roc <- function(x, ...) {
+  stop("'roc_convex_hull' is not available for smoothed ROC curves, which have no thresholds.", call. = FALSE)
 }
 
-rocch.multiclass.roc <- rocch.mv.multiclass.roc <- rocch.multiclass.auc <- rocch.mv.multiclass.auc <- multiclass_not_available("rocch")
+roc_convex_hull.multiclass.roc <- roc_convex_hull.mv.multiclass.roc <-
+  roc_convex_hull.multiclass.auc <- roc_convex_hull.mv.multiclass.auc <-
+  multiclass_not_available("roc_convex_hull")
 
-rocch.list <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
+roc_convex_hull.list <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
   chkDots(...)
   if (length(x) == 0) {
     stop("'x' must contain at least one ROC curve.", call. = FALSE)
@@ -53,7 +56,7 @@ rocch.list <- function(x, ret = c("threshold", "specificity", "sensitivity"), ..
     stop("The ROC curves must all have the same 'percent'.", call. = FALSE)
   }
   # A vertex of the joint hull is a vertex of the hull of its own curve
-  vertices <- lapply(x, rocch, ret = union(c("specificity", "sensitivity"), ret))
+  vertices <- lapply(x, roc_convex_hull, ret = union(c("specificity", "sensitivity"), ret))
   name <- names(x)
   found <- !vapply(vertices, is.null, logical(1)) # NULL: no point in a partial AUC
   if (!any(found)) {
@@ -75,7 +78,7 @@ rocch.list <- function(x, ret = c("threshold", "specificity", "sensitivity"), ..
   res <- data.frame(curve = rep(name, vapply(vertices, nrow, integer(1))), stringsAsFactors = FALSE)
   for (col in ret) {
     res[[col]] <- if (col == "threshold") {
-      rocch_thresholds(lapply(vertices, `[[`, "threshold"))
+      roc_convex_hull_thresholds(lapply(vertices, `[[`, "threshold"))
     } else {
       unlist(lapply(vertices, `[[`, col), use.names = FALSE)
     }
@@ -87,7 +90,7 @@ rocch.list <- function(x, ret = c("threshold", "specificity", "sensitivity"), ..
 
 # The thresholds of several curves in one column: numeric, or ordered with
 # the levels the curves share, or else a list.
-rocch_thresholds <- function(thresholds) {
+roc_convex_hull_thresholds <- function(thresholds) {
   if (all(vapply(thresholds, is.numeric, logical(1)))) {
     return(unlist(thresholds, use.names = FALSE))
   }

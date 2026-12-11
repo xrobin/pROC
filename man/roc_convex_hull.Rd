@@ -1,30 +1,30 @@
 \encoding{UTF-8}
-\name{rocch}
-\alias{rocch}
-\alias{rocch.roc}
-\alias{rocch.auc}
-\alias{rocch.list}
-\alias{rocch.smooth.roc}
-\alias{rocch.multiclass.roc}
-\alias{rocch.mv.multiclass.roc}
-\alias{rocch.multiclass.auc}
-\alias{rocch.mv.multiclass.auc}
+\name{roc_convex_hull}
+\alias{roc_convex_hull}
+\alias{roc_convex_hull.roc}
+\alias{roc_convex_hull.auc}
+\alias{roc_convex_hull.list}
+\alias{roc_convex_hull.smooth.roc}
+\alias{roc_convex_hull.multiclass.roc}
+\alias{roc_convex_hull.mv.multiclass.roc}
+\alias{roc_convex_hull.multiclass.auc}
+\alias{roc_convex_hull.mv.multiclass.auc}
 
 \title{
   ROC convex hull of one or several curves
 }
 \description{
   This function returns the thresholds whose points are the vertices of
-  the ROC convex hull (Provost and Fawcett, 2001; Fawcett, 2006) of one curve, or of
-  several curves together: the thresholds that are optimal for some
-  cost and prevalence, and with several curves, which curve they come
-  from.
+  the ROC convex hull (Provost and Fawcett, 2001; Fawcett, 2006) of one
+  curve, or of several curves together: the thresholds that are optimal
+  for some cost and prevalence, and with several curves, which curve
+  they come from.
 }
 \usage{
-rocch(x, ...)
-\S3method{rocch}{roc}(x, ret = c("threshold", "specificity", "sensitivity"), ...)
-\S3method{rocch}{auc}(x, ret = c("threshold", "specificity", "sensitivity"), ...)
-\S3method{rocch}{list}(x, ret = c("threshold", "specificity", "sensitivity"), ...)
+roc_convex_hull(x, ...)
+\S3method{roc_convex_hull}{roc}(x, ret = c("threshold", "specificity", "sensitivity"), ...)
+\S3method{roc_convex_hull}{auc}(x, ret = c("threshold", "specificity", "sensitivity"), ...)
+\S3method{roc_convex_hull}{list}(x, ret = c("threshold", "specificity", "sensitivity"), ...)
 }
 
 \arguments{
@@ -37,7 +37,7 @@ rocch(x, ...)
 }
 
 \details{
-  With one curve, \code{rocch} returns the same as
+  With one curve, \code{roc_convex_hull} returns the same as
   \code{\link{coords}(x, "convex hull", ret = ret)}: see there for the
   definition of the vertices. With an \dQuote{auc} object, or a curve
   with a partial AUC, only the thresholds within the partial AUC are
@@ -88,10 +88,10 @@ roc.wfns <- roc(aSAH$outcome, aSAH$wfns)
 roc.ndka <- roc(aSAH$outcome, aSAH$ndka)
 
 # One curve
-rocch(roc.s100b)
+roc_convex_hull(roc.s100b)
 
 # Several curves: which curve and threshold are optimal for some cost
-hull <- rocch(list(s100b = roc.s100b, wfns = roc.wfns, ndka = roc.ndka))
+hull <- roc_convex_hull(list(s100b = roc.s100b, wfns = roc.wfns, ndka = roc.ndka))
 hull
 
 # Draw the hull, closed at the corner of specificity 1

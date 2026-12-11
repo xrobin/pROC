@@ -154,8 +154,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   threshold is a local maximum if, for some weighting of sensitivity
   against specificity, it is strictly better than each of its neighbouring
   thresholds among those considered. A threshold is a vertex of the
-  convex hull (Provost and Fawcett, 2001; Fawcett, 2006) if its point of the curve is
-  strictly better than all the other points considered, for some
+  convex hull (Provost and Fawcett, 2001; Fawcett, 2006) if its point of
+  the curve is strictly better than all the other points considered, for some
   weighting. Local maximas and vertices of the
   convex hull are not available on smoothed curves,
   which have no thresholds. Note that \dQuote{best} can
@@ -429,7 +429,7 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 
 \seealso{
 \code{\link{roc}}, \code{\link[=confint.roc]{confint}},
-\code{\link{rocch}} for the convex hull of several curves
+\code{\link{roc_convex_hull}} for the convex hull of several curves
 }
 \examples{
 data(aSAH)
