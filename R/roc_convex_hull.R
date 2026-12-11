@@ -64,12 +64,13 @@ roc_convex_hull.list <- function(x, ret = c("threshold", "specificity", "sensiti
   # roc_utils_hull_idx and the rounding of the counts are exact in doubles;
   # otherwise in floating point
   sizes <- vapply(curves, roc_utils_class_sizes, numeric(2))
-  ncontrols <- roc_convex_hull_lcm(sizes["controls", ])
-  ncases <- roc_convex_hull_lcm(sizes["cases", ])
+  counts <- all(vapply(curves, roc_utils_has_counts, logical(1)))
+  ncontrols <- if (counts) roc_convex_hull_lcm(sizes["controls", ]) else Inf
+  ncases <- if (counts) roc_convex_hull_lcm(sizes["cases", ]) else Inf
   on.hull <- roc_utils_max_thresholds_idx(seq_len(nrow(points)),
     sp = points$specificity, se = points$sensitivity,
     ncontrols = ncontrols, ncases = ncases, scale = if (percent[1]) 100 else 1,
-    exact = all(vapply(curves, roc_utils_has_counts, logical(1))) && (ncontrols + 1) * (ncases + 1) <= 2^52,
+    exact = (ncontrols + 1) * (ncases + 1) <= 2^52,
     hull = TRUE
   )
   res <- data.frame(curve = rep(name, vapply(vertices, nrow, integer(1))), stringsAsFactors = FALSE)
@@ -85,7 +86,8 @@ roc_convex_hull.list <- function(x, ret = c("threshold", "specificity", "sensiti
   res
 }
 
-# The least common multiple of whole numbers, Inf once it passes 2^52
+# The least common multiple of whole numbers, exact up to 2^52, and otherwise
+# a value above 2^52 (Inf once a partial result is above it)
 roc_convex_hull_lcm <- function(x) {
   Reduce(function(a, b) {
     if (a > 2^52) {

@@ -40,7 +40,7 @@ roc_convex_hull(x, ...)
   the curves have whole-number (or no) observation weights, the
   vertices are decided exactly, like those of one curve, unless the
   least common multiples of their class sizes are too large (their
-  product above about \eqn{2^{52}}). Otherwise they are decided on the
+  product above about \eqn{2^{52}}{2^52}). Otherwise they are decided on the
   sensitivities and specificities, in floating point.
 }
 

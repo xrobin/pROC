@@ -52,13 +52,24 @@ test_that("roc_convex_hull of a list is exact on the counts", {
     q <- roc(controls = c(1, 3), cases = c(1, 6, 5, 3, 2), direction = "<", percent = percent, quiet = TRUE)
     expect_equal(roc_convex_hull(list(p, q))$threshold, c(2.5, 4))
   }
+  # Beyond 2^52 for the least common multiples, in floating point: the
+  # vertices are there, the collinear 1.5 of q may be too
+  weighted <- lapply(list(c(p = 3001), c(q = 3539), c(p = 3557)), function(w) {
+    curve <- list(p = p, q = q)[[names(w)]]
+    roc(rep(0:1, c(length(curve$controls), length(curve$cases))), c(curve$controls, curve$cases),
+      weights = rep(w, length(curve$controls) + length(curve$cases)), direction = "<", quiet = TRUE
+    )
+  })
+  expect_true(all(c(2.5, 4) %in% roc_convex_hull(weighted)$threshold))
   # Also with whole-number weights
   weighted <- lapply(list(a, b), function(curve) {
     roc(rep(0:1, c(8, 11)), c(curve$controls, curve$cases), weights = rep(2, 19), direction = "<", quiet = TRUE)
   })
   expect_identical(roc_convex_hull(weighted)$curve, c("1", "2", "2"))
   # A curve that contributes no point does not decide the class sizes
-  expect_warning(hull <- roc_convex_hull(list(a = a, b = b, ndka = auc(r.ndka, partial.auc = c(0.51, 0.505)))), "No coordinates found")
+  # (here its fractional weights would make it floating point)
+  halves <- roc(aSAH$outcome, aSAH$ndka, weights = rep(0.5, nrow(aSAH)), quiet = TRUE)
+  expect_warning(hull <- roc_convex_hull(list(a = a, b = b, ndka = auc(halves, partial.auc = c(0.51, 0.505)))), "No coordinates found")
   expect_identical(hull$curve, c("a", "b", "b"))
   # Fractional weights are not counts, even with the same class sizes:
   # rounding would lose the vertices -Inf and 2.5
@@ -68,7 +79,7 @@ test_that("roc_convex_hull of a list is exact on the counts", {
   expect_equal(roc_convex_hull(list(fractional, fractional))$threshold, rep(c(-Inf, 1.5, 2.5, Inf), each = 2))
 })
 
-test_that("roc_convex_hull_lcm gives the least common multiple, or Inf beyond 2^52", {
+test_that("roc_convex_hull_lcm gives the least common multiple up to 2^52", {
   expect_identical(roc_convex_hull_lcm(c(72, 71, 70)), 178920)
   expect_identical(roc_convex_hull_lcm(c(4, 6)), 12)
   expect_identical(roc_convex_hull_lcm(c(2^40 + 1, 2^40 - 1, 3, 5)), Inf)
