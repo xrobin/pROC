@@ -56,8 +56,10 @@ bugs fixed in pROC 1.20 came from them.
 \section{The modular calls}{
 Each function does one thing:
 \itemize{
-  \item \code{\link{roc}} builds the curve, and computes its full AUC.
+  \item \code{\link{roc}} builds the empirical curve, and computes its
+    full AUC.
   \item \code{\link[=smooth.roc]{smooth}} smooths it.
+  \item \code{\link{density_roc}} builds the curve of two densities.
   \item Only \code{\link{auc}} takes the partial AUC arguments. A partial
     AUC is an \code{auc} object, which is passed on to
     \code{\link[=confint.roc]{confint}}, \code{\link{var}}, \code{\link{cov}},
@@ -101,6 +103,9 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
   \item{\code{roc(smooth = TRUE)}, with \code{smooth.method},
     \code{smooth.n} and \code{density}}{\code{smooth(roc1, method =,
     n =, density =)}.}
+  \item{\code{density.controls} and \code{density.cases} of
+    \code{roc}}{\code{\link{density_roc}(density.controls =,
+    density.cases =)}.}
   \item{\code{roc(ci = TRUE)}, with \code{ci.method}}{\code{confint(roc1,
     method =)}, or \code{confint(auc1)}, \code{confint(auc1, "coords")} or
     \code{confint(auc1, "thresholds")} for a partial AUC.}
@@ -179,6 +184,8 @@ a warning.
   \item \code{\link{plot.roc}} gains \code{panel.first} and
     \code{panel.last} arguments, to draw the add-on functions under or
     over the curve.
+  \item \code{\link{density_roc}} builds the curve of two densities
+    (\code{density.controls} and \code{density.cases} of \code{roc}).
   \item The all-in-one calls listed in \sQuote{Replacements} are
     superseded: they keep working without a warning.
 }

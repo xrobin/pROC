@@ -349,7 +349,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 	The value \dQuote{threshold} is not allowed on smoothed curves.
 	The counts, and the coordinates that depend on the numbers of cases
 	and controls, are \code{NA} on a curve without observations (built
-	from densities, or an \code{\link[=average_roc]{average}}).
+	from densities, such as a \code{\link{density_roc}}, or an
+	\code{\link[=average_roc]{average}}).
 	
 	Values can be shortened as long as they are not ambiguous (for example
 	to \dQuote{thr}, \dQuote{sens} and \dQuote{spec}, or even to

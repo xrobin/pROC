@@ -304,8 +304,8 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
     if (has.partial.auc(auc)) {
       stop("Power calculation for one ROC curve is only available for the full AUC.")
     }
-    # The auc of a percent curve is on the 0-100 scale. That of an average
-    # curve is only its value.
+    # The auc of a percent curve is on the 0-100 scale. That of a curve
+    # without observations is only its value.
     auc <- if (inherits(auc, "auc")) roc_utils_unpercent(auc) else as.numeric(auc) / ifelse(attr(auc, "percent"), 100, 1)
   }
 

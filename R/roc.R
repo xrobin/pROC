@@ -341,22 +341,8 @@ roc.default <- function(response, predictor,
     # The response is made up: nothing tells which patients the observations are
     response.given <- FALSE
   } else if (!missing(density.cases) && !is.null(density.cases) && !missing(density.controls) && !is.null(density.controls)) {
-    if (!is.numeric(density.cases) || !is.numeric(density.controls)) {
-      stop("'density.cases' and 'density.controls' must be numeric values of density (over the y axis).")
-    }
-    if (direction == "auto") {
-      dir <- "<"
-    } else {
-      dir <- direction
-    }
-    smooth.roc <- smooth_roc_density(list(percent = percent, direction = dir), density.controls = density.controls, density.cases = density.cases)
+    smooth.roc <- density_roc_curve(density.controls, density.cases, percent, if (direction == "auto") "<" else direction)
     class(smooth.roc) <- c("smooth.roc", "basic.roc")
-    smooth.roc <- sort_smooth_roc(smooth.roc) # sort se and sp
-    # anchor SE/SP at 0/100
-    smooth.roc$specificities <- c(0, as.vector(smooth.roc$specificities), ifelse(percent, 100, 1))
-    smooth.roc$sensitivities <- c(ifelse(percent, 100, 1), as.vector(smooth.roc$sensitivities), 0)
-    smooth.roc$percent <- percent # keep some basic roc specifications
-    smooth.roc$direction <- dir
     smooth.roc$call <- match.call()
     # The AUC is needed to resolve direction = "auto", even if auc = FALSE.
     # Use the uncorrected (partial) AUC: the corrected partial AUC is not

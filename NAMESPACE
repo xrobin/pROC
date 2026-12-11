@@ -22,7 +22,11 @@ S3method("are.paired", "basic.roc")
 S3method("are.paired", "basic.auc")
 S3method("smooth", "basic.roc")
 S3method("power.roc.test", "basic.roc")
+S3method("confint", "basic.roc")
 S3method("confint", "basic.auc")
+
+export(density_roc)
+S3method("print", "density.roc")
 
 export(auc)
 S3method("auc", "roc")

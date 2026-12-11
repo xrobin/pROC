@@ -60,7 +60,8 @@ weights = NULL)
   \item{density.controls, density.cases}{a smoothed ROC curve can be
     built directly from two densities on identical \code{x} points, as in
     \code{\link[=smooth.roc]{smooth}}. Negative values are set to 0, as
-    \code{\link{density}} does.
+    \code{\link{density}} does. Superseded by \code{\link{density_roc}}
+    (see \link{all_in_one_calls}).
   }
   \item{formula, data}{a formula of the type \code{response~predictor}. If multiple predictors 
     are passed, a named list of \code{roc} objects will be returned. Additional arguments
@@ -205,8 +206,9 @@ weights = NULL)
   In some cases, it is more convenient to pass the data as
   \code{controls, cases}, but they cannot be combined with
   non-\code{NULL} \code{response, predictor} (an error is raised).
-  It is also possible to pass density data with \code{density.controls,
-  density.cases}, which results in a smoothed ROC curve, but they cannot be combined with
+  It is also possible to pass density data with the superseded
+  \code{density.controls, density.cases}, which results in a smoothed
+  ROC curve, but they cannot be combined with
   \code{response, predictor} or \code{controls, cases} either.
   
   Thresholds are selected as the means between any two consecutive values 
@@ -337,8 +339,8 @@ weights = NULL)
     \code{original.predictor}).}
   \item{fun.sesp}{DEPRECATED. The value will be removed in a future version.}
 
-  With \code{density.controls} and \code{density.cases}, or the
-  superseded \code{smooth=TRUE} (see \link{all_in_one_calls}), a list of
+  With the superseded \code{density.controls} and \code{density.cases},
+  or \code{smooth=TRUE} (see \link{all_in_one_calls}), a list of
   class \dQuote{smooth.roc} as returned
   by \code{\link{smooth}}, with or without additional elements
   \code{auc} and \code{ci} (according to the call).
@@ -425,7 +427,8 @@ aSAH  \%>\%
 }
 
 \seealso{
- \code{\link{auc}}, \code{\link[=confint.roc]{confint}}, \code{\link{plot.roc}}, \code{\link{print.roc}}, \code{\link{roc.test}}
+ \code{\link{auc}}, \code{\link[=confint.roc]{confint}}, \code{\link{plot.roc}}, \code{\link{print.roc}}, \code{\link{roc.test}},
+ \code{\link{density_roc}}, \code{\link{average_roc}}
 }
 
 \examples{

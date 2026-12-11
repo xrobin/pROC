@@ -162,7 +162,7 @@ test_that("an average curve is plotted like other curves", {
   expect_identical(lines(averaged), averaged)
   expect_identical(points(averaged), averaged)
   expect_identical(polygon(averaged), averaged)
-  expect_error(points(averaged, 0.5), "Only 'best' 'thresholds' can be marked on a smoothed or average ROC curve.", fixed = TRUE)
+  expect_error(points(averaged, 0.5), "Only 'best' 'thresholds' can be marked on a smoothed, average or density ROC curve.", fixed = TRUE)
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_s3_class(ggroc(c(fold.rocs, list(average = averaged))), "ggplot")
   expect_s3_class(ggroc(averaged) + geom_polygon_auc(averaged) + geom_text_auc(averaged), "ggplot")
@@ -184,7 +184,7 @@ test_that("an average curve has no variance, bootstrap or test", {
   expect_error(are.paired(r, averaged), paired.second, fixed = TRUE)
   expect_error(are.paired(r, auc(averaged)), paired.second, fixed = TRUE)
   expect_error(are.paired(roc2 = r, roc1 = averaged), sub("roc2", "roc1", paired.second), fixed = TRUE)
-  refused <- function(what) sprintf("'%s' not available for average ROC curves: they hold no observations.", what)
+  refused <- function(what) sprintf("'%s' not available for ROC curves without observations.", what)
   for (x in list(averaged, auc(averaged))) {
     expect_error(var(x), refused("var"), fixed = TRUE)
     expect_error(cov(x, r), refused("cov"), fixed = TRUE)

@@ -1549,7 +1549,7 @@ roc_utils_marked_thresholds <- function(curve, thresholds, best.method, best.wei
   smoothed <- !inherits(curve, "roc")
   # Only an empirical curve has thresholds: only "best" can be marked on the others
   if (smoothed && !identical(coords_special_x(thresholds, roc = curve), "best")) {
-    stop("Only 'best' 'thresholds' can be marked on a smoothed or average ROC curve.", call. = FALSE)
+    stop("Only 'best' 'thresholds' can be marked on a smoothed, average or density ROC curve.", call. = FALSE)
   }
   co <- coords(curve, thresholds, best.method = best.method, best.weights = best.weights)
   if (!smoothed && !is.null(co) && is.null(co$threshold)) {
