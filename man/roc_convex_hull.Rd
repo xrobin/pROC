@@ -16,9 +16,8 @@
 \description{
   This function returns the thresholds whose points are the vertices of
   the ROC convex hull (Provost and Fawcett, 2001; Fawcett, 2006) of one
-  curve, or of several curves together: the thresholds that are optimal
-  for some cost and prevalence, and with several curves, which curve
-  they come from.
+  curve, or of several curves together, and with several curves, which
+  curve they come from.
 }
 \usage{
 roc_convex_hull(x, ...)
