@@ -47,18 +47,18 @@ test_that("roc_convex_hull of a list is exact on the counts", {
   expect_equal(hull$threshold, c(0.5, 3.5, 5.5))
   # Also with different class sizes: 1.5 of q (tn 1 of 2, tp 4 of 5) is
   # collinear with 2.5 of p (1 of 4, 2 of 2) and 4 of q (2 of 2, 2 of 5)
+  p <- list(controls = c(4, 2, 3, 4), cases = c(4, 3))
+  q <- list(controls = c(1, 3), cases = c(1, 6, 5, 3, 2))
   for (percent in c(FALSE, TRUE)) {
-    p <- roc(controls = c(4, 2, 3, 4), cases = c(4, 3), direction = "<", percent = percent, quiet = TRUE)
-    q <- roc(controls = c(1, 3), cases = c(1, 6, 5, 3, 2), direction = "<", percent = percent, quiet = TRUE)
-    expect_equal(roc_convex_hull(list(p, q))$threshold, c(2.5, 4))
+    curves <- lapply(list(p, q), function(d) roc(controls = d$controls, cases = d$cases, direction = "<", percent = percent, quiet = TRUE))
+    expect_equal(roc_convex_hull(curves)$threshold, c(2.5, 4))
   }
-  # Beyond 2^52 for the least common multiples, in floating point: the
-  # vertices are there, the collinear 1.5 of q may be too
-  weighted <- lapply(list(c(p = 3001), c(q = 3539), c(p = 3557)), function(w) {
-    curve <- list(p = p, q = q)[[names(w)]]
-    roc(rep(0:1, c(length(curve$controls), length(curve$cases))), c(curve$controls, curve$cases),
-      weights = rep(w, length(curve$controls) + length(curve$cases)), direction = "<", quiet = TRUE
-    )
+  # Beyond 2^52 for the product of the least common multiples, in floating
+  # point: the vertices are there, the collinear 1.5 of q may be too
+  weighted <- lapply(list(list(p, 3001), list(q, 3539), list(p, 3557)), function(dw) {
+    d <- dw[[1]]
+    n <- c(length(d$controls), length(d$cases))
+    roc(rep(0:1, n), c(d$controls, d$cases), weights = rep(dw[[2]], sum(n)), direction = "<", quiet = TRUE)
   })
   expect_true(all(c(2.5, 4) %in% roc_convex_hull(weighted)$threshold))
   # Also with whole-number weights
