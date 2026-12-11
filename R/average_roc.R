@@ -161,3 +161,4 @@ are.paired.basic.roc <- are.paired.basic.auc <- not_available_without_observatio
 smooth.basic.roc <- not_available_without_observations("smooth")
 power.roc.test.basic.roc <- not_available_without_observations("power.roc.test")
 confint.basic.roc <- confint.basic.auc <- not_available_without_observations("confint")
+rocch.basic.roc <- rocch.basic.auc <- not_available_without_observations("rocch")

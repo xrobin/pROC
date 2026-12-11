@@ -24,6 +24,8 @@ S3method("smooth", "basic.roc")
 S3method("power.roc.test", "basic.roc")
 S3method("confint", "basic.roc")
 S3method("confint", "basic.auc")
+S3method("rocch", "basic.roc")
+S3method("rocch", "basic.auc")
 
 export(density_roc)
 S3method("print", "density.roc")
