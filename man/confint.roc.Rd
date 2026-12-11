@@ -317,8 +317,7 @@
   specificities at \code{sensitivities} (\dQuote{sp},
   \dQuote{horizontal}), or both at \code{thresholds}
   (\dQuote{thresholds}, \dQuote{threshold}). Only that argument can be
-  given, by name or after \code{level} by position, and \code{parm} can
-  be left out. The default \code{specificities} and
+  given, and \code{parm} can be left out. The default \code{specificities} and
   \code{sensitivities} are from 0 to 1 (or 100 with \code{percent}) by
   0.1 (or 10), and the default \code{thresholds} are 11 of those of the
   average curve at regular intervals of their ranks. The
@@ -334,13 +333,14 @@
   interval from 0 to 1 (or 100). With \code{method = "threshold"}, both
   the specificity and the sensitivity of each threshold have an interval.
   The intervals only depend on the average and on \code{k}, not on how
-  much the curves differ: \code{\link[=quantile.average.roc]{quantile}}
-  and \code{\link[=boxplot.average.roc]{boxplot}} describe that. They
+  much the curves differ, which
+  \code{\link[=quantile.average.roc]{quantile}} and
+  \code{\link[=boxplot.average.roc]{boxplot}} describe. The intervals
   also assume that the curves are independent, which the folds of a
   cross-validation are not: there is no unbiased estimator of the
   variance of K-fold cross-validation valid under all distributions, and
   estimators that do not take into account the correlations of the
-  errors due to the overlap between training and test sets
+  errors due to the overlap between training and test sets can
   \dQuote{grossly underestimate variance} (Bengio and Grandvalet, 2004).
 }
 

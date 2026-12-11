@@ -133,6 +133,20 @@ test_that("geom_boxplot_average draws whole boxes at the limits of the axis", {
   expect_warning(ggplot2::ggplotGrob(plain))
   expect_no_warning(ggplot2::ggplotGrob(ggroc(vertical) + geom_boxplot_average(vertical)))
   expect_no_warning(ggplot2::ggplotGrob(ggroc(vertical, legacy.axes = TRUE) + geom_boxplot_average(vertical)))
+  # the sides of the boxes, kept for drawing: vertical boxes across x, and
+  # horizontal boxes across y, on a y scale with limits
+  sides <- function(plot, layer) {
+    data <- ggplot2::layer_data(plot, layer)
+    expect_true(all(is.finite(c(data$side_min, data$side_max))))
+    data$side_max - data$side_min
+  }
+  expect_equal(sides(ggroc(vertical) + geom_boxplot_average(vertical), 2), rep(0.04, 11))
+  horizontal <- average_roc(fold.rocs, "horizontal")
+  limited <- ggroc(horizontal) + ggplot2::ylim(0, 1) + geom_boxplot_average(horizontal)
+  expect_no_warning(ggplot2::ggplotGrob(limited))
+  expect_equal(sides(limited, 2), rep(0.04, 11))
+  threshold <- average_roc(fold.rocs, "threshold")
+  expect_no_warning(ggplot2::ggplotGrob(ggroc(threshold) + ggplot2::ylim(0, 1) + geom_boxplot_average(threshold)))
 })
 
 test_that("geom_boxplot_average takes the points and the arguments of geom_boxplot", {
@@ -170,6 +184,9 @@ test_that("geom_boxplot_average passes the mapping and the arguments to geom_box
   vertical <- average_roc(fold.rocs)
   # unknown aesthetics, as in geom_boxplot
   expect_warning(ggroc(vertical) + geom_boxplot_average(vertical, mapping = ggplot2::aes(foo = 1)))
+  # a mapped width, as in geom_boxplot
+  data <- ggplot2::layer_data(ggroc(vertical) + geom_boxplot_average(vertical, specificities = c(0.3, 0.6), mapping = ggplot2::aes(width = 0.2)), 2)
+  expect_equal(data$side_max - data$side_min, c(0.2, 0.2))
   # outliers = FALSE, as outline = FALSE in boxplot
   threshold <- average_roc(folds_of_aSAH(10), "threshold")
   with.outliers <- ggplot2::layer_data(ggroc(threshold) + geom_boxplot_average(threshold), 3)
@@ -184,7 +201,8 @@ test_that("geom_boxplot_average checks its arguments", {
   threshold <- average_roc(fold.rocs, "threshold")
   # as boxplot.average.roc
   expect_error(geom_boxplot_average(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
-  expect_error(geom_boxplot_average(threshold, c(0.1, 0.2)), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(threshold, c(0.1, 0.2)), "The points of a curve averaged with method = \"threshold\" are given by name, as 'thresholds'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, position = "dodge2"), "'position' is set by 'specificities'.", fixed = TRUE)
   expect_error(geom_boxplot_average(vertical, coef = -1), "'coef' must be a single non-negative number.", fixed = TRUE)
   expect_error(geom_boxplot_average(vertical, stat = "boxplot"), "'stat' cannot be set: the statistics are those of 'boxplot'.", fixed = TRUE)
   expect_error(geom_boxplot_average(vertical, weight = 2), "'weight' cannot be set: the statistics are those of 'boxplot'.", fixed = TRUE)

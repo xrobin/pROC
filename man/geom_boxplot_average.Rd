@@ -30,8 +30,7 @@ geom_boxplot_average(data, ...)
   \item{\dots}{additional arguments for
     \code{\link[ggplot2:geom_boxplot]{geom_boxplot}}, such as
     \code{fill}. The \code{width} of the boxes is 0.04 (or 4 with
-    \code{percent}) by default, and their \code{position} is
-    \code{"identity"}.
+    \code{percent}) by default.
   }
   \item{coef}{the length of the whiskers as a multiple of the
     interquartile range, as \code{range} in
@@ -53,7 +52,7 @@ geom_boxplot_average(data, ...)
   \code{xmin}, \code{xlower}, \code{xmiddle}, \code{xupper},
   \code{xmax}, \code{ymin}, \code{lower}, \code{middle},
   \code{upper}, \code{ymax} and \code{weight}, and the arguments
-  \code{orientation} and \code{stat}, cannot be set. It follows the parent
+  \code{orientation}, \code{position} and \code{stat}, cannot be set. It follows the parent
   \code{\link{ggroc}} plot's axes; there is no \code{legacy.axes}
   argument.
 }
@@ -73,11 +72,11 @@ rocs <- lapply(1:5, function(k) {
 })
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   average <- average_roc(rocs)
-  ggroc(average) + geom_boxplot_average(average)
+  print(ggroc(average) + geom_boxplot_average(average))
   threshold <- average_roc(rocs, method = "threshold")
-  ggroc(threshold, legacy.axes = TRUE) +
+  print(ggroc(threshold, legacy.axes = TRUE) +
     geom_boxplot_average(threshold, thresholds = c(0.1, 0.2, 0.3, 0.5),
-                         fill = "lightgrey")
+                         fill = "lightgrey"))
 }
 }
 

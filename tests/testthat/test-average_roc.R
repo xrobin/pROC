@@ -357,8 +357,14 @@ test_that("confint of an average curve checks its arguments", {
   # other arguments are disregarded, as in confint.roc
   expect_warning(ci <- confint(vertical, boot.n = 10), disregarded("boot.n"), fixed = TRUE)
   expect_identical(ci, confint(vertical))
-  # the points by position, after level
+  # a point given by position is 'specificities'
   expect_identical(confint(vertical, "se", 0.95, c(0.2, 0.5)), confint(vertical, specificities = c(0.2, 0.5)))
+  expect_error(confint(threshold, "thresholds", 0.95, c(0.2, 0.5)), "The points of a curve averaged with method = \"threshold\" are given by name, as 'thresholds'.", fixed = TRUE)
+  expect_error(
+    confint(average_roc(fold.rocs, "horizontal"), "sp", 0.95, c(0.2, 0.5)),
+    "The points of a curve averaged with method = \"horizontal\" are given by name, as 'sensitivities'.",
+    fixed = TRUE
+  )
   expect_error(confint(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(confint(vertical, specificities = numeric(0)), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(confint(threshold, thresholds = numeric(0)), "'thresholds' must be numbers.", fixed = TRUE)
@@ -438,6 +444,13 @@ test_that("quantile of an average curve is that of the curves at the points of c
   expect_equal(q[["100%"]], c(apply(sp, 1, max), apply(se, 1, max)))
   # at the points of confint by default
   expect_identical(quantile(threshold, 0.5)$x, confint(threshold)$x)
+  # with direction ">"
+  reversed.rocs <- lapply(fold.rocs, function(r) roc(r$original.response, -r$original.predictor, levels = r$levels, direction = ">"))
+  q <- quantile(average_roc(reversed.rocs, "threshold"), c(0, 1), thresholds = -at)
+  sp <- sapply(reversed.rocs, function(r) vapply(-at, function(t) mean(r$controls > t), numeric(1)))
+  se <- sapply(reversed.rocs, function(r) vapply(-at, function(t) mean(r$cases <= t), numeric(1)))
+  expect_equal(q[["0%"]], c(apply(sp, 1, min), apply(se, 1, min)))
+  expect_equal(q[["100%"]], c(apply(sp, 1, max), apply(se, 1, max)))
 
   # percent
   percent <- average_roc(fold.rocs.percent)
@@ -473,6 +486,11 @@ test_that("quantile of an average curve checks its arguments", {
   # the points by name, partially, or by position after probs
   expect_identical(quantile(vertical, 0.5, spec = 0.2), quantile(vertical, 0.5, specificities = 0.2))
   expect_identical(quantile(vertical, 0.5, 0.2), quantile(vertical, 0.5, specificities = 0.2))
+  expect_error(
+    quantile(average_roc(fold.rocs, "horizontal"), 0.5, 0.2),
+    "The points of a curve averaged with method = \"horizontal\" are given by name, as 'sensitivities'.",
+    fixed = TRUE
+  )
   expect_error(quantile(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(quantile(average_roc(fold.rocs, "threshold"), thresholds = "a"), "'thresholds' must be numbers.", fixed = TRUE)
 })
@@ -490,6 +508,13 @@ test_that("boxplot of an average curve draws the boxplots of the curves at the p
   expect_identical(boxplot(vertical, spec = c(0.2, 0.5, 0.8)), stats)
   # '...' goes to boxplot
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), col = "red", border = "blue"), stats)
+  # with axes, without a warning
+  expect_silent(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), axes = TRUE, add = TRUE))
+  # plot = FALSE draws nothing, not even the curve, as in boxplot
+  devices <- dev.list()
+  on.exit(for (device in setdiff(dev.list(), devices)) dev.off(device), add = TRUE)
+  expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), plot = FALSE), stats)
+  expect_identical(dev.list(), devices)
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), range = 0)$sensitivity$out, numeric(0))
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), pars = NULL), stats)
   # both coordinates with threshold averaging
@@ -508,7 +533,7 @@ test_that("boxplot of an average curve checks its arguments", {
   expect_error(boxplot(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
   expect_error(boxplot(threshold, specificities = 0.5), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
   # (a point given by position is 'specificities')
-  expect_error(boxplot(threshold, c(0.1, 0.2)), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
+  expect_error(boxplot(threshold, c(0.1, 0.2)), "The points of a curve averaged with method = \"threshold\" are given by name, as 'thresholds'.", fixed = TRUE)
   expect_error(boxplot(vertical, pars = "red"), "'pars' must be a list.", fixed = TRUE)
   expect_error(boxplot(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   # the points set the positions and directions of the boxes, first
@@ -530,4 +555,6 @@ test_that("boxplot of an average curve draws boxes in the coordinates of the plo
   expect_doppelganger("average_roc-boxplot-pars", function() {
     boxplot(average_roc(fold.rocs), specificities = c(0.2, 0.5, 0.8), pars = list(boxwex = 0.1), horiz = TRUE)
   })
+  # a single box is as wide as several, as in geom_boxplot_average
+  expect_doppelganger("average_roc-boxplot-single", function() boxplot(average_roc(fold.rocs), specificities = 0.5))
 })

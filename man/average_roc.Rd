@@ -41,16 +41,16 @@ average_roc(rocs, method = c("vertical", "horizontal", "threshold"))
   \item{\dots}{for \code{quantile}, unused: other arguments give a
     warning (\code{\link{chkDots}}). For \code{boxplot}, further
     arguments passed to
-    \code{\link{boxplot}}, such as \code{col}. The width of the boxes,
+    \code{\link[graphics]{boxplot}}, such as \code{col}. The width of the boxes,
     \code{boxwex}, is 0.04 (or 4 with \code{percent}) by default. Their
     positions (\code{at}) and directions (\code{horizontal}) are set by
     the points and the method.
   }
   \item{probs}{the probabilities of the quantiles, passed to
-    \code{\link{quantile}}.
+    \code{\link[stats]{quantile}}.
   }
   \item{type}{the type of the quantiles, passed to
-    \code{\link{quantile}}.
+    \code{\link[stats]{quantile}}.
   }
   \item{add}{if \code{FALSE}, the average curve is plotted with
     \code{plot(x)} before the boxplots, without other arguments. For
@@ -128,10 +128,10 @@ average_roc(rocs, method = c("vertical", "horizontal", "threshold"))
   \code{quantile} returns a data frame with one row per point and
   coordinate, with the columns \code{input}, \code{x} and \code{parm}
   of \code{\link[=confint.roc]{confint}} and one column per probability, named as by
-  \code{\link{quantile}}.
+  \code{\link[stats]{quantile}}.
 
   \code{boxplot} returns invisibly a list with the statistics of
-  \code{\link{boxplot}} of each coordinate, named \dQuote{sensitivity}
+  \code{\link[graphics]{boxplot}} of each coordinate, named \dQuote{sensitivity}
   and/or \dQuote{specificity}. \code{\link{geom_boxplot_average}} draws
   the same boxplots on a \code{\link{ggroc}} plot.
 }
@@ -148,8 +148,8 @@ average_roc(rocs, method = c("vertical", "horizontal", "threshold"))
 
 \seealso{
   \code{\link{roc}}, \code{\link{auc}}, \code{\link{coords}},
-  \code{\link[=confint.roc]{confint}}, \code{\link{quantile}},
-  \code{\link{boxplot}}, \code{\link{geom_boxplot_average}}
+  \code{\link[=confint.roc]{confint}}, \code{\link[stats]{quantile}},
+  \code{\link[graphics]{boxplot}}, \code{\link{geom_boxplot_average}}
 }
 
 \examples{
@@ -189,11 +189,11 @@ boxplot(average_roc(rocs, method = "threshold"), col = "lightgrey")
 # With ggplot2: the curves of the folds, their average and its intervals
 if (requireNamespace("ggplot2", quietly = TRUE)) {
   names(rocs) <- paste("Fold", 1:5)
-  ggroc(c(rocs, list(Average = average)), aes = c("colour", "linewidth")) +
+  print(ggroc(c(rocs, list(Average = average)), aes = c("colour", "linewidth")) +
     ggplot2::scale_colour_manual(values = c(rep("grey60", 5), "black")) +
     ggplot2::scale_linewidth_manual(values = c(rep(0.4, 5), 1.2)) +
-    geom_errorbar_confint(confint(average))
-  ggroc(average) + geom_boxplot_average(average)
+    geom_errorbar_confint(confint(average)))
+  print(ggroc(average) + geom_boxplot_average(average))
 }
 }
 

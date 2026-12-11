@@ -140,9 +140,17 @@ average_roc_points <- function(object, specificities, sensitivities, thresholds,
   given <- c(specificities = !missing(specificities), sensitivities = !missing(sensitivities), thresholds = !missing(thresholds))
   other <- setdiff(names(given)[given], argument)
   if (length(other) > 0) {
+    # named by the user, or given by position (as 'specificities')
+    named <- names(given)[pmatch(names(call)[nzchar(names(call))], names(given), duplicates.ok = TRUE)]
+    if (other[1] %in% named) {
+      stop(simpleError(sprintf(
+        "'%s' is not available for a curve averaged with method = \"%s\": use '%s'.",
+        other[1], object$method, argument
+      ), call))
+    }
     stop(simpleError(sprintf(
-      "'%s' is not available for a curve averaged with method = \"%s\": use '%s'.",
-      other[1], object$method, argument
+      "The points of a curve averaged with method = \"%s\" are given by name, as '%s'.",
+      object$method, argument
     ), call))
   }
   at <- if (given[[argument]]) {
@@ -168,7 +176,7 @@ average_roc_points <- function(object, specificities, sensitivities, thresholds,
     # 'at' does, as the average was built
     point <- average_roc_threshold_points(object, at)
     means <- list(specificity = object$specificities[point], sensitivity = object$sensitivities[point])
-    values <- function(roc) as.list(coords(roc, object$thresholds[point], input = "threshold", ret = c("specificity", "sensitivity")))
+    values <- function(curve) as.list(coords(curve, object$thresholds[point], input = "threshold", ret = c("specificity", "sensitivity")))
   } else {
     if (!is.numeric(at) || length(at) == 0 || anyNA(at) || any(at < 0 | at > one)) {
       stop(simpleError(sprintf("'%s' must be numbers between 0 and %d.", argument, one), call))
@@ -270,7 +278,8 @@ boxplot.average.roc <- function(x, specificities, sensitivities, thresholds, ...
     }
   }
   points <- average_roc_points(x, specificities, sensitivities, thresholds)
-  if (!add) {
+  # (nothing is drawn with plot = FALSE, as in boxplot)
+  if (!add && !isFALSE(list(...)[["plot"]])) {
     plot(x)
   }
   # The 'pars' of boxplot, with narrower boxes, under those of the user.
@@ -278,10 +287,14 @@ boxplot.average.roc <- function(x, specificities, sensitivities, thresholds, ...
   # boxplot.
   draw <- function(..., pars = NULL) {
     pars <- c(pars, list(boxwex = if (x$percent) 4 else 0.04, staplewex = 0.5, outwex = 0.5))
-    boxplot(..., add = TRUE, axes = FALSE, pars = pars[!duplicated(names(pars))])
+    boxplot(..., add = TRUE, pars = pars[!duplicated(names(pars))])
   }
   invisible(lapply(average_roc_boxes(points), function(box) {
-    draw(box$groups, at = box$at, horizontal = box$horizontal, ...)
+    # without axes, and with the width 'boxwex' even for a single box (bxp
+    # halves it), unless the user gives them
+    own <- list(axes = FALSE, width = rep(1, length(box$groups)))
+    own <- own[setdiff(names(own), dots)]
+    do.call(draw, c(list(box$groups, at = box$at, horizontal = box$horizontal), own, list(...)))
   }))
 }
 

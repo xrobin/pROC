@@ -91,7 +91,7 @@ The return value of the specific \code{ci} functions
 With \code{of = "parameters"}, a matrix of class \dQuote{ci.parameters}
 and \dQuote{ci} with one row per parameter (as \code{\link[=coef.smooth.roc]{coef}}) and columns the lower
 bound, the estimate and the upper bound, named after their probabilities
-as by \code{\link{quantile}} (\dQuote{2.5\%}, \dQuote{50\%} and
+as by \code{\link[stats]{quantile}} (\dQuote{2.5\%}, \dQuote{50\%} and
 \dQuote{97.5\%} for a 95\% two-sided CI), and the attributes \code{conf.level},
 \code{sides}, \code{method} (\dQuote{ml}) and \code{roc} (the smoothed curve).
 }

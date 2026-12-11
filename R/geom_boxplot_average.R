@@ -16,6 +16,9 @@ geom_boxplot_average.average.roc <- function(data, specificities, sensitivities,
   if ("orientation" %in% dots) {
     stop(sprintf("'orientation' is set by the averaging method (\"%s\").", data$method))
   }
+  if ("position" %in% dots) {
+    stop(sprintf("'position' is set by '%s'.", average_roc_points_argument(data)))
+  }
   for (statistics in c("stat", "weight")) {
     if (statistics %in% c(dots, names(mapping))) {
       stop(sprintf("'%s' cannot be set: the statistics are those of 'boxplot'.", statistics))
@@ -42,13 +45,12 @@ geom_boxplot_average.average.roc <- function(data, specificities, sensitivities,
   boxes <- average_roc_boxes(points)
   one <- if (data$percent) 100 else 1
   extras <- size.to.linewidth(list(...))
-  if (is.null(extras$width)) {
+  # (a mapped width is used as in geom_boxplot)
+  if (is.null(extras$width) && !"width" %in% names(mapping)) {
     extras$width <- 0.04 * one
   }
   # at their points, as in boxplot.average.roc, rather than dodged
-  if (is.null(extras$position)) {
-    extras$position <- "identity"
-  }
+  extras$position <- "identity"
   new_ggroc_layer(
     behind = FALSE,
     make_layers = function(plot, named = FALSE) {
@@ -96,7 +98,8 @@ ggroc_stat_boxplot <- function() {
       df$notchlower <- stats$conf[1]
       df$notchupper <- stats$conf[2]
       df$x <- data$x[1]
-      df$width <- width
+      # (a mapped width, as in StatBoxplot)
+      df$width <- if (length(data$width) > 0) data$width[1] else width
       df$relvarwidth <- sqrt(stats$n)
       df$flipped_aes <- flipped_aes
       ggplot2::flip_data(df, flipped_aes)
@@ -104,24 +107,29 @@ ggroc_stat_boxplot <- function() {
   )
 }
 
-# The geom of the boxes. ggroc() sets limits on its x scale, and a scale
-# replaces what lies beyond its limits with NA: a vertical box on a limit
-# (specificity 0 or 1) would lose the side beyond it, xmin or xmax, that
-# GeomBoxplot's setup_data() computes as the position -+ width / 2. As in
-# ggroc_geom_errorbar(), this geom keeps them in columns that are not
-# positions, out of reach of the scale, and gives them back when drawing.
+# The geom of the boxes. ggroc() sets limits on its x scale (and users on
+# the y scale), and a scale replaces what lies beyond its limits with NA: a
+# box on a limit (specificity or sensitivity 0 or 1) would lose the side
+# beyond it, that GeomBoxplot's setup_data() computes as the position -+
+# width / 2: xmin or xmax for vertical boxes, ymin or ymax for horizontal
+# ones. As in ggroc_geom_errorbar(), this geom keeps the sides in columns
+# that are not positions, out of reach of the scale, and gives them back when
+# drawing.
 # 'geom' is the geom of the layer made by geom_boxplot().
 # Created when a layer is built: ggplot2 is only suggested.
 ggroc_geom_boxplot <- function(geom) {
+  sides <- function(flipped_aes) {
+    if (isTRUE(flipped_aes)) c("ymin", "ymax") else c("xmin", "xmax")
+  }
   ggplot2::ggproto("GeomRocBoxplot", geom,
     setup_data = function(self, data, params) {
       data <- ggplot2::ggproto_parent(geom, self)$setup_data(data, params)
-      data[c("box_xmin", "box_xmax")] <- data[c("xmin", "xmax")]
+      data[c("side_min", "side_max")] <- data[sides(params$flipped_aes)]
       data
     },
-    draw_panel = function(self, data, panel_params, coord, ...) {
-      data[c("xmin", "xmax")] <- data[c("box_xmin", "box_xmax")]
-      ggplot2::ggproto_parent(geom, self)$draw_panel(data, panel_params, coord, ...)
+    draw_panel = function(self, data, panel_params, coord, ..., flipped_aes = FALSE) {
+      data[sides(flipped_aes)] <- data[c("side_min", "side_max")]
+      ggplot2::ggproto_parent(geom, self)$draw_panel(data, panel_params, coord, ..., flipped_aes = flipped_aes)
     }
   )
 }
