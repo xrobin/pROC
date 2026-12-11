@@ -258,7 +258,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.
-  If a density smoothing was performed with user-provided
+  If a density smoothing was performed with numeric
   \code{density.cases} or \code{density.controls} the bootstrap cannot
   be performed and an error is issued.
 }
