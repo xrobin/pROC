@@ -104,7 +104,9 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
     \code{smooth.n} and \code{density}}{\code{smooth(roc1, method =,
     n =, density =)}.}
   \item{\code{density.controls} and \code{density.cases} of
-    \code{roc}}{\code{\link{density_roc}(density.controls =,
+    \code{roc}, and numeric \code{density}, \code{density.controls} and
+    \code{density.cases} of
+    \code{smooth}}{\code{\link{density_roc}(density.controls =,
     density.cases =)}.}
   \item{\code{roc(ci = TRUE)}, with \code{ci.method}}{\code{confint(roc1,
     method =)}, or \code{confint(auc1)}, \code{confint(auc1, "coords")} or
@@ -190,7 +192,8 @@ a warning.
     \code{panel.last} arguments, to draw the add-on functions under or
     over the curve.
   \item \code{\link{density_roc}} builds the curve of two densities
-    (\code{density.controls} and \code{density.cases} of \code{roc}).
+    (\code{density.controls} and \code{density.cases} of \code{roc},
+    numeric densities of \code{smooth}).
   \item The all-in-one calls listed in \sQuote{Replacements} are
     superseded: they keep working without a warning.
 }
