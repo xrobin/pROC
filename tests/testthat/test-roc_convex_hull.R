@@ -38,13 +38,20 @@ test_that("roc_convex_hull of a list gives the hull of all the curves", {
   )
 })
 
-test_that("roc_convex_hull of a list is exact on curves of the same class sizes", {
+test_that("roc_convex_hull of a list is exact on the counts", {
   a <- roc(controls = c(3, 0, 0, 2, 1, 6, 4, 3), cases = c(3, 6, 3, 1, 3, 4, 4, 6, 4, 4, 2), direction = "<", quiet = TRUE)
   b <- roc(controls = c(3, 3, 1, 3, 1, 5, 2, 3), cases = c(4, 4, 0, 2, 0, 6, 6, 5, 1, 0, 4), direction = "<", quiet = TRUE)
   # 2.5 of a (tn 4, tp 9) is collinear with 0.5 of a (2, 11) and 3.5 of b (7, 6)
   hull <- roc_convex_hull(list(a = a, b = b))
   expect_identical(hull$curve, c("a", "b", "b"))
   expect_equal(hull$threshold, c(0.5, 3.5, 5.5))
+  # Also with different class sizes: 1.5 of q (tn 1 of 2, tp 4 of 5) is
+  # collinear with 2.5 of p (1 of 4, 2 of 2) and 4 of q (2 of 2, 2 of 5)
+  for (percent in c(FALSE, TRUE)) {
+    p <- roc(controls = c(4, 2, 3, 4), cases = c(4, 3), direction = "<", percent = percent, quiet = TRUE)
+    q <- roc(controls = c(1, 3), cases = c(1, 6, 5, 3, 2), direction = "<", percent = percent, quiet = TRUE)
+    expect_equal(roc_convex_hull(list(p, q))$threshold, c(2.5, 4))
+  }
   # Also with whole-number weights
   weighted <- lapply(list(a, b), function(curve) {
     roc(rep(0:1, c(8, 11)), c(curve$controls, curve$cases), weights = rep(2, 19), direction = "<", quiet = TRUE)
@@ -59,6 +66,12 @@ test_that("roc_convex_hull of a list is exact on curves of the same class sizes"
     weights = c(0.5, 1.5, 1, 1, 0.5, 1.5, 1, 1), direction = "<", quiet = TRUE
   )
   expect_equal(roc_convex_hull(list(fractional, fractional))$threshold, rep(c(-Inf, 1.5, 2.5, Inf), each = 2))
+})
+
+test_that("roc_convex_hull_lcm gives the least common multiple, or Inf beyond 2^52", {
+  expect_identical(roc_convex_hull_lcm(c(72, 71, 70)), 178920)
+  expect_identical(roc_convex_hull_lcm(c(4, 6)), 12)
+  expect_identical(roc_convex_hull_lcm(c(2^40 + 1, 2^40 - 1, 3, 5)), Inf)
 })
 
 test_that("roc_convex_hull of a list takes percent curves, direction and the sensitivity focus", {

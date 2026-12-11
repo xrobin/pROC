@@ -37,9 +37,11 @@ roc_convex_hull(x, ...)
   With a list, the vertices are those of the convex hull of the points
   of all the curves, each within its partial AUC. Every threshold at a
   vertex is reported, also when several curves have that point. When
-  the curves have the same class sizes and whole-number (or no) observation weights, the vertices are
-  decided exactly, like those of one curve. Otherwise they are decided
-  on the sensitivities and specificities, in floating point.
+  the curves have whole-number (or no) observation weights, the
+  vertices are decided exactly, like those of one curve, unless the
+  least common multiples of their class sizes are too large (their
+  product above about \eqn{2^{52}}). Otherwise they are decided on the
+  sensitivities and specificities, in floating point.
 }
 
 \value{
