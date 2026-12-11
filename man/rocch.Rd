@@ -15,7 +15,7 @@
 }
 \description{
   This function returns the thresholds whose points are the vertices of
-  the ROC convex hull (Provost and Fawcett, 2001) of one curve, or of
+  the ROC convex hull (Provost and Fawcett, 2001; Fawcett, 2006) of one curve, or of
   several curves together: the thresholds that are optimal for some
   cost and prevalence, and with several curves, which curve they come
   from.
@@ -68,6 +68,10 @@ rocch(x, ...)
 }
 
 \references{
+  Tom Fawcett (2006) ``An introduction to ROC analysis''.
+  \emph{Pattern Recognition Letters} \bold{27}(8), 861--874. DOI:
+  \doi{10.1016/j.patrec.2005.10.010}.
+
   Foster Provost and Tom Fawcett (2001) ``Robust Classification for
   Imprecise Environments''. \emph{Machine Learning} \bold{42}(3),
   203--231. DOI: \doi{10.1023/A:1007601015854}.
