@@ -152,7 +152,8 @@ allow.invalid.partial.auc.correct = FALSE, ...)
     \item{\code{average="macro"}}{the mean of the AUCs. For one-vs-one
       curves it is the average of the pairwise AUCs, in the form of Hand
       and Till's equation 7 (see \code{\link{multiclass.roc}} for how
-      the univariate measure differs from their \eqn{M}):
+      the univariate measure and \enc{AUCμ}{AUCmu} differ from their
+      \eqn{M}):
       \deqn{auc=\frac{2}{c(c-1)}\sum{aucs}}{2/(count * (count -
       1))*sum(aucs)}
       with aucs all the pairwise AUCs.}
@@ -188,6 +189,9 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   \item{average}{only for a multi-class AUC, as defined in argument.}
   \item{versus}{only for a multi-class AUC, \code{"one"} (one-vs-one) or
     \code{"rest"} (one-vs-rest), as the \code{versus} of the curve.}
+  \item{score}{only for a multi-class AUC with one column of predictions
+    per class, the \code{score} of the curve
+    (see \code{\link{multiclass.roc}}).}
   \item{aucs}{only for a multi-class AUC, the AUC of each pair of
     classes (one-vs-one) or of each class (one-vs-rest), named as the
     curves. Not with \code{average="micro"}.}
