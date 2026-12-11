@@ -58,8 +58,8 @@ weights = NULL)
     values for control and case observations.
   }
   \item{density.controls, density.cases}{a smoothed ROC curve can be
-    built directly from two densities on identical \code{x} points, as in
-    \code{\link[=smooth.roc]{smooth}}. Negative values are set to 0, as
+    built directly from two densities on identical \code{x} points.
+    Negative values are set to 0, as
     \code{\link{density}} does. Superseded by \code{\link{density_roc}}
     (see \link{all_in_one_calls}).
   }
