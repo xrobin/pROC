@@ -50,7 +50,9 @@ roc_convex_hull(x, ...)
   decided exactly, like those of one curve. Otherwise they are decided
   on the sensitivities and specificities, in floating point.
 
-  Smoothed curves have no thresholds and are not supported.
+  Curves without thresholds are not supported: smoothed curves, and
+  curves without observations such as those of \code{\link{average_roc}}
+  and \code{\link{density_roc}}.
 }
 
 \value{
