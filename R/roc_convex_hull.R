@@ -23,7 +23,8 @@ roc_convex_hull <- function(x, ...) {
 
 roc_convex_hull.roc <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
   chkDots(...)
-  coords(x, "convex hull", ret = roc_utils_match_coords_ret_args(ret, call = sys.call(-1)))
+  ret <- roc_utils_match_coords_ret_args(ret, call = sys.call(-1))
+  coords(x, "convex hull", ret = ret)
 }
 
 roc_convex_hull.auc <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
@@ -37,12 +38,12 @@ roc_convex_hull.list <- function(x, ret = c("threshold", "specificity", "sensiti
   if (length(x) == 0) {
     stop("'x' must contain at least one ROC curve.", call. = FALSE)
   }
-  if (!all(vapply(x, inherits, logical(1), c("roc", "auc")))) {
-    stop("All the elements of 'x' must be 'roc' or 'auc' objects.", call. = FALSE)
+  curves <- lapply(x, function(curve) if (inherits(curve, "auc")) roc_utils_curve_of_area(curve) else curve)
+  if (!all(vapply(curves, inherits, logical(1), "roc"))) {
+    stop("All the elements of 'x' must be 'roc' curves or their 'auc'.", call. = FALSE)
   }
   ret <- roc_utils_match_coords_ret_args(ret, call = sys.call(-1))
   x <- ggroc_name_list(x, "x")
-  curves <- lapply(x, function(curve) if (inherits(curve, "auc")) roc_utils_curve_of_area(curve) else curve)
   percent <- vapply(curves, function(curve) curve$percent, logical(1))
   if (length(unique(percent)) > 1) {
     stop("The ROC curves must all have the same 'percent'.", call. = FALSE)
@@ -63,7 +64,7 @@ roc_convex_hull.list <- function(x, ret = c("threshold", "specificity", "sensiti
   # class sizes, otherwise in floating point
   on.hull <- roc_utils_max_thresholds_idx(seq_len(nrow(points)),
     sp = points$specificity, se = points$sensitivity,
-    ncontrols = sizes[1, 1], ncases = sizes[2, 1], scale = ifelse(percent[1], 100, 1),
+    ncontrols = sizes["controls", 1], ncases = sizes["cases", 1], scale = if (percent[1]) 100 else 1,
     exact = all(sizes == sizes[, 1]) && all(vapply(curves, roc_utils_has_counts, logical(1))),
     hull = TRUE
   )

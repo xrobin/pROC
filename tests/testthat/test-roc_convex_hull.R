@@ -3,6 +3,17 @@ test_that("roc_convex_hull of one curve is coords(x = 'convex hull')", {
   expect_identical(roc_convex_hull(r.wfns.percent, ret = c("t", "fpr", "fnr")), coords(r.wfns.percent, "convex hull", ret = c("t", "fpr", "fnr")))
   partial <- auc(r.s100b, partial.auc = c(1, 0.8))
   expect_identical(roc_convex_hull(partial), coords(partial, "convex hull"))
+  expect_identical(roc_convex_hull(partial, ret = "fpr"), coords(partial, "convex hull", ret = "fpr"))
+})
+
+test_that("roc_convex_hull matches 'ret' and names the user's call", {
+  expect_identical(names(roc_convex_hull(list(a = r.s100b), ret = c("t", "sp"))), c("curve", "threshold", "specificity"))
+  for (x in list(r.s100b, auc(r.s100b), list(r.s100b))) {
+    err <- tryCatch(roc_convex_hull(x, ret = "foo"), error = identity)
+    expect_match(conditionMessage(err), "'foo'")
+    expect_identical(conditionCall(err)[[1]], as.name("roc_convex_hull"))
+  }
+  expect_error(roc_convex_hull(r.s100b, r.ndka), "'ret' must be a character vector")
 })
 
 test_that("roc_convex_hull of a list gives the hull of all the curves", {
@@ -33,6 +44,14 @@ test_that("roc_convex_hull of a list is exact on curves of the same class sizes"
   hull <- roc_convex_hull(list(a = a, b = b))
   expect_identical(hull$curve, c("a", "b", "b"))
   expect_equal(hull$threshold, c(0.5, 3.5, 5.5))
+  # Also with whole-number weights
+  weighted <- lapply(list(a, b), function(curve) {
+    roc(rep(0:1, c(8, 11)), c(curve$controls, curve$cases), weights = rep(2, 19), direction = "<", quiet = TRUE)
+  })
+  expect_identical(roc_convex_hull(weighted)$curve, c("1", "2", "2"))
+  # A curve that contributes no point does not decide the class sizes
+  expect_warning(hull <- roc_convex_hull(list(a = a, b = b, ndka = auc(r.ndka, partial.auc = c(0.51, 0.505)))), "No coordinates found")
+  expect_identical(hull$curve, c("a", "b", "b"))
   # Fractional weights are not counts, even with the same class sizes:
   # rounding would lose the vertices -Inf and 2.5
   fractional <- roc(rep(0:1, each = 4), c(3, 4, 1, 2, 0, 3, 2, 3),
@@ -56,7 +75,7 @@ test_that("roc_convex_hull of a list names the curves as ggroc does", {
   curves <- list(r.s100b, r.ndka, r.wfns)
   names(curves)[2] <- "ndka"
   expect_identical(unique(roc_convex_hull(curves)$curve), c("ndka", "3", "1"))
-  expect_error(roc_convex_hull(list(a = r.s100b, a = r.ndka)), "unique")
+  expect_error(roc_convex_hull(list(a = r.s100b, a = r.ndka)), "Names of 'x' must be unique")
 })
 
 test_that("roc_convex_hull of a list of one curve adds its name", {
@@ -75,6 +94,8 @@ test_that("roc_convex_hull keeps the type of the thresholds when the curves shar
   expect_true(is.ordered(ordered.hull))
   expect_identical(levels(ordered.hull), levels(r.wfns$thresholds))
   expect_true(is.list(roc_convex_hull(list(r.s100b, r.wfns))$threshold))
+  doubled <- roc(aSAH$outcome, ordered(as.integer(aSAH$wfns) * 2), quiet = TRUE)
+  expect_true(is.list(roc_convex_hull(list(r.wfns, doubled))$threshold))
 })
 
 test_that("roc_convex_hull of a list takes partial AUCs and curves of different sizes", {
@@ -92,16 +113,20 @@ test_that("roc_convex_hull of a list takes partial AUCs and curves of different 
 test_that("roc_convex_hull refuses what has no thresholds or mixes scales", {
   expect_error(roc_convex_hull(smooth(r.s100b)), "applicable method")
   expect_error(roc_convex_hull(auc(smooth(r.s100b))), "applicable method")
-  expect_error(roc_convex_hull(list(r.s100b, smooth(r.s100b))), "must be 'roc' or 'auc'")
+  expect_error(roc_convex_hull(list(r.s100b, smooth(r.s100b))), "must be 'roc' curves or their 'auc'")
+  # before any computation
+  expect_no_warning(expect_error(roc_convex_hull(list(auc(r.ndka, partial.auc = c(0.51, 0.505)), auc(smooth(r.s100b)))), "must be 'roc' curves or their 'auc'"))
   expect_error(roc_convex_hull(list(r.s100b, r.s100b.percent)), "percent")
   # before any computation
   expect_no_warning(expect_error(roc_convex_hull(list(auc(r.ndka, partial.auc = c(0.51, 0.505)), r.s100b.percent)), "percent"))
   expect_error(roc_convex_hull(list()), "at least one")
-  expect_error(roc_convex_hull(list(r.s100b, 1)), "must be 'roc' or 'auc'")
+  expect_error(roc_convex_hull(list(r.s100b, 1)), "must be 'roc' curves or their 'auc'")
   expect_error(roc_convex_hull(aupr(r.s100b)), "applicable method")
   averaged <- average_roc(list(r.s100b, r.ndka))
   expect_error(roc_convex_hull(averaged), "applicable method")
   expect_error(roc_convex_hull(auc(averaged)), "applicable method")
-  expect_error(roc_convex_hull(list(r.s100b, averaged)), "must be 'roc' or 'auc'")
+  expect_error(roc_convex_hull(list(r.s100b, averaged)), "must be 'roc' curves or their 'auc'")
   expect_warning(roc_convex_hull(r.s100b, foo = 1), "foo")
+  expect_warning(roc_convex_hull(auc(r.s100b), foo = 1), "foo")
+  expect_warning(roc_convex_hull(list(r.s100b), foo = 1), "foo")
 })

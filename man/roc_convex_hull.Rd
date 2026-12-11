@@ -11,8 +11,7 @@
 \description{
   This function returns the thresholds whose points are the vertices of
   the ROC convex hull (Provost and Fawcett, 2001; Fawcett, 2006) of one
-  curve, or of several curves together, and with several curves, which
-  curve they come from.
+  curve, or of several curves together.
 }
 \usage{
 roc_convex_hull(x, ...)
@@ -23,7 +22,7 @@ roc_convex_hull(x, ...)
 
 \arguments{
   \item{x}{a \dQuote{roc} object from the \code{\link{roc}} function,
-    an \dQuote{auc} object from the \code{\link{auc}} function, or a
+    an \dQuote{auc} object of one from the \code{\link{auc}} function, or a
     list of these, with the same \code{percent}.
   }
   \item{ret}{the coordinates to return, as in \code{\link{coords}}.}
@@ -33,13 +32,10 @@ roc_convex_hull(x, ...)
 \details{
   With one curve, \code{roc_convex_hull} returns the same as
   \code{\link{coords}(x, "convex hull", ret = ret)}: see there for the
-  definition of the vertices. With an \dQuote{auc} object, or a curve
-  with a partial AUC, only the thresholds within the partial AUC are
-  considered.
+  definition of the vertices, and for partial AUCs.
 
   With a list, the vertices are those of the convex hull of the points
-  of all the curves considered. Each vertex is a vertex of the hull of
-  its own curve. Every threshold at a vertex is reported, also when
+  of all the curves. Every threshold at a vertex is reported, also when
   several curves have that point. When the curves have the same class
   sizes and whole-number (or no) observation weights, the vertices are
   decided exactly, like those of one curve. Otherwise they are decided
@@ -87,12 +83,14 @@ rocs <- list(s100b = roc1, wfns = roc2, ndka = roc3)
 hull <- roc_convex_hull(rocs)
 hull
 
-# Draw the curves and their hull, and label its vertices
+# Draw the curves and their hull
 colors <- c(s100b = "darkgreen", wfns = "red", ndka = "blue")
 plot(roc1, col = colors["s100b"])
 lines(roc3, col = colors["ndka"])
 lines(roc2, col = colors["wfns"])
 lines(hull$specificity, hull$sensitivity, lty = 2, lwd = 3)
+# Label each vertex on its curve. The thresholds are a list, as
+# those of wfns are ordered and the others numeric.
 for (i in seq_len(nrow(hull))) {
   points(rocs[[hull$curve[i]]], hull$threshold[[i]], col = colors[hull$curve[i]])
 }

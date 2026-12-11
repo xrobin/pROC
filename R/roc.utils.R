@@ -623,6 +623,9 @@ roc_utils_is_sensitivity <- function(x) {
 # @param threshold: FALSE for smooth.roc where threshold isn't valid
 # @param call: the call of the error, by default that of the caller
 roc_utils_match_coords_ret_args <- function(x, threshold = TRUE, call = sys.call(-1)) {
+  if (!is.character(x)) {
+    stop(simpleError("'ret' must be a character vector.", call))
+  }
   valid.ret.args <- roc.utils.valid.coords
   if (threshold) {
     valid.ret.args <- c("threshold", valid.ret.args)
