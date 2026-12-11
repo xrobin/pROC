@@ -88,11 +88,11 @@ hull <- roc_convex_hull(rocs)
 hull
 
 # Draw the curves and their hull, and label its vertices
-colors <- c(s100b = "red", wfns = "darkgreen", ndka = "blue")
+colors <- c(s100b = "darkgreen", wfns = "red", ndka = "blue")
 plot(roc1, col = colors["s100b"])
-lines(roc2, col = colors["wfns"])
 lines(roc3, col = colors["ndka"])
-lines(hull$specificity, hull$sensitivity, lty = 2)
+lines(roc2, col = colors["wfns"])
+lines(hull$specificity, hull$sensitivity, lty = 2, lwd = 3)
 for (i in seq_len(nrow(hull))) {
   points(rocs[[hull$curve[i]]], hull$threshold[[i]], col = colors[hull$curve[i]])
 }
