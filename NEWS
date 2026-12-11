@@ -52,7 +52,7 @@
   * Ordered predictors are no longer converted to numeric (issue #63, https://xavier.robin.info/en/blog/2026/10/06/breaking-changes-for-ordered-predictors-in-upcoming-proc-1.20.0).
   * All-in-one calls are superseded by modular calls, described in the new '?all_in_one_calls' help page (issues #70 and #149):
     - Added 'polygon', 'max_polygon' and 'arrows' functions, 'text' and 'points' methods, and 'panel.first'/'panel.last' arguments to 'plot.roc'
-    - Superseded, still working without a warning: 'auc', 'plot=TRUE', 'smooth=TRUE' and 'ci=TRUE' in 'roc', the partial AUC arguments outside 'auc', 'reuse.auc' and 'reuse.ci', the default and formula methods of 'auc', 'ci*', 'roc.test', 'plot.roc' and 'lines.roc', and the display arguments of 'plot.roc'
+    - Superseded, still working without a warning: 'auc', 'plot=TRUE', 'smooth=TRUE' and 'ci=TRUE' in 'roc', the partial AUC arguments outside 'auc', 'reuse.auc' and 'reuse.ci', the default and formula methods of 'auc', 'ci*' and 'roc.test', direct calls to 'plot.roc' and 'lines.roc', 'has.partial.auc' of a curve, and the display arguments of 'plot.roc'
   * 'ggroc':
     - Added ggplot2 layers for 'ggroc' plots: 'geom_polygon_auc', 'geom_polygon_max_auc', 'geom_roc_identity', 'geom_text_auc', 'geom_roc_threshold', 'geom_ribbon_confint', 'geom_errorbar_confint', and 'geom_text_confint' (issue #129)
     - 'ggroc' now sets Specificity/Sensitivity axis labels like 'plot.roc'

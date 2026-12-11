@@ -63,7 +63,7 @@ Each function does one thing:
     \code{\link[=confint.roc]{confint}}, \code{\link{var}}, \code{\link{cov}},
     \code{\link{roc.test}}, \code{\link{power.roc.test}} or
     \code{\link{coords}}.
-  \item \code{\link{plot.roc}} draws the curve. Add-on functions draw
+  \item \code{\link[=plot.roc]{plot}} draws the curve. Add-on functions draw
     the rest: \code{\link[=polygon.auc]{polygon}}, \code{\link{max_polygon}},
     \code{\link[=text.auc]{text}}, \code{\link[=points.roc]{points}},
     and \code{polygon} and
@@ -105,6 +105,8 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
     method =)}, or \code{confint(auc1)}, \code{confint(auc1, "coords")} or
     \code{confint(auc1, "thresholds")} for a partial AUC.}
   \item{\code{roc(plot = TRUE)}}{\code{plot(roc1)}.}
+  \item{\code{plot.roc(roc1)} and \code{lines.roc(roc1)}}{\code{plot(roc1)}
+    and \code{lines(roc1)}.}
   \item{\code{auc} of \code{roc}}{leave the default: \code{roc} computes
     the full AUC.}
   \item{The partial AUC arguments (\code{partial.auc},
@@ -125,6 +127,7 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
   \item{The \dQuote{auc} field of a curve, passed to a function that
     needs the curve, such as \code{var(roc1$auc)}}{\code{var(auc(roc1))}
     or \code{var(roc1)}.}
+  \item{\code{has.partial.auc} of a curve}{\code{has.partial.auc(auc1)}.}
   \item{\code{print.auc} of \code{plot.roc}}{\code{text(auc1)} or,
     with its confidence interval, \code{text(confint1)}.}
   \item{\code{auc.polygon} and \code{max.auc.polygon} of

@@ -68,7 +68,8 @@
   \dQuote{second class} (\code{ggroc}).
 
   The \code{plot.roc} and \code{lines.roc} functions have the same
-  methods.
+  methods: calling them is superseded by \code{plot} and \code{lines}
+  (see \link{all_in_one_calls}).
 }
 
 \value{

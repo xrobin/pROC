@@ -103,7 +103,7 @@ panel.last=NULL,
 \arguments{
   \item{x}{a roc object from the \link{roc} function or a smooth.roc
     object from the \link[=smooth.roc]{smooth} function (for
-    plot.roc.basic.roc), or, superseded (see \link{all_in_one_calls}), a
+    plot.basic.roc), or, superseded (see \link{all_in_one_calls}), a
     formula (for plot.roc.formula) or a response vector (for
     plot.roc.default).
   }
@@ -259,14 +259,14 @@ panel.last=NULL,
     \code{\link{plot.default}}. This is where \code{\link[=polygon.auc]{polygon}}
     and \code{\link{max_polygon}} calls belong if you want them drawn
     \emph{underneath} the curve (see \sQuote{Examples}); calling them
-    after \code{plot.roc} instead draws them on top. Only evaluated when
+    after \code{plot} instead draws them on top. Only evaluated when
     \code{add=FALSE}: on \code{add=TRUE} it would redraw a new
     background over a previously-added curve.
   }
   \item{panel.last}{an expression to be evaluated at the very end, after
     everything else \code{plot.roc} draws, as in \code{\link{plot.default}}. Evaluated on every call, including
     \code{add=TRUE}. Rarely needed: simply calling code after
-    \code{plot.roc} already achieves the same effect, for example
+    \code{plot} already achieves the same effect, for example
     \code{\link[=text.auc]{text}(auc1)}.
   }
   \item{\dots}{further arguments passed to or from other methods:
@@ -282,12 +282,13 @@ panel.last=NULL,
 }
 
 \details{
-  This function is called on a ROC curve built with \code{\link{roc}}
+  \code{plot} is called on a ROC curve built with \code{\link{roc}}
   or smoothed with \code{\link[=smooth.roc]{smooth}}
-  (\code{plot.roc.basic.roc}). The shortcut \code{roc(\dots, plot=TRUE)}
-  and the \code{plot.roc.formula} and \code{plot.roc.default} methods,
-  which build the curve with \code{\link{roc}} first, are superseded
-  (see \link{all_in_one_calls}).
+  (\code{plot.basic.roc}), with the arguments of
+  \code{plot.roc.basic.roc}. Calling \code{plot.roc} on the curve, the
+  shortcut \code{roc(\dots, plot=TRUE)} and the \code{plot.roc.formula}
+  and \code{plot.roc.default} methods, which build the curve with
+  \code{\link{roc}} first, are superseded (see \link{all_in_one_calls}).
 
   The plotting is done in the following order:
   \enumerate{

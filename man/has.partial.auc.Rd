@@ -11,8 +11,7 @@
   Is an AUC partial?
 }
 \description{
-  This function determines if an AUC, or the AUC stored in a ROC curve,
-  is partial.
+  This function determines if an AUC is partial.
 }
 \usage{
 has.partial.auc(roc)
@@ -21,8 +20,8 @@ has.partial.auc(roc)
 }
 		   
 \arguments{
-  \item{roc}{an \code{\link{auc}} object, or a ROC curve, whose stored
-    AUC is checked.}
+  \item{roc}{an \code{\link{auc}} object, or, superseded (see
+    \link{all_in_one_calls}), a ROC curve, whose stored AUC is checked.}
 }
 
 \value{
@@ -42,9 +41,8 @@ data(aSAH)
 
 # Full AUC
 roc1 <- roc(aSAH$outcome, aSAH$s100b)
-has.partial.auc(roc1)
 has.partial.auc(auc(roc1))
-has.partial.auc(smooth(roc1))
+has.partial.auc(auc(smooth(roc1)))
 
 # Partial AUC
 has.partial.auc(auc(roc1, partial.auc = c(1, 0.9)))

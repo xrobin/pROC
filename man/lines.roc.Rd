@@ -26,7 +26,7 @@
 \arguments{
   \item{x}{a roc object from the \link{roc} function or a smooth.roc
     object from the \link[=smooth.roc]{smooth} function (for
-    lines.roc.basic.roc), or, superseded (see \link{all_in_one_calls}), a
+    lines.basic.roc), or, superseded (see \link{all_in_one_calls}), a
     formula (for lines.roc.formula) or a response vector (for
     lines.roc.default).
   }
@@ -42,6 +42,13 @@
     \code{lty} (line type) or line characteristics \code{lend},
     \code{ljoin} and \code{lmitre}.
   }
+}
+
+\details{
+  \code{lines} is called on the curve (\code{lines.basic.roc}), with the
+  arguments of \code{lines.roc.basic.roc}. Calling \code{lines.roc} on
+  the curve is superseded (see \link{all_in_one_calls}), like its formula
+  and default methods.
 }
 
 \value{
