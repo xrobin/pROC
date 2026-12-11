@@ -354,7 +354,11 @@ test_that("confint of an average curve checks its arguments", {
   expect_error(confint(vertical, c("se", "sp")), "'parm' must be \"se\"", fixed = TRUE)
   expect_error(confint(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
   expect_error(confint(threshold, sens = 0.5), "'sensitivities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
-  expect_error(confint(vertical, boot.n = 10), "unused argument (boot.n = 10)", fixed = TRUE)
+  # other arguments are disregarded, as in confint.roc
+  expect_warning(ci <- confint(vertical, boot.n = 10), disregarded("boot.n"), fixed = TRUE)
+  expect_identical(ci, confint(vertical))
+  # the points by position, after level
+  expect_identical(confint(vertical, "se", 0.95, c(0.2, 0.5)), confint(vertical, specificities = c(0.2, 0.5)))
   expect_error(confint(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(confint(vertical, specificities = numeric(0)), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(confint(threshold, thresholds = numeric(0)), "'thresholds' must be numbers.", fixed = TRUE)
@@ -448,10 +452,10 @@ test_that("the mean of the curves is the average curve at any point, steps inclu
   threshold <- average_roc(fold.rocs, "threshold")
   smoothed <- average_roc(c(lapply(fold.rocs[1:2], smooth), fold.rocs[3:5]))
   points <- list(
-    average_roc_points(vertical, list(specificities = c(seq(0, 1, 0.01), unique(vertical$specificities)))),
-    average_roc_points(horizontal, list(sensitivities = c(seq(0, 1, 0.01), unique(horizontal$sensitivities)))),
-    average_roc_points(threshold, list(thresholds = c(threshold$thresholds, seq(-1, 3, 0.013)))),
-    average_roc_points(smoothed, list(specificities = c(seq(0, 1, 0.01), unique(smoothed$specificities))))
+    average_roc_points(vertical, specificities = c(seq(0, 1, 0.01), unique(vertical$specificities))),
+    average_roc_points(horizontal, sensitivities = c(seq(0, 1, 0.01), unique(horizontal$sensitivities))),
+    average_roc_points(threshold, thresholds = c(threshold$thresholds, seq(-1, 3, 0.013))),
+    average_roc_points(smoothed, specificities = c(seq(0, 1, 0.01), unique(smoothed$specificities)))
   )
   for (p in points) {
     for (coordinate in names(p$means)) {
@@ -464,7 +468,11 @@ test_that("quantile of an average curve checks its arguments", {
   vertical <- average_roc(fold.rocs)
   expect_error(quantile(vertical, 1.5), "'probs' outside [0,1]", fixed = TRUE)
   expect_error(quantile(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
-  expect_error(quantile(vertical, foo = 0.5), "unused argument (foo = 0.5)", fixed = TRUE)
+  expect_warning(q <- quantile(vertical, foo = 0.5), disregarded("foo"), fixed = TRUE)
+  expect_identical(q, quantile(vertical))
+  # the points by name, partially, or by position after probs
+  expect_identical(quantile(vertical, 0.5, spec = 0.2), quantile(vertical, 0.5, specificities = 0.2))
+  expect_identical(quantile(vertical, 0.5, 0.2), quantile(vertical, 0.5, specificities = 0.2))
   expect_error(quantile(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   expect_error(quantile(average_roc(fold.rocs, "threshold"), thresholds = "a"), "'thresholds' must be numbers.", fixed = TRUE)
 })

@@ -310,10 +310,12 @@ roc_utils_ci_points <- function(ci, of) {
 # of curves (Macskassy & Provost 2004, section 3.2). What was averaged has an
 # interval: the sensitivity at 'specificities' (vertical), the specificity at
 # 'sensitivities' (horizontal), or both at 'thresholds' of the average curve
-# (threshold): '...' holds these points (see average_roc_points). 'parm' is
-# matched partially, as in confint.roc.
-confint.average.roc <- function(object, parm, level = 0.95, ..., k = length(object$rocs)) {
+# (threshold), see average_roc_points. 'parm' is matched partially, as in
+# confint.roc, and other arguments in '...' are reported by chkDots(), as in
+# confint.roc.
+confint.average.roc <- function(object, parm, level = 0.95, specificities, sensitivities, thresholds, ..., k = length(object$rocs)) {
   roc_utils_confint_check(level, ...)
+  chkDots(...)
   of <- c(vertical = "se", horizontal = "sp", threshold = "thresholds")[[object$method]]
   if (!missing(parm) && !(is.character(parm) && length(parm) == 1 && identical(pmatch(parm, of), 1L))) {
     stop(sprintf("'parm' must be \"%s\" for a curve averaged with method = \"%s\".", of, object$method))
@@ -322,7 +324,7 @@ confint.average.roc <- function(object, parm, level = 0.95, ..., k = length(obje
     stop("'k' must be a single positive number.")
   }
   one <- if (object$percent) 100 else 1
-  points <- average_roc_points(object, list(...))
+  points <- average_roc_points(object, specificities, sensitivities, thresholds)
   bounds <- lapply(points$means, function(mean) average_roc_binomial_ci(mean / one, k, level) * one)
   frame <- data.frame(
     input = points$input, x = rep(points$at, length(bounds)), parm = rep(names(bounds), each = length(points$at)),

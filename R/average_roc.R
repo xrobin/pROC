@@ -122,12 +122,11 @@ average_roc_threshold_points <- function(roc, thresholds) {
   match(below(thresholds), below(roc$thresholds))
 }
 
-# The points of an average curve where confint, quantile and boxplot look at
-# what was averaged: the sensitivity at 'specificities' (vertical), the
-# specificity at 'sensitivities' (horizontal), or both at 'thresholds' of the
-# average curve (threshold). 'points' is a list of these points, matched as
-# the arguments of a function are, 11 by default; the argument of another
-# method is refused. Returns:
+# The points of an average curve where confint, quantile, boxplot and
+# geom_boxplot_average look at what was averaged: the sensitivity at
+# 'specificities' (vertical), the specificity at 'sensitivities' (horizontal),
+# or both at 'thresholds' of the average curve (threshold), 11 by default. The
+# argument of another method is refused. Returns:
 # - input: what the points are ("specificity", "sensitivity" or "threshold");
 # - at: the points;
 # - means: the average curve at the points, by coordinate;
@@ -135,26 +134,24 @@ average_roc_threshold_points <- function(roc, thresholds) {
 #   matrix with one column per curve. Each curve is evaluated by the same rule
 #   as the average, so their mean is the average curve, steps included.
 # Errors name the call of the caller.
-average_roc_points <- function(object, points = list(), call = sys.call(-1)) {
+average_roc_points <- function(object, specificities, sensitivities, thresholds, call = sys.call(-1)) {
   one <- if (object$percent) 100 else 1
   argument <- average_roc_points_argument(object)
-  # (a name that matches the argument of the method is matched by where())
-  arguments <- c("specificities", "sensitivities", "thresholds")
-  for (name in setdiff(names(points), "")) {
-    other <- arguments[pmatch(name, arguments)]
-    if (!startsWith(argument, name) && !is.na(other)) {
-      stop(simpleError(sprintf(
-        "'%s' is not available for a curve averaged with method = \"%s\": use '%s'.",
-        other, object$method, argument
-      ), call))
-    }
+  given <- c(specificities = !missing(specificities), sensitivities = !missing(sensitivities), thresholds = !missing(thresholds))
+  other <- setdiff(names(given)[given], argument)
+  if (length(other) > 0) {
+    stop(simpleError(sprintf(
+      "'%s' is not available for a curve averaged with method = \"%s\": use '%s'.",
+      other[1], object$method, argument
+    ), call))
   }
-  where <- switch(object$method,
-    vertical = function(specificities = seq(0, 100, 10) / (100 / one)) specificities,
-    horizontal = function(sensitivities = seq(0, 100, 10) / (100 / one)) sensitivities,
-    threshold = function(thresholds = object$thresholds[unique(round(seq(1, length(object$thresholds), length.out = 11)))]) thresholds
-  )
-  at <- do.call("where", points)
+  at <- if (given[[argument]]) {
+    get(argument)
+  } else if (object$method == "threshold") {
+    object$thresholds[unique(round(seq(1, length(object$thresholds), length.out = 11)))]
+  } else {
+    seq(0, 100, 10) / (100 / one)
+  }
   if (object$method == "threshold") {
     if (is.ordered(object$thresholds)) {
       if (is.numeric(at)) {
@@ -191,14 +188,6 @@ average_roc_points <- function(object, points = list(), call = sys.call(-1)) {
 # The argument of the points of an average curve: what was averaged at
 average_roc_points_argument <- function(object) {
   c(vertical = "specificities", horizontal = "sensitivities", threshold = "thresholds")[[object$method]]
-}
-
-# The points of the boxplots of an average curve (boxplot.average.roc and
-# geom_boxplot_average), given by the argument of its method, or missing for
-# the default points
-average_roc_boxplot_points <- function(object, specificities, sensitivities, thresholds, call = sys.call(-1)) {
-  given <- c(specificities = !missing(specificities), sensitivities = !missing(sensitivities), thresholds = !missing(thresholds))
-  average_roc_points(object, mget(names(given)[given]), call)
 }
 
 # The boxplots of the curves that were averaged, at the points (see
@@ -241,10 +230,11 @@ print.average.roc <- function(x, digits = max(3, getOption("digits") - 3), call 
 # Type 1, the inverse of the empirical distribution function, gives values of
 # the curves: c(0.025, 0.975) is the empirical band of Macskassy & Provost
 # (2004, section 3.2).
-quantile.average.roc <- function(x, probs = seq(0, 1, 0.25), ..., type = 1) {
+quantile.average.roc <- function(x, probs = seq(0, 1, 0.25), specificities, sensitivities, thresholds, ..., type = 1) {
+  chkDots(...)
   # (quantile checks 'probs')
   names <- names(quantile(0, probs, type = type))
-  points <- average_roc_points(x, list(...))
+  points <- average_roc_points(x, specificities, sensitivities, thresholds)
   quantiles <- lapply(points$curves, function(curves) {
     matrix(apply(curves, 1, quantile, probs = probs, type = type, names = FALSE), nrow(curves), length(probs), byrow = TRUE)
   })
@@ -279,7 +269,7 @@ boxplot.average.roc <- function(x, specificities, sensitivities, thresholds, ...
       stop("'pars' must be a list.")
     }
   }
-  points <- average_roc_boxplot_points(x, specificities, sensitivities, thresholds)
+  points <- average_roc_points(x, specificities, sensitivities, thresholds)
   if (!add) {
     plot(x)
   }

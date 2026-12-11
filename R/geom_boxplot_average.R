@@ -38,7 +38,7 @@ geom_boxplot_average.average.roc <- function(data, specificities, sensitivities,
   if (!roc_utils_is_single_number(coef) || coef < 0) {
     stop("'coef' must be a single non-negative number.")
   }
-  points <- average_roc_boxplot_points(data, specificities, sensitivities, thresholds)
+  points <- average_roc_points(data, specificities, sensitivities, thresholds)
   boxes <- average_roc_boxes(points)
   one <- if (data$percent) 100 else 1
   extras <- size.to.linewidth(list(...))

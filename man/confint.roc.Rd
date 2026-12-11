@@ -10,6 +10,7 @@
 \alias{confint.multiclass.auc}
 \alias{confint.mv.multiclass.roc}
 \alias{confint.mv.multiclass.auc}
+\alias{confint.average.roc}
 
 \title{
   Confidence intervals of a ROC curve as a data frame
@@ -72,6 +73,8 @@
   method = NULL, boot.n = 2000, boot.stratified = TRUE,
   sides = c("two.sided", "lower", "upper"), scale = c("auc", "logit"),
   progress = getOption("pROCProgress", interactive()), cl = NULL)
+\S3method{confint}{average.roc}(object, parm, level = 0.95, specificities,
+  sensitivities, thresholds, ..., k = length(object$rocs))
 }
 
 \arguments{
@@ -79,8 +82,9 @@
     \dQuote{smooth.roc} object from \code{\link[=smooth.roc]{smooth}},
     an \dQuote{auc} object from \code{\link{auc}}, an \dQuote{aupr}
     or \dQuote{auprg} object from \code{\link{aupr}} or
-    \code{\link{auprg}}, or a multiclass curve or AUC from
-    \code{\link{multiclass.roc}}.
+    \code{\link{auprg}}, a multiclass curve or AUC from
+    \code{\link{multiclass.roc}}, or an average curve from
+    \code{\link{average_roc}}.
   }
   \item{parm}{what to compute the confidence interval of, partially
     matched: \dQuote{auc}, the sensitivities at given specificities
@@ -95,8 +99,9 @@
     and the single parameters can be combined; the others must be alone.
     By default, \dQuote{auc} and the parameters of the curve, and
     \dQuote{auc} only for an \dQuote{auc} object. An \dQuote{aupr} or
-    \dQuote{auprg} object only has the interval of that area, and
-    multiclass curves and AUCs only that of the AUC.
+    \dQuote{auprg} object only has the interval of that area,
+    multiclass curves and AUCs only that of the AUC, and average curves
+    only those of what was averaged (see \sQuote{Average curves}).
   }
   \item{level}{the confidence level, as a fraction (never in percent).}
   \item{\dots}{unused: other arguments give a warning
@@ -143,14 +148,19 @@
   \item{specificities, sensitivities}{the specificities where the
     sensitivities are computed (\dQuote{se}) and the sensitivities where
     the specificities are computed (\dQuote{sp}). See \sQuote{Points of
-    the curve} for the default.
+    the curve} for the default, and \sQuote{Average curves}.
   }
   \item{thresholds}{the thresholds of \dQuote{thresholds}: their numeric
     values, level labels as character or ordered (for ordered ROC curves,
     where numeric values are not allowed), a logical vector (as index of
     the thresholds of the curve), or \dQuote{all}, \dQuote{local maximas},
     \dQuote{convex hull} or \dQuote{best}, determined on the curve with \code{\link{coords}}
-    (not on the replicates).
+    (not on the replicates). For average curves, see \sQuote{Average
+    curves}.
+  }
+  \item{k}{the number of observations of the binomial distribution of
+    an average curve: by default, the number of curves that were
+    averaged. See \sQuote{Average curves}.
   }
   \item{x, input, ret, best.method, best.weights, interpolate}{the
     points and coordinates of \dQuote{coords}, as in \code{\link{coords}},
@@ -300,6 +310,40 @@
   can be below its nominal level with few cases.
 }
 
+\section{Average curves}{
+  An average curve from \code{\link{average_roc}} only has the
+  intervals of what was averaged: the sensitivities at
+  \code{specificities} (\dQuote{se}, \code{method = "vertical"}), the
+  specificities at \code{sensitivities} (\dQuote{sp},
+  \dQuote{horizontal}), or both at \code{thresholds}
+  (\dQuote{thresholds}, \dQuote{threshold}). Only that argument can be
+  given, by name or after \code{level} by position, and \code{parm} can
+  be left out. The default \code{specificities} and
+  \code{sensitivities} are from 0 to 1 (or 100 with \code{percent}) by
+  0.1 (or 10), and the default \code{thresholds} are 11 of those of the
+  average curve at regular intervals of their ranks. The
+  \code{thresholds} are numbers, or level labels for ordered
+  predictors; a number is taken at the point of the average curve that
+  splits the values of the predictors as it does.
+
+  Each averaged sensitivity or specificity is taken as a binomial
+  proportion \eqn{\mu}{mu} observed on \code{k} trials (Macskassy and
+  Provost, 2004, section 3.2): its interval is
+  \deqn{\mu \pm z \sqrt{\mu (1 - \mu) / k}}{mu +- z * sqrt(mu * (1 - mu) / k)}
+  with \eqn{z} the normal quantile of \code{level}, bounded to the
+  interval from 0 to 1 (or 100). With \code{method = "threshold"}, both
+  the specificity and the sensitivity of each threshold have an interval.
+  The intervals only depend on the average and on \code{k}, not on how
+  much the curves differ: \code{\link[=quantile.average.roc]{quantile}}
+  and \code{\link[=boxplot.average.roc]{boxplot}} describe that. They
+  also assume that the curves are independent, which the folds of a
+  cross-validation are not: there is no unbiased estimator of the
+  variance of K-fold cross-validation valid under all distributions, and
+  estimators that do not take into account the correlations of the
+  errors due to the overlap between training and test sets
+  \dQuote{grossly underestimate variance} (Bengio and Grandvalet, 2004).
+}
+
 \section{One-sided intervals}{
   A one-sided interval (\code{sides="lower"} or \code{"upper"}) has a
   single confidence bound, which leaves out \code{1 - level} on its
@@ -370,7 +414,7 @@
   \code{best.method}, \code{best.weights}, \code{best.policy} and
   \code{interpolate} where they apply, and the curve (\code{roc}) or
   the area (\code{auc}, \code{aupr} or \code{auprg}) the intervals are
-  of. They
+  of, and \code{k} for an average curve. They
   are printed above the data frame. The intervals at points of a curve
   also keep the partial AUC (\code{auc}) that their \dQuote{best} point
   is searched in, if there is one. Subsetting or stacking a result
@@ -379,6 +423,10 @@
 }
 
 \references{
+  Yoshua Bengio and Yves Grandvalet (2004) ``No unbiased estimator of the
+  variance of K-fold cross-validation''. \emph{Journal of Machine
+  Learning Research} \bold{5}, 1089--1105.
+
   Kendrick Boyd, Kevin H. Eng and C. David Page (2013) ``Area Under the
   Precision-Recall Curve: Point Estimates and Confidence Intervals''.
   \emph{ECML PKDD 2013}, LNAI 8190, 451--466.
@@ -407,6 +455,10 @@
     Recognition Letters} \bold{27}, 861--874. DOI:
   \doi{10.1016/j.patrec.2005.10.010}.
 
+  Sofus A. Macskassy and Foster Provost (2004) ``Confidence bands for ROC
+  curves: methods and an empirical study''. \emph{Proceedings of the
+  First Workshop on ROC Analysis in AI (ROCAI-2004)}.
+
   Margaret Sullivan Pepe (2003) \emph{The Statistical Evaluation of Medical
   Tests for Classification and Prediction}. Oxford University Press.
 
@@ -423,7 +475,8 @@
 
 \seealso{
   \code{\link[stats]{confint}}, \code{\link{coef.smooth.roc}},
-  \code{\link{ci_to_confint}} for the superseded \code{\link{ci}}
+  \code{\link{ci_to_confint}} for the superseded \code{\link{ci}},
+  \code{\link{average_roc}}
 
   \code{\link[=polygon.confint.roc]{polygon}},
   \code{\link[=arrows.confint.roc]{arrows}},
