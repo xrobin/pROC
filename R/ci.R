@@ -44,6 +44,9 @@ ci.formula <- function(formula, data, ..., subset, na.action) {
 }
 
 ci.default <- function(response, predictor, ...) {
+  if (!missing(response)) {
+    roc_utils_stop_if_area(response, "ci")
+  }
   roc <- roc_utils_roc_ci(response, predictor, ci = FALSE, ...)
   if (!roc_utils_is_curve(roc)) {
     return(roc) # NA or NaN from roc(): propagate it

@@ -40,7 +40,7 @@ ci.thresholds.formula <- function(formula, data, ..., subset, na.action) {
 }
 
 ci.thresholds.default <- function(response, predictor, ...) {
-  roc_utils_stop_if_pr_area(response, "ci.thresholds")
+  roc_utils_stop_if_area(response, "ci.thresholds")
   if (inherits(response, c("multiclass.roc", "multiclass.auc", "mv.multiclass.roc", "mv.multiclass.auc"))) {
     stop("'ci.thresholds' not available for multiclass ROC curves.")
   }

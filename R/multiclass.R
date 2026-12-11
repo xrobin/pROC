@@ -518,10 +518,11 @@ multiclass_resampled_auc <- function(mc, idx) {
   )))
 }
 
-# One bootstrap replicate of the AUC of each of the multiclass curves 'mcs'.
+# One bootstrap replicate of the AUC of each of the multiclass curves 'mcs',
+# or of another 'statistic' of a curve and the rows of its resample.
 # The whole data is resampled once per curve, or once for all the curves if
 # they are paired.
-bootstrap.multiclass.replicate <- function(n, mcs, stratified, paired) {
+bootstrap.multiclass.replicate <- function(n, mcs, stratified, paired, statistic = multiclass_resampled_auc) {
   # Draw every index before building anything, so that the random stream
   # does not depend on which replicates fail
   idx <- if (paired) {
@@ -529,14 +530,16 @@ bootstrap.multiclass.replicate <- function(n, mcs, stratified, paired) {
   } else {
     lapply(mcs, multiclass_resample_idx, stratified)
   }
-  vapply(seq_along(mcs), function(i) multiclass_resampled_auc(mcs[[i]], idx[[i]]), numeric(1))
+  vapply(seq_along(mcs), function(i) statistic(mcs[[i]], idx[[i]]), numeric(1))
 }
 
-# The bootstrap replicates of the AUC of each of the multiclass curves 'mcs',
+# The bootstrap replicates of the AUC (or 'statistic', as in
+# bootstrap.multiclass.replicate) of each of the multiclass curves 'mcs',
 # one row per curve and one column per replicate, without the NA replicates
-bootstrap.multiclass <- function(mcs, boot.n, boot.stratified, paired = FALSE, progress = FALSE, cl = NULL) {
+bootstrap.multiclass <- function(mcs, boot.n, boot.stratified, paired = FALSE, progress = FALSE, cl = NULL,
+                                 statistic = multiclass_resampled_auc) {
   aucs <- bootstrap.replicates(boot.n, bootstrap.multiclass.replicate,
-    mcs = mcs, stratified = boot.stratified, paired = paired,
+    mcs = mcs, stratified = boot.stratified, paired = paired, statistic = statistic,
     FUN.VALUE = rep(NA_real_, length(mcs)), progress = roc_utils_normalise_progress(progress), cl = cl
   )
   roc_utils_drop_na_replicates(matrix(aucs, nrow = length(mcs)), margin = 2L)
@@ -709,7 +712,7 @@ cov.multiclass.roc <- function(roc1, roc2,
                                cl = NULL,
                                ...) {
   multiclass_stop_if_dots(...)
-  roc_utils_stop_if_pr_area(roc2, "cov")
+  roc_utils_stop_if_area(roc2, "cov")
   paired <- roc_utils_check_paired(paired)
   if (!missing(method) && !is.null(method)) {
     method <- match.arg(method)
@@ -750,6 +753,7 @@ roc.test.multiclass.roc <- function(roc1, roc2,
                                     ...) {
   multiclass_stop_if_dots(...)
   data.names <- roc_test_data_names(substitute(roc1), substitute(roc2))
+  roc_utils_stop_if_area(roc2, "roc.test")
   multiclass_stop_if_not_multiclass(roc2)
   alternative <- match.arg(alternative)
   roc_test_check_conf_level(conf.level)

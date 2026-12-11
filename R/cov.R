@@ -104,7 +104,7 @@ cov.roc <- function(roc1, roc2,
     # never paired with a multiclass curve
     return(0)
   }
-  roc_utils_stop_if_pr_area(roc2, "cov")
+  roc_utils_stop_if_area(roc2, "cov")
   if (inherits(roc2, "auc")) {
     roc2 <- roc_utils_with_auc(roc2)
   }

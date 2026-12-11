@@ -44,7 +44,7 @@ ci.coords.formula <- function(formula, data, ..., subset, na.action) {
 }
 
 ci.coords.default <- function(response, predictor, ...) {
-  roc_utils_stop_if_pr_area(response, "ci.coords")
+  roc_utils_stop_if_area(response, "ci.coords")
   if (inherits(response, c("multiclass.roc", "multiclass.auc", "mv.multiclass.roc", "mv.multiclass.auc"))) {
     stop("'ci.coords' not available for multiclass ROC curves.")
   }
