@@ -1,5 +1,5 @@
 1.19.9999 (development)
-  * 156 bugs fixed and 78 documentation and test problems corrected (https://xavier.robin.info/en/blog/2026/11/02/130-bugs-fixed-in-proc-1.20 and pr #148)
+  * 157 bugs fixed and 79 documentation and test problems corrected (https://xavier.robin.info/en/blog/2026/11/02/130-bugs-fixed-in-proc-1.20 and pr #148)
   * Breaking changes:
     - 'geom_polygon_auc' has no 'legacy.axes' argument
     - The formula methods of 'plot.roc' and 'lines.roc' take 'subset' and 'na.action' after '...'
@@ -13,9 +13,11 @@
     - ROC curves, smoothed curves and AUCs have a second class, 'basic.roc' or 'basic.auc': curves saved by an earlier version must be built again
   * Bumped dependencies to R >= 4.0.0, and ggplot2 >= 4.0.0
   * Added the 'weights' argument of 'roc' and 'multiclass.roc' (issue #96)
-  * Added the 'interpolate' argument of 'coords' and 'confint'
-  * Added the "rpp", "lift", "f1", "mcc" and "dor" coordinates (issue #215)
-  * Added 'average.roc' to average ROC curves vertically, horizontally or by threshold, with 'confint', 'quantile' and 'boxplot' methods and 'geom_boxplot_average' (issues #41 and #217)
+  * 'coords':
+    - Added the 'interpolate' argument, also in 'confint'
+    - Added the "rpp", "lift", "f1", "mcc" and "dor" coordinates (issue #215)
+    - Added the "convex hull" value of 'x' (issue #216)
+  * Added 'average_roc' to average ROC curves vertically, horizontally or by threshold, with 'confint', 'quantile' and 'boxplot' methods and 'geom_boxplot_average' (issues #41 and #217)
   * Bootstrap operations can run in parallel with the new 'cl' argument (issue #46)
   * Restored progress bars in bootstrap operations
   * Documented the justification of the stratified bootstrap (issue #131)
@@ -50,7 +52,8 @@
   * Ordered predictors are no longer converted to numeric (issue #63, https://xavier.robin.info/en/blog/2026/10/06/breaking-changes-for-ordered-predictors-in-upcoming-proc-1.20.0).
   * All-in-one calls are superseded by modular calls, described in the new '?all_in_one_calls' help page (issues #70 and #149):
     - Added 'polygon', 'max_polygon' and 'arrows' functions, 'text' and 'points' methods, and 'panel.first'/'panel.last' arguments to 'plot.roc'
-    - Superseded, still working without a warning: 'auc', 'plot=TRUE', 'smooth=TRUE' and 'ci=TRUE' in 'roc', the partial AUC arguments outside 'auc', 'reuse.auc' and 'reuse.ci', the default and formula methods of 'auc', 'ci*', 'roc.test', 'plot.roc' and 'lines.roc', and the display arguments of 'plot.roc'
+    - Added 'density_roc' to build a ROC curve from densities
+    - Superseded, still working without a warning: 'auc', 'plot=TRUE', 'smooth=TRUE', 'ci=TRUE', 'density.controls' and 'density.cases' in 'roc', numeric densities in 'smooth', 'ret' in 'roc.data.frame' and 'roc_', the partial AUC arguments outside 'auc', 'ignore.partial.auc' in 'coords' (issue #234), 'reuse.auc' and 'reuse.ci', the default and formula methods of 'auc', 'ci*' and 'roc.test', direct calls to 'plot.roc' and 'lines.roc', 'has.partial.auc' of a curve, and the display arguments of 'plot.roc'
   * 'ggroc':
     - Added ggplot2 layers for 'ggroc' plots: 'geom_polygon_auc', 'geom_polygon_max_auc', 'geom_roc_identity', 'geom_text_auc', 'geom_roc_threshold', 'geom_ribbon_confint', 'geom_errorbar_confint', and 'geom_text_confint' (issue #129)
     - 'ggroc' now sets Specificity/Sensitivity axis labels like 'plot.roc'

@@ -24,7 +24,7 @@ test_that("geom_boxplot_average draws the boxes of boxplot.average.roc", {
   on.exit(dev.off(), add = TRUE)
 
   # vertical: boxes of the sensitivities at the specificities
-  vertical <- average.roc(fold.rocs)
+  vertical <- average_roc(fold.rocs)
   p <- ggroc(vertical) + geom_boxplot_average(vertical)
   expect_identical(layer_geom_classes(p), c("GeomLine", "GeomRocBoxplot"))
   stats <- boxplot(vertical)
@@ -39,7 +39,7 @@ test_that("geom_boxplot_average draws the boxes of boxplot.average.roc", {
   expect_equal(boxes$at, seq(0, 1, 0.1))
 
   # horizontal: boxes of the specificities at the sensitivities
-  horizontal <- average.roc(fold.rocs, "horizontal")
+  horizontal <- average_roc(fold.rocs, "horizontal")
   at <- c(0.3, 0.6, 0.9)
   p <- ggroc(horizontal) + geom_boxplot_average(horizontal, sensitivities = at)
   stats <- boxplot(horizontal, sensitivities = at)
@@ -53,7 +53,7 @@ test_that("geom_boxplot_average draws the boxes of boxplot.average.roc", {
   expect_equal(boxes$stats, 1 - expected$stats[5:1, ])
 
   # threshold: both, at the points of the average curve, with percent
-  threshold <- average.roc(fold.rocs.percent, "threshold")
+  threshold <- average_roc(fold.rocs.percent, "threshold")
   at <- c(0.1, 0.2, 0.3, 0.5)
   p <- ggroc(threshold) + geom_boxplot_average(threshold, thresholds = at)
   expect_identical(layer_geom_classes(p), c("GeomLine", "GeomRocBoxplot", "GeomRocBoxplot"))
@@ -101,7 +101,7 @@ test_that("geom_boxplot_average has the statistics of boxplot.average.roc with a
   for (n in c(4, 10)) {
     rocs <- folds_of_aSAH(n)
     for (method in c("vertical", "horizontal", "threshold")) {
-      averaged <- average.roc(rocs, method)
+      averaged <- average_roc(rocs, method)
       stats <- boxplot(averaged)
       for (legacy.axes in c(FALSE, TRUE)) {
         p <- ggroc(averaged, legacy.axes = legacy.axes) + geom_boxplot_average(averaged)
@@ -112,9 +112,9 @@ test_that("geom_boxplot_average has the statistics of boxplot.average.roc with a
     }
   }
   # (with outliers)
-  expect_gt(length(boxplot(average.roc(folds_of_aSAH(10), "threshold"))$sensitivity$out), 0)
+  expect_gt(length(boxplot(average_roc(folds_of_aSAH(10), "threshold"))$sensitivity$out), 0)
   # 'coef' is the 'range' of boxplot
-  vertical <- average.roc(fold.rocs)
+  vertical <- average_roc(fold.rocs)
   p <- ggroc(vertical) + geom_boxplot_average(vertical, coef = 0)
   expect_equal(layer_stats(p, 2, FALSE), boxplot_stats(boxplot(vertical, range = 0)$sensitivity))
 })
@@ -123,7 +123,7 @@ test_that("geom_boxplot_average draws whole boxes at the limits of the axis", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
-  vertical <- average.roc(fold.rocs)
+  vertical <- average_roc(fold.rocs)
   # ggplot2's own boxes lose the side beyond the limits of the scale of ggroc
   plain <- ggroc(vertical) + ggplot2::geom_boxplot(
     ggplot2::aes(x = specificity, y = sensitivity, group = specificity),
@@ -137,7 +137,7 @@ test_that("geom_boxplot_average draws whole boxes at the limits of the axis", {
 
 test_that("geom_boxplot_average takes the points and the arguments of geom_boxplot", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  vertical <- average.roc(fold.rocs)
+  vertical <- average_roc(fold.rocs)
   p <- ggroc(vertical) + geom_boxplot_average(vertical, spec = c(0.2, 0.8), fill = "red", width = 0.1)
   data <- ggplot2::layer_data(p, 2)
   expect_equal(sort(data$x), c(-0.8, -0.2))
@@ -149,7 +149,7 @@ test_that("geom_boxplot_average computes the statistics on the final scale of th
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
-  horizontal <- average.roc(fold.rocs, "horizontal")
+  horizontal <- average_roc(fold.rocs, "horizontal")
   at <- c(0.6, 0.9)
   expected <- boxplot(horizontal, sensitivities = at)$specificity
   expect_gt(length(expected$out), 0)
@@ -167,11 +167,11 @@ test_that("geom_boxplot_average computes the statistics on the final scale of th
 
 test_that("geom_boxplot_average passes the mapping and the arguments to geom_boxplot", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  vertical <- average.roc(fold.rocs)
+  vertical <- average_roc(fold.rocs)
   # unknown aesthetics, as in geom_boxplot
   expect_warning(ggroc(vertical) + geom_boxplot_average(vertical, mapping = ggplot2::aes(foo = 1)))
   # outliers = FALSE, as outline = FALSE in boxplot
-  threshold <- average.roc(folds_of_aSAH(10), "threshold")
+  threshold <- average_roc(folds_of_aSAH(10), "threshold")
   with.outliers <- ggplot2::layer_data(ggroc(threshold) + geom_boxplot_average(threshold), 3)
   expect_gt(sum(lengths(with.outliers$outliers)), 0)
   without <- ggplot2::layer_data(ggroc(threshold) + geom_boxplot_average(threshold, outliers = FALSE), 3)
@@ -180,8 +180,8 @@ test_that("geom_boxplot_average passes the mapping and the arguments to geom_box
 
 test_that("geom_boxplot_average checks its arguments", {
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
-  vertical <- average.roc(fold.rocs)
-  threshold <- average.roc(fold.rocs, "threshold")
+  vertical <- average_roc(fold.rocs)
+  threshold <- average_roc(fold.rocs, "threshold")
   # as boxplot.average.roc
   expect_error(geom_boxplot_average(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
   expect_error(geom_boxplot_average(threshold, c(0.1, 0.2)), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
@@ -200,9 +200,9 @@ test_that("geom_boxplot_average checks its arguments", {
 })
 
 test_that("geom_boxplot_average draws the boxes in the coordinates of the plot", {
-  vertical <- average.roc(fold.rocs)
+  vertical <- average_roc(fold.rocs)
   expect_ggroc_doppelganger("geom_boxplot_average-vertical", ggroc(vertical) + geom_boxplot_average(vertical))
-  threshold <- average.roc(fold.rocs.percent, "threshold")
+  threshold <- average_roc(fold.rocs.percent, "threshold")
   expect_ggroc_doppelganger(
     "geom_boxplot_average-threshold-legacy-percent",
     ggroc(threshold, legacy.axes = TRUE) + geom_boxplot_average(threshold, thresholds = c(0.1, 0.2, 0.3, 0.5), fill = "lightgrey")

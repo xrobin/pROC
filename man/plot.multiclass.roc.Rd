@@ -2,12 +2,8 @@
 \name{plot.multiclass.roc}
 \alias{plot.multiclass.roc}
 \alias{plot.mv.multiclass.roc}
-\alias{plot.roc.multiclass.roc}
-\alias{plot.roc.mv.multiclass.roc}
 \alias{lines.multiclass.roc}
 \alias{lines.mv.multiclass.roc}
-\alias{lines.roc.multiclass.roc}
-\alias{lines.roc.mv.multiclass.roc}
 \alias{ggroc.multiclass.roc}
 \alias{ggroc.mv.multiclass.roc}
 
@@ -66,9 +62,6 @@
   column of the second class of the pair has the second line type
   (\code{plot} and \code{lines}, dashed by default) or the line type
   \dQuote{second class} (\code{ggroc}).
-
-  The \code{plot.roc} and \code{lines.roc} functions have the same
-  methods.
 }
 
 \value{

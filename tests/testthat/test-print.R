@@ -221,11 +221,20 @@ test_that("no partial matching of list elements", {
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
   expect_warning(smooth(r.s100b), NA)
-  expect_warning(r <- roc(outcome ~ s100b, aSAH, smooth = TRUE, quiet = TRUE), NA)
   expect_warning(ci.t <- ci.thresholds(r.s100b, boot.n = 2, thresholds = 0.5), NA)
   expect_warning(capture.output(print(ci.t)), NA)
   expect_warning(plot(r.s100b), NA)
   expect_warning(plot(ci.t), NA)
+})
+
+test_that("no partial matching of list elements in the all-in-one calls", {
+  set.seed(42)
+  old <- options(warnPartialMatchDollar = TRUE)
+  on.exit(options(old))
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  plot(r.s100b)
+  expect_warning(r <- roc(outcome ~ s100b, aSAH, smooth = TRUE, quiet = TRUE), NA)
   for (f in list(auc, ci, ci.auc)) {
     expect_warning(f(outcome ~ s100b, aSAH, quiet = TRUE), NA)
   }

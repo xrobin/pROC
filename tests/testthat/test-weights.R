@@ -26,7 +26,7 @@ test_that("whole-number weights give the curve of the replicated observations", 
       expect_identical(r.w$thresholds, r.rep$thresholds)
       expect_identical(r.w$direction, r.rep$direction)
       expect_identical(as.numeric(r.w$auc), as.numeric(r.rep$auc))
-      for (x in c("all", "local maximas", "best")) {
+      for (x in c("all", "local maximas", "convex hull", "best")) {
         expect_identical(coords(r.w, x, ret = "all"), coords(r.rep, x, ret = "all"))
       }
     }
@@ -130,10 +130,6 @@ test_that("weights are a column of a data.frame", {
   expect_identical(roc(female, outcome, s100b, weights = w, quiet = TRUE)$sensitivities, expected$sensitivities)
   expect_identical(roc(female, "outcome", "s100b", weights = "w", quiet = TRUE)$sensitivities, expected$sensitivities)
   expect_identical(roc_(female, "outcome", "s100b", weights = "w", quiet = TRUE)$sensitivities, expected$sensitivities)
-  expect_identical(
-    roc(female, outcome, s100b, weights = w, ret = "coords", quiet = TRUE)$sensitivity,
-    coords(expected)$sensitivity
-  )
   # the column, not a variable of the same name in the calling environment
   aSAH.w$k <- w
   aSAH.w$weights <- w
@@ -143,6 +139,13 @@ test_that("weights are a column of a data.frame", {
   expect_error(roc_(aSAH, "outcome", "s100b", weights = w, quiet = TRUE), "name of a column")
   expect_warning(expect_error(roc(aSAH, outcome, s100b, weights = w, quiet = TRUE), "Column 'w' not present"), "non-standard evaluation")
   expect_null(roc(aSAH, outcome, s100b, weights = NULL, quiet = TRUE)$weights)
+})
+
+test_that("the weights are used with the superseded ret of roc.data.frame", {
+  aSAH.w <- aSAH
+  aSAH.w$w <- w
+  expected <- roc(aSAH.w$outcome, aSAH.w$s100b, weights = w, quiet = TRUE)
+  expect_identical(roc(aSAH.w, outcome, s100b, weights = w, ret = "coords", quiet = TRUE)$sensitivity, coords(expected)$sensitivity)
 })
 
 test_that("invalid weights are refused", {

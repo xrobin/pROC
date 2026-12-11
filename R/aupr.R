@@ -83,7 +83,7 @@ roc_utils_prevalence <- function(roc) {
 # (Table 3).
 # The whole curve, whatever the partial AUC of the curve.
 roc_utils_aupr <- function(roc) {
-  points <- coords(roc, "all", ret = c("tp", "fp"), ignore.partial.auc = TRUE)
+  points <- coords(roc_utils_bare_curve(roc), "all", ret = c("tp", "fp"))
   points <- points[order(points$tp, points$fp), ] / roc_utils_class_sizes(roc)[["cases"]]
   a <- points[-nrow(points), ]
   dtp <- diff(points$tp)
@@ -113,7 +113,7 @@ roc_utils_auprg <- function(roc) {
 # 2015, Theorem 1)
 roc_utils_prg_points <- function(roc) {
   ret <- c("recall.gain", "precision.gain")
-  points <- coords(roc, "all", ret = ret, ignore.partial.auc = TRUE)
+  points <- coords(roc_utils_bare_curve(roc), "all", ret = ret)
   # (without positive prediction the recall gain is -Inf)
   points <- rbind(points[points$recall.gain >= 0, ], coords(roc, 0, input = "recall.gain", ret = ret))
   # along the curve: the precision gain decreases at a given recall gain

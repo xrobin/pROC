@@ -1,6 +1,6 @@
 \encoding{UTF-8}
-\name{average.roc}
-\alias{average.roc}
+\name{average_roc}
+\alias{average_roc}
 \alias{print.average.roc}
 \alias{confint.average.roc}
 \alias{quantile.average.roc}
@@ -16,7 +16,7 @@
   and \code{boxplot} show how much the curves differ.
 }
 \usage{
-average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
+average_roc(rocs, method = c("vertical", "horizontal", "threshold"))
 \S3method{confint}{average.roc}(object, parm, level = 0.95, ...,
   k = object$curves)
 \S3method{quantile}{average.roc}(x, probs = seq(0, 1, 0.25), ..., type = 1)
@@ -32,7 +32,7 @@ average.roc(rocs, method = c("vertical", "horizontal", "threshold"))
     \code{"threshold"} needs \dQuote{roc} objects with the same
     \code{direction}.
   }
-  \item{object, x}{an average curve from \code{average.roc}.}
+  \item{object, x}{an average curve from \code{average_roc}.}
   \item{parm}{what the confidence intervals are of: what was averaged,
     that is \dQuote{se} (\code{method = "vertical"}), \dQuote{sp}
     (\dQuote{horizontal}) or \dQuote{thresholds} (\dQuote{threshold}).
@@ -207,7 +207,7 @@ rocs <- lapply(1:5, function(k) {
       direction = "<")
 })
 
-average <- average.roc(rocs)
+average <- average_roc(rocs)
 average
 auc(average, partial.auc = c(1, 0.9))
 coords(average, 0.9, input = "specificity")
@@ -217,8 +217,8 @@ plot(average, lwd = 3)
 for (r in rocs) lines(r, col = "grey", lwd = 1)
 
 # Other methods
-lines(average.roc(rocs, method = "horizontal"), col = "blue")
-lines(average.roc(rocs, method = "threshold"), col = "red")
+lines(average_roc(rocs, method = "horizontal"), col = "blue")
+lines(average_roc(rocs, method = "threshold"), col = "red")
 
 # Binomial confidence intervals
 confint(average)
@@ -229,7 +229,7 @@ arrows(confint(average))
 # How much the folds differ
 quantile(average, c(0.025, 0.975))
 boxplot(average)
-boxplot(average.roc(rocs, method = "threshold"), col = "lightgrey")
+boxplot(average_roc(rocs, method = "threshold"), col = "lightgrey")
 
 # With ggplot2: the curves of the folds, their average and its intervals
 if (requireNamespace("ggplot2", quietly = TRUE)) {

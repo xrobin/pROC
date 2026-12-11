@@ -354,7 +354,7 @@ plot.multiclass.roc <- function(x, ..., col = NULL, lty = 1:2, lwd = 2, micro = 
   col <- rep_len(if (is.null(col)) hcl.colors(units, "Dark 3") else col, units)
   lty <- rep_len(lty, 2)
   for (i in seq_along(curves$rocs)) {
-    plot.roc.basic.roc(curves$rocs[[i]],
+    plot.basic.roc(curves$rocs[[i]],
       add = add || i > 1,
       col = col[curves$unit[i]], lty = lty[1 + curves$second[i]], lwd = lwd, ...
     )
@@ -374,8 +374,8 @@ lines.multiclass.roc <- function(x, ..., legend = FALSE) {
   plot.multiclass.roc(x, ..., legend = legend, add = TRUE)
 }
 
-plot.mv.multiclass.roc <- plot.roc.multiclass.roc <- plot.roc.mv.multiclass.roc <- plot.multiclass.roc
-lines.mv.multiclass.roc <- lines.roc.multiclass.roc <- lines.roc.mv.multiclass.roc <- lines.multiclass.roc
+plot.mv.multiclass.roc <- plot.multiclass.roc
+lines.mv.multiclass.roc <- lines.multiclass.roc
 
 ggroc.multiclass.roc <- function(data, aes = "colour", legacy.axes = FALSE, ..., micro = FALSE) {
   curves <- multiclass_plot_curves(data, micro)
@@ -550,7 +550,7 @@ bootstrap.multiclass <- function(mcs, boot.n, boot.stratified, paired = FALSE, p
 # in all the curves of its class (no missing value)
 multiclass_has_delong <- function(mc) {
   inherits(mc, "mv.multiclass.roc") && mc$versus == "one" &&
-    attr(mc$auc, "average") == "macro" && !has.partial.auc(mc) && is.null(mc$weights) &&
+    attr(mc$auc, "average") == "macro" && !has.partial.auc(mc$auc) && is.null(mc$weights) &&
     !anyNA(mc$predictor[multiclass_rows(mc), as.character(mc$levels)])
 }
 

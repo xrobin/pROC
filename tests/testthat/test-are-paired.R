@@ -383,10 +383,6 @@ test_that("are.paired with reuse.smooth = FALSE does not return an undefined cor
 })
 
 test_that("are.paired of smoothed curves computes no empirical AUC unless it returns the empirical curve", {
-  x <- seq(-3, 3, length.out = 100)
-  rdens <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
-  expect_false(are.paired(rdens, r.wfns))
-  expect_false(are.paired(r.wfns, rdens, return.paired.rocs = TRUE, reuse.smooth = FALSE))
   # the corrected partial AUC of this empirical curve is not defined
   s <- smooth(r.ndka)
   s$auc <- auc(s, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
@@ -406,10 +402,13 @@ test_that("are.paired of smoothed curves computes no empirical AUC unless it ret
   expect_length(warnings, 1)
 })
 
-test_that("are.paired of two curves built from densities returns no curves", {
+test_that("are.paired of curves built from densities returns no curves", {
   x <- seq(-3, 3, length.out = 100)
   rd1 <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
   rd2 <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 2))
+  # with an empirical curve
+  expect_false(are.paired(rd1, r.wfns))
+  expect_false(are.paired(r.wfns, rd1, return.paired.rocs = TRUE, reuse.smooth = FALSE))
   p <- are.paired(rd1, rd2, return.paired.rocs = TRUE, reuse.smooth = FALSE)
   expect_true(p)
   expect_null(attr(p, "roc1"))

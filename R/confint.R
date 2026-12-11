@@ -88,8 +88,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
       se = ci_rates(curve, "se", roc_utils_confint_rates_at(area, "se", specificities), level, boot.n, boot.stratified, sides, progress, cl),
       sp = ci_rates(curve, "sp", roc_utils_confint_rates_at(area, "sp", sensitivities), level, boot.n, boot.stratified, sides, progress, cl),
       thresholds = ci_thresholds_curve(curve, area, thresholds, level, boot.n, boot.stratified, sides, progress, cl,
-        best.method = best.method, best.weights = best.weights,
-        none = "No threshold of the ROC curve in the partial AUC range. Pass the curve instead of its partial AUC to consider all thresholds."
+        best.method = best.method, best.weights = best.weights
       ),
       coords = ci_coords_curve(
         curve, area, x, input, if (!missing(ret)) ret, !missing(ret), best.method, best.weights, best.policy,

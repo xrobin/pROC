@@ -494,7 +494,11 @@ roc_utils_thresholds_ordered <- function(predictor, direction) {
 # neighbour. Duplicated points count once, keeping 1.19.1's label.
 # Without counts (fractional observation weights, exact = FALSE): the same test on
 # sp and se, in floating point.
-roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, scale = 1, exact = TRUE) {
+# hull = TRUE: the vertices of the convex hull instead (Provost and Fawcett,
+# 2001), strictly better than all the other points for some weighting. They
+# are local maximas, so the hull is searched among those. Every threshold at
+# a vertex is reported, as "best" reports every tied threshold.
+roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, scale = 1, exact = TRUE, hull = FALSE) {
   if (!exact) {
     tn <- sp
     tp <- se
@@ -505,16 +509,38 @@ roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, 
   idx <- if (is.unsorted(sp)) rev(seq_along(sp)) else seq_along(sp)
   o <- idx[order(tn[idx], -tp[idx])]
   o <- o[!duplicated(cbind(tn[o], tp[o]))]
-  local.maximas <- rep(FALSE, length(thresholds))
   n <- length(o)
-  if (n == 1) {
-    local.maximas[o] <- TRUE
-    return(local.maximas)
-  }
   dtn <- c(1, diff(tn[o]), 0)
   dtp <- c(0, diff(tp[o]), -1)
-  local.maximas[o[dtn[1:n] * dtp[2:(n + 1)] - dtp[1:n] * dtn[2:(n + 1)] < 0]] <- TRUE
-  return(local.maximas)
+  o <- o[dtn[1:n] * dtp[2:(n + 1)] - dtp[1:n] * dtn[2:(n + 1)] < 0]
+  if (hull) {
+    o <- roc_utils_hull_idx(tn, tp, o)
+    # The vertices have distinct tn
+    vertex <- match(tn, tn[o])
+    return(!is.na(vertex) & tp == tp[o][vertex])
+  }
+  return(seq_along(thresholds) %in% o)
+}
+
+# The points of o (sorted by tn increasing and tp decreasing, without
+# duplicates, not empty) that are vertices of the convex hull: Andrew's monotone chain,
+# dropping collinear points. The virtual first and last points stand for the
+# directions (1, 0) and (0, -1) of roc_utils_max_thresholds_idx, so that each
+# end is compared with the points at the same tp or tn.
+roc_utils_hull_idx <- function(tn, tp, o) {
+  x <- c(min(tn[o]) - 1, tn[o], max(tn[o]))
+  y <- c(max(tp[o]), tp[o], min(tp[o]) - 1)
+  chain <- integer(length(x))
+  k <- 0
+  for (i in seq_along(x)) {
+    while (k >= 2 && (x[chain[k]] - x[chain[k - 1]]) * (y[i] - y[chain[k]]) -
+      (y[chain[k]] - y[chain[k - 1]]) * (x[i] - x[chain[k]]) >= 0) {
+      k <- k - 1
+    }
+    k <- k + 1
+    chain[k] <- i
+  }
+  o[chain[2:(k - 1)] - 1]
 }
 
 # Add the interpolated points of Davis and Goadrich (2006) to the points of
@@ -1286,7 +1312,7 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
 
 roc_utils_stop_if_no_device <- function(fun.name) {
   if (dev.cur() == 1) {
-    stop(sprintf("'%s' needs an open plot. Call plot() first, or pass it to plot.roc(panel.first = ...).", fun.name))
+    stop(sprintf("'%s' needs an open plot. Call plot() first, or pass it to plot(panel.first = ...).", fun.name))
   }
 }
 
@@ -1442,11 +1468,17 @@ roc_utils_resmooth_as <- function(roc, smooth.roc, reuse.auc = FALSE) {
   curve
 }
 
-# plot.roc() for roc(..., plot = TRUE). The dots may carry ci.coords()' 'x'
+# Was the calling function reached as a method, by the S3 dispatch of
+# 'generic'? UseMethod() then defines .Generic in its frame.
+roc_utils_dispatched_from <- function(generic) {
+  identical(get0(".Generic", envir = parent.frame(), inherits = FALSE), generic)
+}
+
+# The plot of roc(..., plot = TRUE). The dots may carry ci.coords()' 'x'
 # (roc(..., ci = TRUE, of = "coords", x = ...)), which would bind to the 'x'
-# of plot.roc() and replace the curve: capture it here so it is not forwarded.
+# of the plot method and replace the curve: capture it here so it is not forwarded.
 roc_utils_plot_roc <- function(curve, ..., x) {
-  plot.roc(curve, ...)
+  plot.basic.roc(curve, ...)
 }
 
 # axis() for plot.roc() without explicit labels. The 'lab' graphical parameter
@@ -1523,7 +1555,7 @@ roc_utils_marked_thresholds <- function(curve, thresholds, best.method, best.wei
   smoothed <- !inherits(curve, "roc")
   # Only an empirical curve has thresholds: only "best" can be marked on the others
   if (smoothed && !identical(coords_special_x(thresholds, roc = curve), "best")) {
-    stop("Only 'best' 'thresholds' can be marked on a smoothed or average ROC curve.", call. = FALSE)
+    stop("Only 'best' 'thresholds' can be marked on a smoothed, average or density ROC curve.", call. = FALSE)
   }
   co <- coords(curve, thresholds, best.method = best.method, best.weights = best.weights)
   if (!smoothed && !is.null(co) && is.null(co$threshold)) {
@@ -1790,7 +1822,7 @@ roc_utils_list_method <- function(x, method, methods) {
   }
   rocs <- x$rocs
   smoothing.args <- x$smoothing.args
-  partial <- any(vapply(rocs, has.partial.auc, logical(1)))
+  partial <- any(vapply(rocs, function(roc) has.partial.auc(roc$auc), logical(1)))
   smoothed <- !all(vapply(smoothing.args, is.null, logical(1)))
   same.direction <- length(unique(vapply(rocs, `[[`, character(1), "direction"))) == 1
   weighted <- !all(vapply(lapply(rocs, `[[`, "weights"), is.null, logical(1)))

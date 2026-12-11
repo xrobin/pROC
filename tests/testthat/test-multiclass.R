@@ -588,8 +588,6 @@ test_that("plot and lines of a multiclass curve return it invisibly", {
   for (mc in list(mc.ovo, mc.ovr, mc.uv.ovo, mc.uv.ovr)) {
     expect_identical(expect_invisible(plot(mc)), mc)
     expect_identical(expect_invisible(lines(mc)), mc)
-    expect_identical(expect_invisible(plot.roc(mc, add = TRUE)), mc)
-    expect_identical(expect_invisible(lines.roc(mc)), mc)
   }
   expect_error(plot(mc.ovo, micro = TRUE), "The micro-average is only available for one-vs-rest curves")
   expect_error(plot(mc.uv.ovr, micro = TRUE), "The micro-average needs a 'predictor' with one column per class")

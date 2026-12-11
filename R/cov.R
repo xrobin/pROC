@@ -164,7 +164,7 @@ cov.roc <- function(roc1, roc2,
   if (!method.given) {
     # determine method if missing
     roc_utils_stop_if_paired_proper(list(input1, input2))
-    if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
+    if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
     } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && roc_utils_has_binormal_fits(input1, input2)) {
@@ -184,7 +184,7 @@ cov.roc <- function(roc1, roc2,
   } else {
     if (method == "delong") {
       # delong NA to pAUC: warn + change
-      if (has.partial.auc(roc1) || has.partial.auc(roc2)) {
+      if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
         stop(roc_utils_no_delong("partial AUC"))
       }
       if (smooth1 || smooth2) {
@@ -199,8 +199,8 @@ cov.roc <- function(roc1, roc2,
       if (smooth1 || smooth2) {
         stop(roc_utils_no_obuchowski_smooth)
       }
-      if ((has.partial.auc(roc1) && attr(roc1$auc, "partial.auc.focus") == "sensitivity") ||
-        (has.partial.auc(roc2) && attr(roc2$auc, "partial.auc.focus") == "sensitivity")) {
+      if ((has.partial.auc(roc1$auc) && attr(roc1$auc, "partial.auc.focus") == "sensitivity") ||
+        (has.partial.auc(roc2$auc) && attr(roc2$auc, "partial.auc.focus") == "sensitivity")) {
         stop("Obuchowski method is not supported for partial AUC on sensitivity region. Use method=\"bootstrap\" instead.")
       }
       if (roc1$direction != roc2$direction) {

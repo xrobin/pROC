@@ -26,7 +26,7 @@ geom_polygon_auc.basic.auc <- function(data, fill = NULL, colour = NA, mapping =
   new_ggroc_layer(
     behind = TRUE,
     make_layers = function(plot, named = FALSE) {
-      df <- get.coords.for.ggplot(roc, ignore.partial.auc = FALSE)
+      df <- get.coords.for.ggplot(roc)
 
       partial.auc <- attr(data, "partial.auc")
       one.or.hundred <- ifelse(attr(data, "percent"), 100, 1)

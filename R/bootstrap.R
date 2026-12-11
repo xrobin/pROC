@@ -545,7 +545,7 @@ bootstrap.coords <- function(curve, x, input, ret, best.method, best.weights,
   )
   if (precision.recall && any(x == 0)) {
     # The point without any positive prediction is the last one
-    pr <- coords(curve, "precision-recall", ret = ret, ignore.partial.auc = TRUE)
+    pr <- coords(roc_utils_bare_curve(curve), "precision-recall", ret = ret)
     res[x == 0, ] <- pr[nrow(pr), ]
   }
   ci_coords_numeric_columns(enforce.best.policy.if.needed(res, x, best.policy))

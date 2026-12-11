@@ -8,7 +8,7 @@
 }
 \description{
   Plot the boxplots of the curves that were averaged by
-  \code{\link{average.roc}}, at points of the average curve: the
+  \code{\link{average_roc}}, at points of the average curve: the
   \pkg{ggplot2} counterpart of
   \code{\link[=boxplot.average.roc]{boxplot}}.
 }
@@ -19,7 +19,7 @@ geom_boxplot_average(data, ...)
 }
 
 \arguments{
-  \item{data}{an average curve from \code{\link{average.roc}}.}
+  \item{data}{an average curve from \code{\link{average_roc}}.}
   \item{specificities, sensitivities, thresholds}{where to draw the
     boxplots, as in \code{\link[=boxplot.average.roc]{boxplot}}: only the
     argument of the averaging method can be given.
@@ -59,7 +59,7 @@ geom_boxplot_average(data, ...)
 }
 
 \seealso{
-  \code{\link{average.roc}}, \code{\link{ggroc}},
+  \code{\link{average_roc}}, \code{\link{ggroc}},
   \code{\link[=boxplot.average.roc]{boxplot}},
   \code{\link{geom_errorbar_confint}}
 }
@@ -72,9 +72,9 @@ rocs <- lapply(1:5, function(k) {
       direction = "<")
 })
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  average <- average.roc(rocs)
+  average <- average_roc(rocs)
   ggroc(average) + geom_boxplot_average(average)
-  threshold <- average.roc(rocs, method = "threshold")
+  threshold <- average_roc(rocs, method = "threshold")
   ggroc(threshold, legacy.axes = TRUE) +
     geom_boxplot_average(threshold, thresholds = c(0.1, 0.2, 0.3, 0.5),
                          fill = "lightgrey")

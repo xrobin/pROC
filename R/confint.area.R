@@ -33,7 +33,7 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
   method <- ci_auc_method(area, method, scale.given, call)
   curve <- roc_utils_curve_of_area(area)
   # The computations below read the AUC specification from the curve
-  # (has.partial.auc, bootstrap.auc.args, roc_utils_unpercent)
+  # (bootstrap.auc.args, roc_utils_unpercent)
   curve$auc <- area
   attr(curve$auc, "roc") <- NULL
 
@@ -99,7 +99,7 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
 # bootstrap if it was given. Errors and warnings are raised with 'call'.
 ci_auc_method <- function(area, method, scale.given, call) {
   curve <- roc_utils_curve_of_area(area)
-  # has.partial.auc reads the AUC from the curve
+  # The methods below read the AUC specification from the curve
   curve$auc <- area
   method <- if (inherits(curve, "smooth.roc")) {
     ci_auc_smooth_method(curve, method, call)
@@ -131,13 +131,13 @@ ci_auc_smooth_method <- function(smooth.roc, method, call) {
 # bootstrap for a partial AUC and observation weights
 ci_auc_roc_method <- function(roc, method, call) {
   if (is.null(method)) {
-    return(if (has.partial.auc(roc) || !is.null(roc$weights)) "bootstrap" else "delong")
+    return(if (has.partial.auc(roc$auc) || !is.null(roc$weights)) "bootstrap" else "delong")
   }
   method <- match.arg(method, c("delong", "bootstrap", "ml"))
   if (method == "ml") {
     roc_utils_stop_if_no_ml(roc, call = call)
   }
-  if (has.partial.auc(roc) && method == "delong") {
+  if (has.partial.auc(roc$auc) && method == "delong") {
     stop(simpleError(roc_utils_no_delong("partial AUC"), call))
   }
   if (method == "delong") {

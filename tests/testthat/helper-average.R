@@ -1,5 +1,5 @@
 # Five curves on parts of aSAH, with ties and steps at the same specificity,
-# for average.roc and its plots
+# for average_roc and its plots
 fold <- rep(1:5, length.out = nrow(aSAH))
 fold.rocs <- lapply(1:5, function(k) {
   roc(aSAH$outcome[fold == k], aSAH$s100b[fold == k], levels = c("Good", "Poor"), direction = "<")
