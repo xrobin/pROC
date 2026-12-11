@@ -13,7 +13,8 @@ test_that("roc_convex_hull matches 'ret' and names the user's call", {
     expect_match(conditionMessage(err), "'foo'")
     expect_identical(conditionCall(err)[[1]], as.name("roc_convex_hull"))
   }
-  expect_error(roc_convex_hull(r.s100b, r.ndka), "'ret' must be a character vector")
+  expect_error(roc_convex_hull(r.s100b, r.ndka), "'ret' must be a non-empty character vector")
+  expect_error(roc_convex_hull(r.s100b, ret = character(0)), "'ret' must be a non-empty character vector")
 })
 
 test_that("roc_convex_hull of a list gives the hull of all the curves", {
