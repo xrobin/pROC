@@ -83,22 +83,27 @@ roc_convex_hull(x, ...)
 
 \examples{
 data(aSAH)
-roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
-roc.wfns <- roc(aSAH$outcome, aSAH$wfns)
-roc.ndka <- roc(aSAH$outcome, aSAH$ndka)
+roc1 <- roc(aSAH$outcome, aSAH$s100b)
+roc2 <- roc(aSAH$outcome, aSAH$wfns)
+roc3 <- roc(aSAH$outcome, aSAH$ndka)
 
 # One curve
-roc_convex_hull(roc.s100b)
+roc_convex_hull(roc1)
 
-# Several curves: which curve and threshold are optimal for some cost
-hull <- roc_convex_hull(list(s100b = roc.s100b, wfns = roc.wfns, ndka = roc.ndka))
+# Several curves
+rocs <- list(s100b = roc1, wfns = roc2, ndka = roc3)
+hull <- roc_convex_hull(rocs)
 hull
 
-# Draw the hull, closed at the corner of specificity 1
-plot(roc.s100b)
-lines(roc.wfns, col = "grey")
-lines(roc.ndka, col = "grey")
-lines(c(hull$specificity, 1), c(hull$sensitivity, 0), col = "red", lty = 2)
+# Draw the curves and their hull, and label its vertices
+colors <- c(s100b = "red", wfns = "darkgreen", ndka = "blue")
+plot(roc1, col = colors["s100b"])
+lines(roc2, col = colors["wfns"])
+lines(roc3, col = colors["ndka"])
+lines(hull$specificity, hull$sensitivity, lty = 2)
+for (i in seq_len(nrow(hull))) {
+  points(rocs[[hull$curve[i]]], hull$threshold[[i]], col = colors[hull$curve[i]])
+}
 }
 
 \keyword{univar}
