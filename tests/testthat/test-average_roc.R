@@ -5,9 +5,9 @@ fold.rocs <- lapply(1:5, function(k) {
 })
 fold.aucs <- vapply(fold.rocs, function(r) as.numeric(auc(r)), numeric(1))
 
-test_that("average.roc returns a basic.roc without observations", {
+test_that("average_roc returns a basic.roc without observations", {
   for (method in c("vertical", "horizontal", "threshold")) {
-    averaged <- average.roc(fold.rocs, method = method)
+    averaged <- average_roc(fold.rocs, method = method)
     expect_s3_class(averaged, c("average.roc", "basic.roc"), exact = TRUE)
     expect_s3_class(averaged$auc, c("basic.auc", "numeric"), exact = TRUE)
     expect_identical(averaged$method, method)
@@ -18,13 +18,13 @@ test_that("average.roc returns a basic.roc without observations", {
     expect_identical(range(averaged$specificities), c(0, 1))
     expect_identical(range(averaged$sensitivities), c(0, 1))
   }
-  expect_identical(average.roc(fold.rocs)$method, "vertical")
-  expect_null(average.roc(fold.rocs)$thresholds)
+  expect_identical(average_roc(fold.rocs)$method, "vertical")
+  expect_null(average_roc(fold.rocs)$thresholds)
 })
 
 test_that("the AUC of the vertical and horizontal averages is the mean AUC", {
-  expect_equal(as.numeric(auc(average.roc(fold.rocs, "vertical"))), mean(fold.aucs))
-  expect_equal(as.numeric(auc(average.roc(fold.rocs, "horizontal"))), mean(fold.aucs))
+  expect_equal(as.numeric(auc(average_roc(fold.rocs, "vertical"))), mean(fold.aucs))
+  expect_equal(as.numeric(auc(average_roc(fold.rocs, "horizontal"))), mean(fold.aucs))
 })
 
 # Fawcett (2006), algorithm 3: TPR_FOR_FPR() takes the last point at the FP
@@ -39,7 +39,7 @@ last_y_at <- function(x, y, at) {
 
 test_that("vertical averaging is the mean of the highest sensitivities at each specificity", {
   tpr_for_fpr <- function(roc, fpr) last_y_at(rev(1 - roc$specificities), rev(roc$sensitivities), fpr)
-  averaged <- average.roc(fold.rocs, "vertical")
+  averaged <- average_roc(fold.rocs, "vertical")
   for (fpr in seq(0, 1, 0.1)) {
     expected <- mean(vapply(fold.rocs, tpr_for_fpr, numeric(1), fpr = fpr))
     expect_equal(tpr_for_fpr(averaged, fpr), expected)
@@ -48,7 +48,7 @@ test_that("vertical averaging is the mean of the highest sensitivities at each s
 
 test_that("horizontal averaging is the mean of the highest specificities at each sensitivity", {
   sp_for_se <- function(roc, se) last_y_at(1 - roc$sensitivities, roc$specificities, 1 - se)
-  averaged <- average.roc(fold.rocs, "horizontal")
+  averaged <- average_roc(fold.rocs, "horizontal")
   for (se in seq(0, 1, 0.1)) {
     expected <- mean(vapply(fold.rocs, sp_for_se, numeric(1), se = se))
     expect_equal(sp_for_se(averaged, se), expected)
@@ -60,14 +60,14 @@ test_that("horizontal averaging is the vertical averaging of the mirrored curves
     roc[c("sensitivities", "specificities")] <- list(rev(roc$specificities), rev(roc$sensitivities))
     roc
   }
-  horizontal <- average.roc(fold.rocs, "horizontal")
-  mirrored <- average.roc(lapply(fold.rocs, mirror), "vertical")
+  horizontal <- average_roc(fold.rocs, "horizontal")
+  mirrored <- average_roc(lapply(fold.rocs, mirror), "vertical")
   expect_equal(horizontal$sensitivities, rev(mirrored$specificities))
   expect_equal(horizontal$specificities, rev(mirrored$sensitivities))
 })
 
 test_that("threshold averaging is the mean point of the curves at each threshold", {
-  averaged <- average.roc(fold.rocs, "threshold")
+  averaged <- average_roc(fold.rocs, "threshold")
   expect_identical(averaged$direction, "<")
   # every threshold of every curve is the threshold of a point
   thresholds <- roc(aSAH$outcome, aSAH$s100b, levels = c("Good", "Poor"), direction = "<")$thresholds
@@ -85,7 +85,7 @@ test_that("the average of one curve, or of the same curves, is that curve", {
   r <- fold.rocs[[1]]
   for (method in c("vertical", "horizontal", "threshold")) {
     for (rocs in list(list(r), list(r, r, r))) {
-      averaged <- average.roc(rocs, method)
+      averaged <- average_roc(rocs, method)
       expect_equal(as.numeric(averaged$auc), as.numeric(auc(r)))
       expect_equal(
         coords(averaged, seq(0, 1, 0.05), input = "specificity")$sensitivity,
@@ -95,20 +95,20 @@ test_that("the average of one curve, or of the same curves, is that curve", {
   }
 })
 
-test_that("average.roc works with percent, direction > and ordered predictors", {
+test_that("average_roc works with percent, direction > and ordered predictors", {
   percent.rocs <- lapply(1:5, function(k) {
     roc(aSAH$outcome[fold == k], -aSAH$s100b[fold == k], levels = c("Good", "Poor"), direction = ">", percent = TRUE)
   })
   for (method in c("vertical", "horizontal", "threshold")) {
-    averaged <- average.roc(percent.rocs, method)
+    averaged <- average_roc(percent.rocs, method)
     expect_true(averaged$percent)
-    expect_equal(as.numeric(averaged$auc), 100 * as.numeric(average.roc(fold.rocs, method)$auc))
+    expect_equal(as.numeric(averaged$auc), 100 * as.numeric(average_roc(fold.rocs, method)$auc))
     expect_false(is.unsorted(averaged$specificities))
   }
   ordered.rocs <- lapply(1:5, function(k) {
     roc(aSAH$outcome[fold == k], aSAH$wfns[fold == k], levels = c("Good", "Poor"), direction = "<")
   })
-  averaged <- average.roc(ordered.rocs, "threshold")
+  averaged <- average_roc(ordered.rocs, "threshold")
   expect_true(is.ordered(averaged$thresholds))
   expect_equal(
     averaged$sensitivities[3],
@@ -116,30 +116,30 @@ test_that("average.roc works with percent, direction > and ordered predictors", 
   )
 })
 
-test_that("average.roc averages smoothed curves, without their thresholds", {
+test_that("average_roc averages smoothed curves, without their thresholds", {
   smoothed <- lapply(fold.rocs, smooth)
-  expect_s3_class(average.roc(smoothed), "average.roc")
-  expect_s3_class(average.roc(c(smoothed[1:2], fold.rocs[3:5]), "horizontal"), "average.roc")
-  expect_error(average.roc(smoothed, "threshold"), "'rocs' must be a list of 'roc' objects", fixed = TRUE)
+  expect_s3_class(average_roc(smoothed), "average.roc")
+  expect_s3_class(average_roc(c(smoothed[1:2], fold.rocs[3:5]), "horizontal"), "average.roc")
+  expect_error(average_roc(smoothed, "threshold"), "'rocs' must be a list of 'roc' objects", fixed = TRUE)
 })
 
-test_that("average.roc checks its arguments", {
-  expect_error(average.roc(fold.rocs[[1]]), "'rocs' must be a list of ROC curves.", fixed = TRUE)
-  expect_error(average.roc(list()), "'rocs' must be a list of ROC curves.", fixed = TRUE)
-  expect_error(average.roc(list(fold.rocs[[1]], auc(fold.rocs[[2]]))), "'rocs' must be a list of ROC curves.", fixed = TRUE)
-  expect_error(average.roc(fold.rocs, "diagonal"), "'arg' should be one of", fixed = TRUE)
-  expect_error(average.roc(list(fold.rocs[[1]], r.s100b.percent)), "must have the same 'percent'", fixed = TRUE)
+test_that("average_roc checks its arguments", {
+  expect_error(average_roc(fold.rocs[[1]]), "'rocs' must be a list of ROC curves.", fixed = TRUE)
+  expect_error(average_roc(list()), "'rocs' must be a list of ROC curves.", fixed = TRUE)
+  expect_error(average_roc(list(fold.rocs[[1]], auc(fold.rocs[[2]]))), "'rocs' must be a list of ROC curves.", fixed = TRUE)
+  expect_error(average_roc(fold.rocs, "diagonal"), "'arg' should be one of", fixed = TRUE)
+  expect_error(average_roc(list(fold.rocs[[1]], r.s100b.percent)), "must have the same 'percent'", fixed = TRUE)
   reversed <- roc(aSAH$outcome, aSAH$s100b, levels = c("Good", "Poor"), direction = ">")
-  expect_error(average.roc(list(fold.rocs[[1]], reversed), "threshold"), "must have the same 'direction'", fixed = TRUE)
+  expect_error(average_roc(list(fold.rocs[[1]], reversed), "threshold"), "must have the same 'direction'", fixed = TRUE)
   same.levels <- "must have numeric predictors, or ordered predictors with the same levels"
-  expect_error(average.roc(list(fold.rocs[[1]], r.wfns), "threshold"), same.levels, fixed = TRUE)
+  expect_error(average_roc(list(fold.rocs[[1]], r.wfns), "threshold"), same.levels, fixed = TRUE)
   fewer.levels <- roc(aSAH$outcome, ordered(aSAH$wfns, levels = 1:4), levels = c("Good", "Poor"), direction = "<")
-  expect_error(average.roc(list(r.wfns, fewer.levels), "threshold"), same.levels, fixed = TRUE)
-  expect_s3_class(average.roc(list(fold.rocs[[1]], reversed)), "average.roc")
+  expect_error(average_roc(list(r.wfns, fewer.levels), "threshold"), same.levels, fixed = TRUE)
+  expect_s3_class(average_roc(list(fold.rocs[[1]], reversed)), "average.roc")
 })
 
 test_that("an average curve has coordinates, an AUC and a printed summary", {
-  averaged <- average.roc(fold.rocs)
+  averaged <- average_roc(fold.rocs)
   expect_equal(coords(averaged, 1, input = "specificity")$sensitivity, mean(vapply(fold.rocs, function(r) {
     max(r$sensitivities[r$specificities == 1])
   }, numeric(1))))
@@ -150,12 +150,12 @@ test_that("an average curve has coordinates, an AUC and a printed summary", {
   expect_equal(as.numeric(partial), mean(vapply(fold.rocs, function(r) as.numeric(auc(r, partial.auc = c(1, 0.9))), numeric(1))))
   expect_identical(
     capture.output(print(averaged)),
-    c("", "Call:", "average.roc(rocs = fold.rocs)", "", "Average of 5 ROC curves (vertical averaging)", "Area under the curve: 0.75")
+    c("", "Call:", "average_roc(rocs = fold.rocs)", "", "Average of 5 ROC curves (vertical averaging)", "Area under the curve: 0.75")
   )
 })
 
 test_that("an average curve is plotted like other curves", {
-  averaged <- average.roc(fold.rocs)
+  averaged <- average_roc(fold.rocs)
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
   expect_identical(plot(averaged, print.auc = TRUE, auc.polygon = TRUE, print.thres = "best"), averaged)
@@ -169,7 +169,7 @@ test_that("an average curve is plotted like other curves", {
 })
 
 test_that("an average curve has no variance, bootstrap or test", {
-  averaged <- average.roc(fold.rocs)
+  averaged <- average_roc(fold.rocs)
   r <- fold.rocs[[1]]
   second <- "'roc2' must be an object of class 'roc' or 'smooth.roc'."
   expect_error(cov(r, averaged), second, fixed = TRUE)
@@ -200,10 +200,10 @@ test_that("an average curve has no variance, bootstrap or test", {
 })
 
 test_that("power.roc.test takes the AUC of an average curve as its value", {
-  averaged <- average.roc(fold.rocs)
+  averaged <- average_roc(fold.rocs)
   expected <- power.roc.test(auc = as.numeric(auc(averaged)), ncontrols = 50, ncases = 50)
   expect_equal(power.roc.test(auc = auc(averaged), ncontrols = 50, ncases = 50)$power, expected$power)
-  percent <- average.roc(lapply(fold.rocs, function(r) {
+  percent <- average_roc(lapply(fold.rocs, function(r) {
     roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
   }))
   expect_equal(power.roc.test(auc = auc(percent), ncontrols = 50, ncases = 50)$power, expected$power)
@@ -215,7 +215,7 @@ test_that("power.roc.test takes the AUC of an average curve as its value", {
 })
 
 test_that("coords of a curve without observations has no counts", {
-  averaged <- average.roc(fold.rocs)
+  averaged <- average_roc(fold.rocs)
   co <- coords(averaged, 0.9, input = "specificity", ret = c("sensitivity", "tp", "fp", "ppv", "accuracy", "fpr", "lr_pos"))
   expect_equal(co$sensitivity, 0.478282828282828)
   expect_identical(c(co$tp, co$fp, co$ppv, co$accuracy), rep(NA_real_, 4))
@@ -240,7 +240,7 @@ test_that("confint of an average curve is the binomial interval of binom.confint
   # Macskassy & Provost (2004), section 3.2: mean +- z sqrt(mean (1 - mean) / k).
   # Expected values from binom::binom.confint(mean * k, k, methods = "asymptotic")
   # (binom 1.1.2), which does not bound them to [0, 1]
-  averaged <- average.roc(fold.rocs)
+  averaged <- average_roc(fold.rocs)
   sp <- c(0.9, 0.7, 0.5, 0.1)
   ci <- confint(averaged, specificities = sp)
   expect_s3_class(ci, c("confint.roc", "data.frame"), exact = TRUE)
@@ -259,7 +259,7 @@ test_that("confint of an average curve is the binomial interval of binom.confint
   expect_identical(attr(ci, "k"), 41)
 
   # Horizontal: the specificity at sensitivities
-  ci <- confint(average.roc(fold.rocs, "horizontal"), sensitivities = c(0.5, 0.9))
+  ci <- confint(average_roc(fold.rocs, "horizontal"), sensitivities = c(0.5, 0.9))
   expect_identical(ci$input, rep("sensitivity", 2))
   expect_identical(ci$parm, rep("specificity", 2))
   expect_equal(ci$lower, c(0.700373981056834, 0)) # -0.142
@@ -267,7 +267,7 @@ test_that("confint of an average curve is the binomial interval of binom.confint
 })
 
 test_that("confint of an average curve is that of what was averaged", {
-  vertical <- average.roc(fold.rocs)
+  vertical <- average_roc(fold.rocs)
   ci <- confint(vertical)
   expect_identical(ci$x, c(0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1)) # as in confint.roc
   expect_identical(confint(vertical, "se"), ci)
@@ -280,7 +280,7 @@ test_that("confint of an average curve is that of what was averaged", {
   expect_identical(c(ci$lower[1], ci$upper[1]), c(1, 1))
 
   # Thresholds: both coordinates at thresholds of the curve
-  threshold <- average.roc(fold.rocs, "threshold")
+  threshold <- average_roc(fold.rocs, "threshold")
   ci <- confint(threshold)
   expect_identical(ci$parm, rep(c("specificity", "sensitivity"), each = 11))
   expect_equal(ci$x, rep(c(-Inf, 0.075, 0.125, 0.175, 0.245, 0.31, 0.395, 0.465, 0.54, 0.755, Inf), 2))
@@ -293,7 +293,7 @@ test_that("confint of an average curve is that of what was averaged", {
   expect_equal(ci$upper, pmin(c(sp + half(sp), se + half(se)), 1))
 
   # Percent
-  percent <- average.roc(lapply(fold.rocs, function(r) {
+  percent <- average_roc(lapply(fold.rocs, function(r) {
     roc(r$original.response, r$original.predictor, levels = r$levels, direction = r$direction, percent = TRUE)
   }))
   ci <- confint(vertical)
@@ -320,7 +320,7 @@ test_that("confint of a threshold average takes any threshold, as confint of a c
     roc(aSAH$outcome[fold == k], -aSAH$s100b[fold == k], levels = c("Good", "Poor"), direction = ">")
   })
   for (rocs in list(fold.rocs, reversed.rocs)) {
-    averaged <- average.roc(rocs, "threshold")
+    averaged <- average_roc(rocs, "threshold")
     direction <- averaged$direction
     # a typed threshold, one between two values, values of the predictor
     # themselves, and thresholds beyond all values
@@ -335,20 +335,20 @@ test_that("confint of a threshold average takes any threshold, as confint of a c
     ci <- points(averaged, averaged$thresholds)
     expect_identical(ci$lower, c(averaged$specificities, averaged$sensitivities))
   }
-  expect_identical(average.roc(fold.rocs, "threshold")$predictor.values, sort(unique(aSAH$s100b)))
-  expect_null(average.roc(fold.rocs)$predictor.values)
+  expect_identical(average_roc(fold.rocs, "threshold")$predictor.values, sort(unique(aSAH$s100b)))
+  expect_null(average_roc(fold.rocs)$predictor.values)
 
   # drawn at the point of the curve
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
-  averaged <- average.roc(fold.rocs, "threshold")
+  averaged <- average_roc(fold.rocs, "threshold")
   plot(averaged)
   expect_silent(arrows(confint(averaged, thresholds = c(0.075, 0.2))))
 })
 
 test_that("confint of an average curve checks its arguments", {
-  vertical <- average.roc(fold.rocs)
-  threshold <- average.roc(fold.rocs, "threshold")
+  vertical <- average_roc(fold.rocs)
+  threshold <- average_roc(fold.rocs, "threshold")
   expect_error(confint(vertical, "sp"), "'parm' must be \"se\" for a curve averaged with method = \"vertical\".", fixed = TRUE)
   expect_error(confint(threshold, "se"), "'parm' must be \"thresholds\"", fixed = TRUE)
   expect_error(confint(vertical, level = 95), "'level' must be a single number within the interval [0,1].", fixed = TRUE)
@@ -366,7 +366,7 @@ test_that("confint of an average curve checks its arguments", {
   expect_error(confint(threshold, thresholds = c(0.1, NA)), "'thresholds' must be numbers.", fixed = TRUE)
   expect_error(confint(threshold, thresholds = "0.075"), "'thresholds' must be numbers.", fixed = TRUE)
   # an ordered predictor has levels, not numbers, as in confint.roc
-  ordered <- average.roc(lapply(1:5, function(k) {
+  ordered <- average_roc(lapply(1:5, function(k) {
     roc(aSAH$outcome[fold == k], aSAH$wfns[fold == k], levels = c("Good", "Poor"), direction = "<")
   }), "threshold")
   expect_error(confint(ordered, thresholds = 3), "Numeric 'thresholds' is not supported for ordered ROC curves.", fixed = TRUE)
@@ -379,14 +379,14 @@ test_that("the confidence intervals of an average curve can be drawn", {
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
   for (method in c("vertical", "horizontal", "threshold")) {
-    averaged <- average.roc(fold.rocs, method = method)
+    averaged <- average_roc(fold.rocs, method = method)
     plot(averaged)
     expect_silent(arrows(confint(averaged)))
   }
-  expect_silent(polygon(confint(average.roc(fold.rocs), specificities = seq(0, 1, 0.05))))
+  expect_silent(polygon(confint(average_roc(fold.rocs), specificities = seq(0, 1, 0.05))))
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   for (method in c("vertical", "horizontal", "threshold")) {
-    averaged <- average.roc(fold.rocs, method = method)
+    averaged <- average_roc(fold.rocs, method = method)
     expect_s3_class(ggroc(averaged) + geom_errorbar_confint(confint(averaged)), "ggplot")
   }
 })

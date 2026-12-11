@@ -20,7 +20,7 @@
 # The average of several ROC curves (Fawcett 2006, section 8): of their
 # sensitivities at each specificity ("vertical"), of their specificities at
 # each sensitivity ("horizontal"), or of both at each threshold ("threshold").
-average.roc <- function(rocs, method = c("vertical", "horizontal", "threshold")) {
+average_roc <- function(rocs, method = c("vertical", "horizontal", "threshold")) {
   method <- match.arg(method)
   if (!is.list(rocs) || inherits(rocs, "basic.roc") || length(rocs) == 0 ||
     !all(vapply(rocs, inherits, logical(1), "basic.roc"))) {
