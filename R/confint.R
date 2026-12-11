@@ -312,7 +312,7 @@ roc_utils_ci_points <- function(ci, of) {
 # 'sensitivities' (horizontal), or both at 'thresholds' of the average curve
 # (threshold): '...' holds these points (see average_roc_points). 'parm' is
 # matched partially, as in confint.roc.
-confint.average.roc <- function(object, parm, level = 0.95, ..., k = object$curves) {
+confint.average.roc <- function(object, parm, level = 0.95, ..., k = length(object$rocs)) {
   roc_utils_confint_check(level, ...)
   of <- c(vertical = "se", horizontal = "sp", threshold = "thresholds")[[object$method]]
   if (!missing(parm) && !(is.character(parm) && length(parm) == 1 && identical(pmatch(parm, of), 1L))) {

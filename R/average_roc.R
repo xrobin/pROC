@@ -35,12 +35,9 @@ average_roc <- function(rocs, method = c("vertical", "horizontal", "threshold"))
     horizontal = lapply(average_roc_along(rocs, "sensitivities", "specificities"), rev),
     threshold = average_roc_thresholds(rocs)
   )
-  if (method != "threshold") {
-    averaged$runs <- lapply(rocs, function(roc) unclass(roc)[c("sensitivities", "specificities")])
-  }
   averaged$percent <- percent
   averaged$method <- method
-  averaged$curves <- length(rocs)
+  averaged$rocs <- rocs
   averaged$call <- match.call()
   class(averaged) <- c("average.roc", "basic.roc")
   averaged$auc <- auc(averaged)
@@ -99,22 +96,16 @@ average_roc_thresholds <- function(rocs) {
     unlist(lapply(rocs, function(roc) list(roc$controls, roc$cases)), recursive = FALSE)
   )
   thresholds <- roc_utils_thresholds(predictor, direction)
-  runs <- lapply(rocs, function(roc) {
-    points <- coords(roc, x = thresholds, input = "threshold", ret = c("sensitivity", "specificity"))
-    list(sensitivities = points$sensitivity, specificities = points$specificity)
-  })
+  points <- lapply(rocs, coords, x = thresholds, input = "threshold", ret = c("specificity", "sensitivity"))
   mean_of <- function(coordinate) {
-    rowMeans(vapply(runs, `[[`, numeric(length(thresholds)), coordinate))
+    rowMeans(vapply(points, `[[`, numeric(length(thresholds)), coordinate))
   }
-  # the points along increasing specificities, in the curve and in the runs
-  along <- sort_roc(list(specificities = mean_of("specificities"), thresholds = seq_along(thresholds)))$thresholds
-  list(
-    sensitivities = mean_of("sensitivities")[along], specificities = mean_of("specificities")[along],
-    thresholds = thresholds[along], direction = direction,
+  sort_roc(list(
+    sensitivities = mean_of("sensitivity"), specificities = mean_of("specificity"),
+    thresholds = thresholds, direction = direction,
     # (levels are their own thresholds)
-    predictor.values = if (!is.ordered(predictor)) sort(unique(predictor)),
-    runs = lapply(runs, lapply, `[`, along)
-  )
+    predictor.values = if (!is.ordered(predictor)) sort(unique(predictor))
+  ))
 }
 
 # The points of a threshold average at 'thresholds' (NA if none). A number is
@@ -140,7 +131,7 @@ average_roc_threshold_points <- function(roc, thresholds) {
 # - input: what the points are ("specificity", "sensitivity" or "threshold");
 # - at: the points;
 # - means: the average curve at the points, by coordinate;
-# - runs: the curves that were averaged at the points, by coordinate, in a
+# - curves: the curves that were averaged at the points, by coordinate, in a
 #   matrix with one column per curve. Each curve is evaluated by the same rule
 #   as the average, so their mean is the average curve, steps included.
 # Errors name the call of the caller.
@@ -176,9 +167,11 @@ average_roc_points <- function(object, points = list(), call = sys.call(-1)) {
       stop(simpleError("'thresholds' must be numbers.", call))
     }
     input <- "threshold"
-    # the runs hold their points at the thresholds of the average curve
+    # the curves at the threshold of the average that splits their values as
+    # 'at' does, as the average was built
     point <- average_roc_threshold_points(object, at)
-    values <- function(curve) list(specificity = curve$specificities[point], sensitivity = curve$sensitivities[point])
+    means <- list(specificity = object$specificities[point], sensitivity = object$sensitivities[point])
+    values <- function(roc) as.list(coords(roc, object$thresholds[point], input = "threshold", ret = c("specificity", "sensitivity")))
   } else {
     if (!is.numeric(at) || length(at) == 0 || anyNA(at) || any(at < 0 | at > one)) {
       stop(simpleError(sprintf("'%s' must be numbers between 0 and %d.", argument, one), call))
@@ -186,14 +179,12 @@ average_roc_points <- function(object, points = list(), call = sys.call(-1)) {
     input <- c(vertical = "specificity", horizontal = "sensitivity")[[object$method]]
     ret <- c(vertical = "sensitivity", horizontal = "specificity")[[object$method]]
     values <- function(curve) as.list(coords(curve, at, input = input, ret = ret))
+    means <- values(object)
   }
-  runs <- lapply(object$runs, function(run) {
-    values(structure(c(run, percent = object$percent), class = "basic.roc"))
-  })
-  means <- values(object)
+  curves <- lapply(object$rocs, values)
   list(
     input = input, at = at, means = means,
-    runs = sapply(names(means), function(coordinate) do.call(cbind, lapply(runs, `[[`, coordinate)), simplify = FALSE)
+    curves = sapply(names(means), function(coordinate) do.call(cbind, lapply(curves, `[[`, coordinate)), simplify = FALSE)
   )
 }
 
@@ -216,11 +207,11 @@ average_roc_boxplot_points <- function(object, specificities, sensitivities, thr
 # horizontal. Vertical boxes of the sensitivity at the specificity of each
 # point, horizontal boxes of the specificity at its sensitivity.
 average_roc_boxes <- function(points) {
-  sapply(names(points$runs), function(coordinate) {
-    runs <- points$runs[[coordinate]]
+  sapply(names(points$curves), function(coordinate) {
+    curves <- points$curves[[coordinate]]
     other <- setdiff(c("sensitivity", "specificity"), coordinate)
     list(
-      groups = stats::setNames(split(runs, row(runs)), as.character(points$at)),
+      groups = stats::setNames(split(curves, row(curves)), as.character(points$at)),
       at = if (points$input == other) points$at else points$means[[other]],
       horizontal = coordinate == "specificity"
     )
@@ -239,7 +230,7 @@ print.average.roc <- function(x, digits = max(3, getOption("digits") - 3), call 
   if (call) {
     cat("\nCall:\n", deparse(x$call), "\n\n", sep = "")
   }
-  cat("Average of ", x$curves, " ROC curves (", x$method, " averaging)\n", sep = "")
+  cat("Average of ", length(x$rocs), " ROC curves (", x$method, " averaging)\n", sep = "")
   print(x$auc, digits = digits, ...)
   invisible(x)
 }
@@ -254,8 +245,8 @@ quantile.average.roc <- function(x, probs = seq(0, 1, 0.25), ..., type = 1) {
   # (quantile checks 'probs')
   names <- names(quantile(0, probs, type = type))
   points <- average_roc_points(x, list(...))
-  quantiles <- lapply(points$runs, function(runs) {
-    matrix(apply(runs, 1, quantile, probs = probs, type = type, names = FALSE), nrow(runs), length(probs), byrow = TRUE)
+  quantiles <- lapply(points$curves, function(curves) {
+    matrix(apply(curves, 1, quantile, probs = probs, type = type, names = FALSE), nrow(curves), length(probs), byrow = TRUE)
   })
   frame <- data.frame(
     input = points$input, x = rep(points$at, length(quantiles)),

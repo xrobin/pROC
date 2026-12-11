@@ -7,7 +7,9 @@ test_that("average_roc returns a basic.roc without observations", {
     expect_s3_class(averaged, c("average.roc", "basic.roc"), exact = TRUE)
     expect_s3_class(averaged$auc, c("basic.auc", "numeric"), exact = TRUE)
     expect_identical(averaged$method, method)
-    expect_identical(averaged$curves, 5L)
+    expect_identical(averaged$rocs, fold.rocs)
+    expect_null(averaged$cases)
+    expect_null(averaged$controls)
     expect_false(averaged$percent)
     expect_false(is.unsorted(averaged$specificities))
     expect_false(is.unsorted(rev(averaged$sensitivities)))
@@ -384,28 +386,6 @@ test_that("the confidence intervals of an average curve can be drawn", {
   }
 })
 
-test_that("average_roc keeps the coordinates of the curves", {
-  for (method in c("vertical", "horizontal")) {
-    averaged <- average_roc(fold.rocs, method)
-    expect_identical(averaged$runs, lapply(fold.rocs, function(r) list(sensitivities = r$sensitivities, specificities = r$specificities)))
-  }
-  # the points of the curves at the thresholds of the average, whose mean it is
-  threshold <- average_roc(fold.rocs, "threshold")
-  expect_length(threshold$runs, 5)
-  for (k in 1:5) {
-    points <- coords(fold.rocs[[k]], threshold$thresholds, input = "threshold", ret = c("sensitivity", "specificity"))
-    expect_identical(threshold$runs[[k]], list(sensitivities = points$sensitivity, specificities = points$specificity))
-  }
-  expect_equal(rowMeans(sapply(threshold$runs, `[[`, "sensitivities")), threshold$sensitivities)
-  expect_equal(rowMeans(sapply(threshold$runs, `[[`, "specificities")), threshold$specificities)
-  # with direction ">", whose points are reversed
-  reversed <- average_roc(lapply(fold.rocs, function(r) {
-    roc(r$original.response, -r$original.predictor, levels = r$levels, direction = ">")
-  }), "threshold")
-  expect_equal(rowMeans(sapply(reversed$runs, `[[`, "specificities")), reversed$specificities)
-  expect_false(is.unsorted(reversed$specificities))
-})
-
 test_that("quantile of an average curve is that of the curves at the points of confint", {
   vertical <- average_roc(fold.rocs)
   # issue #217: at specificity 0.5, type 1 is the range of the 5 folds, type 7 is narrower
@@ -475,7 +455,7 @@ test_that("the mean of the curves is the average curve at any point, steps inclu
   )
   for (p in points) {
     for (coordinate in names(p$means)) {
-      expect_equal(rowMeans(p$runs[[coordinate]]), p$means[[coordinate]])
+      expect_equal(rowMeans(p$curves[[coordinate]]), p$means[[coordinate]])
     }
   }
 })

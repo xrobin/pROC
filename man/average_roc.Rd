@@ -18,7 +18,7 @@
 \usage{
 average_roc(rocs, method = c("vertical", "horizontal", "threshold"))
 \S3method{confint}{average.roc}(object, parm, level = 0.95, ...,
-  k = object$curves)
+  k = length(object$rocs))
 \S3method{quantile}{average.roc}(x, probs = seq(0, 1, 0.25), ..., type = 1)
 \S3method{boxplot}{average.roc}(x, specificities, sensitivities, thresholds,
   ..., add = FALSE)
@@ -142,11 +142,7 @@ average_roc(rocs, method = c("vertical", "horizontal", "threshold"))
     curves, sorted.}
   \item{percent}{the \code{percent} of the curves.}
   \item{method}{the averaging method.}
-  \item{curves}{the number of curves that were averaged.}
-  \item{runs}{a list with the \code{sensitivities} and the
-    \code{specificities} of each curve that was averaged; with
-    \code{method = "threshold"}, at the \code{thresholds} of the
-    average.}
+  \item{rocs}{the curves that were averaged, \code{rocs} as given.}
   \item{call}{how the function was called. See \code{\link{match.call}} for
     more details.}
   \item{auc}{the area under the average curve, a numeric of class
@@ -155,8 +151,8 @@ average_roc(rocs, method = c("vertical", "horizontal", "threshold"))
   The average curve has coordinates (\code{\link{coords}}), an area
   (\code{\link{auc}}) and can be plotted (\code{\link[=plot.roc]{plot}},
   \code{\link[=lines.roc]{lines}}, \code{\link{ggroc}}) like a smoothed
-  curve. It holds no observations: no variance, bootstrap or test is
-  available.
+  curve. It has no observations of its own (\code{cases} and
+  \code{controls}): no variance, bootstrap or test is available.
 
   \code{confint} returns a data frame of class \dQuote{confint.roc}
   with one row per interval, as described in
