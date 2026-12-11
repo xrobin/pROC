@@ -70,7 +70,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   \item{ignore.partial.auc}{if \code{TRUE}, the partial AUC of an
     \code{auc} object given as first argument (or stored in the curve
     by the superseded partial AUC arguments of \code{\link{roc}}, see
-    \link{all_in_one_calls}) is ignored.
+    \link{all_in_one_calls}) is ignored. Superseded: pass the curve
+    instead of its \code{auc} object.
   }
   \item{as.list}{DEPRECATED. If the returned object must be a list.
    Will be removed in a future version.

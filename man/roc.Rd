@@ -106,7 +106,9 @@ weights = NULL)
   \item{ret}{for \code{roc.data.frame} only, whether to return the
 	threshold sensitivity and specificity at all thresholds (\dQuote{coords}),
 	all the coordinates at all thresholds (\dQuote{all_coords}) or the
-	\code{roc} object (\dQuote{roc}). As it has the same name, the \code{ret}
+	\code{roc} object (\dQuote{roc}). Superseded by
+	\code{\link{coords}} on the curve returned by \code{roc} (see
+	\link{all_in_one_calls}). As it has the same name, the \code{ret}
 	argument of \code{\link{ci.coords}} cannot be passed through
 	\code{roc.data.frame} and \code{roc_}: call
 	\code{\link[=confint.roc]{confint}(roc1, "coords", ret=\dots)} on the curve returned by

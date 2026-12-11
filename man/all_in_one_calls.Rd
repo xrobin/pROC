@@ -114,6 +114,9 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
     and \code{lines(roc1)}.}
   \item{\code{auc} of \code{roc}}{leave the default: \code{roc} computes
     the full AUC.}
+  \item{\code{ret} of \code{roc.data.frame} and
+    \code{roc_}}{\code{coords(roc1)}, or \code{coords(roc1, ret = "all")}
+    for \dQuote{all_coords}.}
   \item{The partial AUC arguments (\code{partial.auc},
     \code{partial.auc.focus} and \code{partial.auc.correct}) of
     \code{roc}, \code{multiclass.roc}, \code{ci}, \code{ci.auc},
@@ -133,6 +136,8 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
     needs the curve, such as \code{var(roc1$auc)}}{\code{var(auc(roc1))}
     or \code{var(roc1)}.}
   \item{\code{has.partial.auc} of a curve}{\code{has.partial.auc(auc1)}.}
+  \item{\code{ignore.partial.auc} of \code{coords}}{pass the curve
+    instead of its \code{auc} object.}
   \item{\code{print.auc} of \code{plot.roc}}{\code{text(auc1)} or,
     with its confidence interval, \code{text(confint1)}.}
   \item{\code{auc.polygon} and \code{max.auc.polygon} of
