@@ -512,14 +512,6 @@ test_that("boxplot of an average curve draws the boxplots of the curves at the p
   expect_silent(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), axes = TRUE, add = TRUE))
   # plot = FALSE draws nothing, not even the curve, as in boxplot
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), plot = FALSE), stats)
-  expect_same_figure(function() boxplot(vertical, specificities = 0.5, plot = FALSE), function() NULL)
-  expect_same_figure(function() boxplot(vertical, specificities = 0.5, plot = 0), function() NULL)
-  # labels are passed as they are, as by boxplot (here plotmath)
-  alpha <- "not the label"
-  expect_same_figure(
-    function() boxplot(vertical, specificities = 0.5, ann = TRUE, main = quote(alpha)),
-    function() boxplot(vertical, specificities = 0.5, ann = TRUE, main = expression(alpha))
-  )
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), range = 0)$sensitivity$out, numeric(0))
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), pars = NULL), stats)
   # both coordinates with threshold averaging
@@ -562,4 +554,14 @@ test_that("boxplot of an average curve draws boxes in the coordinates of the plo
   })
   # a single box is as wide as several, as in geom_boxplot_average
   expect_doppelganger("average_roc-boxplot-single", function() boxplot(average_roc(fold.rocs), specificities = 0.5))
+  # plot = FALSE draws nothing, not even the curve, as in boxplot
+  vertical <- average_roc(fold.rocs)
+  expect_same_figure(function() boxplot(vertical, specificities = 0.5, plot = FALSE), function() NULL)
+  expect_same_figure(function() boxplot(vertical, specificities = 0.5, plot = 0), function() NULL)
+  # labels are passed as they are, as by boxplot (here plotmath)
+  alpha <- "not the label"
+  expect_same_figure(
+    function() boxplot(vertical, specificities = 0.5, ann = TRUE, main = quote(alpha)),
+    function() boxplot(vertical, specificities = 0.5, ann = TRUE, main = expression(alpha))
+  )
 })
