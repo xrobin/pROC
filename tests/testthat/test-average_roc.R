@@ -352,17 +352,17 @@ test_that("confint of an average curve checks its arguments", {
   expect_error(confint(vertical, k = 0), "'k' must be a single positive number.", fixed = TRUE)
   expect_error(confint(vertical, k = c(5, 10)), "'k' must be a single positive number.", fixed = TRUE)
   expect_error(confint(vertical, c("se", "sp")), "'parm' must be \"se\"", fixed = TRUE)
-  expect_error(confint(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
-  expect_error(confint(threshold, sens = 0.5), "'sensitivities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
+  expect_error(confint(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities' (points given by position are 'specificities').", fixed = TRUE)
+  expect_error(confint(threshold, sens = 0.5), "'sensitivities' is not available for a curve averaged with method = \"threshold\": use 'thresholds' (points given by position are 'specificities').", fixed = TRUE)
   # other arguments are disregarded, as in confint.roc
   expect_warning(ci <- confint(vertical, boot.n = 10), disregarded("boot.n"), fixed = TRUE)
   expect_identical(ci, confint(vertical))
   # a point given by position is 'specificities'
   expect_identical(confint(vertical, "se", 0.95, c(0.2, 0.5)), confint(vertical, specificities = c(0.2, 0.5)))
-  expect_error(confint(threshold, "thresholds", 0.95, c(0.2, 0.5)), "The points of a curve averaged with method = \"threshold\" are given by name, as 'thresholds'.", fixed = TRUE)
+  expect_error(confint(threshold, "thresholds", 0.95, c(0.2, 0.5)), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds' (points given by position are 'specificities').", fixed = TRUE)
   expect_error(
     confint(average_roc(fold.rocs, "horizontal"), "sp", 0.95, c(0.2, 0.5)),
-    "The points of a curve averaged with method = \"horizontal\" are given by name, as 'sensitivities'.",
+    "'specificities' is not available for a curve averaged with method = \"horizontal\": use 'sensitivities' (points given by position are 'specificities').",
     fixed = TRUE
   )
   expect_error(confint(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
@@ -480,7 +480,7 @@ test_that("the mean of the curves is the average curve at any point, steps inclu
 test_that("quantile of an average curve checks its arguments", {
   vertical <- average_roc(fold.rocs)
   expect_error(quantile(vertical, 1.5), "'probs' outside [0,1]", fixed = TRUE)
-  expect_error(quantile(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
+  expect_error(quantile(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities' (points given by position are 'specificities').", fixed = TRUE)
   expect_warning(q <- quantile(vertical, foo = 0.5), disregarded("foo"), fixed = TRUE)
   expect_identical(q, quantile(vertical))
   # the points by name, partially, or by position after probs
@@ -488,7 +488,7 @@ test_that("quantile of an average curve checks its arguments", {
   expect_identical(quantile(vertical, 0.5, 0.2), quantile(vertical, 0.5, specificities = 0.2))
   expect_error(
     quantile(average_roc(fold.rocs, "horizontal"), 0.5, 0.2),
-    "The points of a curve averaged with method = \"horizontal\" are given by name, as 'sensitivities'.",
+    "'specificities' is not available for a curve averaged with method = \"horizontal\": use 'sensitivities' (points given by position are 'specificities').",
     fixed = TRUE
   )
   expect_error(quantile(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
@@ -511,10 +511,15 @@ test_that("boxplot of an average curve draws the boxplots of the curves at the p
   # with axes, without a warning
   expect_silent(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), axes = TRUE, add = TRUE))
   # plot = FALSE draws nothing, not even the curve, as in boxplot
-  devices <- dev.list()
-  on.exit(for (device in setdiff(dev.list(), devices)) dev.off(device), add = TRUE)
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), plot = FALSE), stats)
-  expect_identical(dev.list(), devices)
+  expect_same_figure(function() boxplot(vertical, specificities = 0.5, plot = FALSE), function() NULL)
+  expect_same_figure(function() boxplot(vertical, specificities = 0.5, plot = 0), function() NULL)
+  # labels are passed as they are, as by boxplot (here plotmath)
+  alpha <- "not the label"
+  expect_same_figure(
+    function() boxplot(vertical, specificities = 0.5, ann = TRUE, main = quote(alpha)),
+    function() boxplot(vertical, specificities = 0.5, ann = TRUE, main = expression(alpha))
+  )
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), range = 0)$sensitivity$out, numeric(0))
   expect_identical(boxplot(vertical, specificities = c(0.2, 0.5, 0.8), pars = NULL), stats)
   # both coordinates with threshold averaging
@@ -530,10 +535,10 @@ test_that("boxplot of an average curve checks its arguments", {
   vertical <- average_roc(fold.rocs)
   threshold <- average_roc(fold.rocs, "threshold")
   # only the points of the method, as in confint
-  expect_error(boxplot(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
-  expect_error(boxplot(threshold, specificities = 0.5), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds'.", fixed = TRUE)
+  expect_error(boxplot(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities' (points given by position are 'specificities').", fixed = TRUE)
+  expect_error(boxplot(threshold, specificities = 0.5), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds' (points given by position are 'specificities').", fixed = TRUE)
   # (a point given by position is 'specificities')
-  expect_error(boxplot(threshold, c(0.1, 0.2)), "The points of a curve averaged with method = \"threshold\" are given by name, as 'thresholds'.", fixed = TRUE)
+  expect_error(boxplot(threshold, c(0.1, 0.2)), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds' (points given by position are 'specificities').", fixed = TRUE)
   expect_error(boxplot(vertical, pars = "red"), "'pars' must be a list.", fixed = TRUE)
   expect_error(boxplot(vertical, specificities = 90), "'specificities' must be numbers between 0 and 1.", fixed = TRUE)
   # the points set the positions and directions of the boxes, first

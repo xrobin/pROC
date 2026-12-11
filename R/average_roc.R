@@ -140,17 +140,9 @@ average_roc_points <- function(object, specificities, sensitivities, thresholds,
   given <- c(specificities = !missing(specificities), sensitivities = !missing(sensitivities), thresholds = !missing(thresholds))
   other <- setdiff(names(given)[given], argument)
   if (length(other) > 0) {
-    # named by the user, or given by position (as 'specificities')
-    named <- names(given)[pmatch(names(call)[nzchar(names(call))], names(given), duplicates.ok = TRUE)]
-    if (other[1] %in% named) {
-      stop(simpleError(sprintf(
-        "'%s' is not available for a curve averaged with method = \"%s\": use '%s'.",
-        other[1], object$method, argument
-      ), call))
-    }
     stop(simpleError(sprintf(
-      "The points of a curve averaged with method = \"%s\" are given by name, as '%s'.",
-      object$method, argument
+      "'%s' is not available for a curve averaged with method = \"%s\": use '%s' (points given by position are 'specificities').",
+      other[1], object$method, argument
     ), call))
   }
   at <- if (given[[argument]]) {
@@ -279,7 +271,8 @@ boxplot.average.roc <- function(x, specificities, sensitivities, thresholds, ...
   }
   points <- average_roc_points(x, specificities, sensitivities, thresholds)
   # (nothing is drawn with plot = FALSE, as in boxplot)
-  if (!add && !isFALSE(list(...)[["plot"]])) {
+  plot.boxes <- list(...)[["plot"]]
+  if (!add && (is.null(plot.boxes) || as.logical(plot.boxes))) {
     plot(x)
   }
   # The 'pars' of boxplot, with narrower boxes, under those of the user.
@@ -294,7 +287,9 @@ boxplot.average.roc <- function(x, specificities, sensitivities, thresholds, ...
     # halves it), unless the user gives them
     own <- list(axes = FALSE, width = rep(1, length(box$groups)))
     own <- own[setdiff(names(own), dots)]
-    do.call(draw, c(list(box$groups, at = box$at, horizontal = box$horizontal), own, list(...)))
+    # (quote: arguments such as plotmath labels are passed as they are, as by
+    # boxplot)
+    do.call(draw, c(list(box$groups, at = box$at, horizontal = box$horizontal), own, list(...)), quote = TRUE)
   }))
 }
 

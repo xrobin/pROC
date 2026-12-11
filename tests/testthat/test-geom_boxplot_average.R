@@ -200,8 +200,8 @@ test_that("geom_boxplot_average checks its arguments", {
   vertical <- average_roc(fold.rocs)
   threshold <- average_roc(fold.rocs, "threshold")
   # as boxplot.average.roc
-  expect_error(geom_boxplot_average(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities'.", fixed = TRUE)
-  expect_error(geom_boxplot_average(threshold, c(0.1, 0.2)), "The points of a curve averaged with method = \"threshold\" are given by name, as 'thresholds'.", fixed = TRUE)
+  expect_error(geom_boxplot_average(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities' (points given by position are 'specificities').", fixed = TRUE)
+  expect_error(geom_boxplot_average(threshold, c(0.1, 0.2)), "'specificities' is not available for a curve averaged with method = \"threshold\": use 'thresholds' (points given by position are 'specificities').", fixed = TRUE)
   expect_error(geom_boxplot_average(vertical, position = "dodge2"), "'position' is set by 'specificities'.", fixed = TRUE)
   expect_error(geom_boxplot_average(vertical, coef = -1), "'coef' must be a single non-negative number.", fixed = TRUE)
   expect_error(geom_boxplot_average(vertical, stat = "boxplot"), "'stat' cannot be set: the statistics are those of 'boxplot'.", fixed = TRUE)
