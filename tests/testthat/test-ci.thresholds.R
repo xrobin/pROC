@@ -105,18 +105,20 @@ test_that("ci.thresholds 'all' on a partial AUC curve skips the window limits", 
 })
 
 test_that("ci.thresholds gives a clear error with no threshold in the partial AUC window", {
-  set.seed(42)
   # specificities 0, 0.5, 0.5, 1, 1: none in [0.6, 0.8]
   r <- roc(controls = c(1, 3), cases = c(2, 4), partial.auc = c(0.8, 0.6), quiet = TRUE)
-  msg <- "No threshold of the ROC curve in the partial AUC range"
-  expect_error(ci.thresholds(r, boot.n = 2, thresholds = "all"), msg)
+  msg <- "No threshold of the ROC curve in the partial AUC range. Pass the curve instead of its partial AUC to consider all thresholds."
+  expect_error(ci.thresholds(r, boot.n = 2, thresholds = "all"), msg, fixed = TRUE)
   # coords() finds no point in the window either
   for (thresholds in c("local maximas", "best")) {
     expect_warning(
-      expect_error(ci.thresholds(r, boot.n = 2, thresholds = thresholds), msg),
+      expect_error(ci.thresholds(r, boot.n = 2, thresholds = thresholds), msg, fixed = TRUE),
       "No coordinates found"
     )
   }
+  # the same error for a partial AUC given as an auc object
+  pauc <- auc(roc(controls = c(1, 3), cases = c(2, 4), quiet = TRUE), partial.auc = c(0.8, 0.6))
+  expect_error(ci.thresholds(pauc, boot.n = 2, thresholds = "all"), msg, fixed = TRUE)
 })
 
 test_that("ci.thresholds defaults to the local maximas, with unchanged CIs", {

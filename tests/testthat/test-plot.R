@@ -243,7 +243,7 @@ test_that("plot with ci = TRUE on a curve without CI gives a clear error", {
   expect_s3_class(plot(r.s100b, ci = TRUE, ci.type = "no"), "roc")
 })
 
-test_that("lines.roc default/formula return the NA/NaN of roc() with a warning, like plot.roc", {
+test_that("plot.roc and lines.roc default/formula return the NA/NaN of roc() with a warning", {
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
@@ -262,6 +262,10 @@ test_that("lines.roc default/formula return the NA/NaN of roc() with a warning, 
   expect_identical(r, list(value = NaN, visible = FALSE))
   expect_warning(r <- withVisible(plot.roc(d$y, d$xinf, quiet = TRUE)), "Nothing plotted")
   expect_identical(r, list(value = NaN, visible = FALSE))
+  expect_warning(r <- withVisible(plot.roc(y ~ xna, d, na.rm = FALSE, quiet = TRUE)), "Nothing plotted")
+  expect_identical(r, list(value = NA, visible = FALSE))
+  expect_warning(r <- withVisible(plot.roc(d$y, d$xna, na.rm = FALSE, quiet = TRUE)), "Nothing plotted")
+  expect_identical(r, list(value = NA, visible = FALSE))
 })
 
 test_that("default print.thres labels show the threshold as R prints it", {
@@ -527,4 +531,50 @@ test_that("panel.first and panel.last are drawn on smoothed curves from roc() an
   expect_doppelganger("plot-roc-default-smooth-panel-last", function() {
     plot.roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, quiet = TRUE, panel.last = text(0.5, 0.5, "last"))
   })
+})
+
+# The names of the functions on the call stack (called from a lazy argument,
+# when the function that received it evaluates it)
+stack_functions <- function() vapply(sys.calls(), function(call) paste(deparse(call[[1]]), collapse = ""), character(1))
+
+test_that("plot and lines of a curve do not go through the superseded plot.roc and lines.roc calls", {
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  # Here plot.roc and lines.roc are visible, and R dispatches plot() and
+  # lines() of a "roc" object to them
+  plot(r.s100b, panel.first = plotted <- stack_functions())
+  expect_true("plot.roc" %in% plotted)
+  lines(r.s100b, col = {
+    drawn <- stack_functions()
+    "red"
+  })
+  expect_true("lines.roc" %in% drawn)
+  for (curve in list(r.s100b, smooth(r.s100b))) {
+    plot(curve, panel.first = plotted <- stack_functions())
+    expect_true("plot.basic.roc" %in% plotted)
+    expect_false("plot.roc.basic.roc" %in% plotted)
+    lines(curve, col = {
+      drawn <- stack_functions()
+      "red"
+    })
+    expect_true("lines.basic.roc" %in% drawn)
+    expect_false("lines.roc.basic.roc" %in% drawn)
+  }
+})
+
+test_that("the superseded direct calls plot.roc(roc1) and lines.roc(roc1) work as plot and lines", {
+  pdf(NULL)
+  on.exit(dev.off(), add = TRUE)
+  for (curve in list(r.s100b, smooth(r.s100b))) {
+    expect_identical(expect_invisible(plot.roc(curve, panel.first = plotted <- stack_functions())), curve)
+    expect_true(all(c("plot.roc.basic.roc", "plot.basic.roc") %in% plotted))
+    expect_identical(expect_invisible(plot.roc(curve, TRUE, col = "red")), curve) # add, by position
+    expect_identical(expect_invisible(lines.roc(curve, col = {
+      drawn <- stack_functions()
+      "red"
+    })), curve)
+    expect_true(all(c("lines.roc.basic.roc", "lines.basic.roc") %in% drawn))
+    expect_identical(expect_invisible(plot(curve)), curve)
+    expect_identical(expect_invisible(lines(curve)), curve)
+  }
 })

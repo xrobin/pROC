@@ -1,4 +1,4 @@
-# Internal drawing helpers shared by plot.roc.basic.roc (R/plot.roc.R) and the
+# Internal drawing helpers shared by plot.basic.roc (R/plot.roc.R) and the
 # exported add-on functions below, so both produce identical output by
 # construction: plot.roc(auc.polygon=TRUE, max.auc.polygon=TRUE, print.auc=TRUE)
 # and max_polygon()/polygon()/text() draw exactly the same shapes.

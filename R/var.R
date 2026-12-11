@@ -81,7 +81,7 @@ var.roc <- function(roc,
   # Check the method
   if (missing(method) | is.null(method)) {
     # determine method if missing
-    if (has.partial.auc(roc)) {
+    if (has.partial.auc(roc$auc)) {
       # partial auc: go for bootstrap
       method <- "bootstrap"
     } else if (roc_utils_has_ml(roc)) {
@@ -99,7 +99,7 @@ var.roc <- function(roc,
     method <- match.arg(method)
     # delong NA to pAUC: warn + change
     if (method == "delong") {
-      if (has.partial.auc(roc)) {
+      if (has.partial.auc(roc$auc)) {
         stop(roc_utils_no_delong("partial AUC"))
       } else if ("smooth.roc" %in% class(roc)) {
         stop(roc_utils_no_delong("smoothed ROCs"))
@@ -108,7 +108,7 @@ var.roc <- function(roc,
       if ("smooth.roc" %in% class(roc)) {
         stop(roc_utils_no_obuchowski_smooth)
       }
-      if (has.partial.auc(roc) && attr(roc$auc, "partial.auc.focus") == "sensitivity") {
+      if (has.partial.auc(roc$auc) && attr(roc$auc, "partial.auc.focus") == "sensitivity") {
         stop("Obuchowski method is not supported for partial AUC on sensitivity region. Use method=\"bootstrap\" instead.")
       }
     } else if (method == "ml") {

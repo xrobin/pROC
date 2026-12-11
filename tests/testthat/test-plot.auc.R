@@ -111,7 +111,7 @@ test_that("panel.first is evaluated once, under the identity line and the curve"
   on.exit(dev.off())
 
   count <- 0
-  plot.roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, panel.first = {
+  plot(r.s100b, panel.first = {
     count <- count + 1
   })
   expect_equal(count, 1)
@@ -121,10 +121,10 @@ test_that("panel.first is not forwarded through '...': no call when combined wit
   pdf(NULL)
   on.exit(dev.off())
 
-  plot.roc(aSAH$outcome, aSAH$s100b, quiet = TRUE)
+  plot(r.s100b)
   count <- 0
-  plot.roc(aSAH$outcome, aSAH$ndka,
-    quiet = TRUE, add = TRUE,
+  plot(r.ndka,
+    add = TRUE,
     panel.first = {
       count <- count + 1
     }
@@ -143,13 +143,13 @@ test_that("panel.first works through plot.roc(response, predictor, ...)", {
   expect_equal(count, 1)
 })
 
-test_that("panel.last is evaluated once, on top of everything plot.roc draws", {
+test_that("panel.last is evaluated once, on top of everything plot draws", {
   pdf(NULL)
   on.exit(dev.off())
 
   count <- 0
-  plot.roc(aSAH$outcome, aSAH$s100b,
-    quiet = TRUE, print.auc = TRUE, print.thres = TRUE,
+  plot(r.s100b,
+    print.auc = TRUE, print.thres = TRUE,
     panel.last = {
       count <- count + 1
     }
@@ -161,10 +161,10 @@ test_that("panel.last is not forwarded through '...'", {
   pdf(NULL)
   on.exit(dev.off())
 
-  plot.roc(aSAH$outcome, aSAH$s100b, quiet = TRUE)
+  plot(r.s100b)
   count <- 0
-  plot.roc(aSAH$outcome, aSAH$ndka,
-    quiet = TRUE, add = TRUE,
+  plot(r.ndka,
+    add = TRUE,
     panel.last = {
       count <- count + 1
     }
@@ -257,13 +257,13 @@ test_that("polygon() of a confint result never redraws the curve, unlike plot.ci
   confint_se <- confint(r.s100b, "se", specificities = seq(0, 1, .05), boot.n = 20)
 
   assign(".test_call_count", 0L, envir = globalenv())
-  trace(pROC:::plot.roc.basic.roc,
+  trace(pROC:::plot.basic.roc,
     tracer = quote(assign(".test_call_count", get(".test_call_count", envir = globalenv()) + 1L, envir = globalenv())),
     print = FALSE
   )
   on.exit(
     {
-      suppressMessages(try(untrace(pROC:::plot.roc.basic.roc), silent = TRUE))
+      suppressMessages(try(untrace(pROC:::plot.basic.roc), silent = TRUE))
       rm(".test_call_count", envir = globalenv())
     },
     add = TRUE
@@ -315,8 +315,8 @@ test_that("polygon and arrows work on the confint of se and sp", {
 test_that("polygon and arrows of a confint result error when no device is open", {
   skip_if(dev.cur() != 1, "a device is already open outside this test")
   ci_se <- confint(r.s100b, "se", specificities = seq(0, 1, .05), boot.n = 20)
-  expect_error(polygon(ci_se), "'polygon' needs an open plot. Call plot() first, or pass it to plot.roc(panel.first = ...).", fixed = TRUE)
-  expect_error(arrows(ci_se), "'arrows' needs an open plot. Call plot() first, or pass it to plot.roc(panel.first = ...).", fixed = TRUE)
+  expect_error(polygon(ci_se), "'polygon' needs an open plot. Call plot() first, or pass it to plot(panel.first = ...).", fixed = TRUE)
+  expect_error(arrows(ci_se), "'arrows' needs an open plot. Call plot() first, or pass it to plot(panel.first = ...).", fixed = TRUE)
 })
 
 test_that("plot.ci.se/plot.ci.sp/plot.ci.thresholds/plot.ci.coords error clearly when no device is open", {
@@ -497,7 +497,7 @@ test_that("points() returns its argument invisibly, and needs an open plot", {
   expect_identical(points(pauc), pauc)
   sm <- smooth(r.s100b)
   expect_identical(points(sm), sm)
-  msg <- "Only 'best' 'thresholds' can be marked on a smoothed or average ROC curve."
+  msg <- "Only 'best' 'thresholds' can be marked on a smoothed, average or density ROC curve."
   for (thresholds in list("all", "local maximas", 0.5)) {
     expect_error(points(sm, thresholds), msg, fixed = TRUE)
   }

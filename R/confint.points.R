@@ -69,10 +69,9 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
 # empirical curve, for ci.thresholds and confint. 'auc' is the AUC whose
 # partial range the special thresholds ("best", ...) are searched in, or NULL
 # for the whole curve, and '...' further arguments of coords() to find them.
-# 'none' is the error when none of them is in that range. Errors name 'call',
-# the call of the caller. 'conf.level' and 'sides' are checked by the callers.
+# Errors name 'call', the call of the caller. 'conf.level' and 'sides' are
+# checked by the callers.
 ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.stratified, sides, progress, cl, ...,
-                                none = "No threshold of the ROC curve in the partial AUC range. Use 'ignore.partial.auc = TRUE' to consider all thresholds.",
                                 call = sys.call(-1)) {
   force(call)
   progress <- roc_utils_normalise_progress(progress)
@@ -91,7 +90,7 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
     # limits of the window, with an NA threshold: they are not thresholds
     thresholds.num <- thresholds.num[!is.na(thresholds.num)]
     if (length(thresholds.num) == 0) {
-      stop(simpleError(none, call))
+      stop(simpleError("No threshold of the ROC curve in the partial AUC range. Pass the curve instead of its partial AUC to consider all thresholds.", call))
     }
     attr(thresholds.num, "coords") <- thresholds
   } else if (is.logical(thresholds)) {

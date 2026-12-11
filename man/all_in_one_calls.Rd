@@ -56,14 +56,16 @@ bugs fixed in pROC 1.20 came from them.
 \section{The modular calls}{
 Each function does one thing:
 \itemize{
-  \item \code{\link{roc}} builds the curve, and computes its full AUC.
+  \item \code{\link{roc}} builds the empirical curve, and computes its
+    full AUC.
   \item \code{\link[=smooth.roc]{smooth}} smooths it.
+  \item \code{\link{density_roc}} builds the curve of two densities.
   \item Only \code{\link{auc}} takes the partial AUC arguments. A partial
     AUC is an \code{auc} object, which is passed on to
     \code{\link[=confint.roc]{confint}}, \code{\link{var}}, \code{\link{cov}},
     \code{\link{roc.test}}, \code{\link{power.roc.test}} or
     \code{\link{coords}}.
-  \item \code{\link{plot.roc}} draws the curve. Add-on functions draw
+  \item \code{\link[=plot.roc]{plot}} draws the curve. Add-on functions draw
     the rest: \code{\link[=polygon.auc]{polygon}}, \code{\link{max_polygon}},
     \code{\link[=text.auc]{text}}, \code{\link[=points.roc]{points}},
     and \code{polygon} and
@@ -101,12 +103,23 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
   \item{\code{roc(smooth = TRUE)}, with \code{smooth.method},
     \code{smooth.n} and \code{density}}{\code{smooth(roc1, method =,
     n =, density =)}.}
+  \item{\code{density.controls} and \code{density.cases} of
+    \code{roc}}{\code{\link{density_roc}(density.controls =,
+    density.cases =)}.}
+  \item{Numeric \code{density}, \code{density.controls} and
+    \code{density.cases} of \code{smooth}}{\code{density_roc(density.controls =,
+    density.cases =, percent = roc1$percent, direction = roc1$direction)}.}
   \item{\code{roc(ci = TRUE)}, with \code{ci.method}}{\code{confint(roc1,
     method =)}, or \code{confint(auc1)}, \code{confint(auc1, "coords")} or
     \code{confint(auc1, "thresholds")} for a partial AUC.}
   \item{\code{roc(plot = TRUE)}}{\code{plot(roc1)}.}
+  \item{\code{plot.roc(roc1)} and \code{lines.roc(roc1)}}{\code{plot(roc1)}
+    and \code{lines(roc1)}.}
   \item{\code{auc} of \code{roc}}{leave the default: \code{roc} computes
     the full AUC.}
+  \item{\code{ret} of \code{roc.data.frame} and
+    \code{roc_}}{\code{coords(roc1)}, or \code{coords(roc1, ret = "all")}
+    for \dQuote{all_coords}.}
   \item{The partial AUC arguments (\code{partial.auc},
     \code{partial.auc.focus} and \code{partial.auc.correct}) of
     \code{roc}, \code{multiclass.roc}, \code{ci}, \code{ci.auc},
@@ -125,6 +138,9 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
   \item{The \dQuote{auc} field of a curve, passed to a function that
     needs the curve, such as \code{var(roc1$auc)}}{\code{var(auc(roc1))}
     or \code{var(roc1)}.}
+  \item{\code{has.partial.auc} of a curve}{\code{has.partial.auc(auc1)}.}
+  \item{\code{ignore.partial.auc} of \code{coords}}{pass the curve
+    instead of its \code{auc} object.}
   \item{\code{print.auc} of \code{plot.roc}}{\code{text(auc1)} or,
     with its confidence interval, \code{text(confint1)}.}
   \item{\code{auc.polygon} and \code{max.auc.polygon} of
@@ -172,10 +188,13 @@ a warning.
     \code{\link[=points.roc]{points}} methods (\code{print.thres}).
     \code{polygon} and \code{\link[=arrows.confint.roc]{arrows}} draw
     the confidence intervals of \code{\link[=confint.roc]{confint}}
-    (\code{plot.roc(ci.type = )} and \code{plot(ci)}).
+    (\code{ci.type} of \code{plot.roc}, and \code{plot(ci)}).
   \item \code{\link{plot.roc}} gains \code{panel.first} and
     \code{panel.last} arguments, to draw the add-on functions under or
     over the curve.
+  \item \code{\link{density_roc}} builds the curve of two densities
+    (\code{density.controls} and \code{density.cases} of \code{roc},
+    numeric densities of \code{smooth}).
   \item The all-in-one calls listed in \sQuote{Replacements} are
     superseded: they keep working without a warning.
 }

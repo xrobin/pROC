@@ -80,7 +80,7 @@
     \code{\link{roc}} \tab Build a ROC curve\cr
     \code{\link{are.paired}} \tab Determine if two ROC curves are paired \cr
     \code{\link{auc}} \tab Compute the area under the ROC curve \cr
-    \code{\link{average.roc}} \tab Average ROC curves \cr
+    \code{\link{average_roc}} \tab Average ROC curves \cr
     \code{\link{aupr}} \tab Compute the area under the precision-recall curve \cr
     \code{\link{auprg}} \tab Compute the area under the precision-recall-gain curve \cr
     \code{\link{ci}} \tab Superseded by \code{confint} \cr
@@ -93,8 +93,9 @@
     \code{\link[=confint.roc]{confint}} \tab Confidence intervals of the AUC, sensitivity, specificity, thresholds or coordinates \cr
     \code{\link{coords}} \tab Coordinates of the ROC curve \cr
     \code{\link[=cov.roc]{cov}} \tab Covariance between AUCs\cr
+    \code{\link{density_roc}} \tab Build a ROC curve from densities \cr
     \code{\link{ggroc}} \tab Plot a ROC curve with \pkg{ggplot2}\cr
-    \code{\link{has.partial.auc}} \tab Determine if the ROC curve has a partial AUC\cr
+    \code{\link{has.partial.auc}} \tab Determine if an AUC is partial\cr
     \code{\link{lines.roc}} \tab Add a ROC line to a ROC plot \cr
     \code{\link{multiclass.roc}} \tab Build a multi-class ROC / AUC \cr
     \code{\link{plot.aupr}} \tab Plot a precision-recall or precision-recall-gain curve \cr

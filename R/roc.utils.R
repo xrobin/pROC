@@ -1312,7 +1312,7 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
 
 roc_utils_stop_if_no_device <- function(fun.name) {
   if (dev.cur() == 1) {
-    stop(sprintf("'%s' needs an open plot. Call plot() first, or pass it to plot.roc(panel.first = ...).", fun.name))
+    stop(sprintf("'%s' needs an open plot. Call plot() first, or pass it to plot(panel.first = ...).", fun.name))
   }
 }
 
@@ -1468,11 +1468,17 @@ roc_utils_resmooth_as <- function(roc, smooth.roc, reuse.auc = FALSE) {
   curve
 }
 
-# plot.roc() for roc(..., plot = TRUE). The dots may carry ci.coords()' 'x'
+# Was the calling function reached as a method, by the S3 dispatch of
+# 'generic'? UseMethod() then defines .Generic in its frame.
+roc_utils_dispatched_from <- function(generic) {
+  identical(get0(".Generic", envir = parent.frame(), inherits = FALSE), generic)
+}
+
+# The plot of roc(..., plot = TRUE). The dots may carry ci.coords()' 'x'
 # (roc(..., ci = TRUE, of = "coords", x = ...)), which would bind to the 'x'
-# of plot.roc() and replace the curve: capture it here so it is not forwarded.
+# of the plot method and replace the curve: capture it here so it is not forwarded.
 roc_utils_plot_roc <- function(curve, ..., x) {
-  plot.roc(curve, ...)
+  plot.basic.roc(curve, ...)
 }
 
 # axis() for plot.roc() without explicit labels. The 'lab' graphical parameter
@@ -1549,7 +1555,7 @@ roc_utils_marked_thresholds <- function(curve, thresholds, best.method, best.wei
   smoothed <- !inherits(curve, "roc")
   # Only an empirical curve has thresholds: only "best" can be marked on the others
   if (smoothed && !identical(coords_special_x(thresholds, roc = curve), "best")) {
-    stop("Only 'best' 'thresholds' can be marked on a smoothed or average ROC curve.", call. = FALSE)
+    stop("Only 'best' 'thresholds' can be marked on a smoothed, average or density ROC curve.", call. = FALSE)
   }
   co <- coords(curve, thresholds, best.method = best.method, best.weights = best.weights)
   if (!smoothed && !is.null(co) && is.null(co$threshold)) {
@@ -1816,7 +1822,7 @@ roc_utils_list_method <- function(x, method, methods) {
   }
   rocs <- x$rocs
   smoothing.args <- x$smoothing.args
-  partial <- any(vapply(rocs, has.partial.auc, logical(1)))
+  partial <- any(vapply(rocs, function(roc) has.partial.auc(roc$auc), logical(1)))
   smoothed <- !all(vapply(smoothing.args, is.null, logical(1)))
   same.direction <- length(unique(vapply(rocs, `[[`, character(1), "direction"))) == 1
   weighted <- !all(vapply(lapply(rocs, `[[`, "weights"), is.null, logical(1)))

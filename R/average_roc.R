@@ -20,7 +20,7 @@
 # The average of several ROC curves (Fawcett 2006, section 8): of their
 # sensitivities at each specificity ("vertical"), of their specificities at
 # each sensitivity ("horizontal"), or of both at each threshold ("threshold").
-average.roc <- function(rocs, method = c("vertical", "horizontal", "threshold")) {
+average_roc <- function(rocs, method = c("vertical", "horizontal", "threshold")) {
   method <- match.arg(method)
   if (!is.list(rocs) || inherits(rocs, "basic.roc") || length(rocs) == 0 ||
     !all(vapply(rocs, inherits, logical(1), "basic.roc"))) {
@@ -139,23 +139,25 @@ print.average.roc <- function(x, digits = max(3, getOption("digits") - 3), call 
   invisible(x)
 }
 
-##########  What is not available for average curves  ##########
+##########  What is not available for curves without observations  ##########
 
-# An average curve holds no observations: there is nothing to compute a
-# variance, a test, a pairing or a smoothing from. Its AUC is the only
-# 'basic.auc' without class 'auc', and its value is an expected AUC in
-# power.roc.test.numeric.
-average_not_available <- function(what) {
+# An average curve (average_roc) or the curve of two densities (density_roc)
+# holds no observations: there is nothing to compute a variance, a
+# confidence interval, a test, a pairing or a smoothing from. Their AUCs are
+# the only 'basic.auc' without class 'auc', and their value is an expected
+# AUC in power.roc.test.numeric. (An average curve has its own confint
+# method, of binomial intervals.)
+not_available_without_observations <- function(what) {
   force(what)
   function(...) {
-    stop(sprintf("'%s' not available for average ROC curves: they hold no observations.", what), call. = FALSE)
+    stop(sprintf("'%s' not available for ROC curves without observations.", what), call. = FALSE)
   }
 }
 
-var.basic.roc <- var.basic.auc <- average_not_available("var")
-cov.basic.roc <- cov.basic.auc <- average_not_available("cov")
-roc.test.basic.roc <- roc.test.basic.auc <- average_not_available("roc.test")
-are.paired.basic.roc <- are.paired.basic.auc <- average_not_available("are.paired")
-smooth.basic.roc <- average_not_available("smooth")
-power.roc.test.basic.roc <- average_not_available("power.roc.test")
-confint.basic.auc <- average_not_available("confint")
+var.basic.roc <- var.basic.auc <- not_available_without_observations("var")
+cov.basic.roc <- cov.basic.auc <- not_available_without_observations("cov")
+roc.test.basic.roc <- roc.test.basic.auc <- not_available_without_observations("roc.test")
+are.paired.basic.roc <- are.paired.basic.auc <- not_available_without_observations("are.paired")
+smooth.basic.roc <- not_available_without_observations("smooth")
+power.roc.test.basic.roc <- not_available_without_observations("power.roc.test")
+confint.basic.roc <- confint.basic.auc <- not_available_without_observations("confint")

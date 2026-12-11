@@ -99,9 +99,11 @@ test_that("the parameters are refused for curves without a binormal or proper fi
   expect_error(ci(s.density, of = "parameters"), msg, fixed = TRUE)
   expect_error(ci(s.s100b, of = "parameters", method = "bootstrap"), "The CI of the parameters is only available with method=\"ml\".", fixed = TRUE)
   expect_identical(ci(s.s100b, of = "parameters", method = "m")[, ], ci(s.s100b, of = "parameters")[, ])
-  # curves of densities have no parameters
-  expect_null(coef(roc(density.controls = dnorm(seq(-3, 3, .1)), density.cases = dnorm(seq(-3, 3, .1), 1))))
   expect_error(ci(r.s100b, of = "parameters"), "'arg' should be one of", fixed = TRUE)
+})
+
+test_that("a curve built by roc from numeric densities has no parameters", {
+  expect_null(coef(roc(density.controls = dnorm(seq(-3, 3, .1)), density.cases = dnorm(seq(-3, 3, .1), 1))))
 })
 
 test_that("curves hold a CI of the parameters", {
