@@ -1218,43 +1218,34 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
     temp$na.action <- "na.pass"
   }
 
-  # If data is missing we have to "find" it
+  caller <- parent.frame(2)
   if (data.missing) {
+    # The frames the user's call was made from, innermost first
+    caller.frames <- rev(sys.frames()[seq_len(sys.parent(2))])
     m <- tryCatch(
       {
         # First try normally. This works if the formula refers to variables
         # on the caller's environment or an attached database.
-        eval.parent(temp, n = 2)
+        eval(temp, caller)
       },
       error = function(cond) {
-        # If the function was called in a "with" call, the data is
-        # a few frames up. 7 and 5 look like magic numbers here...
-        # but they will change depending on the context and if the
-        # roc function was wrapped. So we start with 7 and walk down
-        # the frames until we find the data we want. Only the data: the
-        # formula is the one given, not a variable of its name in a frame
+        # A formula made outside with(data, roc(formula)), possibly with
+        # roc() wrapped in other functions: the data is one of the frames the
+        # call was made from. Only the data: the formula is the one given, not
+        # a variable of its name in a frame
         temp$formula <- formula
-        frames <- sys.frames()
-        for (frame in frames[(length(frames) - 7):1]) {
+        for (frame in caller.frames) {
           temp$data <- frame
-          for (n in 5:9) {
-            # n controls where the given formula will be found.
-            # Here as well, 5-9 seem to be magic numbers
-            try(
-              {
-                return(eval.parent(temp, n = n))
-              },
-              silent = TRUE
-            )
+          m <- try(eval(temp, caller), silent = TRUE)
+          if (!inherits(m, "try-error")) {
+            return(m)
           }
         }
-        # If we're here it means we didn't find anything.
-        # Stop with the initial message
         stop(cond)
       }
     )
   } else {
-    m <- eval.parent(temp, n = 2)
+    m <- eval(temp, caller)
   }
 
   if (!is.null(model.weights(m))) {
