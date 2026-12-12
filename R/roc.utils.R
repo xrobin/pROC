@@ -1276,11 +1276,15 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
   if (length(predictors) != ncol(m) - 1) {
     stop("Invalid formula: only formulas of type response~predictor or response~predictor1+predictor2+... are supported.")
   }
-  stopifnot(all.equal(model.response(m), m[[1]], check.attributes = FALSE))
+
+  # The response as model.response() gives it, without the names: they are
+  # the row names of the model frame
+  frame <- unclass(m)
+  attr(frame, "row.names") <- NULL
 
   return(list(
     response.name = names(m)[1],
-    response = model.response(m),
+    response = model.response(frame),
     predictor.names = names(m)[-1],
     predictors = m[-1],
     weights = m.weights

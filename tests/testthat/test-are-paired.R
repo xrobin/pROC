@@ -137,8 +137,9 @@ test_that("formula and default interfaces give paired curves", {
   )
   ra <- roc(y ~ a, d, quiet = TRUE)
   rb <- roc(d$y, d$b, quiet = TRUE)
-  # The formula keeps the row names of model.response(), as in 1.19.1
-  expect_identical(names(ra$response), rownames(d))
+  # The formula does not give the response the row names of the data
+  expect_null(names(ra$response))
+  expect_null(names(ra$original.response))
   expect_true(are.paired(ra, rb))
   expect_identical(roc.test(ra, rb)$p.value, roc.test(ra, roc(y ~ b, d, quiet = TRUE))$p.value)
   # Same data with different row names
