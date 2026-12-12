@@ -607,6 +607,12 @@ roc_utils_is_sensitivity <- function(x) {
   x %in% c("sensitivity", "tpr", "recall")
 }
 
+# coords(best.method = ): "topleft" is an alias of "closest.topleft"
+roc_utils_match_best_method <- function(best.method) {
+  best.method <- match.arg(best.method[1], c("youden", "closest.topleft", "topleft"))
+  if (best.method == "topleft") "closest.topleft" else best.method
+}
+
 # Arguments which can be returned by coords
 # @param threshold: FALSE for smooth.roc where threshold isn't valid
 # @param call: the call of the error, by default that of the caller

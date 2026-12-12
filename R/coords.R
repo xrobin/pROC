@@ -135,11 +135,7 @@ coords.basic.roc <- function(smooth.roc,
         )
       }
     } else {
-      # cheat: allow the user to pass "topleft"
-      best.method <- match.arg(best.method[1], c("youden", "closest.topleft", "topleft"))
-      if (best.method == "topleft") {
-        best.method <- "closest.topleft"
-      }
+      best.method <- roc_utils_match_best_method(best.method)
       optim.crit <- roc_utils_optim_crit(
         smooth.roc$sensitivities, smooth.roc$specificities,
         ifelse(smooth.roc$percent, 100, 1),
@@ -316,11 +312,7 @@ coords.roc <- function(roc,
       )
       res <- roc_utils_coords_basic(thres[lm.idx], sp[lm.idx], se[lm.idx])
     } else { # x == "best"
-      # cheat: allow the user to pass "topleft"
-      best.method <- match.arg(best.method[1], c("youden", "closest.topleft", "topleft"))
-      if (best.method == "topleft") {
-        best.method <- "closest.topleft"
-      }
+      best.method <- roc_utils_match_best_method(best.method)
       optim.crit <- roc_utils_optim_crit(
         roc$sensitivities, roc$specificities,
         ifelse(roc$percent, 100, 1),
