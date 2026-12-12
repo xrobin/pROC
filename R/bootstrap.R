@@ -380,16 +380,8 @@ roc_utils_resample <- function(roc, stratified, idx = roc_utils_resample_idx(roc
 # consistent with the resampled data. Returns a 'roc' ready for auc(),
 # coords() or smooth().
 roc_utils_resampled_roc <- function(roc, resampled) {
-  thresholds <- roc_utils_thresholds(
-    roc_utils_combine_predictor(resampled$controls, resampled$cases),
-    roc$direction
-  )
   weights <- roc_utils_class_weights(resampled)
-  perfs <- roc_utils_perfs_all(
-    thresholds = thresholds,
-    controls = resampled$controls,
-    cases = resampled$cases,
-    direction = roc$direction,
+  points <- roc_utils_curve_points(resampled$controls, resampled$cases, roc$direction,
     scale = ifelse(roc$percent, 100, 1),
     weights.controls = weights$controls, weights.cases = weights$cases
   )
@@ -398,9 +390,9 @@ roc_utils_resampled_roc <- function(roc, resampled) {
   roc$predictor <- resampled$predictor
   roc$response <- resampled$response
   roc$weights <- resampled$weights
-  roc$thresholds <- thresholds
-  roc$sensitivities <- perfs$se
-  roc$specificities <- perfs$sp
+  roc$thresholds <- points$thresholds
+  roc$sensitivities <- points$se
+  roc$specificities <- points$sp
   roc
 }
 

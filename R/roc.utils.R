@@ -237,54 +237,63 @@ roc_utils_coords_basic <- function(threshold, specificity, sensitivity) {
   ))
 }
 
-# returns a list of sensitivities (se) and specificities (sp) for the given data. Fast algorithm
+# The thresholds, sensitivities (se) and specificities (sp) of the curve of
+# 'controls' and 'cases', from one sort of the predictor.
 # scale: 100 for percent curves. The rates are computed as scale * k / n, one
 # rounding, so that a typed value such as 57.5 (23/40) matches the point it
 # denotes, on percent as on fraction curves ((k / n) * 100 rounds twice).
 # weights.controls, weights.cases: observation weights, which count each observation
 # as its weight. The totals are the ends of the cumulated sums, so that the
 # curve ends exactly on 0 and scale.
+roc_utils_curve_points <- function(controls, cases, direction, scale = 1,
+                                   weights.controls = NULL, weights.cases = NULL) {
+  predictor <- roc_utils_combine_predictor(controls, cases)
+  if (is.ordered(predictor)) {
+    thresholds <- roc_utils_thresholds_ordered(predictor, direction)
+    perfs <- roc_utils_perfs_all_ordered(thresholds, controls, cases, direction, scale, weights.controls, weights.cases)
+    return(list(thresholds = thresholds, se = perfs$se, sp = perfs$sp))
+  }
+  decr <- direction == "<"
+  predictor.order <- order(predictor, decreasing = decr)
+  predictor.sorted <- predictor[predictor.order]
+  case.sorted <- predictor.order > length(controls)
+
+  if (is.null(weights.controls)) {
+    tp <- cumsum(case.sorted)
+    fp <- cumsum(!case.sorted)
+  } else {
+    weights.sorted <- c(weights.controls, weights.cases)[predictor.order]
+    tp <- cumsum(weights.sorted * case.sorted)
+    fp <- cumsum(weights.sorted * !case.sorted)
+  }
+  ncases <- tp[length(tp)]
+  ncontrols <- fp[length(fp)]
+  # One point per value of the predictor, after its last observation
+  last <- !duplicated(predictor.sorted, fromLast = TRUE)
+  se <- c(0, roc_utils_weighted_rate(tp[last], ncases, scale))
+  sp <- c(scale, roc_utils_weighted_rate(ncontrols - fp[last], ncontrols, scale))
+  unique.candidates <- predictor.sorted[last]
+  if (decr) {
+    se <- rev(se)
+    sp <- rev(sp)
+    unique.candidates <- rev(unique.candidates)
+  }
+  return(list(thresholds = roc_utils_thresholds_numeric(unique.candidates, direction), se = se, sp = sp))
+}
+
+# The se and sp of roc_utils_curve_points() for the deprecated roc$fun.sesp,
+# which takes the thresholds of the curve
 roc_utils_perfs_all <- function(thresholds, controls, cases, direction, scale = 1,
                                 weights.controls = NULL, weights.cases = NULL) {
   if (is.ordered(thresholds) || is.ordered(cases) || is.ordered(controls)) {
     return(roc_utils_perfs_all_ordered(thresholds, controls, cases, direction, scale, weights.controls, weights.cases))
   }
-  predictor <- c(controls, cases)
-  response <- c(rep(0, length(controls)), rep(1, length(cases)))
-  decr <- direction == "<"
-  predictor.order <- order(predictor, decreasing = decr)
-  predictor.sorted <- predictor[predictor.order]
-  response.sorted <- response[predictor.order]
-
-  if (is.null(weights.controls)) {
-    tp <- cumsum(response.sorted == 1)
-    fp <- cumsum(response.sorted == 0)
-  } else {
-    weights.sorted <- c(weights.controls, weights.cases)[predictor.order]
-    tp <- cumsum(weights.sorted * (response.sorted == 1))
-    fp <- cumsum(weights.sorted * (response.sorted == 0))
-  }
-  ncases <- tp[length(tp)]
-  ncontrols <- fp[length(fp)]
-  se <- roc_utils_weighted_rate(tp, ncases, scale)
-  sp <- roc_utils_weighted_rate(ncontrols - fp, ncontrols, scale)
-  # filter duplicate thresholds
-  dups.pred <- rev(duplicated(rev(predictor.sorted)))
-  dups.sesp <- duplicated(se) & duplicated(sp)
-  # (not with weights: a weight too small to move se or sp is still a point)
-  dups <- dups.pred | (dups.sesp & is.null(weights.controls))
+  points <- roc_utils_curve_points(controls, cases, direction, scale, weights.controls, weights.cases)
   # Make sure we have the right length
-  if (sum(!dups) != length(thresholds) - 1) {
+  if (length(points$se) != length(thresholds)) {
     roc_utils_bug("fast algorithm computed an incorrect number of sensitivities and specificities", thresholds = thresholds, controls = controls, cases = cases, direction = direction)
   }
-  if (direction == "<") {
-    se <- rev(c(0, se[!dups]))
-    sp <- rev(c(scale, sp[!dups]))
-  } else {
-    se <- c(0, se[!dups])
-    sp <- c(scale, sp[!dups])
-  }
-  return(list(se = se, sp = sp))
+  return(points[c("se", "sp")])
 }
 
 roc_utils_perfs_all_ordered <- function(thresholds, controls, cases, direction, scale, weights.controls, weights.cases) {
@@ -416,11 +425,20 @@ roc_utils_thresholds <- function(predictor, direction) {
   if (is.ordered(predictor)) {
     return(roc_utils_thresholds_ordered(predictor, direction))
   }
-  unique.candidates <- sort(unique(predictor))
-  thresholds1 <- (c(-Inf, unique.candidates) + c(unique.candidates, +Inf)) / 2
-  thresholds2 <- (c(-Inf, unique.candidates) / 2 + c(unique.candidates, +Inf) / 2)
-  thresholds <- ifelse(abs(thresholds1) > 1e100, thresholds2, thresholds1)
-  if (any(ties <- thresholds %in% predictor)) {
+  roc_utils_thresholds_numeric(sort(unique(predictor)), direction)
+}
+
+# The thresholds between 'unique.candidates', the sorted unique values of a
+# numeric predictor
+roc_utils_thresholds_numeric <- function(unique.candidates, direction) {
+  lower <- c(-Inf, unique.candidates)
+  upper <- c(unique.candidates, +Inf)
+  thresholds <- (lower + upper) / 2
+  # The sum of large values can overflow: halve them first
+  large <- which(abs(thresholds) > 1e100)
+  thresholds[large] <- lower[large] / 2 + upper[large] / 2
+  # A threshold is between its two neighbours: it can only equal one of them
+  if (any(ties <- is.finite(thresholds) & (thresholds == lower | thresholds == upper))) {
     # If we get here, some thresholds are identical to the predictor
     # This is caused by near numeric ties that caused the mean to equal
     # one of the candidate
@@ -438,8 +456,6 @@ roc_utils_thresholds <- function(predictor, direction) {
           # We're already good, nothing to do
         } else if (thresholds[tie.idx] == unique.candidates[tie.idx]) {
           thresholds[tie.idx] <- unique.candidates[tie.idx - 1]
-        } else {
-          roc_utils_bug(sprintf("Couldn't fix near ties in thresholds: %s, %s, %s, %s", thresholds[tie.idx], unique.candidates[tie.idx - 1], unique.candidates[tie.idx], direction), predictor = predictor, direction = direction)
         }
       }
     } else if (direction == "<") {
@@ -456,8 +472,6 @@ roc_utils_thresholds <- function(predictor, direction) {
           thresholds[tie.idx] <- unique.candidates[tie.idx]
         } else if (thresholds[tie.idx] == unique.candidates[tie.idx]) {
           # We're already good, nothing to do
-        } else {
-          roc_utils_bug(sprintf("Couldn't fix near ties in thresholds: %s, %s, %s, %s", thresholds[tie.idx], unique.candidates[tie.idx - 1], unique.candidates[tie.idx], direction), predictor = predictor, direction = direction)
         }
       }
     }
@@ -778,7 +792,7 @@ load.suggested.package <- function(pkg) {
 # @param best.weights: see coords
 # @return data.frame
 # exact: TRUE for the rows that are points of an empirical curve (recycled).
-# Their se and sp were built as scale * k / n (roc_utils_perfs_all), so
+# Their se and sp were built as scale * k / n (roc_utils_curve_points), so
 # round() recovers the counts k exactly: it inverts that construction, it is
 # not a tolerance. Never set it for interpolated or smoothed values, whose
 # counts are not integers. Every other coordinate is then computed from the
@@ -1178,7 +1192,7 @@ coord.class <- c(
 
 # The midpoint of two neighbouring values of an input coordinate, where
 # coords(interpolate = "nearest") breaks ties. The rates of an empirical
-# curve with counts are scale * k / n (roc_utils_perfs_all): build the
+# curve with counts are scale * k / n (roc_utils_curve_points): build the
 # midpoint the same way, with one rounding, so that a typed midpoint matches
 # it exactly. Counts are exact already.
 roc_utils_input_midpoint <- function(roc, input, below, above) {

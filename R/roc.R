@@ -455,19 +455,15 @@ roc_cc_nochecks <- function(controls, cases, percent, direction, smooth, smooth.
   roc$percent <- percent
 
   # compute SE / SP
-  thresholds <- roc_utils_thresholds(roc_utils_combine_predictor(controls, cases), direction)
-  perfs <- roc_utils_perfs_all(
-    thresholds = thresholds, controls = controls, cases = cases, direction = direction, scale = ifelse(percent, 100, 1),
+  points <- roc_utils_curve_points(controls, cases, direction,
+    scale = ifelse(percent, 100, 1),
     weights.controls = weights.controls, weights.cases = weights.cases
   )
 
-  se <- perfs$se
-  sp <- perfs$sp
-
   # store the computations in the roc object
-  roc$sensitivities <- se
-  roc$specificities <- sp
-  roc$thresholds <- thresholds
+  roc$sensitivities <- points$se
+  roc$specificities <- points$sp
+  roc$thresholds <- points$thresholds
   roc <- sort_roc(roc)
   roc$direction <- direction
   roc$cases <- cases
