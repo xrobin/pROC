@@ -42,17 +42,15 @@ roc.formula <- function(formula, data, ..., subset, na.action, weights) {
     return(roc_utils_set_call_names(roc, match.call(), roc.data$predictor.names, roc.data$response.name))
   } else if (ncol(predictors) > 1) {
     roclist <- lapply(roc.data$predictor.names, function(predictor, formula, m.data, call, ...) {
-      # Get one ROC
       roc <- roc.default(response, m.data[[predictor]], weights = roc.data$weights, ...)
       if (!roc_utils_is_curve(roc)) {
         return(roc) # NA or NaN: nothing to decorate
       }
       # Update the call to reflect the parents
-      formula[3] <- call(predictor) # replace the predictor in formula
-      call$formula <- formula # Replace modified formula
+      formula[3] <- call(predictor)
+      call$formula <- formula
       return(roc_utils_set_call_names(roc, call, predictor, roc.data$response.name))
     }, formula = formula, m.data = predictors, call = match.call(), ...)
-    # Set the list names
     names(roclist) <- roc.data$predictor.names
     return(roclist)
   } else {
@@ -118,7 +116,6 @@ roc_ <- function(data, response, predictor,
                  ..., weights = NULL) {
   ret <- match.arg(ret)
 
-  # Ensure the data contains the columns we need
   # In case of an error we want to show the name of the data. If the function
   # was called from roc.data.frame we want to deparse in that environment instead
   if (sys.nframe() > 1 && identical(sys.calls()[[sys.nframe() - 1]][[1]], as.name("roc.data.frame"))) {
@@ -154,29 +151,24 @@ roc_ <- function(data, response, predictor,
 roc.default <- function(response, predictor,
                         controls, cases,
                         density.controls, density.cases,
-                        # data interpretation
-                        levels = base::levels(as.factor(response)), # precise the levels of the responses as c("control group", "positive group"). Can be used to ignore some response levels.
-                        percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, the bounds of a partial AUC must be in percent too (auc(roc1, partial.auc = c(100, 80)))
+                        levels = base::levels(as.factor(response)),
+                        percent = FALSE,
                         na.rm = TRUE,
-                        direction = c("auto", "<", ">"), # direction of the comparison. Auto: automatically define in which group the median is higher and take the good direction to have an AUC >= 0.5
+                        direction = c("auto", "<", ">"),
                         algorithm = 2,
                         quiet = FALSE,
-                        # what computation must be done
-                        smooth = FALSE, # call smooth.roc on the current object
-                        auc = TRUE, # call auc.roc on the current object
-                        ci = FALSE, # call ci.roc on the current object
-                        plot = FALSE, # call plot.roc on the current object
+                        smooth = FALSE,
+                        auc = TRUE,
+                        ci = FALSE,
+                        plot = FALSE,
                         # disambiguate method/n for ci and smooth
                         smooth.method = "binormal",
                         smooth.n = 512,
                         ci.method = NULL,
                         # capture density for smooth.roc here (do not pass to graphical functions)
                         density = NULL,
-                        # observation weights
                         weights = NULL,
-                        # further arguments passed to plot, auc, ci, smooth.
                         ...) {
-  # Check arguments
   direction <- match.arg(direction)
   if (length(percent) != 1 || is.na(as.logical(percent))) {
     stop("'percent' must be TRUE or FALSE.")
@@ -185,21 +177,18 @@ roc.default <- function(response, predictor,
   if (!is.null(weights) && (missing(response) || is.null(response) || missing(predictor) || is.null(predictor))) {
     stop("'weights' need a 'response' and a 'predictor'.")
   }
-  # Response / Predictor
   # FALSE for curves built from 'controls' and 'cases', absent otherwise
   response.given <- NULL
   if (!missing(response) && !is.null(response) && !missing(predictor) && !is.null(predictor)) {
-    # Forbid case/controls
     if ((!missing(cases) && !is.null(cases)) || (!missing(controls) && !is.null(controls))) {
       stop("'cases/controls' argument incompatible with 'response/predictor'.")
     }
-    # Forbid density
     if ((!missing(density.cases) && !is.null(density.cases)) || (!missing(density.controls) && !is.null(density.controls))) {
       stop("'density.*' arguments incompatible with 'response/predictor'.")
     }
 
-    original.predictor <- predictor # store a copy of the original predictor (before removing NA)
-    original.response <- response # store a copy of the original response (before removing NAs / unused levels)
+    original.predictor <- predictor
+    original.response <- response
     original.weights <- weights
 
     # A data.frame (e.g. one selected column) would fail in as.factor() for the levels
@@ -207,7 +196,6 @@ roc.default <- function(response, predictor,
       stop("'response' must be a vector or factor, not a data.frame or list.")
     }
 
-    # Validate levels
     if (missing(levels)) {
       if (length(levels) > 2) {
         warning("'response' has more than two levels. Consider setting 'levels' explicitly or using 'multiclass.roc' instead")
@@ -222,7 +210,6 @@ roc.default <- function(response, predictor,
       stop("'levels' must contain two different values.")
     }
 
-    # ensure predictor is numeric or ordered
     if (!is.numeric(predictor) && !is.ordered(predictor)) {
       stop("Predictor must be numeric or ordered.")
     }
@@ -232,7 +219,6 @@ roc.default <- function(response, predictor,
     if (is.matrix(response)) {
       roc_utils_deprecated("A matrix 'response' is deprecated; use a vector or factor instead.")
     }
-    # also make sure response and predictor are vectors of the same length
     if (length(predictor) != length(response)) {
       stop("Response and predictor must be vectors of the same length.")
     }
@@ -242,7 +228,6 @@ roc.default <- function(response, predictor,
         roc_utils_stop_if_weighted(list(weights = weights), "Smoothing")
       }
     }
-    # remove NAs if requested
     if (na.rm) {
       nas <- is.na(response) | is.na(predictor)
       if (!is.null(weights)) {
@@ -274,7 +259,6 @@ roc.default <- function(response, predictor,
       stop("No case observation.")
     }
 
-    # Remove patients not in levels
     patients.in.levels <- response %in% levels & in.curve
     if (!all(patients.in.levels)) {
       na.action <- attr(response, "na.action") # dropped by [
@@ -290,23 +274,17 @@ roc.default <- function(response, predictor,
       weights.cases <- splitted[[as.character(levels[2])]]
     }
 
-    # Check infinities
     if (!is.ordered(predictor) && any(is.infinite(predictor))) {
       warning("Infinite value(s) in predictor, cannot build a valid ROC curve. NaN returned instead.")
       return(NaN)
     }
-  }
-
-  # Cases / Controls
-  else if (!missing(cases) && !is.null(cases) && !missing(controls) && !is.null(controls)) {
-    # Forbid density
+  } else if (!missing(cases) && !is.null(cases) && !missing(controls) && !is.null(controls)) {
     if ((!missing(density.cases) && !is.null(density.cases)) || (!missing(density.controls) && !is.null(density.controls))) {
       stop("'density.*' arguments incompatible with 'cases/controls'.")
     }
     # as passed, with their missing values (original.predictor, below)
     controls.given <- controls
     cases.given <- cases
-    # remove nas
     if (na.rm) {
       if (any(is.na(controls))) {
         controls <- na.omit(controls)
@@ -317,7 +295,6 @@ roc.default <- function(response, predictor,
     } else if (any(is.na(controls)) || any(is.na(cases))) { # Unable to compute anything if there is any NA in the data we want to consider !
       return(NA)
     }
-    # are there empty cats?
     if (length(controls) == 0) {
       stop("No control observation.")
     }
@@ -325,7 +302,6 @@ roc.default <- function(response, predictor,
       stop("No case observation.")
     }
 
-    # check data consistency
     if (!((is.ordered(cases) && is.ordered(controls)) ||
       (is.numeric(cases) && is.numeric(controls)))) {
       stop("Cases and controls must both be numeric or both be ordered.")
@@ -335,7 +311,6 @@ roc.default <- function(response, predictor,
     # observations they share, as for curves built from a response
     original.predictor <- roc_utils_combine_predictor(controls.given, cases.given)
 
-    # Check infinities
     if (!is.ordered(predictor) && any(is.infinite(predictor))) {
       warning("Infinite value(s) in predictor, cannot build a valid ROC curve. NaN returned instead.")
       return(NaN)
@@ -393,7 +368,6 @@ roc.default <- function(response, predictor,
     }
   }
 
-  # Only support algorithm
   if (algorithm != 2) {
     roc_utils_deprecated("'algorithm' is deprecated and ignored.")
   }
@@ -433,28 +407,23 @@ roc.default <- function(response, predictor,
     roc$auc <- roc_utils_auc_with_curve(roc)
   }
 
-  # compute CI
   if (ci) {
     roc$ci <- ci(roc, method = ci.method, ...)
   }
-  # plot
   if (plot) {
     roc_utils_plot_roc(roc, ...)
   }
 
-  # return roc
   return(roc)
 }
 
 # Creates a ROC object from controls, cases, ... without argument checking. Not to be exposed to the end user
 roc_cc_nochecks <- function(controls, cases, percent, direction, smooth, smooth.method, smooth.n, auc, ...,
                             weights.controls = NULL, weights.cases = NULL) {
-  # create the roc object
   roc <- list()
   class(roc) <- c("roc", "basic.roc")
   roc$percent <- percent
 
-  # compute SE / SP
   thresholds <- roc_utils_thresholds(roc_utils_combine_predictor(controls, cases), direction)
   perfs <- roc_utils_perfs_all(
     thresholds = thresholds, controls = controls, cases = cases, direction = direction, scale = ifelse(percent, 100, 1),
@@ -464,7 +433,6 @@ roc_cc_nochecks <- function(controls, cases, percent, direction, smooth, smooth.
   se <- perfs$se
   sp <- perfs$sp
 
-  # store the computations in the roc object
   roc$sensitivities <- se
   roc$specificities <- sp
   roc$thresholds <- thresholds
@@ -477,7 +445,6 @@ roc_cc_nochecks <- function(controls, cases, percent, direction, smooth, smooth.
   if (smooth) {
     roc <- roc_utils_smooth_roc(roc, smooth.method = smooth.method, smooth.n = smooth.n, ...)
   }
-  # compute AUC
   if (auc) {
     roc$auc <- auc.roc(roc, ...)
   }

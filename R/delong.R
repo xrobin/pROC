@@ -76,8 +76,6 @@ ci_auc_delong <- function(roc, conf.level, scale, sides) {
   roc_utils_auc_ci(V$theta, sqrt(S), conf.level, scale, sides)
 }
 
-# Runs the placements and main calculations for the paired DeLong's test
-#  so that they can be easily used by both the test and CI functions.
 delong.paired.calculations <- function(roc1, roc2) {
   calcs <- delong.cov(list(roc1, roc2))
   L <- c(1, -1)
@@ -101,8 +99,6 @@ delong.cov <- function(rocs) {
   )
 }
 
-# Calls delongPlacementsCpp safely
-# Ensures that the theta value calculated is correct
 delongPlacements <- function(roc) {
   delong_stop_if_weighted(roc)
   if (roc_utils_is_ordered_roc(roc)) {
@@ -111,7 +107,6 @@ delongPlacements <- function(roc) {
   }
   placements <- delongPlacementsCpp(roc)
 
-  # Ensure theta equals auc
   auc <- roc$auc / ifelse(roc$percent, 100, 1)
   if (!isTRUE(all.equal(placements$theta, auc, tolerance = tolerance_delong_theta))) {
     roc_utils_bug(sprintf("error in calculating DeLong's theta: got %.20f instead of %.20f", placements$theta, auc), roc = roc, placements = placements)

@@ -49,7 +49,6 @@ coords_special_x <- function(x, roc = NULL, keywords = c("all", "local maximas",
   NA_character_
 }
 
-
 coords.basic.auc <- function(auc,
                              ...) {
   roc <- roc_utils_with_auc(auc)
@@ -69,7 +68,6 @@ coords.basic.roc <- function(smooth.roc,
                              as.matrix = FALSE,
                              interpolate = c("linear", "conservative", "nearest"),
                              ...) {
-  # make sure x was provided
   if (missing(x) || is.null(x) || (length(x) == 0 && !is.numeric(x))) {
     x <- "all"
   } else if (length(x) == 0 && is.numeric(x)) {
@@ -81,7 +79,6 @@ coords.basic.roc <- function(smooth.roc,
     transpose, !missing(as.list) && as.list
   )
 
-  # match return
   ret <- roc_utils_match_coords_ret_args(ret, threshold = FALSE)
   interpolate <- match.arg(interpolate)
 
@@ -90,7 +87,6 @@ coords.basic.roc <- function(smooth.roc,
     partial.auc <- attr(smooth.roc$auc, "partial.auc")
 
     if (x == "all") {
-      # Pre-filter thresholds based on partial.auc
       if (is.null(smooth.roc$auc) || identical(partial.auc, FALSE) || ignore.partial.auc) {
         se <- smooth.roc$sensitivities
         sp <- smooth.roc$specificities
@@ -166,7 +162,6 @@ coords.basic.roc <- function(smooth.roc,
       res <- roc_utils_calc_coords(smooth.roc, NA, se, sp, best.weights)
     }
   } else {
-    # match input
     input <- roc_utils_match_coords_input_args(input, threshold = FALSE)
 
     # use coords.roc, without the deprecated arguments: they were handled at
@@ -213,7 +208,6 @@ coords.roc <- function(roc,
                        as.matrix = FALSE,
                        interpolate = c("linear", "conservative", "nearest"),
                        ...) {
-  # make sure x was provided
   if (missing(x) || is.null(x) || (length(x) == 0 && !is.numeric(x))) {
     x <- "all"
   } else if (length(x) == 0 && is.numeric(x)) {
@@ -225,16 +219,13 @@ coords.roc <- function(roc,
     transpose, !missing(as.list) && as.list
   )
 
-  # match input
   input <- roc_utils_match_coords_input_args(input)
   interpolate <- match.arg(interpolate)
-  # make sure the sort of roc is correct
   roc <- sort_roc(roc)
 
   special <- coords_special_x(x, roc = roc)
   if (identical(special, "precision-recall")) {
     roc_utils_stop_if_weighted(roc, "'x = \"precision-recall\"'")
-    # match return
     if (missing(ret)) {
       ret <- c("recall", "precision")
     }
@@ -244,7 +235,6 @@ coords.roc <- function(roc,
     x <- special
     partial.auc <- attr(roc$auc, "partial.auc")
     if (x == "all" || x == "precision-recall") {
-      # Pre-filter thresholds based on partial.auc
       if (is.null(roc$auc) || identical(partial.auc, FALSE) || ignore.partial.auc) {
         se <- roc$sensitivities
         sp <- roc$specificities
@@ -297,7 +287,6 @@ coords.roc <- function(roc,
         res <- roc_utils_interpolate_tp(roc, res)
       }
     } else if (x == "local maximas" || x == "convex hull") {
-      # Pre-filter thresholds based on partial.auc
       if (is.null(roc$auc) || identical(partial.auc, FALSE) || ignore.partial.auc) {
         se <- roc$sensitivities
         sp <- roc$specificities
@@ -338,7 +327,6 @@ coords.roc <- function(roc,
         best.weights, best.method
       )
 
-      # Filter thresholds based on partial.auc
       in.window <- roc_utils_in_partial_auc(roc, ignore.partial.auc)
       if (!any(in.window)) { # no point in the window: max() below would be -Inf
         warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
@@ -450,12 +438,10 @@ coords.roc <- function(roc,
         idx <- idx[which.max(se[idx] + sp[idx])]
       }
       if (length(idx) == 1) {
-        # Exactly one to pick from
         res.thr[i] <- thr[idx]
         res.se[i] <- se[idx]
         res.sp[i] <- sp[idx]
       } else {
-        # Need to interpolate
         if (coord.is.decreasing[input]) {
           idx.next <- match(TRUE, input_values < value)
         } else {

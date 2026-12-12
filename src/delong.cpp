@@ -35,7 +35,6 @@ List delongPlacementsCpp(List roc) {
   n = controls.size();
   L = m + n;
   
-  // For direction ">" we must reverse the data
   if (direction == ">") {
     for (i = 0; i < m; i++) {
       cases[i] = -cases[i];
@@ -45,8 +44,6 @@ List delongPlacementsCpp(List roc) {
     }
   }
 
-  // concatenate cases and controls into a vector of L pairs of the form
-  // (index, value), also save class labels (1 for cases, 0 for controls)
   std::vector< std::pair<int, double> > Z;
   std::vector< bool > labels;
   for (i = 0; i < m; i++) {
@@ -60,8 +57,6 @@ List delongPlacementsCpp(List roc) {
   }
   Rcpp::checkUserInterrupt();
 
-  // sort Z from smallest to largest value, so Z holds the order indices and
-  // order statistics of all classifiers
   std::sort(Z.begin(), Z.end(), _cmp);
   Rcpp::checkUserInterrupt();
 
@@ -70,7 +65,7 @@ List delongPlacementsCpp(List roc) {
   // (X_i, Y_j)
   std::vector< double > XY(L, 0.0);  // vector to hold the unnormalised X and Y values
   std::vector< int > X_inds, Y_inds; // temporary vectors to save indices of duplicates
-  m = n = i = 0;                     // initialisation
+  m = n = i = 0;
   while (i < L) {
     X_inds.clear();
     Y_inds.clear();
