@@ -60,7 +60,8 @@ test_that("density_roc resolves direction = \"auto\" to the curve above the diag
   expect_identical(density_roc(dens.controls, dens.cases)$direction, "<")
   reversed <- density_roc(dens.cases, dens.controls)
   expect_identical(reversed$direction, ">")
-  expect_identical(as.numeric(reversed$auc), as.numeric(density_roc(dens.controls, dens.cases)$auc))
+  # the mirrored curve: other sums, equal up to rounding
+  expect_equal(as.numeric(reversed$auc), as.numeric(density_roc(dens.controls, dens.cases)$auc))
   expect_lt(density_roc(dens.cases, dens.controls, direction = "<")$auc, 0.5)
   expect_identical(density_roc(dens.cases, dens.controls, percent = TRUE)$direction, ">")
 })
