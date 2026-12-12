@@ -119,10 +119,9 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   if (!identical(as.character(roc1$levels), as.character(roc2$levels))) {
     return(FALSE)
   }
-  # check if responses of roc 1 and 2 are identical. Ignore the names (a
-  # formula gives the row names, as model.response() does), but not the
-  # na.action attribute: two curves that lost different observations must be
-  # paired on the observations they share, below.
+  # check if responses of roc 1 and 2 are identical. Ignore the names (of a
+  # named response), but not the na.action attribute: two curves that lost
+  # different observations must be paired on the observations they share, below.
   different.weights <- !identical(as.numeric(roc1$original.weights), as.numeric(roc2$original.weights))
   if (roc_utils_same_observations(roc1, roc2)) {
     if (different.weights) {

@@ -46,10 +46,6 @@ remove.response.names.recursive <- function(x) {
   x$auc <- remove.response.names.recursive(x$auc)
   x$ci <- remove.response.names.recursive(x$ci)
   x$fun.sesp <- remove.response.names.recursive(x$fun.sesp)
-  # [[ ]], as $ would partially match response.name in the curves nested
-  # in an AUC, which have no response
-  names(x[["response"]]) <- NULL
-  names(x[["original.response"]]) <- NULL
   x$response.name <- NULL
   x$predictor.name <- NULL
   return(x)
@@ -65,7 +61,7 @@ expect_equal_ignore_call <- function(x, y, ...) {
 }
 
 expect_equal_roc_formula <- function(x, y, ...) {
-  # roc.formula adds names to response and original.response
+  # roc.formula stores the names of the response and of the predictor:
   # this expectation ignores them, as well as the call
   x <- remove.calls.recursive(x)
   x <- remove.response.names.recursive(x)

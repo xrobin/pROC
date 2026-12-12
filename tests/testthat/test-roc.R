@@ -136,6 +136,16 @@ test_that("roc.default handles NAs", {
   )
 })
 
+test_that("roc.formula takes a matrix or I() response as roc.default does", {
+  d <- aSAH
+  d$m <- matrix(as.integer(d$outcome), ncol = 1)
+  expect_warning(rf <- roc(m ~ s100b, d, quiet = TRUE), class = "deprecatedWarning")
+  expect_warning(rd <- roc(d$m, d$s100b, quiet = TRUE), class = "deprecatedWarning")
+  expect_equal_roc_formula(rf, rd)
+  expect_no_warning(rf <- roc(I(as.integer(outcome)) ~ s100b, d, quiet = TRUE))
+  expect_equal_roc_formula(rf, roc(I(as.integer(d$outcome)), d$s100b, quiet = TRUE))
+})
+
 test_that("roc.formula behaves", {
   # By this point we've tested the main stuff, so just check a few basic elements
   roc.check.only.items <- c("sensitivities", "specificities", "thresholds", "cases", "controls")
