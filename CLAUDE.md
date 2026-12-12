@@ -115,7 +115,7 @@ These rules apply to every change: bug fixes, reviews, and the bug-hunt PR (#148
   - BUG-124: no `input` default on smoothed curves, so that `0.9` never silently switches between threshold and specificity.
   - BUG-231: a count `input` stays a count; the rate inputs (`tnr`, `tpr`, …) exist to hold a point fixed.
 - **Invalid arguments fail clearly, and first.** An argument outside its domain (wrong type, out of range, unknown name) stops with an error that names the argument as the user typed it, before any computation. This is not P1: P1 is for degenerate data.
-- **Refusal methods only where needed.** Add a method that refuses a class (e.g. with `stop()`, `not_available_without_observations()` or `multiclass_not_available()`) only when that class would otherwise reach a `.default` or another method and fail with an unreadable error. Base R's "no applicable method for 'f' applied to an object of class …" is fine as it is.
+- **Refusal methods only where needed.** Add a method that refuses a class (e.g. with `stop()`, `not_available_without_observations()` or `multiclass_not_available()`) only when that class would otherwise reach a `.default` or another method and fail with an unreadable error. Base R's "no applicable method for 'f' applied to an object of class …" is fine as it is, although it names the class rather than the argument.
 - **No silent changes:** no allow-lists or name lists that can silently miss something. Never silently drop values.
 - **Twin functions behave the same.** When one gets an option, an override or a refusal, check the others:
   - `coords`/`confint(x, "coords")`;
