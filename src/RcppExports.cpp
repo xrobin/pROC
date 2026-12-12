@@ -10,6 +10,18 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// binormalTridiagonalSolveCpp
+NumericMatrix binormalTridiagonalSolveCpp(NumericVector tDiag, NumericVector tOff, NumericMatrix y);
+RcppExport SEXP _pROC_binormalTridiagonalSolveCpp(SEXP tDiagSEXP, SEXP tOffSEXP, SEXP ySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type tDiag(tDiagSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type tOff(tOffSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type y(ySEXP);
+    rcpp_result_gen = Rcpp::wrap(binormalTridiagonalSolveCpp(tDiag, tOff, y));
+    return rcpp_result_gen;
+END_RCPP
+}
 // delongPlacementsCpp
 List delongPlacementsCpp(List roc);
 RcppExport SEXP _pROC_delongPlacementsCpp(SEXP rocSEXP) {
@@ -23,6 +35,7 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_pROC_binormalTridiagonalSolveCpp", (DL_FUNC) &_pROC_binormalTridiagonalSolveCpp, 3},
     {"_pROC_delongPlacementsCpp", (DL_FUNC) &_pROC_delongPlacementsCpp, 1},
     {NULL, NULL, 0}
 };

@@ -232,19 +232,7 @@ binormal_derivatives <- function(theta, k, l, observed = FALSE) {
 # off-diagonal) for each column of y, by Gaussian elimination without
 # pivoting: T is positive definite
 binormal_tridiagonal_solve <- function(t.diag, t.off, y) {
-  y <- as.matrix(y)
-  n <- length(t.diag)
-  d <- t.diag
-  for (i in seq_len(n - 1)) {
-    m <- t.off[i] / d[i]
-    d[i + 1] <- d[i + 1] - m * t.off[i]
-    y[i + 1, ] <- y[i + 1, ] - m * y[i, ]
-  }
-  y[n, ] <- y[n, ] / d[n]
-  for (i in rev(seq_len(n - 1))) {
-    y[i, ] <- (y[i, ] - t.off[i] * y[i + 1, ]) / d[i]
-  }
-  y
+  binormalTridiagonalSolveCpp(t.diag, t.off, as.matrix(y))
 }
 
 # The tridiagonal block T of the information d (binormal_derivatives)

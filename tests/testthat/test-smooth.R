@@ -330,6 +330,21 @@ test_that("the binormal fit reaches the maximum with large b and sparse categori
   }
 })
 
+test_that("the tridiagonal solve of the binormal fit solves the system for each column", {
+  t.diag <- c(4, 5, 6, 7)
+  t.off <- c(1, 2, 3)
+  m <- diag(t.diag)
+  m[cbind(1:3, 2:4)] <- m[cbind(2:4, 1:3)] <- t.off
+  y <- cbind(c(1, 2, 3, 4), c(0, 1, 0, -1), y = c(5, 6, 7, 8))
+  x <- pROC:::binormal_tridiagonal_solve(t.diag, t.off, y)
+  expect_equal(x, solve(m, y))
+  expect_identical(dimnames(x), dimnames(y))
+  # the system given is not modified
+  expect_identical(y[, "y"], c(5, 6, 7, 8))
+  # a single cut-point has no off-diagonal
+  expect_identical(pROC:::binormal_tridiagonal_solve(2, numeric(0), matrix(c(1, 2, 3), 1)), matrix(c(0.5, 1, 1.5), 1))
+})
+
 test_that("binormal smoothing of ordered predictors does not depend on unused levels", {
   resp <- c(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1)
   lv <- c("a", "b", "c", "d", "e")
