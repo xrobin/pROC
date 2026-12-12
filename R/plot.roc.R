@@ -83,17 +83,14 @@ plot.basic.roc <- function(x,
                            asp = 1,
                            mar = c(4, 4, 2, 2) + .1,
                            mgp = c(2.5, 1, 0),
-                           # col, lty and lwd for the ROC line only
                            col = par("col"),
                            lty = par("lty"),
                            lwd = 2,
                            type = "l",
-                           # Identity line
                            identity = !add,
                            identity.col = "darkgrey",
                            identity.lty = 1,
                            identity.lwd = 1,
-                           # Print the thresholds on the plot
                            print.thres = FALSE,
                            print.thres.pch = 20,
                            print.thres.adj = c(-.05, 1.25),
@@ -103,7 +100,6 @@ plot.basic.roc <- function(x,
                            print.thres.pattern.cex = print.thres.cex,
                            print.thres.best.method = NULL,
                            print.thres.best.weights = c(1, 0.5),
-                           # Print the AUC on the plot
                            print.auc = FALSE,
                            print.auc.pattern = NULL,
                            print.auc.x = ifelse(x$percent, 50, .5),
@@ -111,7 +107,6 @@ plot.basic.roc <- function(x,
                            print.auc.adj = c(0, 1),
                            print.auc.col = col,
                            print.auc.cex = par("cex"),
-                           # Grid
                            grid = FALSE,
                            grid.v = {
                              if (is.logical(grid) && grid[1] == TRUE) {
@@ -133,30 +128,24 @@ plot.basic.roc <- function(x,
                                NULL
                              }
                            },
-                           # for grid.lty, grid.lwd and grid.col, a length 2 value specifies both values for vertical (1) and horizontal (2) grid
                            grid.lty = 3,
                            grid.lwd = 1,
                            grid.col = "#DDDDDD",
-                           # Polygon for the auc
                            auc.polygon = FALSE,
-                           auc.polygon.col = "gainsboro", # Other arguments can be passed to polygon() using "..." (for these two we cannot)
+                           auc.polygon.col = "gainsboro",
                            auc.polygon.lty = par("lty"),
                            auc.polygon.density = NULL,
                            auc.polygon.angle = 45,
                            auc.polygon.border = NULL,
-                           # Should we show the maximum possible area as another polygon?
                            max.auc.polygon = FALSE,
-                           max.auc.polygon.col = "#EEEEEE", # Other arguments can be passed to polygon() using "..." (for these two we cannot)
+                           max.auc.polygon.col = "#EEEEEE",
                            max.auc.polygon.lty = par("lty"),
                            max.auc.polygon.density = NULL,
                            max.auc.polygon.angle = 45,
                            max.auc.polygon.border = NULL,
-                           # Confidence interval
                            ci = !is.null(x$ci),
                            ci.type = c("bars", "shape", "no"),
                            ci.col = ifelse(ci.type == "bars", par("fg"), "gainsboro"),
-                           # Hooks to draw add-ons underneath (panel.first) or
-                           # on top of (panel.last) everything plot.roc draws
                            panel.first = NULL,
                            panel.last = NULL,
                            ...) {
@@ -165,7 +154,6 @@ plot.basic.roc <- function(x,
     stop("'x' has no confidence interval: compute it with confint() and draw it with polygon(), arrows() or text(), or set ci = FALSE.")
   }
 
-  # Print the thresholds on the curve if print.thres is TRUE
   if (isTRUE(print.thres)) {
     print.thres <- "best"
   }
@@ -186,7 +174,6 @@ plot.basic.roc <- function(x,
     }
   }
 
-  # get and sort the sensitivities and specificities
   se <- sort(x$sensitivities, decreasing = TRUE)
   sp <- sort(x$specificities, decreasing = FALSE)
   if (!add) {
@@ -195,7 +182,6 @@ plot.basic.roc <- function(x,
     # type="n" to plot background lines and polygon shapes first. We will add the line later. axes=FALSE, we'll add them later according to legacy.axis
     suppressWarnings(plot(x$specificities, x$sensitivities, xlab = xlab, ylab = ylab, type = "n", axes = FALSE, xlim = xlim, ylim = ylim, lwd = lwd, asp = asp, ...))
 
-    # As we had axes=FALSE we need to add them again unless axes=FALSE
     if (axes) {
       box()
       # axis behave differently when at and labels are passed (no decimals on 1 and 0),
@@ -213,8 +199,6 @@ plot.basic.roc <- function(x,
     }
   }
 
-  # Plot the grid
-  # make sure grid.lty, grid.lwd and grid.col are at least of length 2
   grid.lty <- rep(grid.lty, length.out = 2)
   grid.lwd <- rep(grid.lwd, length.out = 2)
   grid.col <- rep(grid.col, length.out = 2)
@@ -272,11 +256,9 @@ plot.basic.roc <- function(x,
     ))
   }
 
-  # Plot the polygon displaying the maximal area
   if (max.auc.polygon) {
     draw.max.auc.polygon(...)
   }
-  # Plot the ci shape
   if (ci && !inherits(x$ci, c("ci.auc", "ci.parameters"))) {
     ci.type <- match.arg(ci.type)
     if (ci.type == "shape") {
@@ -287,15 +269,11 @@ plot.basic.roc <- function(x,
       }
     }
   }
-  # Plot the polygon displaying the actual area
   if (auc.polygon) {
     draw.auc.polygon(...)
   }
-  # Identity line
   if (identity) suppressWarnings(abline(ifelse(percent, 100, 1), -1, col = identity.col, lwd = identity.lwd, lty = identity.lty, ...))
-  # Actually plot the ROC curve
   suppressWarnings(lines(sp, se, type = type, lwd = lwd, col = col, lty = lty, ...))
-  # Plot the ci bars
   if (ci && !inherits(x$ci, c("ci.auc", "ci.parameters"))) {
     if (ci.type == "bars") {
       if (inherits(x$ci, "ci.coords")) {
@@ -309,7 +287,6 @@ plot.basic.roc <- function(x,
     draw.thres(...)
   }
 
-  # Print the AUC on the plot
   if (print.auc) {
     ci.auc.obj <- if (ci && inherits(x$ci, "ci.auc")) x$ci else NULL
     # The AUC may have been recomputed with another specification

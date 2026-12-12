@@ -90,7 +90,6 @@ ci.auc.smooth.roc <- function(smooth.roc,
   }
   roc_utils_warn_deprecated_parallel(parallel)
 
-  # We need an auc
   if (is.null(smooth.roc$auc) | !reuse.auc) {
     # Named: smooth = TRUE in ... (from ci.auc.default/formula) would
     # partially match the smooth.roc argument of auc.smooth.roc
@@ -123,7 +122,6 @@ ci.auc.roc <- function(roc,
   }
   roc_utils_warn_deprecated_parallel(parallel)
 
-  # We need an auc
   if (is.null(roc$auc) | !reuse.auc) {
     roc$auc <- auc(roc, ...)
   }

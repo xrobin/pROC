@@ -217,8 +217,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
     }
     \item{\dQuote{closest.topleft}}{
       The optimal threshold is the point closest to the top-left part of
-      the plot with perfect sensitivity or specificity. Can be shortened
-      to \dQuote{c} or \dQuote{t}.
+      the plot with perfect sensitivity or specificity. Can also be
+      written \dQuote{topleft}, and shortened to \dQuote{c} or \dQuote{t}.
 
       The optimality criterion is:
       \deqn{min((1 - sensitivities)^2 + (1- specificities)^2)}{min((1 - sensitivities)^2 + (1- specificities)^2)}

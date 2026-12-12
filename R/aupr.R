@@ -57,7 +57,6 @@ roc_utils_pr_statistic <- function(type) {
   )
 }
 
-# Only the bootstrap is available for the areas under the PR and PRG curves
 roc_utils_pr_method <- function(method) {
   tryCatch(match.arg(method, "bootstrap"), error = function(e) {
     stop("Only method = \"bootstrap\" is available for the areas under the precision-recall and precision-recall-gain curves.", call. = FALSE)
@@ -129,7 +128,6 @@ roc_utils_pr_labels <- function(type) {
   )
 }
 
-# An area under the PR or PRG curve is not a ROC curve or its AUC
 roc_utils_stop_if_pr_area <- function(x, fun) {
   if (inherits(x, c("aupr", "auprg"))) {
     stop(sprintf("'%s' cannot take an '%s' object for a ROC curve or its AUC.", fun, class(x)), call. = FALSE)

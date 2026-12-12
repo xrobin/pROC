@@ -46,7 +46,7 @@ multiclass.roc.formula <- function(formula, data, ..., subset, na.action, weight
 
 multiclass_roc_univariate <- function(response, predictor,
                                       levels = base::levels(as.factor(response)),
-                                      percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, the bounds of a partial AUC must be in percent too (auc(roc1, partial.auc = c(100, 80)))
+                                      percent = FALSE,
                                       direction,
                                       versus = "one",
                                       weights = NULL,
@@ -184,7 +184,6 @@ compute.pair.AUC <- function(pred.matrix, i, j, ref.outcome, levels, percent, di
   pred.i <- pred.matrix[rows.i, i, drop = TRUE] # p(G = i) assigned to class i observations
   pred.j <- pred.matrix[rows.j, i, drop = TRUE] # p(G = i) assigned to class j observations
   classes <- factor(c(rep(i, length(pred.i)), rep(j, length(pred.j))))
-  # override levels argument by new levels
   levels <- unique(classes)
   predictor <- c(pred.i, pred.j)
   auc <- roc(classes, predictor,
@@ -212,7 +211,6 @@ multiclass_roc_multivariate <- function(response, predictor, levels, percent, di
     levels <- levels[!(levels %in% missing.levels.requested)]
   }
 
-  # check whether the columns of the prediction matrix agree with the factors in 'response'
   m <- match(colnames(predictor), levels)
   missing.classes <- levels[setdiff(seq_along(levels), m)]
   levels <- colnames(predictor)[!is.na(m)]
@@ -269,7 +267,7 @@ multiclass_roc_multivariate <- function(response, predictor, levels, percent, di
 
 multiclass.roc.default <- function(response, predictor,
                                    levels = base::levels(as.factor(response)),
-                                   percent = FALSE, # Must sensitivities, specificities and AUC be reported in percent? Note that if TRUE, the bounds of a partial AUC must be in percent too (auc(roc1, partial.auc = c(100, 80))),
+                                   percent = FALSE,
                                    direction = c("auto", "<", ">"),
                                    versus = c("one", "rest"),
                                    ...,
@@ -305,7 +303,6 @@ multiclass.roc.default <- function(response, predictor,
     weights <- roc_utils_check_weights(weights, response)
   }
 
-  # We need at least two levels in response
   if (length(unique(response[!is.na(response)])) < 2) {
     stop("'response' must have at least two levels")
   }
@@ -624,7 +621,6 @@ var.mv.multiclass.roc <- var.multiclass.auc <- var.mv.multiclass.auc <- var.mult
 
 ##########  Two curves  ##########
 
-# Whether 'x' is a multiclass curve or AUC
 is_multiclass <- function(x) {
   inherits(x, c("multiclass.roc", "mv.multiclass.roc", "multiclass.auc", "mv.multiclass.auc"))
 }
@@ -800,7 +796,6 @@ roc.test.multiclass.roc <- function(roc1, roc2,
   htest
 }
 
-# roc.test compares two binary curves or two multiclass curves
 multiclass_stop_if_not_multiclass <- function(roc2) {
   if (!is_multiclass(roc2)) {
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)

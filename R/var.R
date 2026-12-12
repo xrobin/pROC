@@ -52,7 +52,7 @@ var_pr_area <- function(area, method, boot.n, boot.stratified, progress, cl) {
 }
 
 var.smooth.roc <- function(smooth.roc, ...) {
-  var.roc(smooth.roc, ...) # just pass to var.roc that will do the job
+  var.roc(smooth.roc, ...)
 }
 
 var.roc <- function(roc,
@@ -78,26 +78,20 @@ var.roc <- function(roc,
     roc <- roc_utils_unpercent(roc)
   }
 
-  # Check the method
   if (missing(method) | is.null(method)) {
-    # determine method if missing
     if (has.partial.auc(roc$auc)) {
-      # partial auc: go for bootstrap
       method <- "bootstrap"
     } else if (roc_utils_has_ml(roc)) {
       method <- "ml"
     } else if (inherits(roc, "smooth.roc")) {
-      # other smoothings: bootstrap
       method <- "bootstrap"
     } else if (!is.null(roc$weights)) {
-      # observation weights: bootstrap
       method <- "bootstrap"
     } else {
       method <- "delong"
     }
   } else {
     method <- match.arg(method)
-    # delong NA to pAUC: warn + change
     if (method == "delong") {
       if (has.partial.auc(roc$auc)) {
         stop(roc_utils_no_delong("partial AUC"))
@@ -137,7 +131,6 @@ var.roc <- function(roc,
 }
 
 var_roc_bootstrap <- function(roc, boot.n, boot.stratified, progress = FALSE, cl = NULL, ...) {
-  ## Smoothed ROC curve variance
   if (inherits(roc, "smooth.roc")) {
     roc_utils_stop_if_numeric_density(roc, "the variance of")
     non.smoothed.roc <- attr(roc, "roc")
@@ -148,9 +141,7 @@ var_roc_bootstrap <- function(roc, boot.n, boot.stratified, progress = FALSE, cl
       smoothing.args = roc$smoothing.args,
       FUN.VALUE = NA_real_, progress = progress, cl = cl
     )
-  }
-  ## Non smoothed ROC curves variance
-  else {
+  } else {
     aucs <- bootstrap.replicates(boot.n, bootstrap.replicate,
       roc = roc, stratified = boot.stratified,
       statistic = bootstrap.auc, auc.args = bootstrap.auc.args(roc$auc), na = NA_real_,

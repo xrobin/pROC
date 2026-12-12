@@ -56,7 +56,6 @@ cov.smooth.roc <- function(roc1, roc2, ...) {
 # Covariance matrix of the AUCs of a list of ROC curves. Other lists go
 # to stats::cov.
 cov.list <- function(x, ...) {
-  # A list without ROC curve or area is for stats::cov; pROC checks the others
   if (!any(vapply(x, inherits, logical(1), c("basic.roc", "basic.auc", "aupr", "auprg")))) {
     return(stats::cov(x, ...))
   }
@@ -116,7 +115,6 @@ cov.roc <- function(roc1, roc2,
   progress <- roc_utils_normalise_progress(progress)
   roc_utils_warn_deprecated_parallel(parallel)
 
-  # store which objects are smoothed, and how
   input1 <- roc1
   input2 <- roc2
   smoothing.args <- list()
@@ -131,7 +129,6 @@ cov.roc <- function(roc1, roc2,
     smoothing.args$roc2 <- roc2$smoothing.args
   }
 
-  # then determine whether the rocs are paired or not
   rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
   if (!rocs.are.paired) {
     return(0)
@@ -151,39 +148,31 @@ cov.roc <- function(roc1, roc2,
     roc2 <- roc_utils_unsmooth(roc2)
   }
 
-  # check that the same region was requested in auc. Otherwise, issue a warning
   if (!identical(attributes(roc1$auc)[names(attributes(roc1$auc)) != "roc"], attributes(roc2$auc)[names(attributes(roc2$auc)) != "roc"])) {
     warning("Different AUC specifications in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
   }
-  # check that the same smoothing params were requested in auc. Otherwise, issue a warning
   if (!identical(smoothing.args$roc1, smoothing.args$roc2)) {
     warning("Different smoothing parameters in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
   }
 
-  # Check the method
   if (!method.given) {
-    # determine method if missing
     roc_utils_stop_if_paired_proper(list(input1, input2))
     if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
-      # partial auc: go for bootstrap
       method <- "bootstrap"
     } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && roc_utils_has_binormal_fits(input1, input2)) {
       method <- "ml"
     } else if (smooth1 || smooth2) {
-      # other smoothings in one or both: bootstrap
       method <- "bootstrap"
     } else if (roc1$direction != roc2$direction) {
       # delong doesn't work well with opposite directions (will report high significance if roc1$auc and roc2$auc are similar and high)
       method <- "bootstrap"
     } else if (!is.null(roc1$weights) || !is.null(roc2$weights)) {
-      # observation weights: bootstrap
       method <- "bootstrap"
     } else {
       method <- "delong"
     }
   } else {
     if (method == "delong") {
-      # delong NA to pAUC: warn + change
       if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
         stop(roc_utils_no_delong("partial AUC"))
       }

@@ -254,7 +254,6 @@ quantile.average.roc <- function(x, probs = seq(0, 1, 0.25), specificities, sens
 # (the argument of the method only), and '...' goes to boxplot(). Returns the
 # statistics of boxplot() by coordinate.
 boxplot.average.roc <- function(x, specificities, sensitivities, thresholds, ..., add = FALSE) {
-  # where and in which direction the boxes are drawn is set by the points
   dots <- names(substitute(list(...)))
   if ("at" %in% dots) {
     stop(sprintf("'at' is set by '%s'.", average_roc_points_argument(x)))

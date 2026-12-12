@@ -182,7 +182,6 @@ confint.auprg <- confint.aupr
 
 formals(confint.auprg)$parm <- "auprg"
 
-# The warning of confint for a perfect curve
 roc_utils_confint_perfect <- "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading."
 
 # The arguments that every confint method checks first: 'of', which is
