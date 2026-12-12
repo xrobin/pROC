@@ -394,19 +394,19 @@ coords.roc <- function(roc,
       sp <- all_coords[, "specificity"]
       thr <- all_coords[, "threshold"]
     }
+    unavailable <- all(is.na(input_values))
+    lowest <- min(input_values)
+    highest <- max(input_values)
     for (i in seq_along(x)) {
       value <- x[i]
       if (is.na(value)) {
         next # Missing value: keep the NA row
       }
-      if (all(is.na(input_values))) {
+      if (unavailable) {
         stop(sprintf("Input %s is not available on a ROC curve without observations.", input))
       }
-      if (value < min(input_values) || value > max(input_values)) {
-        stop(sprintf(
-          "Input %s (%s) not in range (%s-%s)", input, value,
-          min(input_values), max(input_values)
-        ))
+      if (value < lowest || value > highest) {
+        stop(sprintf("Input %s (%s) not in range (%s-%s)", input, value, lowest, highest))
       }
 
       if (interpolate == "conservative") {

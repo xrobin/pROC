@@ -99,6 +99,7 @@ test_that("a density curve has coordinates, an AUC and a printed summary", {
   expect_identical(dim(coords(curve)), c(502L, 2L))
   expect_true(all(is.na(coords(curve, "best", ret = c("tp", "ppv")))))
   expect_error(coords(curve, 0.5, input = "tp"), "Input tp is not available on a ROC curve without observations.", fixed = TRUE)
+  expect_true(all(is.na(coords(curve, NA_real_, input = "tp"))))
   partial <- auc(curve, partial.auc = c(1, 0.9))
   expect_s3_class(partial, c("basic.auc", "numeric"), exact = TRUE)
   expect_true(has.partial.auc(partial))
