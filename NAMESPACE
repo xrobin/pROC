@@ -126,6 +126,11 @@ S3method("coords", "mv.multiclass.roc")
 S3method("coords", "multiclass.auc")
 S3method("coords", "mv.multiclass.auc")
 
+export(roc_convex_hull)
+S3method("roc_convex_hull", "roc")
+S3method("roc_convex_hull", "auc")
+S3method("roc_convex_hull", "list")
+
 export(cov)
 S3method("cov", "roc")
 S3method("cov", "smooth.roc")
