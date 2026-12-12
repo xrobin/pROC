@@ -218,8 +218,7 @@ roc_utils_na_thresholds <- function(n, template) {
 # The data.frames of coords(), built once with all their columns. data.frame()
 # deparses every column and is most of the cost of a coords() call: list2DF()
 # builds the same data.frame, unless a column (the threshold of a named or
-# matrix 'x') gives row names or columns of its own, or must be recycled (the
-# NA threshold of a smoothed curve).
+# matrix 'x') gives row names or columns of its own, or must be recycled.
 roc_utils_coords_df <- function(columns, check.names = TRUE) {
   plain <- vapply(columns, function(column) is.null(names(column)) && is.null(dim(column)), logical(1))
   if (all(plain) && length(unique(lengths(columns))) == 1) {
@@ -782,6 +781,7 @@ load.suggested.package <- function(pkg) {
 # Calculate coordinates
 # @param roc: the roc curve, used to guess if data is in percent and number of cases and controls.
 # @param best.weights: see coords
+# @param ret: the coordinates to compute
 # @return data.frame
 # exact: TRUE for the rows that are points of an empirical curve (recycled).
 # Their se and sp were built as scale * k / n (roc_utils_curve_points), so
@@ -789,14 +789,16 @@ load.suggested.package <- function(pkg) {
 # not a tolerance. Never set it for interpolated or smoothed values, whose
 # counts are not integers. Every other coordinate is then computed from the
 # counts, with one rounding.
-roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE) {
+roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE, ret) {
   sizes <- roc_utils_class_sizes(if (inherits(roc, "roc")) roc else attr(roc, "roc"))
   # A curve built from densities, or an average curve, has no observations
-  # to count: what depends on the class sizes is NA
+  # to count: what depends on the class sizes is NA, and the rates that do
+  # not depend on the prevalence come from se and sp
   observed <- sum(sizes) > 0
   ncases <- if (observed) sizes[["cases"]] else NA_real_
   ncontrols <- if (observed) sizes[["controls"]] else NA_real_
   substr.percent <- ifelse(roc$percent, 100, 1)
+  roc_utils_check_best_weights(best.weights)
 
   exact <- rep_len(exact & roc_utils_has_counts(roc), length(se))
   # divided first: the ends of the curve, at 0 and 'substr.percent', give
@@ -807,72 +809,52 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   tn <- sp / substr.percent * ncontrols
   tn[exact] <- round(tn[exact])
   fp <- ncontrols - tn
-  npv <- substr.percent * tn / (tn + fn)
-  ppv <- substr.percent * tp / (tp + fp)
-  accuracy <- substr.percent * (tp + tn) / (ncases + ncontrols)
-  precision <- ppv
-  recall <- tpr <- se
-  fpr <- substr.percent * fp / ncontrols
-  tnr <- sp
-  fnr <- substr.percent * fn / ncases
-  fdr <- substr.percent * fp / (tp + fp)
-  lr_pos <- tp * ncontrols / (fp * ncases)
-  lr_neg <- fn * ncontrols / (tn * ncases)
-  rpp <- substr.percent * (tp + fp) / (ncases + ncontrols)
-  lift <- tp * (ncases + ncontrols) / (ncases * (tp + fp))
-  f1 <- substr.percent * 2 * tp / (2 * tp + fp + fn)
-  mcc <- (tp * tn - fp * fn) / sqrt((tp + fp) * ncases * ncontrols * (tn + fn))
-  dor <- tp * tn / (fp * fn)
-  if (!observed) {
-    # the rates that do not depend on the prevalence come from se and sp
-    fpr <- substr.percent - sp
-    fnr <- substr.percent - se
-    lr_pos <- se / fpr
-    lr_neg <- fnr / sp
-    dor <- se * sp / (fpr * fnr)
+  # Only the coordinates of 'ret' are computed, each of them once
+  delayedAssign("ppv", substr.percent * tp / (tp + fp))
+  delayedAssign("fpr", if (observed) substr.percent * fp / ncontrols else substr.percent - sp)
+  delayedAssign("fnr", if (observed) substr.percent * fn / ncases else substr.percent - se)
+  delayedAssign("fdr", substr.percent * fp / (tp + fp))
+  columns <- stats::setNames(vector("list", length(ret)), ret)
+  for (i in seq_along(ret)) {
+    columns[[i]] <- switch(ret[[i]],
+      threshold = thr,
+      tpr = ,
+      recall = ,
+      sensitivity = se,
+      tnr = ,
+      specificity = sp,
+      accuracy = substr.percent * (tp + tn) / (ncases + ncontrols),
+      tn = tn,
+      tp = tp,
+      fn = fn,
+      fp = fp,
+      npv = substr.percent * tn / (tn + fn),
+      precision = ,
+      ppv = ppv,
+      "1-specificity" = ,
+      fpr = fpr,
+      "1-sensitivity" = ,
+      fnr = fnr,
+      "1-ppv" = ,
+      fdr = fdr,
+      "1-accuracy" = substr.percent * (fp + fn) / (ncases + ncontrols),
+      "1-npv" = substr.percent * fn / (tn + fn),
+      lr_pos = if (observed) tp * ncontrols / (fp * ncases) else se / fpr,
+      lr_neg = if (observed) fn * ncontrols / (tn * ncases) else fnr / sp,
+      youden = roc_utils_optim_crit(se, sp, substr.percent, best.weights, "youden"),
+      closest.topleft = -roc_utils_optim_crit(se, sp, substr.percent, best.weights, "closest.topleft") / substr.percent,
+      # Flach and Kull (2015), eq. 4: 1 - pi / (1 - pi) * fp / tp and
+      # 1 - pi / (1 - pi) * fn / tp, with pi / (1 - pi) = ncases / ncontrols
+      precision.gain = substr.percent * (tp * ncontrols - fp * ncases) / (tp * ncontrols),
+      recall.gain = substr.percent * (tp * ncontrols - fn * ncases) / (tp * ncontrols),
+      rpp = substr.percent * (tp + fp) / (ncases + ncontrols),
+      lift = tp * (ncases + ncontrols) / (ncases * (tp + fp)),
+      f1 = substr.percent * 2 * tp / (2 * tp + fp + fn),
+      mcc = (tp * tn - fp * fn) / sqrt((tp + fp) * ncases * ncontrols * (tn + fn)),
+      dor = if (observed) tp * tn / (fp * fn) else se * sp / (fpr * fnr)
+    )
   }
-  # Flach and Kull (2015), eq. 4: 1 - pi / (1 - pi) * fp / tp and
-  # 1 - pi / (1 - pi) * fn / tp, with pi / (1 - pi) = ncases / ncontrols
-  precision.gain <- substr.percent * (tp * ncontrols - fp * ncases) / (tp * ncontrols)
-  recall.gain <- substr.percent * (tp * ncontrols - fn * ncases) / (tp * ncontrols)
-  youden <- roc_utils_optim_crit(se, sp, substr.percent, best.weights, "youden")
-  closest.topleft <- -roc_utils_optim_crit(se, sp, substr.percent, best.weights, "closest.topleft") / substr.percent
-
-  return(roc_utils_coords_df(list(
-    threshold = thr,
-    sensitivity = se,
-    specificity = sp,
-    accuracy = accuracy,
-    tn = tn,
-    tp = tp,
-    fn = fn,
-    fp = fp,
-    npv = npv,
-    ppv = ppv,
-    tpr = tpr,
-    tnr = tnr,
-    fpr = fpr,
-    fnr = fnr,
-    fdr = fdr,
-    "1-specificity" = fpr,
-    "1-sensitivity" = fnr,
-    "1-accuracy" = substr.percent * (fp + fn) / (ncases + ncontrols),
-    "1-npv" = substr.percent * fn / (tn + fn),
-    "1-ppv" = fdr,
-    precision = precision,
-    recall = recall,
-    "lr_pos" = lr_pos,
-    "lr_neg" = lr_neg,
-    youden = youden,
-    closest.topleft = closest.topleft,
-    precision.gain = precision.gain,
-    recall.gain = recall.gain,
-    rpp = rpp,
-    lift = lift,
-    f1 = f1,
-    mcc = mcc,
-    dor = dor
-  ), check.names = FALSE))
+  return(roc_utils_coords_df(columns, check.names = FALSE))
 }
 
 # Match arbitrary user-supplied thresholds to the threshold of the ROC curve.

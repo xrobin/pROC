@@ -126,7 +126,7 @@ coords.basic.roc <- function(smooth.roc,
 
       if (any(!ret %in% c("specificity", "sensitivity"))) {
         # Deduce additional tn, tp, fn, fp, npv, ppv
-        res <- roc_utils_calc_coords(smooth.roc, NA, se, sp, best.weights)
+        res <- roc_utils_calc_coords(smooth.roc, NA, se, sp, best.weights, ret = ret)
       } else {
         res <- data.frame(
           specificity = as.vector(sp),
@@ -155,7 +155,7 @@ coords.basic.roc <- function(smooth.roc,
         return(NULL)
       }
 
-      res <- roc_utils_calc_coords(smooth.roc, NA, se, sp, best.weights)
+      res <- roc_utils_calc_coords(smooth.roc, NA, se, sp, best.weights, ret = ret)
     }
   } else {
     input <- roc_utils_match_coords_input_args(input, threshold = FALSE)
@@ -387,7 +387,7 @@ coords.roc <- function(roc,
         all_thr <- roc$thresholds
       }
       all_coords <- roc_utils_calc_coords(roc, all_thr, roc$sensitivities, roc$specificities, best.weights,
-        exact = inherits(roc, "roc")
+        exact = inherits(roc, "roc"), ret = union(input, c("threshold", "sensitivity", "specificity"))
       )
       input_values <- all_coords[, input]
       se <- all_coords[, "sensitivity"]
@@ -461,8 +461,9 @@ coords.roc <- function(roc,
     # Keep the row names (names of a threshold 'x'), if any
     res.rownames <- if (.row_names_info(res) > 0) rownames(res)
     # The rows with a threshold are points of the empirical curve
+    points <- res
     res <- roc_utils_calc_coords(roc, res[, "threshold"], res[, "sensitivity"], res[, "specificity"], best.weights,
-      exact = inherits(roc, "roc") & !is.na(res[, "threshold"])
+      exact = inherits(roc, "roc") & !is.na(res[, "threshold"]), ret = ret
     )
     if (!is.null(res.rownames)) {
       rownames(res) <- res.rownames
@@ -472,14 +473,14 @@ coords.roc <- function(roc,
       # limit, the precision of the next point of the curve
       scale <- ifelse(roc$percent, 100, 1)
       empty <- roc$sensitivities == 0 & roc$specificities == scale
-      res.empty <- res$sensitivity == 0 & res$specificity == scale
-      if (any(res.empty)) {
-        limit <- c("ppv", "precision", "fdr", "1-ppv", "precision.gain", "lift")
+      res.empty <- points$sensitivity == 0 & points$specificity == scale
+      limit <- intersect(c("ppv", "precision", "fdr", "1-ppv", "precision.gain", "lift"), ret)
+      if (any(res.empty) && length(limit) > 0) {
         nxt <- max(which(!empty))
         res[res.empty, limit] <- roc_utils_calc_coords(roc, roc$thresholds[nxt], roc$sensitivities[nxt], roc$specificities[nxt],
           best.weights,
-          exact = TRUE
-        )[, limit]
+          exact = TRUE, ret = limit
+        )
       }
     }
   }
