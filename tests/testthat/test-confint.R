@@ -51,11 +51,6 @@ test_that("confint of a ROC curve is the CI of the AUC, as a data frame", {
   expect_frame(confint(r.s100b.percent.partial1), confint(r.s100b.percent))
 })
 
-# The warning of chkDots() for the arguments '...'
-disregarded <- function(...) {
-  sprintf("extra argument%s %s will be disregarded", if (...length() > 1) "s" else "", paste(sQuote(c(...)), collapse = ", "))
-}
-
 test_that("confint takes only its own arguments", {
   # partial AUC arguments: the CI of a partial AUC is that of auc(curve, partial.auc = )
   expect_warning(x <- confint(r.s100b, partial.auc = c(1, 0.8)), disregarded("partial.auc"), fixed = TRUE)

@@ -17,7 +17,7 @@
     - Added the 'interpolate' argument, also in 'confint'
     - Added the "rpp", "lift", "f1", "mcc" and "dor" coordinates (issue #215)
     - Added the "convex hull" value of 'x', and 'roc_convex_hull' for the hull of several curves (issue #216)
-  * Added 'average_roc' to average ROC curves vertically, horizontally or by threshold, with binomial confidence intervals from 'confint' (issue #41)
+  * Added 'average_roc' to average ROC curves vertically, horizontally or by threshold, with 'confint', 'quantile' and 'boxplot' methods and 'geom_boxplot_average' (issues #41 and #217)
   * Bootstrap operations can run in parallel with the new 'cl' argument (issue #46)
   * Restored progress bars in bootstrap operations
   * Documented the justification of the stratified bootstrap (issue #131)

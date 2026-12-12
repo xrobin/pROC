@@ -18,6 +18,8 @@
 \alias{print.aupr}
 \alias{print.auprg}
 \alias{print.multiclass.auc}
+\alias{print.average.roc}
+\alias{print.density.roc}
 
 \title{
   Print a ROC curve object
@@ -32,6 +34,10 @@
 \S3method{print}{mv.multiclass.roc}(x, digits=max(3, getOption("digits") -
   3), call=TRUE, ...) 
 \S3method{print}{smooth.roc}(x, digits=max(3, getOption("digits") - 3),
+call=TRUE, ...)
+\S3method{print}{average.roc}(x, digits=max(3, getOption("digits") - 3),
+call=TRUE, ...)
+\S3method{print}{density.roc}(x, digits=max(3, getOption("digits") - 3),
 call=TRUE, ...)
 \S3method{print}{basic.auc}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{multiclass.auc}(x, digits=max(3, getOption("digits") - 3), ...)
@@ -53,7 +59,8 @@ call=TRUE, ...)
   \item{x}{a roc, auc, aupr, auprg, confint.roc or ci object, from the
     \link{roc}, \link{auc}, \link{aupr}, \link{auprg},
     \link[=confint.roc]{confint} or superseded \link{ci} functions
-    respectively.
+    respectively, or a curve from \link{average_roc} or
+    \link{density_roc}.
   }
   \item{call}{if the call is printed.}
   \item{digits}{the number of significant figures to print. See

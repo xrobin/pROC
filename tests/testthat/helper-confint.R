@@ -6,3 +6,8 @@ confint_rows <- function(x, i) {
   attributes(part) <- c(attributes(part)[c("names", "row.names")], record[setdiff(names(record), c("names", "row.names"))])
   part
 }
+
+# The warning of chkDots() for the arguments '...'
+disregarded <- function(...) {
+  sprintf("extra argument%s %s will be disregarded", if (...length() > 1) "s" else "", paste(sQuote(c(...)), collapse = ", "))
+}

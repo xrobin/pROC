@@ -37,7 +37,7 @@ average_roc <- function(rocs, method = c("vertical", "horizontal", "threshold"))
   )
   averaged$percent <- percent
   averaged$method <- method
-  averaged$curves <- length(rocs)
+  averaged$rocs <- rocs
   averaged$call <- match.call()
   class(averaged) <- c("average.roc", "basic.roc")
   averaged$auc <- auc(averaged)
@@ -122,6 +122,91 @@ average_roc_threshold_points <- function(roc, thresholds) {
   match(below(thresholds), below(roc$thresholds))
 }
 
+# The points of an average curve where confint, quantile, boxplot and
+# geom_boxplot_average look at what was averaged: the sensitivity at
+# 'specificities' (vertical), the specificity at 'sensitivities' (horizontal),
+# or both at 'thresholds' of the average curve (threshold), 11 by default. The
+# argument of another method is refused. Returns:
+# - input: what the points are ("specificity", "sensitivity" or "threshold");
+# - at: the points;
+# - means: the average curve at the points, by coordinate;
+# - curves: the curves that were averaged at the points, by coordinate, in a
+#   matrix with one column per curve. Each curve is evaluated by the same rule
+#   as the average, so their mean is the average curve, steps included.
+# Errors name the call of the caller.
+average_roc_points <- function(object, specificities, sensitivities, thresholds, call = sys.call(-1)) {
+  one <- if (object$percent) 100 else 1
+  argument <- average_roc_points_argument(object)
+  given <- c(specificities = !missing(specificities), sensitivities = !missing(sensitivities), thresholds = !missing(thresholds))
+  other <- setdiff(names(given)[given], argument)
+  if (length(other) > 0) {
+    stop(simpleError(sprintf(
+      "'%s' is not available for a curve averaged with method = \"%s\": use '%s' (points given by position are 'specificities').",
+      other[1], object$method, argument
+    ), call))
+  }
+  at <- if (given[[argument]]) {
+    get(argument)
+  } else if (object$method == "threshold") {
+    object$thresholds[unique(round(seq(1, length(object$thresholds), length.out = 11)))]
+  } else {
+    seq(0, 100, 10) / (100 / one)
+  }
+  if (object$method == "threshold") {
+    if (is.ordered(object$thresholds)) {
+      if (is.numeric(at)) {
+        stop(simpleError("Numeric 'thresholds' is not supported for ordered ROC curves. Pass level labels as character or ordered.", call))
+      }
+      if (length(at) == 0 || anyNA(match(at, object$thresholds))) {
+        stop(simpleError("'thresholds' must be levels of the predictor of the average curve.", call))
+      }
+    } else if (!is.numeric(at) || length(at) == 0 || anyNA(at)) {
+      stop(simpleError("'thresholds' must be numbers.", call))
+    }
+    input <- "threshold"
+    # the curves at the threshold of the average that splits their values as
+    # 'at' does, as the average was built
+    point <- average_roc_threshold_points(object, at)
+    means <- list(specificity = object$specificities[point], sensitivity = object$sensitivities[point])
+    values <- function(curve) as.list(coords(curve, object$thresholds[point], input = "threshold", ret = c("specificity", "sensitivity")))
+  } else {
+    if (!is.numeric(at) || length(at) == 0 || anyNA(at) || any(at < 0 | at > one)) {
+      stop(simpleError(sprintf("'%s' must be numbers between 0 and %d.", argument, one), call))
+    }
+    input <- c(vertical = "specificity", horizontal = "sensitivity")[[object$method]]
+    ret <- c(vertical = "sensitivity", horizontal = "specificity")[[object$method]]
+    values <- function(curve) as.list(coords(curve, at, input = input, ret = ret))
+    means <- values(object)
+  }
+  curves <- lapply(object$rocs, values)
+  list(
+    input = input, at = at, means = means,
+    curves = sapply(names(means), function(coordinate) do.call(cbind, lapply(curves, `[[`, coordinate)), simplify = FALSE)
+  )
+}
+
+# The argument of the points of an average curve: what was averaged at
+average_roc_points_argument <- function(object) {
+  c(vertical = "specificities", horizontal = "sensitivities", threshold = "thresholds")[[object$method]]
+}
+
+# The boxplots of the curves that were averaged, at the points (see
+# average_roc_points), by coordinate: the values of the curves at each point
+# ('groups'), the positions of the boxes ('at') and whether they are
+# horizontal. Vertical boxes of the sensitivity at the specificity of each
+# point, horizontal boxes of the specificity at its sensitivity.
+average_roc_boxes <- function(points) {
+  sapply(names(points$curves), function(coordinate) {
+    curves <- points$curves[[coordinate]]
+    other <- setdiff(c("sensitivity", "specificity"), coordinate)
+    list(
+      groups = stats::setNames(split(curves, row(curves)), as.character(points$at)),
+      at = if (points$input == other) points$at else points$means[[other]],
+      horizontal = coordinate == "specificity"
+    )
+  }, simplify = FALSE)
+}
+
 # The normal interval of each proportion 'mean' out of 'k', as (lower, mean,
 # upper) in rows
 average_roc_binomial_ci <- function(mean, k, level) {
@@ -134,9 +219,78 @@ print.average.roc <- function(x, digits = max(3, getOption("digits") - 3), call 
   if (call) {
     cat("\nCall:\n", deparse(x$call), "\n\n", sep = "")
   }
-  cat("Average of ", x$curves, " ROC curves (", x$method, " averaging)\n", sep = "")
+  cat("Average of ", length(x$rocs), " ROC curves (", x$method, " averaging)\n", sep = "")
   print(x$auc, digits = digits, ...)
   invisible(x)
+}
+
+# The quantiles of the curves that were averaged, at the points of
+# confint.average.roc: one row per point and coordinate, as in
+# confint.average.roc, and one column per probability, named by quantile().
+# Type 1, the inverse of the empirical distribution function, gives values of
+# the curves: c(0.025, 0.975) is the empirical band of Macskassy & Provost
+# (2004, section 3.2).
+quantile.average.roc <- function(x, probs = seq(0, 1, 0.25), specificities, sensitivities, thresholds, ..., type = 1) {
+  chkDots(...)
+  # (quantile checks 'probs')
+  names <- names(quantile(0, probs, type = type))
+  points <- average_roc_points(x, specificities, sensitivities, thresholds)
+  quantiles <- lapply(points$curves, function(curves) {
+    matrix(apply(curves, 1, quantile, probs = probs, type = type, names = FALSE), nrow(curves), length(probs), byrow = TRUE)
+  })
+  frame <- data.frame(
+    input = points$input, x = rep(points$at, length(quantiles)),
+    parm = rep(names(quantiles), each = length(points$at)),
+    do.call(rbind, quantiles)
+  )
+  names(frame) <- c("input", "x", "parm", names)
+  frame
+}
+
+# Boxplots of the curves that were averaged, at the points of
+# confint.average.roc, on the plot of the average curve: of the sensitivity
+# (vertical boxes, at the specificity of the point) and/or of the specificity
+# (horizontal boxes, at its sensitivity). The points are given as in confint
+# (the argument of the method only), and '...' goes to boxplot(). Returns the
+# statistics of boxplot() by coordinate.
+boxplot.average.roc <- function(x, specificities, sensitivities, thresholds, ..., add = FALSE) {
+  # where and in which direction the boxes are drawn is set by the points
+  dots <- names(substitute(list(...)))
+  if ("at" %in% dots) {
+    stop(sprintf("'at' is set by '%s'.", average_roc_points_argument(x)))
+  }
+  if ("horizontal" %in% dots) {
+    stop(sprintf("'horizontal' is set by the averaging method (\"%s\").", x$method))
+  }
+  # (the first of dots is list)
+  if ("pars" %in% dots) {
+    pars <- ...elt(match("pars", dots) - 1L)
+    if (!is.null(pars) && !is.list(pars)) {
+      stop("'pars' must be a list.")
+    }
+  }
+  points <- average_roc_points(x, specificities, sensitivities, thresholds)
+  # (nothing is drawn with plot = FALSE, as in boxplot)
+  plot.boxes <- list(...)[["plot"]]
+  if (!add && (is.null(plot.boxes) || as.logical(plot.boxes))) {
+    plot(x)
+  }
+  # The 'pars' of boxplot, with narrower boxes, under those of the user.
+  # Without formals before '...', whose names are matched exactly by
+  # boxplot.
+  draw <- function(..., pars = NULL) {
+    pars <- c(pars, list(boxwex = if (x$percent) 4 else 0.04, staplewex = 0.5, outwex = 0.5))
+    boxplot(..., add = TRUE, pars = pars[!duplicated(names(pars))])
+  }
+  invisible(lapply(average_roc_boxes(points), function(box) {
+    # without axes, and with the width 'boxwex' even for a single box (bxp
+    # halves it), unless the user gives them
+    own <- list(axes = FALSE, width = rep(1, length(box$groups)))
+    own <- own[setdiff(names(own), dots)]
+    # (quote: arguments such as plotmath labels are passed as they are, as by
+    # boxplot)
+    do.call(draw, c(list(box$groups, at = box$at, horizontal = box$horizontal), own, list(...)), quote = TRUE)
+  }))
 }
 
 ##########  What is not available for curves without observations  ##########

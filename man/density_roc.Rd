@@ -1,7 +1,6 @@
 \encoding{UTF-8}
 \name{density_roc}
 \alias{density_roc}
-\alias{print.density.roc}
 
 \title{
   Build a ROC curve from densities
