@@ -345,6 +345,37 @@ test_that("the tridiagonal solve of the binormal fit solves the system for each 
   expect_identical(pROC:::binormal_tridiagonal_solve(2, numeric(0), matrix(c(1, 2, 3), 1)), matrix(c(0.5, 1, 1.5), 1))
 })
 
+test_that("the binormal fit starts from cut-points far from 0", {
+  # With b ~ 0.015, the cut-point below the last 3 of the 1007 cases is
+  # beyond 300, at the start as in the fit
+  r <- roc(controls = rep(1:3, c(3, 3000, 1)), cases = rep(1:4, c(3, 1, 1000, 3)), quiet = TRUE)
+  expect_no_warning(s <- smooth(r))
+  expect_equal(s$binormal[c("a", "b")], list(a = 2.7045486, b = 0.014728183), tolerance = 1e-7)
+  expect_equal(s$binormal$cutpoints, c(-3.0906280, 3.4032969, 370.35230), tolerance = 1e-7)
+})
+
+test_that("the starting cut-points of the binormal fit give the observed cumulative proportions", {
+  n.controls <- 7
+  n.cases <- 38
+  pooled <- c(10, 28, 31, 43) / 45
+  expected <- function(z, a, b) (n.controls * pnorm(z) + n.cases * pnorm(b * z - a)) / 45
+  # the second start has cut-points beyond -10 and 10, the last one beyond
+  # -1e5 and 1e5
+  for (start in list(c(a = 1.5, b = 0.8), c(a = -0.42, b = 0.1), c(a = 0.3, b = 25), c(a = -0.42, b = 1e-5))) {
+    z <- pROC:::binormal_start_cutpoints(pooled, start[["a"]], start[["b"]], n.controls, n.cases)
+    expect_equal(expected(z, start[["a"]], start[["b"]]), pooled, tolerance = 1e-10)
+    expect_false(is.unsorted(z, strictly = TRUE))
+  }
+  # as the roots of uniroot
+  roots <- vapply(pooled, function(p) {
+    uniroot(function(z) expected(z, 1.5, 0.8) - p, c(-10, 10), tol = 1e-12)$root
+  }, numeric(1))
+  expect_equal(pROC:::binormal_start_cutpoints(pooled, 1.5, 0.8, n.controls, n.cases), roots, tolerance = 1e-10)
+  # two roots 5e-13 apart stay in order
+  z <- pROC:::binormal_start_cutpoints(c(384105, 403855, 403856, 406603) / 430330, 714665800, 455134150, 407833, 22497)
+  expect_false(is.unsorted(z, strictly = TRUE))
+})
+
 test_that("binormal smoothing of ordered predictors does not depend on unused levels", {
   resp <- c(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1)
   lv <- c("a", "b", "c", "d", "e")

@@ -128,17 +128,34 @@ binormal_fit <- function(k, l, start) {
   # p. 490 take the controls' cumulative proportions, which the runs of
   # cases would leave tied: "then the matrix {a_ij} will have infinite
   # terms", G&M p. 133.)
-  n.controls <- sum(k)
-  n.cases <- sum(l)
-  n <- sum(k, l)
-  pooled <- cumsum(k + l)[-I] / n
-  z <- vapply(pooled, function(p) {
-    uniroot(function(z) (n.controls * pnorm(z) + n.cases * pnorm(b * z - a)) / n - p,
-      c(-10, 10),
-      extendInt = "upX", tol = tolerance_root_cutpoints
-    )$root
-  }, numeric(1))
+  z <- binormal_start_cutpoints(cumsum(k + l)[-I] / sum(k, l), a, b, sum(k), sum(l))
   binormal_scoring(c(a, b, z), k, l)
+}
+
+# The cut-points z where the expected cumulative proportion of all the
+# observations under the curve (a, b),
+# (n.controls * pnorm(z) + n.cases * pnorm(b * z - a)) / n, is 'pooled'.
+# It is a weighted mean of the proportions of the controls and of the cases,
+# both increasing with z: each root is between the cut-point that gives its
+# proportion of the controls alone, qnorm(pooled), and the one that gives it
+# of the cases alone. These intervals are halved, all at once, until they
+# cannot be halved: two roots, however close, are never out of order.
+binormal_start_cutpoints <- function(pooled, a, b, n.controls, n.cases) {
+  n <- n.controls + n.cases
+  z.controls <- qnorm(pooled)
+  z.cases <- (z.controls + a) / b
+  lower <- pmin(z.controls, z.cases)
+  upper <- pmax(z.controls, z.cases)
+  repeat {
+    z <- (lower + upper) / 2
+    wide <- which(z > lower & z < upper)
+    if (length(wide) == 0) {
+      return(z)
+    }
+    below <- (n.controls * pnorm(z[wide]) + n.cases * pnorm(b * z[wide] - a)) / n < pooled[wide]
+    lower[wide[below]] <- z[wide[below]]
+    upper[wide[!below]] <- z[wide[!below]]
+  }
 }
 
 # Log-likelihood (D&A Eq. 3) at theta = c(a, b, cut-points); -Inf outside

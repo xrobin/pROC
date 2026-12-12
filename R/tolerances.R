@@ -22,8 +22,7 @@
 # Relative tolerance of the integral of binormal_area
 tolerance_integrate <- 1e-12
 
-# Tolerance of the roots that give cut-points (binormal_fit,
-# proper_binormal_invert)
+# Tolerance of the roots that give cut-points (proper_binormal_invert)
 tolerance_root_cutpoints <- 1e-12
 
 # Tolerance of the roots on an isopleth of the AUC (proper_binormal_isopleth,
