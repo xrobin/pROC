@@ -128,8 +128,6 @@ text.aupr <- text.auprg <- function(x, pattern = NULL, xy = NULL, adj = c(1, 1),
   text.basic.auc(x, pattern = pattern, xy = xy, adj = adj, col = col, cex = cex, ...)
 }
 
-##########  ggplot2  ##########
-
 # x and y of the layers of a PR or PRG plot: the first two columns of 'df'
 ggroc_pr_aes <- function(df, extra = list()) {
   .data <- rlang::.data

@@ -59,7 +59,6 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   roc_utils_stop_if_not_curve(roc1, "roc1")
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
   power_roc_test_stop_if_numeric_density(roc1)
-  # Basic sanity checks
   paired <- roc_utils_check_paired(paired)
   if (!is.null(power) && (!roc_utils_is_single_number(power) || power < 0 || power > 1)) {
     stop("'power' must be a single number ranging from 0 to 1")
@@ -161,7 +160,6 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
         ncontrols <- kappa * ncases
       }
 
-      # Restore sig.level if two.sided
       if (alternative == "two.sided") {
         sig.level <- sig.level * 2
       }
@@ -282,7 +280,6 @@ var_per_case_delong <- function(roc, kappa) {
 }
 
 power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), ...) {
-  # basic sanity checks
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
   }
@@ -309,7 +306,6 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
     auc <- if (inherits(auc, "auc")) roc_utils_unpercent(auc) else as.numeric(auc) / ifelse(attr(auc, "percent"), 100, 1)
   }
 
-  # Complete ncontrols and ncases with kappa
   if (is.null(ncontrols) && !is.null(ncases) && !is.null(kappa)) {
     ncontrols <- kappa * ncases
   } else if (is.null(ncases) && !is.null(ncontrols) && !is.null(kappa)) {
@@ -321,7 +317,6 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
     sig.level <- sig.level / 2
   }
 
-  # determine AUC
   if (is.null(auc)) {
     if (is.null(ncontrols) || is.null(ncases)) {
       stop("'ncontrols' and 'ncases' (or one of these with 'kappa') or 'auc' must be provided.")
@@ -341,10 +336,7 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
       }
     )
     auc <- root$root
-  }
-
-  # Determine number of patients (sample size)
-  else if (is.null(ncases) && is.null(ncontrols)) {
+  } else if (is.null(ncases) && is.null(ncontrols)) {
     if (is.null(power)) {
       stop("'power' or 'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.")
     } else if (is.null(kappa)) {
@@ -366,10 +358,7 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
       delta = theta - 0.5
     )
     ncontrols <- kappa * ncases
-  }
-
-  # Determine power
-  else if (is.null(power)) {
+  } else if (is.null(power)) {
     if (is.null(ncontrols) || is.null(ncases)) {
       stop("'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.")
     } else if (is.null(auc)) {
@@ -390,10 +379,7 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
       delta = theta - 0.5
     )
     power <- pnorm(zbeta)
-  }
-
-  # Determine sig.level
-  else if (is.null(sig.level)) {
+  } else if (is.null(sig.level)) {
     if (is.null(ncontrols) || is.null(ncases)) {
       stop("'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.")
     } else if (is.null(auc)) {
@@ -417,7 +403,6 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
   } else {
     stop("One of 'power', 'sig.level', 'auc', or both 'ncases' and 'ncontrols' must be NULL.")
   }
-  # Restore sig.level if two.sided
   if (alternative == "two.sided") {
     sig.level <- sig.level * 2
   }
@@ -425,7 +410,6 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
 }
 
 power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), ...) {
-  # basic sanity checks
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
   }
@@ -443,14 +427,12 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
   }
 
 
-  # Complete ncontrols and ncases with kappa
   if (is.null(ncontrols) && !is.null(ncases) && !is.null(kappa)) {
     ncontrols <- kappa * ncases
   } else if (is.null(ncases) && !is.null(ncontrols) && !is.null(kappa)) {
     ncases <- ncontrols / kappa
   }
 
-  # Warn if anything is passed with ...
   if (length(list(...)) > 0) {
     warning(paste("The following arguments were ignored:", paste(names(list(...)), collapse = ", ")))
   }
@@ -460,7 +442,6 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
     sig.level <- sig.level / 2
   }
 
-  # Check required elements of parslist
   required <- c("A1", "B1", "A2", "B2", "rn", "ra", "delta")
   if (any(!required %in% names(parslist))) {
     stop(paste("Missing parameter(s):", paste(required[!required %in% names(parslist)], collapse = ", ")))
@@ -485,7 +466,6 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
     }
   }
 
-  # Determine number of patients (sample size)
   if (is.null(ncases) && is.null(ncontrols)) {
     if (is.null(power)) {
       stop("'power' or 'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.")
@@ -499,10 +479,7 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
     zbeta <- qnorm(power)
     ncases <- ncases.obuchowski.params(parslist, zalpha, zbeta, kappa)
     ncontrols <- kappa * ncases
-  }
-
-  # Determine power
-  else if (is.null(power)) {
+  } else if (is.null(power)) {
     if (is.null(ncontrols) || is.null(ncases)) {
       stop("'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.")
     } else if (is.null(sig.level)) {
@@ -513,10 +490,7 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
     zalpha <- qnorm(1 - sig.level)
     zbeta <- zbeta.obuchowski.params(parslist, zalpha, ncases, kappa)
     power <- pnorm(zbeta)
-  }
-
-  # Determine sig.level
-  else if (is.null(sig.level)) {
+  } else if (is.null(sig.level)) {
     if (is.null(ncontrols) || is.null(ncases)) {
       stop("'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.")
     } else if (is.null(power)) {
@@ -530,7 +504,6 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
   } else {
     stop("One of 'power', 'sig.level', 'auc', or both 'ncases' and 'ncontrols' must be NULL.")
   }
-  # Restore sig.level if two.sided
   if (alternative == "two.sided") {
     sig.level <- sig.level * 2
   }
@@ -540,7 +513,6 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
 
 #### HIDDEN FUNCTIONS ####
 
-# A function to 'optimize' auc
 power_roc_test_optimize_auc_function <- function(x, ncontrols, ncases, zalpha, zbeta) {
   kappa <- ncontrols / ncases
   Vtheta <- var_theta_obuchowski(x, kappa)
@@ -627,9 +599,6 @@ solve_zbeta <- function(nd, zalpha, v0, va, delta) {
   # Solve for z_\beta in Obuchowski formula:
   # See formula 2 in Obuchowsk & McClish 1997  (2 ROC curves)
   # or formula 2 in Obuchowski et al 2004 (1 ROC curve)
-  # The formula is of the form:
-  # nd = (z_alpha * sqrt(v0) - z_beta * sqrt(va)) / delta ^ 2
-  # Re-organized:
   # z_beta = (sqrt(nd * delta ^ 2) - z_alpha * sqrt(v0)) / sqrt(va)
   # @param nd: number of diseased patients (or abornmal, N_A in Obuchowsk & McClish 1997)
   # @param zalpha: upper \alpha (sig.level) percentile of the standard normal distribution
@@ -643,7 +612,6 @@ solve_nd <- function(zalpha, zbeta, v0, va, delta) {
   # Solve for number of diseased (abnormal) patients in Obuchowski formula:
   # See formula 2 in Obuchowsk & McClish 1997  (2 ROC curves)
   # or formula 2 in Obuchowski et al 2004 (1 ROC curve)
-  # nd = (z_alpha * sqrt(v0) - z_beta * sqrt(va)) / delta ^ 2
   # @param zalpha: upper \alpha (sig.level) percentile of the standard normal distribution
   # @param zbeta: upper \beta (power) percentile of the standard normal distribution
   # @param v0 the null variance associated with z_alpha
@@ -659,9 +627,6 @@ solve_zalpha <- function(nd, zbeta, v0, va, delta) {
   # Solve for z_\alpha in Obuchowski formula:
   # See formula 2 in Obuchowsk & McClish 1997  (2 ROC curves)
   # or formula 2 in Obuchowski et al 2004 (1 ROC curve)
-  # The formula is of the form:
-  # nd = (z_alpha * sqrt(v0) - z_beta * sqrt(va)) / delta ^ 2
-  # Re-organized:
   # z_alpha = (sqrt(nd * delta ^ 2) - z_beta * sqrt(va)) / sqrt(v0)
   # @param nd: number of diseased patients (or abornmal, N_A in Obuchowsk & McClish 1997)
   # @param zbeta: upper \beta (power) percentile of the standard normal distribution

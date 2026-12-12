@@ -56,7 +56,6 @@ are.paired.roc <- function(roc1, roc2,
 # from 'controls' and 'cases' of the same sizes can be paired, but nothing
 # tells that they hold the same patients.
 roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.ci, reuse.smooth, given.only) {
-  # check return.paired.rocs
   if (!is.logical(return.paired.rocs) || length(return.paired.rocs) != 1) {
     stop("'return.paired.rocs' must be either TRUE or FALSE.")
   }
@@ -70,7 +69,6 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
     }
     roc
   }
-  # Recover base ROC curves (not auc, aupr, auprg or smoothed)
   if (inherits(roc1, c("auc", "aupr", "auprg"))) {
     roc1 <- roc_utils_curve_of_area(roc1)
   }
@@ -113,7 +111,6 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   if (given.only && (isFALSE(roc1$response.given) || isFALSE(roc2$response.given))) {
     return(FALSE)
   }
-  # Check if the levels are the same. Otherwise it is not paired.
   # Compare them as character: levels given explicitly are stored as given
   # (numeric, factor...) while the default levels are character
   if (!identical(as.character(roc1$levels), as.character(roc2$levels))) {
@@ -130,7 +127,6 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
     }
     retval <- TRUE
     if (return.paired.rocs) {
-      # Return the smoothed curves if the input was smoothed
       attr(retval, "roc1") <- take.auc(if (is.null(oroc1)) roc1 else if (reuse.smooth) oroc1 else with.ci(with.auc(roc1, oroc1), oroc1), auc1)
       attr(retval, "roc2") <- take.auc(if (is.null(oroc2)) roc2 else if (reuse.smooth) oroc2 else with.ci(with.auc(roc2, oroc2), oroc2), auc2)
     }
@@ -146,7 +142,6 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
       if (!return.paired.rocs) {
         return(retval)
       }
-      # else prepare paired ROCs
       idx.exclude <- is.na(roc1$original.predictor) | is.na(roc2$original.predictor) | is.na(roc1$original.response) | !roc1$original.response %in% roc1$levels
       # (a missing or null observation weight leaves the observation out of both curves)
       idx.exclude[is.na(roc1$original.weights) | roc1$original.weights == 0] <- TRUE
@@ -170,7 +165,6 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
       }
       roc2.paired <- with.ci(with.auc(roc2.paired, source.roc2), source.roc2)
 
-      # Attach ROCs and return value
       attr(retval, "roc1") <- take.auc(roc1.paired, auc1)
       attr(retval, "roc2") <- take.auc(roc2.paired, auc2)
       return(retval)

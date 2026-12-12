@@ -16,7 +16,6 @@ ggroc_roc_line_index <- function(layers) {
   }
 }
 
-# Move the last layer to just before the first GeomLine in the remaining layers.
 ggroc_insert_last_before_roc_line <- function(layers) {
   n <- length(layers)
   if (n <= 1L) {

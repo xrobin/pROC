@@ -69,7 +69,6 @@ roc_utils_c_ordered <- function(...) {
   ordered(unlist(lapply(args, as.character), use.names = FALSE), levels = lvls, exclude = NULL)
 }
 
-# Concatenate predictors, preserving ordered class when needed.
 roc_utils_combine_predictor <- function(...) {
   args <- list(...)
   if (any(vapply(args, is.ordered, logical(1)))) {
@@ -268,12 +267,10 @@ roc_utils_perfs_all <- function(thresholds, controls, cases, direction, scale = 
   ncontrols <- fp[length(fp)]
   se <- roc_utils_weighted_rate(tp, ncases, scale)
   sp <- roc_utils_weighted_rate(ncontrols - fp, ncontrols, scale)
-  # filter duplicate thresholds
   dups.pred <- rev(duplicated(rev(predictor.sorted)))
   dups.sesp <- duplicated(se) & duplicated(sp)
   # (not with weights: a weight too small to move se or sp is still a point)
   dups <- dups.pred | (dups.sesp & is.null(weights.controls))
-  # Make sure we have the right length
   if (sum(!dups) != length(thresholds) - 1) {
     roc_utils_bug("fast algorithm computed an incorrect number of sensitivities and specificities", thresholds = thresholds, controls = controls, cases = cases, direction = direction)
   }
@@ -331,14 +328,12 @@ roc_utils_fun_sesp <- function(...) {
 }
 
 # returns a vector with two elements, sensitivity and specificity, given the threshold at which to evaluate the performance, the values of controls and cases and the direction of the comparison, a character '>' or '<' as controls CMP cases
-# sp <- roc_utils_perfs(...)[1,]
-# se <- roc_utils_perfs(...)[2,]
 roc_utils_perfs <- function(threshold, controls, cases, direction, weights.controls = NULL, weights.cases = NULL) {
   if (is.ordered(cases) || is.ordered(controls) || is.ordered(threshold)) {
     return(roc_utils_perfs_ordered(threshold, controls, cases, direction))
   }
   if (!is.null(weights.controls)) {
-    if (is.na(threshold)) { # a missing threshold stays NA
+    if (is.na(threshold)) {
       return(c(sp = NA_real_, se = NA_real_))
     }
     return(roc_utils_sesp_from_ranks(threshold, controls, cases, direction,
@@ -352,7 +347,6 @@ roc_utils_perfs <- function(threshold, controls, cases, direction, weights.contr
     tp <- sum(cases >= threshold)
     tn <- sum(controls < threshold)
   }
-  # return(c(sp, se))
   return(c(sp = tn / length(controls), se = tp / length(cases)))
 }
 
@@ -407,7 +401,6 @@ roc_utils_perfs_dens <- function(threshold, x, dens.controls, dens.cases, direct
     tp <- sum(dens.cases[x >= threshold])
     tn <- sum(dens.controls[x < threshold])
   }
-  # return(c(sp, se))
   return(c(sp = tn / sum(dens.controls), se = tp / sum(dens.cases)))
 }
 
@@ -431,8 +424,6 @@ roc_utils_thresholds <- function(predictor, direction) {
       # tn <- sum(controls > threshold)
       # We need to make sure the selected threshold
       # Corresponds to the lowest observation of the predictor
-      # Identify problematic thresholds
-      # rows <- which(ties)
       for (tie.idx in which(ties)) {
         if (thresholds[tie.idx] == unique.candidates[tie.idx - 1]) {
           # We're already good, nothing to do
@@ -448,11 +439,8 @@ roc_utils_thresholds <- function(predictor, direction) {
       # tn <- sum(controls < threshold)
       # We need to make sure the selected threshold
       # Corresponds to the highest observation of the predictor
-      # Identify the problematic thresholds:
-      # rows <- which(apply(o, 1, any))
       for (tie.idx in which(ties)) {
         if (thresholds[tie.idx] == unique.candidates[tie.idx - 1]) {
-          # Easy to fix: should be unique.candidates[tie.idx]
           thresholds[tie.idx] <- unique.candidates[tie.idx]
         } else if (thresholds[tie.idx] == unique.candidates[tie.idx]) {
           # We're already good, nothing to do
@@ -619,6 +607,12 @@ roc_utils_is_sensitivity <- function(x) {
   x %in% c("sensitivity", "tpr", "recall")
 }
 
+# coords(best.method = ): "topleft" is an alias of "closest.topleft"
+roc_utils_match_best_method <- function(best.method) {
+  best.method <- match.arg(best.method[1], c("youden", "closest.topleft", "topleft"))
+  if (best.method == "topleft") "closest.topleft" else best.method
+}
+
 # Arguments which can be returned by coords
 # @param threshold: FALSE for smooth.roc where threshold isn't valid
 # @param call: the call of the error, by default that of the caller
@@ -667,7 +661,6 @@ roc_utils_match_coords_input_args <- function(x, threshold = TRUE) {
   x <- replace(x, x == "precG", "precision.gain")
   x <- replace(x, x == "recG", "recall.gain")
   matched <- match.arg(x, valid.args, several.ok = FALSE)
-  # We only handle monotone coords
   if (!coord.is.monotone[matched]) {
     stop(sprintf("Coordinate '%s' is not monotone and cannot be used as input.", matched))
   }
@@ -726,12 +719,11 @@ roc_utils_interpolate_partial_auc_boundary <- function(x, y, bound) {
   list(x = bound, y = y[idx - 1L] + proportion * (y[idx] - y[idx - 1L]))
 }
 
-# Checks if the
 # Input: roc object
 # Output: boolean, true the curve reaches 100%/100%, false otherwise
 roc_utils_is_perfect_curve <- function(roc) {
   best.point <- max(roc$sensitivities + roc$specificities) / ifelse(roc$percent, 100, 1)
-  return(abs(best.point - 2) < tolerance_perfect_curve) # or best.point == 2, with numerical tolerance
+  return(abs(best.point - 2) < tolerance_perfect_curve)
 }
 
 # roc() returns NA (NA values with na.rm = FALSE) or NaN (infinite predictor
@@ -773,7 +765,6 @@ load.suggested.package <- function(pkg) {
 
 # Calculate coordinates
 # @param roc: the roc curve, used to guess if data is in percent and number of cases and controls.
-# @param thr, se, sp
 # @param best.weights: see coords
 # @return data.frame
 # exact: TRUE for the rows that are points of an empirical curve (recycled).
@@ -802,8 +793,6 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE)
   fp <- ncontrols - tn
   npv <- substr.percent * tn / (tn + fn)
   ppv <- substr.percent * tp / (tp + fp)
-  # res <- matrix(NA, nrow = length(ret), ncol = length(se))
-  # if ("tp" %in% ret) {}
   accuracy <- substr.percent * (tp + tn) / (ncases + ncontrols)
   precision <- ppv
   recall <- tpr <- se
@@ -947,7 +936,6 @@ roc_utils_is_single_number <- function(x) {
   (is.numeric(x) || is.logical(x)) && length(x) == 1 && !is.na(x)
 }
 
-# Check the best.weights argument
 # @param weights: see coords(best.weights=)
 # @param arg: the name of the argument, for the error messages
 roc_utils_check_best_weights <- function(weights, arg = "best.weights") {
@@ -1203,15 +1191,9 @@ roc_utils_recall_gain_se <- function(roc, v) {
 # weights, subset, na.action etc. It handles formulas with
 # and without data. It rejects certain na.actions, and weights unless the
 # caller takes them (allow.weights = TRUE).
-# @param formula
-# @param data
-# @param data.missing
 # @param call the call from the parent function
 # @param ... the ... from the parent function
-# @return a list with 3 elements: response (vector), predictor.names (character),
-#         predictors (data.frame), and weights if any.
 roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., allow.weights = FALSE) {
-  # Get predictors (easy)
   if (data.missing) {
     formula.terms <- terms(formula)
   } else {
@@ -1229,7 +1211,6 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
   # Keep the standard arguments and run them in model.frame
   temp <- call[c(1, indx)]
   temp[[1]] <- as.name("model.frame")
-  # Only na.pass and na.fail should be used
   if (indx[5] != 0) {
     na.action.value <- as.character(call[indx[5]])
     if (!na.action.value %in% c("na.pass", "na.fail", "stats::na.pass", "stats::na.fail")) {
@@ -1243,44 +1224,34 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
     temp$na.action <- "na.pass"
   }
 
-  # If data is missing we have to "find" it
+  caller <- parent.frame(2)
   if (data.missing) {
+    # The frames the user's call was made from, innermost first
+    caller.frames <- rev(sys.frames()[seq_len(sys.parent(2))])
     m <- tryCatch(
       {
         # First try normally. This works if the formula refers to variables
         # on the caller's environment or an attached database.
-        eval.parent(temp, n = 2)
+        eval(temp, caller)
       },
       error = function(cond) {
-        # If the function was called in a "with" call, the data is
-        # a few frames up. 7 and 5 look like magic numbers here...
-        # but they will change depending on the context and if the
-        # roc function was wrapped. So we start with 7 and walk down
-        # the frames until we find the data we want. Only the data: the
-        # formula is the one given, not a variable of its name in a frame
+        # A formula made outside with(data, roc(formula)), possibly with
+        # roc() wrapped in other functions: the data is one of the frames the
+        # call was made from. Only the data: the formula is the one given, not
+        # a variable of its name in a frame
         temp$formula <- formula
-        frames <- sys.frames()
-        for (frame in frames[(length(frames) - 7):1]) {
+        for (frame in caller.frames) {
           temp$data <- frame
-          for (n in 5:9) {
-            # n controls where the given formula will be found.
-            # Here as well, 5-9 seem to be magic numbers
-            try(
-              {
-                return(eval.parent(temp, n = n))
-              },
-              silent = TRUE
-            )
+          m <- try(eval(temp, caller), silent = TRUE)
+          if (!inherits(m, "try-error")) {
+            return(m)
           }
         }
-        # If we're here it means we didn't find anything.
-        # Stop with the initial message
         stop(cond)
       }
     )
   } else {
-    # Run model.frame in the parent
-    m <- eval.parent(temp, n = 2)
+    m <- eval(temp, caller)
   }
 
   if (!is.null(model.weights(m))) {
@@ -1293,7 +1264,6 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
     m.weights <- NULL
   }
 
-  # Sanity checks
   if (length(predictors) != ncol(m) - 1) {
     stop("Invalid formula: only formulas of type response~predictor or response~predictor1+predictor2+... are supported.")
   }
@@ -1834,7 +1804,6 @@ roc_utils_list_method <- function(x, method, methods) {
       roc_utils_stop_if_paired_proper(x$curves)
     }
     if (partial) {
-      # partial auc: go for bootstrap
       method <- "bootstrap"
     } else if ("ml" %in% methods && all(x$has.ml) && (!x$paired || x$paired.ml)) {
       method <- "ml"
@@ -1875,12 +1844,10 @@ roc_utils_list_method <- function(x, method, methods) {
       }
     }
   }
-  # check that the same region was requested in auc. Otherwise, issue a warning
   specs <- lapply(rocs, function(roc) attributes(roc$auc)[names(attributes(roc$auc)) != "roc"])
   if (!all(vapply(specs[-1], identical, logical(1), specs[[1]]))) {
     warning("Different AUC specifications in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
   }
-  # check that the same smoothing params were requested. Otherwise, issue a warning
   if (!all(vapply(smoothing.args[-1], identical, logical(1), smoothing.args[[1]]))) {
     warning("Different smoothing parameters in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
   }

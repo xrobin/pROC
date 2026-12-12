@@ -65,7 +65,6 @@ venkatraman.paired.permutation <- function(n, R, S, D, levels, ties.method) {
   R2 <- R + runif(length(D)) - 0.5 # Add small amount of random but keep same mean
   S2 <- S + runif(length(D)) - 0.5
 
-  # Permutation
   q <- 1 - round(runif(length(D)))
   R3 <- R2 * q + (1 - q) * S
   S3 <- S2 * q + (1 - q) * R
@@ -86,7 +85,6 @@ venkatraman.unpaired.permutation <- function(n, R, S, D1, D2, levels1, levels2, 
   S.controls <- S[D2 %in% levels2[1]]
   S.cases <- S[D2 %in% levels2[2]]
 
-  # Permutation
   controls <- sample(c(R.controls, S.controls))
   cases <- sample(c(R.cases, S.cases))
   R[D1 %in% levels1[1]] <- controls[1:length(R.controls)]

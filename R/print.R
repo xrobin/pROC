@@ -18,17 +18,15 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 print.smooth.roc <- function(x, digits = max(3, getOption("digits") - 3), call = TRUE, ...) {
-  # do we print the call?
   if (call) {
     cat("\nCall:\n", deparse(x$call), "\n\n", sep = "")
   }
   # Always print number of patients, controls, thresholds, levels?
   # (not available for curves built with numeric densities)
   if (!is.null(attr(x, "roc"))) {
-    print_dataline(attr(x, "roc")) # take this from original roc
+    print_dataline(attr(x, "roc"))
   }
 
-  # Smoothing
   cat("Smoothing: ")
   if (is.null(x$smoothing.args)) {
     cat("density with controls: ", as.character(x$call[match("density.controls", names(x$call))]), "; and cases: ", as.character(x$call[match("density.cases", names(x$call))]), "\n", sep = "")
@@ -48,14 +46,12 @@ print.smooth.roc <- function(x, digits = max(3, getOption("digits") - 3), call =
     cat(x$smoothing.args$method, "\n")
   }
 
-  # AUC if exists
   if (!is.null(x$auc)) {
     print(x$auc, digits = digits, ...)
   } else {
     cat("Area under the curve not computed.\n")
   }
 
-  # CI if exists, print it
   if (!is.null(x$ci)) {
     print(x$ci, digits = digits, ...)
   }
@@ -64,11 +60,9 @@ print.smooth.roc <- function(x, digits = max(3, getOption("digits") - 3), call =
 }
 
 print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), call = TRUE, ...) {
-  # do we print the call?
   if (call) {
     cat("\nCall:\n", deparse(x$call), "\n\n", sep = "")
   }
-  # get predictor name
   if (!is.null(x$predictor.name)) { # stored by the formula method
     predictor.name <- x$predictor.name
   } else if ("predictor" %in% names(x$call)) {
@@ -76,7 +70,6 @@ print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), ca
   } else if (!is.null(x$call$formula)) {
     predictor.name <- attr(terms(as.formula(x$call$formula), data = x$data), "term.labels")
   }
-  # Get response
   if (!is.null(x$response.name)) { # stored by the formula method
     response.name <- x$response.name
   } else if ("response" %in% names(x$call)) {
@@ -87,7 +80,6 @@ print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), ca
   }
   cat("Data: ", predictor.name, " with ", length(x$levels), " levels of ", response.name, ": ", paste(x$levels, collapse = ", "), ".\n", sep = "")
 
-  # AUC if exists
   if (!is.null(x$auc)) {
     print(x$auc, digits = digits, ...)
     print_multiclass_aucs(x$auc, digits = digits)
@@ -95,7 +87,6 @@ print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), ca
     cat("Multi-class area under the curve not computed.\n")
   }
 
-  # CI if exists, print it
   if (!is.null(x$ci)) {
     print(x$ci, digits = digits, ...)
   }
@@ -104,11 +95,9 @@ print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), ca
 }
 
 print.mv.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), call = TRUE, ...) {
-  # do we print the call?
   if (call) {
     cat("\nCall:\n", deparse(x$call), "\n\n", sep = "")
   }
-  # get predictor name
   if (!is.null(x$predictor.name)) { # stored by the formula method
     predictor.name <- x$predictor.name
   } else if ("predictor" %in% names(x$call)) {
@@ -116,7 +105,6 @@ print.mv.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3),
   } else if (!is.null(x$call$formula)) {
     predictor.name <- attr(terms(as.formula(x$call$formula), data = x$data), "term.labels")
   }
-  # Get response
   if (!is.null(x$response.name)) { # stored by the formula method
     response.name <- x$response.name
   } else if ("response" %in% names(x$call)) {
@@ -127,7 +115,6 @@ print.mv.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3),
   }
   cat("Data: multivariate predictor ", paste(predictor.name, collapse = ", "), " with ", length(x$levels), " levels of ", response.name, ": ", paste(x$levels, collapse = ", "), ".\n", sep = "")
 
-  # AUC if exists
   if (!is.null(x$auc)) {
     print(x$auc, digits = digits, ...)
     print_multiclass_aucs(x$auc, digits = digits)
@@ -135,7 +122,6 @@ print.mv.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3),
     cat("Multi-class area under the curve not computed.\n")
   }
 
-  # CI if exists, print it
   if (!is.null(x$ci)) {
     print(x$ci, digits = digits, ...)
   }
@@ -144,21 +130,17 @@ print.mv.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3),
 }
 
 print.roc <- function(x, digits = max(3, getOption("digits") - 3), call = TRUE, ...) {
-  # do we print the call?
   if (call) {
     cat("\nCall:\n", deparse(x$call), "\n\n", sep = "")
   }
-  # Always print number of patients, controls, thresholds, levels?
   print_dataline(x)
 
-  # AUC if exists
   if (!is.null(x$auc)) {
     print(x$auc, digits = digits, ...)
   } else {
     cat("Area under the curve not computed.\n")
   }
 
-  # CI if exists, print it
   if (!is.null(x$ci)) {
     print(x$ci, digits = digits, ...)
   }
@@ -344,7 +326,6 @@ print_dataline <- function(x) {
       cat("Observation weights: ", format(sizes[["controls"]]), " controls, ", format(sizes[["cases"]]), " cases.\n", sep = "")
     })
   }
-  # Case / Controls call
   if ("cases" %in% names(x$call) && "controls" %in% names(x$call)) {
     cat("Data: ", length(x$controls), " controls ", x$direction, " ", length(x$cases), " cases.\n", sep = "")
   } else {
@@ -355,7 +336,6 @@ print_dataline <- function(x) {
     } else {
       predictor.name <- "(unknown)"
     }
-    # Get response
     if ("response.name" %in% names(x)) {
       response.name <- x$response.name
     } else if ("response" %in% names(x$call)) {

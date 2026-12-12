@@ -104,8 +104,6 @@ roc_utils_plot_ci_coords_on_roc <- function(x, type, col, ...) {
   invisible(x)
 }
 
-##########  The drawings  ##########
-
 # Bars with caps between 'lower' and 'upper' at 'at': vertical with 'at' on
 # the horizontal axis, or horizontal with 'at' on the vertical axis.
 # 'length' is half the length of the caps, in the units of the axis.

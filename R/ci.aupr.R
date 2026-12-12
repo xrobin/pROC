@@ -61,5 +61,4 @@ ci.auprg.auprg <- function(auprg,
   structure(ci, class = c("ci.auprg", "ci"))
 }
 
-# The warning of ci.aupr and ci.auprg for a perfect curve
 roc_utils_ci_perfect_area <- "ci() of a ROC curve with AUC == 1 is always 1-1 and can be misleading."

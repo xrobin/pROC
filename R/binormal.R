@@ -36,7 +36,7 @@ smooth_roc_binormal <- function(roc, n) {
   # no finite a and b. The least-squares smoothing of pROC 1.19 refused a
   # single sensitivity only. For a single specificity it drew a vertical line
   # when the slope was zero up to rounding, and failed when it was exactly 0.
-  if (dim(df)[1] <= 1) { # ROC curve or with only 1 point
+  if (dim(df)[1] <= 1) {
     stop("ROC curve not smoothable (not enough points).")
   }
   if (smooth_roc_binormal_degenerate(df)) {
@@ -1288,7 +1288,6 @@ binormal_vcov <- function(fit) {
   vcov
 }
 
-# The error for the parameters of a curve smoothed without a fit
 roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
 
 # The parameters of a curve smoothed by maximum likelihood, for vcov and
@@ -1323,8 +1322,6 @@ vcov.smooth.roc <- function(object, ...) {
   ml_parameters(object)$vcov
 }
 
-# Checks the 'method' of the CI of the parameters: "ml" or NULL. The error
-# is raised with 'call'.
 ci_parameters_method <- function(method, call = sys.call(-1)) {
   if (!is.null(method) && !isTRUE(pmatch(method, "ml") == 1)) {
     stop(simpleError("The CI of the parameters is only available with method=\"ml\".", call))
