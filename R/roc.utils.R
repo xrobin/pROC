@@ -251,26 +251,37 @@ roc_utils_curve_points <- function(controls, cases, direction, scale = 1,
     perfs <- roc_utils_perfs_all_ordered(thresholds, controls, cases, direction, scale, weights.controls, weights.cases)
     return(list(thresholds = thresholds, se = perfs$se, sp = perfs$sp))
   }
+  # The vectors below are as long as the predictor: each is released as soon
+  # as it is not needed
   decr <- direction == "<"
   predictor.order <- order(predictor, decreasing = decr)
-  predictor.sorted <- predictor[predictor.order]
+  predictor <- predictor[predictor.order]
   case.sorted <- predictor.order > length(controls)
-
-  if (is.null(weights.controls)) {
+  weights.sorted <- if (!is.null(weights.controls)) c(weights.controls, weights.cases)[predictor.order]
+  predictor.order <- NULL
+  # One point per value of the predictor, after its last observation
+  last <- !duplicated(predictor, fromLast = TRUE)
+  unique.candidates <- predictor[last]
+  predictor <- NULL
+  if (is.null(weights.sorted)) {
     tp <- cumsum(case.sorted)
-    fp <- cumsum(!case.sorted)
+    ncases <- tp[length(tp)]
+    ncontrols <- length(tp) - ncases
+    tp <- tp[last]
+    # the observations up to each point that are not cases
+    fp <- which(last) - tp
   } else {
-    weights.sorted <- c(weights.controls, weights.cases)[predictor.order]
     tp <- cumsum(weights.sorted * case.sorted)
     fp <- cumsum(weights.sorted * !case.sorted)
+    ncases <- tp[length(tp)]
+    ncontrols <- fp[length(fp)]
+    tp <- tp[last]
+    fp <- fp[last]
   }
-  ncases <- tp[length(tp)]
-  ncontrols <- fp[length(fp)]
-  # One point per value of the predictor, after its last observation
-  last <- !duplicated(predictor.sorted, fromLast = TRUE)
-  se <- c(0, roc_utils_weighted_rate(tp[last], ncases, scale))
-  sp <- c(scale, roc_utils_weighted_rate(ncontrols - fp[last], ncontrols, scale))
-  unique.candidates <- predictor.sorted[last]
+  case.sorted <- weights.sorted <- last <- NULL
+  se <- c(0, roc_utils_weighted_rate(tp, ncases, scale))
+  sp <- c(scale, roc_utils_weighted_rate(ncontrols - fp, ncontrols, scale))
+  tp <- fp <- NULL
   if (decr) {
     se <- rev(se)
     sp <- rev(sp)
