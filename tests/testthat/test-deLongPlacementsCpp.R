@@ -28,6 +28,9 @@ for (percent in c(FALSE, TRUE)) {
     test_that(desc, {
       placements <- pROC:::delongPlacementsCpp(r)
       expect_identical(names(placements), c("theta", "X", "Y"))
+      # as the mirrored predictor in the other direction
+      mirrored <- roc(aSAH$outcome, -as.numeric(aSAH[[marker]]), direction = "<", percent = percent, quiet = TRUE)
+      expect_identical(placements, pROC:::delongPlacementsCpp(mirrored))
     })
   }
 

@@ -23,92 +23,78 @@ bool _cmp(std::pair<int, double> l, std::pair<int, double> r) {
   return l.second < r.second;
 }
 
-// [[Rcpp::export]]
+// [[Rcpp::export(rng = false)]]
 List delongPlacementsCpp(List roc) {
-  int i, j, k, m, n, mdupl, ndupl, L;
-
-  std::vector<double> cases = roc["cases"];
-  std::vector<double> controls = roc["controls"];
+  NumericVector cases = roc["cases"];
+  NumericVector controls = roc["controls"];
   std::string direction = roc["direction"];
-  m = cases.size();
-  n = controls.size();
-  L = m + n;
+  int m = cases.size();
+  int n = controls.size();
+  int L = m + n;
+  // For direction ">" the data are compared reversed
+  bool reversed = direction == ">";
 
-  if (direction == ">") {
-    for (i = 0; i < m; i++) {
-      cases[i] = -cases[i];
+  // X and Y are allocated first: if R cannot allocate them, Z does not exist yet
+  NumericVector X(m), Y(n);
+  {
+    // (index, value) of the cases, then of the controls, sorted by value: Z
+    // holds the order indices and order statistics of all the observations
+    std::vector< std::pair<int, double> > Z;
+    Z.reserve(L);
+    for (int i = 0; i < m; i++) {
+      Z.push_back(std::pair<int, double>(i, reversed ? -cases[i] : cases[i]));
     }
-    for (i = 0; i < n; i++) {
-      controls[i] = -controls[i];
+    Rcpp::checkUserInterrupt();
+    for (int j = 0; j < n; j++) {
+      Z.push_back(std::pair<int, double>(m + j, reversed ? -controls[j] : controls[j]));
     }
-  }
+    Rcpp::checkUserInterrupt();
 
-  std::vector< std::pair<int, double> > Z;
-  std::vector< bool > labels;
-  for (i = 0; i < m; i++) {
-    Z.push_back(std::pair<int, double>(i, cases.at(i)));
-    labels.push_back(true);
+    std::sort(Z.begin(), Z.end(), _cmp);
+    Rcpp::checkUserInterrupt();
+
+    // the following calculates the "Delong-placements" X and Y in a single pass
+    // over the vector Z, instead of having to double loop over all pairs of
+    // (X_i, Y_j). They are written unnormalised where they are returned.
+    int mBefore = 0, nBefore = 0; // cases and controls below the current value
+    int i = 0;
+    while (i < L) {
+      if (i % 10000 == 0) Rcpp::checkUserInterrupt();
+      // the observations i to last share one value
+      int last = i, mdupl = 0, ndupl = 0;
+      while (1) {
+        if (Z[last].first < m) {
+          mdupl++;
+        } else {
+          ndupl++;
+        }
+        if (last == L - 1 || Z[last].second != Z[last + 1].second) {
+          break;
+        }
+        last++;
+      }
+      for (int k = i; k <= last; k++) {
+        int j = Z[k].first;
+        if (j < m) {
+          X[j] = nBefore + ndupl / 2.0;
+        } else {
+          Y[j - m] = mBefore + mdupl / 2.0;
+        }
+      }
+      nBefore += ndupl;
+      mBefore += mdupl;
+      i = last + 1;
+    }
   }
   Rcpp::checkUserInterrupt();
-  for (j = 0; j < n; j++) {
-    Z.push_back(std::pair<int, double>(m + j, controls.at(j)));
-    labels.push_back(false);
-  }
-  Rcpp::checkUserInterrupt();
-
-  std::sort(Z.begin(), Z.end(), _cmp);
-  Rcpp::checkUserInterrupt();
-
-  // the following calculates the "Delong-placements" X and Y in a single pass
-  // over the vector Z, instead of having to double loop over all pairs of
-  // (X_i, Y_j)
-  std::vector< double > XY(L, 0.0);  // vector to hold the unnormalised X and Y values
-  std::vector< int > X_inds, Y_inds; // temporary vectors to save indices of duplicates
-  m = n = i = 0;
-  while (i < L) {
-    X_inds.clear();
-    Y_inds.clear();
-    mdupl = ndupl = 0;
-    if (i % 10000 == 0) Rcpp::checkUserInterrupt();
-    while (1) {
-      j = Z.at(i).first;
-      if (labels.at(j)) {
-        mdupl++;
-        X_inds.push_back(j);
-      } else {
-        ndupl++;
-        Y_inds.push_back(j);
-      }
-      if (i == L - 1) {
-        break;
-      }
-      if (Z.at(i).second != Z.at(i + 1).second) {
-        break;
-      }
-      i++;
-    }
-    for (k = 0; k < mdupl; k++) {
-      XY.at(X_inds.at(k)) = n + ndupl / 2.0;
-    }
-    for (k = 0; k < ndupl; k++) {
-      XY.at(Y_inds.at(k)) = m + mdupl / 2.0;
-    }
-    n += ndupl;
-    m += mdupl;
-    i++;
-  }
 
   double sum = 0.0;
-  std::vector<double> X, Y;
-  Rcpp::checkUserInterrupt();
-
-  for (i = 0; i < L; i++) {
-    if (labels.at(i)) {
-      sum += XY.at(i);
-      X.push_back(XY.at(i) / n);
-    } else {
-      Y.push_back(1.0 - XY.at(i) / m);
-    }
+  for (int i = 0; i < m; i++) {
+    sum += X[i];
+    X[i] = X[i] / n;
+  }
+  for (int i = 0; i < n; i++) {
+    Y[i] = 1.0 - Y[i] / m;
   }
 
   List ret;

@@ -27,7 +27,6 @@ List delongPlacementsCpp(List roc);
 RcppExport SEXP _pROC_delongPlacementsCpp(SEXP rocSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< List >::type roc(rocSEXP);
     rcpp_result_gen = Rcpp::wrap(delongPlacementsCpp(roc));
     return rcpp_result_gen;
