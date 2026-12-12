@@ -154,8 +154,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   threshold is a local maximum if, for some weighting of sensitivity
   against specificity, it is strictly better than each of its neighbouring
   thresholds among those considered. A threshold is a vertex of the
-  convex hull (Provost and Fawcett, 2001) if its point of the curve is
-  strictly better than all the other points considered, for some
+  convex hull (Provost and Fawcett, 2001; Fawcett, 2006) if its point of
+  the curve is strictly better than all the other points considered, for some
   weighting. Local maximas and vertices of the
   convex hull are not available on smoothed curves,
   which have no thresholds. Note that \dQuote{best} can
@@ -399,6 +399,10 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   International Conference on Machine Learning}, 233--240. DOI:
   \doi{10.1145/1143844.1143874}.
 
+  Tom Fawcett (2006) ``An introduction to ROC analysis''.
+  \emph{Pattern Recognition Letters} \bold{27}(8), 861--874. DOI:
+  \doi{10.1016/j.patrec.2005.10.010}.
+
   Peter A. Flach and Meelis Kull (2015) ``Precision-Recall-Gain Curves:
   PR Analysis Done Right''. \emph{Advances in Neural Information
   Processing Systems} \bold{28}.
@@ -424,7 +428,8 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 }
 
 \seealso{
-\code{\link{roc}}, \code{\link[=confint.roc]{confint}}
+\code{\link{roc}}, \code{\link[=confint.roc]{confint}},
+\code{\link{roc_convex_hull}} for the convex hull of several curves
 }
 \examples{
 data(aSAH)

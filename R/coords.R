@@ -124,7 +124,7 @@ coords.basic.roc <- function(smooth.roc,
         }
       }
       if (length(se) == 0) {
-        warning("No coordinates found, returning NULL. This is possibly caused by a too small partial AUC interval.")
+        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
         return(NULL)
       }
 
@@ -152,14 +152,14 @@ coords.basic.roc <- function(smooth.roc,
 
       in.window <- roc_utils_in_partial_auc(smooth.roc, ignore.partial.auc)
       if (!any(in.window)) { # no point in the window: max() below would be -Inf
-        warning("No coordinates found, returning NULL. This is possibly caused by a too small partial AUC interval.")
+        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
         return(NULL)
       }
       best <- in.window & optim.crit == max(optim.crit[in.window])
       se <- smooth.roc$sensitivities[best]
       sp <- smooth.roc$specificities[best]
       if (length(se) == 0) {
-        warning("No coordinates found, returning NULL. This is possibly caused by a too small partial AUC interval.")
+        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
         return(NULL)
       }
 
@@ -289,7 +289,7 @@ coords.roc <- function(roc,
         }
       }
       if (length(thres) == 0) {
-        warning("No coordinates found, returning NULL. This is possibly caused by a too small partial AUC interval.")
+        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
         return(NULL)
       }
       res <- roc_utils_coords_basic(thres, sp, se)
@@ -316,7 +316,7 @@ coords.roc <- function(roc,
         }
       }
       if (length(thres) == 0) {
-        warning("No coordinates found, returning NULL. This is possibly caused by a too small partial AUC interval.")
+        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
         return(NULL)
       }
       lm.idx <- roc_utils_max_thresholds_idx(thres,
@@ -341,7 +341,7 @@ coords.roc <- function(roc,
       # Filter thresholds based on partial.auc
       in.window <- roc_utils_in_partial_auc(roc, ignore.partial.auc)
       if (!any(in.window)) { # no point in the window: max() below would be -Inf
-        warning("No coordinates found, returning NULL. This is possibly caused by a too small partial AUC interval.")
+        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
         return(NULL)
       }
       # Select on the exact criterion when there is one
@@ -354,7 +354,7 @@ coords.roc <- function(roc,
       sp <- roc$specificities[best]
       thres <- roc$thresholds[best]
       if (length(thres) == 0) {
-        warning("No coordinates found, returning NULL. This is possibly caused by a too small partial AUC interval.")
+        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
         return(NULL)
       }
       res <- roc_utils_coords_basic(thres, sp, se)

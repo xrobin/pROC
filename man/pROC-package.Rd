@@ -104,6 +104,7 @@
     \code{\link{power.roc.test}} \tab Sample size and power computation \cr
     \code{\link[=print.roc]{print}} \tab Print a ROC curve object \cr
     \code{\link{roc.test}} \tab Test one or more ROC curves \cr
+    \code{\link{roc_convex_hull}} \tab ROC convex hull of one or several curves \cr
     \code{\link[=smooth.roc]{smooth}} \tab Smooth a ROC curve \cr
     \code{\link[=var.roc]{var}} \tab Variance of the AUC
   }

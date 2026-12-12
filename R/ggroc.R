@@ -92,7 +92,7 @@ ggroc.basic.roc <- function(data, legacy.axes = FALSE, ...) {
 # Name the curves of a list as ggroc.list does: unnamed elements are named by
 # index, and names must be unique. The layers' list methods use the same names
 # so that they match the 'name' column of the ggroc.list plot.
-ggroc_name_list <- function(data) {
+ggroc_name_list <- function(data, arg = "data") {
   if (is.null(names(data))) {
     names(data) <- seq(data)
   } else {
@@ -100,7 +100,7 @@ ggroc_name_list <- function(data) {
     names(data)[unnamed] <- which(unnamed)
   }
   if (any(duplicated(names(data)))) {
-    stop("Names of 'data' must be unique")
+    stop(sprintf("Names of '%s' must be unique", arg), call. = FALSE)
   }
   data
 }
