@@ -84,7 +84,6 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
     auc <- sum(unit.aucs) / length(unit.aucs)
   }
 
-  # Prepare auc object
   auc <- as.vector(auc) # remove potential pre-existing attributes
   attr(auc, "percent") <- multiclass.roc$percent
   attr(auc, "roc") <- roc_utils_bare_curve(multiclass.roc)
@@ -107,9 +106,8 @@ auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weight
 auc.mv.multiclass.roc <- auc.multiclass.roc
 
 auc.basic.roc <- function(roc,
-                          # Partial auc definition
-                          partial.auc = FALSE, # false (consider total area) or numeric length 2: boundaries of the AUC to consider, between 0 and 1, or 0 and 100 if percent is TRUE
-                          partial.auc.focus = c("specificity", "sensitivity"), # if partial.auc is not FALSE: do the boundaries
+                          partial.auc = FALSE,
+                          partial.auc.focus = c("specificity", "sensitivity"),
                           partial.auc.correct = FALSE,
                           allow.invalid.partial.auc.correct = FALSE,
                           ... # unused required to allow roc passing arguments to plot or ci.
@@ -120,7 +118,6 @@ auc.basic.roc <- function(roc,
 
   percent <- roc$percent
 
-  # Validate partial.auc
   if (!identical(partial.auc, FALSE) & !(is.numeric(partial.auc) && length(partial.auc) == 2)) {
     stop("partial.auc must be either FALSE or a numeric vector of length 2")
   }
@@ -137,12 +134,10 @@ auc.basic.roc <- function(roc,
   # Ensure partial.auc is sorted with partial.auc[1] >= partial.auc[2]
   # (keeping NA bounds, which give a NA AUC)
   partial.auc <- sort(partial.auc, decreasing = TRUE, na.last = TRUE)
-  # Get and sort the sensitivities and specificities
   roc <- sort_roc(roc)
   se <- roc$sensitivities
   sp <- roc$specificities
 
-  # Full area if partial.auc is FALSE
   if (identical(partial.auc, FALSE)) {
     if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
       auc <- pnorm(roc$binormal$a / sqrt(1 + roc$binormal$b^2)) * ifelse(percent, 100^2, 1)
@@ -162,19 +157,13 @@ auc.basic.roc <- function(roc,
       means.vert <- (se[-1] + se[-length(se)]) / 2
       auc <- sum(means.vert * diffs.x)
     }
-  }
-  # NA bounds: the partial area is not available
-  else if (anyNA(partial.auc)) {
+  } else if (anyNA(partial.auc)) {
     auc <- NA_real_
-  }
-  # Partial area of a fitted binormal or proper binormal curve
-  else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
+  } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
     auc <- binormal_partial_auc(roc$binormal$a, roc$binormal$b, partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
   } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
     auc <- proper_binormal_partial_auc(roc$proper$da, roc$proper$c, partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
-  }
-  # Partial area
-  else {
+  } else {
     if (partial.auc.focus == "sensitivity") {
       # if we focus on SE, just swap and invert x and y and the computations for SP will work
       x <- rev(se)
@@ -184,7 +173,6 @@ auc.basic.roc <- function(roc,
       y <- se
     }
 
-    # find the SEs and SPs in the interval
     in.window <- roc_utils_partial_auc_window(x, partial.auc)
     x.inc <- x[in.window]
     y.inc <- y[in.window]
@@ -206,7 +194,7 @@ auc.basic.roc <- function(roc,
   }
 
   # Correction according to McClish DC, 1989
-  if (all(!identical(partial.auc, FALSE), partial.auc.correct)) { # only for pAUC
+  if (all(!identical(partial.auc, FALSE), partial.auc.correct)) {
     min <- roc_utils_min_partial_auc(partial.auc, percent)
     max <- roc_utils_max_partial_auc(partial.auc, percent)
     # The correction is defined only when auc >= min
@@ -219,7 +207,6 @@ auc.basic.roc <- function(roc,
       auc <- (1 + ((auc - min) / (max - min))) / 2 # original formula by McClish
     }
   }
-  # Prepare the AUC to return with attributes
   auc <- as.vector(auc) # remove potential pre-existing attributes
   attr(auc, "partial.auc") <- partial.auc
   attr(auc, "percent") <- percent

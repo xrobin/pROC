@@ -17,10 +17,6 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-# Helper functions to safely convert ROC objects from percent=TRUE to percent=FALSE.
-# These are internal and experimental. They shouldn't be exposed to the end user.
-
-# Returns a ROC curve with percent=FALSE
 roc_utils_unpercent <- function(x) {
   UseMethod("roc_utils_unpercent")
 }

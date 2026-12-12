@@ -49,7 +49,7 @@ density_roc_curve <- function(density.controls, density.cases, percent, directio
     stop(simpleError("Length of 'density.controls' and 'density.cases' differ.", call))
   }
   curve <- smooth_roc_density(list(percent = percent, direction = direction), density.controls = density.controls, density.cases = density.cases)
-  curve <- sort_smooth_roc(curve) # sort se and sp
+  curve <- sort_smooth_roc(curve)
   # anchor SE/SP at 0/100
   curve$specificities <- c(0, as.vector(curve$specificities), ifelse(percent, 100, 1))
   curve$sensitivities <- c(ifelse(percent, 100, 1), as.vector(curve$sensitivities), 0)

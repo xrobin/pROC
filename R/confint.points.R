@@ -81,7 +81,6 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
     attr(roc$auc, "roc") <- NULL
   }
 
-  # Check and prepare thresholds
   special <- coords_special_x(thresholds, roc = roc, keywords = c("all", "best", "local maximas", "convex hull"))
   if (!is.na(special)) {
     thresholds <- special
@@ -214,7 +213,6 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
     window <- NULL
     smoothing.args <- NULL
     if (precision.recall) {
-      # At the recalls of coords()
       x <- unique(coords(roc, "precision-recall", ret = "recall")$recall)
       input <- "recall"
       # interpolate applies to a numeric x only
@@ -292,12 +290,6 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
   return(ci)
 }
 
-# Function to be called when "best" threshold returned more than 1 column
-# Will follow the action defined by best.policy
-# For instance:
-#   if (x == "best" && nrow(res) != 1) {
-# return(enforce.best.policy(res, best.policy))
-# }
 enforce.best.policy <- function(res, best.policy) {
   if (best.policy == "stop") {
     stop("More than one \"best\" threshold was found, aborting. Change 'best.policy' to alter this behavior.")

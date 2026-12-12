@@ -43,7 +43,6 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
   if (inherits(curve, "smooth.roc")) {
-    # The smoothed curve in fraction
     curve$percent <- FALSE
     if (percent) {
       attr(curve$auc, "percent") <- FALSE

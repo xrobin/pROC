@@ -48,7 +48,6 @@ bootstrap.list <- function(rocs, smoothing.args, paired, boot.n, boot.stratified
   roc_utils_drop_na_replicates(resampled.values, margin = 2L)
 }
 
-# Bootstrap test, used by roc.test.roc
 bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified, smoothing.args,
                            progress = FALSE, cl = NULL) {
   # One column per replicate, holding the statistic of each curve.
@@ -58,12 +57,10 @@ bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified,
     FUN.VALUE = c(NA_real_, NA_real_), progress = progress, cl = cl
   )
 
-  # compute the statistics
   diffs <- roc_utils_drop_na_replicates(
     resampled.values[1, ] - resampled.values[2, ]
   )
 
-  # Restore smoothing if necessary
   if (!is.null(smoothing.args$roc1)) {
     roc1 <- roc_utils_resmooth(roc1, smoothing.args$roc1, reuse.auc = TRUE)
   }
@@ -164,8 +161,6 @@ roc_utils_check_boot_n <- function(boot.n) {
   trunc(n)
 }
 
-# As above, with a text progress bar.
-#
 # The bar is updated about a hundred times rather than once per replicate: a
 # setTxtProgressBar() call costs around 6 microseconds against the 0.7-5
 # milliseconds a replicate takes, which is a percent or so of the total if it

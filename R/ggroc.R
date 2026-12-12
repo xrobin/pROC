@@ -6,7 +6,6 @@ get.coords.for.ggplot <- function(roc) {
 }
 
 get.aes.for.ggplot <- function(roc, legacy.axes, extra_aes = c(), group = FALSE) {
-  # Prepare the aesthetics
   if (roc$percent) {
     if (legacy.axes) {
       aes_list <- list(
@@ -36,11 +35,9 @@ get.aes.for.ggplot <- function(roc, legacy.axes, extra_aes = c(), group = FALSE)
       xlims <- ggplot2::scale_x_reverse(limits = c(1, 0))
     }
   }
-  # Add extra aes
   for (ae in extra_aes) {
     aes_list[[ae]] <- "name"
   }
-  # Add group
   if (group) {
     aes_list[["group"]] <- "name"
   }
@@ -74,14 +71,11 @@ ggroc <- function(data, ...) {
 
 ggroc.basic.roc <- function(data, legacy.axes = FALSE, ...) {
   load.ggplot2()
-  # Get the roc data with coords
   df <- get.coords.for.ggplot(roc_utils_bare_curve(data))
 
-  # Prepare the aesthetics
   aes <- get.aes.for.ggplot(data, legacy.axes)
   geom_args <- size.to.linewidth(list(...))
 
-  # Do the plotting
   ggplot2::ggplot(df) +
     do.call(ggplot2::geom_line, c(list(aes$aes), geom_args)) +
     aes$xlims +
@@ -118,12 +112,10 @@ ggroc.list <- function(data, aes = c("colour", "alpha", "linetype", "linewidth",
   aes <- match.arg(aes, several.ok = TRUE)
   geom_args <- size.to.linewidth(list(...))
 
-  # Make sure data is a list and every element is a roc object
   if (!all(vapply(data, inherits, logical(1), "basic.roc"))) {
     stop("All elements in 'data' must be 'roc' objects.")
   }
 
-  # Make sure percent is consistent
   percents <- sapply(data, `[[`, "percent")
   if (!(all(percents) || all(!percents))) {
     stop("ROC curves use percent inconsistently and cannot be plotted together")
@@ -131,7 +123,6 @@ ggroc.list <- function(data, aes = c("colour", "alpha", "linetype", "linewidth",
 
   data <- ggroc_name_list(data)
 
-  # Get the coords
   coord.dfs <- lapply(lapply(data, roc_utils_bare_curve), get.coords.for.ggplot)
 
   # Add a "name" column and keep columns shared by roc and smooth.roc
@@ -141,14 +132,11 @@ ggroc.list <- function(data, aes = c("colour", "alpha", "linetype", "linewidth",
     coord.dfs[[i]] <- coord.dfs[[i]][, intersect(shared.cols, names(coord.dfs[[i]])), drop = FALSE]
   }
 
-  # Make a big data.frame
   coord.dfs <- do.call(rbind, coord.dfs)
   coord.dfs$name <- factor(coord.dfs$name, as.vector(names(data)))
 
-  # Prepare the aesthetics
   aes.ggplot <- get.aes.for.ggplot(data[[1]], legacy.axes, aes, group = TRUE)
 
-  # Do the plotting
   ggplot2::ggplot(coord.dfs, aes.ggplot$aes) +
     do.call(ggplot2::geom_line, geom_args) +
     aes.ggplot$xlims +

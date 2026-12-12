@@ -67,12 +67,12 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
   }
 
   class(sesp) <- c("smooth.roc", "basic.roc")
-  sesp <- sort_smooth_roc(sesp) # sort se and sp
+  sesp <- sort_smooth_roc(sesp)
   # anchor SE/SP at 0/100
   sesp$specificities <- c(0, as.vector(sesp$specificities), ifelse(roc$percent, 100, 1))
   sesp$sensitivities <- c(ifelse(roc$percent, 100, 1), as.vector(sesp$sensitivities), 0)
-  attr(sesp, "roc") <- roc_utils_bare_curve(roc) # keep the original roc. May be useful in CI.
-  sesp$percent <- roc$percent # keep some basic roc specifications
+  attr(sesp, "roc") <- roc_utils_bare_curve(roc)
+  sesp$percent <- roc$percent
   sesp$direction <- roc$direction
   sesp$call <- match.call()
   # keep smoothing arguments (for print and bootstrap)
@@ -102,7 +102,6 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
     }
   }
 
-  # if there was an auc and a ci, re-do them
   if (!is.null(roc$auc) && reuse.auc) {
     args <- attributes(roc$auc)
     args$roc <- NULL
@@ -245,7 +244,6 @@ smooth_roc_fitdistr <- function(roc, n, densfun.controls, densfun.cases, start.c
     }
   }
 
-  # store function name in fitting results
   if (mode(densfun.controls) != "function") {
     fit.controls$densfun <- densfun.controls
   }

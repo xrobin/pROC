@@ -174,7 +174,6 @@ roc_utils_confint_points <- function(x, by, kinds = c("se", "sp", "thresholds", 
   if (nrow(x) == 0) {
     stop(sprintf("%s() has no confidence interval to draw: the confint result has no rows.", by), call. = FALSE)
   }
-  # The specificity and the sensitivity, under any of their names
   sp.name <- parm[roc_utils_is_specificity(parm)][1]
   se.name <- parm[roc_utils_is_sensitivity(parm)][1]
   named <- length(input) == 1 && is.na(input) && !is.numeric(x$x)

@@ -41,11 +41,9 @@ roc_utils_draw_auc_polygon <- function(roc, auc, col = "gainsboro", lty = par("l
     x.all <- sp
     y.all <- se
   }
-  # find the SEs and SPs in the interval
   in.window <- roc_utils_partial_auc_window(x.all, partial.auc)
   x.int <- x.all[in.window]
   y.int <- y.all[in.window]
-  # if a limit is not exactly present in the curve, interpolate it
   upper <- roc_utils_interpolate_partial_auc_boundary(x.all, y.all, partial.auc[1])
   if (!is.null(upper)) {
     x.int <- c(x.int, upper$x)
