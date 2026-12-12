@@ -508,7 +508,8 @@ roc_utils_max_thresholds_idx <- function(thresholds, sp, se, ncontrols, ncases, 
   }
   idx <- if (is.unsorted(sp)) rev(seq_along(sp)) else seq_along(sp)
   o <- idx[order(tn[idx], -tp[idx])]
-  o <- o[!duplicated(cbind(tn[o], tp[o]))]
+  # Sorted: duplicated points are next to each other
+  o <- o[c(TRUE, diff(tn[o]) != 0 | diff(tp[o]) != 0)]
   n <- length(o)
   dtn <- c(1, diff(tn[o]), 0)
   dtp <- c(0, diff(tp[o]), -1)

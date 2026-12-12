@@ -603,6 +603,8 @@ test_that("coords with x = 'convex hull' compares each threshold with all the ot
   pred <- ordered(c("a", "a", "b", "d", "d", "e", "e", "b", "d", "e"), levels = letters[1:5])
   r <- roc(c(0, 0, 0, 0, 1, 1, 1, 0, 1, 1), pred, quiet = TRUE)
   expect_equal(as.character(coords(r, "convex hull", ret = "threshold")$threshold), c("c", "d", "e"))
+  # "local maximas" reports the point once, with its first threshold as in 1.19.1
+  expect_equal(as.character(coords(r, "local maximas", ret = "threshold")$threshold), c("c", "e"))
   staircase <- list(controls = 1:10, cases = c(6.5, 8.5, 11, 12), direction = "<")
   expect_equal(do.call(hull, staircase), c(6.25, 10.5))
   # Within the partial AUC
