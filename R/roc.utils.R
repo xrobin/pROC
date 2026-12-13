@@ -99,7 +99,7 @@ roc_utils_weighted_median <- function(x, weights = NULL) {
   cumulated <- cumsum(weights[o])
   half <- cumulated[length(x)] / 2
   # the middle of the values reaching and exceeding half the weight
-  (x[match(TRUE, cumulated >= half)] + x[match(TRUE, cumulated > half)]) / 2
+  mean(x[c(match(TRUE, cumulated >= half), match(TRUE, cumulated > half))])
 }
 
 # Validates the observation weights of 'response' (roc, multiclass.roc) and
