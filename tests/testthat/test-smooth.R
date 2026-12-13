@@ -385,6 +385,9 @@ test_that("the binormal fit converges where Newton steps of the observed informa
   r <- roc(controls = rep(c(1, 3, 4, 5), c(22, 2, 1, 13)), cases = rep(2:4, c(96, 2417, 487)), quiet = TRUE)
   s <- smooth(r)
   expect_equal(s$binormal[c("a", "b", "logLik")], list(a = 12.138173, b = 40.957494, logLik = -1774.9012647), tolerance = 1e-5)
+})
+
+test_that("the binormal fit converges from the ML cut-points where it did not from the pooled proportions", {
   r <- roc(
     controls = rep(c(-9, -7, -4, 0, 7, 9, 10, 11, 12, 15, 16), c(1, 1, 3, 1, 1, 3, 3, 2, 2, 2, 1)),
     cases = rep(-4:6, c(10, 42, 113, 205, 234, 196, 133, 46, 19, 1, 1)), quiet = TRUE

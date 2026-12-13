@@ -263,8 +263,9 @@ binormal_step <- function(theta, k, l, observed) {
 # p. 490, Eq. 7), theta + A^-1 score halved until the log-likelihood does
 # not decrease, approaches the maximum. It can stall close to it, where
 # the expected information differs from the curvature of the
-# log-likelihood: Newton steps with the observed information finish, until
-# a full step gains (score . step, twice the expected increase of the
+# log-likelihood: Newton steps with the observed information finish (a
+# scoring step where the observed information gives no ascent direction),
+# until a full step gains (score . step, twice the expected increase of the
 # log-likelihood) no more than the rounding slack of the log-likelihood.
 # The step itself can stay above any fixed precision when the rounding of
 # the score dominates (very unbalanced data, n0 / n1 > 1e7); the full step
