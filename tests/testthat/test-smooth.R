@@ -364,7 +364,7 @@ test_that("the starting cut-points of the binormal fit are the ML cut-points of 
     k * pnorm(t, log.p = TRUE) + (n.controls - k) * pnorm(t, lower.tail = FALSE, log.p = TRUE) +
       l * pnorm(b * t - a, log.p = TRUE) + (n.cases - l) * pnorm(b * t - a, lower.tail = FALSE, log.p = TRUE)
   }
-  # the last two starts have cut-points beyond -10 and 10, and beyond -1e5
+  # the last two starts have cut-points below -100 and -1e5
   for (start in list(c(a = 1.5, b = 0.8), c(a = 0.3, b = 25), c(a = -0.42, b = 0.01), c(a = -0.42, b = 1e-5))) {
     a <- start[["a"]]
     b <- start[["b"]]

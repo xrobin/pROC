@@ -86,9 +86,9 @@ static double binormalCutpointScore(double t, double kBelow, double lBelow, doub
 
 // The root of the decreasing function f between lower and upper, where
 // f(lower) > 0 > f(upper), by the procedure zero of Brent (1973, ch. 4,
-// sec. 6, p. 58) with t = 0, changed in two ways: it stops when the bracket
-// [b, c] cannot be halved, and a step that would not land strictly inside
-// the bracket is replaced by a bisection.
+// sec. 6, p. 58) with t = 0 and macheps = DBL_EPSILON, changed in two ways:
+// it stops when the bracket [b, c] cannot be halved, and a step that would
+// not land strictly inside the bracket is replaced by a bisection.
 template <typename F>
 static double brentZero(double lower, double upper, double fLower, double fUpper, F f) {
   double a = lower, fa = fLower, b = upper, fb = fUpper;
@@ -194,8 +194,8 @@ NumericVector binormalStartCutpointsCpp(NumericVector kBelow, NumericVector lBel
       z[i] = brentZero(lower, upper, fLower, fUpper, f);
     }
     // The score increases with kBelow and lBelow, so the roots are
-    // strictly increasing: two less than a double apart take neighbouring
-    // doubles.
+    // strictly increasing: two closer than the spacing of doubles, or put
+    // out of order by rounding, take neighbouring doubles.
     if (i > 0 && !(z[i] > z[i - 1])) {
       z[i] = std::nextafter(z[i - 1], R_PosInf);
     }
