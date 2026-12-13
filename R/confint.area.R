@@ -58,7 +58,7 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
       roc$percent <- FALSE
       aucs <- roc_utils_drop_na_replicates(
         bootstrap.replicates(boot.n, bootstrap.replicate,
-          roc = roc, stratified = boot.stratified,
+          roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
           statistic = bootstrap.auc, auc.args = bootstrap.auc.args(curve$auc), na = NA_real_,
           smoothing.args = curve$smoothing.args,
           FUN.VALUE = NA_real_, progress = progress, cl = cl

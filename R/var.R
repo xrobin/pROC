@@ -136,14 +136,14 @@ var_roc_bootstrap <- function(roc, boot.n, boot.stratified, progress = FALSE, cl
     non.smoothed.roc <- attr(roc, "roc")
     non.smoothed.roc$percent <- FALSE # as we did earlier for the smoothed.roc
     aucs <- bootstrap.replicates(boot.n, bootstrap.replicate,
-      roc = non.smoothed.roc, stratified = boot.stratified,
+      roc = roc_utils_sort_for_resampling(non.smoothed.roc, boot.stratified), stratified = boot.stratified,
       statistic = bootstrap.auc, auc.args = bootstrap.auc.args(roc$auc), na = NA_real_,
       smoothing.args = roc$smoothing.args,
       FUN.VALUE = NA_real_, progress = progress, cl = cl
     )
   } else {
     aucs <- bootstrap.replicates(boot.n, bootstrap.replicate,
-      roc = roc, stratified = boot.stratified,
+      roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
       statistic = bootstrap.auc, auc.args = bootstrap.auc.args(roc$auc), na = NA_real_,
       FUN.VALUE = NA_real_, progress = progress, cl = cl
     )

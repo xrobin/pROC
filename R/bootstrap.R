@@ -23,7 +23,9 @@ bootstrap.cov <- function(roc1, roc2, boot.n, boot.stratified, boot.return, smoo
                           progress = FALSE, cl = NULL, test = "boot") {
   # One column per replicate, holding the statistic of each curve.
   resampled.values <- bootstrap.replicates(boot.n, bootstrap.test.replicate,
-    roc1 = roc1, roc2 = roc2, stratified = boot.stratified, test = test,
+    roc1 = roc_utils_sort_for_resampling(roc1, boot.stratified),
+    roc2 = roc_utils_sort_for_resampling(roc2, boot.stratified),
+    stratified = boot.stratified, test = test,
     x = NULL, paired = TRUE, smoothing.args = smoothing.args,
     FUN.VALUE = c(NA_real_, NA_real_), progress = progress, cl = cl
   )
@@ -42,7 +44,8 @@ bootstrap.cov <- function(roc1, roc2, boot.n, boot.stratified, boot.return, smoo
 bootstrap.list <- function(rocs, smoothing.args, paired, boot.n, boot.stratified, progress = FALSE, cl = NULL,
                            type = NULL) {
   resampled.values <- bootstrap.replicates(boot.n, bootstrap.list.replicate,
-    rocs = rocs, smoothing.args = smoothing.args, paired = paired, stratified = boot.stratified, type = type,
+    rocs = lapply(rocs, roc_utils_sort_for_resampling, boot.stratified),
+    smoothing.args = smoothing.args, paired = paired, stratified = boot.stratified, type = type,
     FUN.VALUE = rep(NA_real_, length(rocs)), progress = progress, cl = cl
   )
   roc_utils_drop_na_replicates(resampled.values, margin = 2L)
@@ -52,7 +55,9 @@ bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified,
                            progress = FALSE, cl = NULL) {
   # One column per replicate, holding the statistic of each curve.
   resampled.values <- bootstrap.replicates(boot.n, bootstrap.test.replicate,
-    roc1 = roc1, roc2 = roc2, stratified = boot.stratified, test = test,
+    roc1 = roc_utils_sort_for_resampling(roc1, boot.stratified),
+    roc2 = roc_utils_sort_for_resampling(roc2, boot.stratified),
+    stratified = boot.stratified, test = test,
     x = x, paired = paired, smoothing.args = smoothing.args,
     FUN.VALUE = c(NA_real_, NA_real_), progress = progress, cl = cl
   )
@@ -371,15 +376,107 @@ roc_utils_resample <- function(roc, stratified, idx = roc_utils_resample_idx(roc
   )
 }
 
-# The ROC curve of a resample (roc_utils_resample()), with every field
-# consistent with the resampled data. Returns a 'roc' ready for auc(),
-# coords() or smooth().
-roc_utils_resampled_roc <- function(roc, resampled) {
-  weights <- roc_utils_class_weights(resampled)
-  points <- roc_utils_curve_points(resampled$controls, resampled$cases, roc$direction,
-    scale = ifelse(roc$percent, 100, 1),
-    weights.controls = weights$controls, weights.cases = weights$cases
-  )
+# Prepares a curve for its bootstrap replicates: sorting the predictor is
+# most of the cost of a curve, and the values of a resample are those of the
+# curve, so the callers of bootstrap.replicates() sort them once, here, and
+# each replicate only counts the observations it drew at each value
+# (roc_utils_resampled_points()). Adds to a curve with a numeric predictor
+# and without observation weights:
+# sorted$values: the distinct values of the predictor, in the order of
+#   roc_utils_curve_points();
+# sorted$controls, sorted$cases: for stratified resamples, the position in
+#   'values' of each control and case;
+# sorted$observations: for non-stratified resamples, the position of each
+#   observation, negative for the controls and NA for an observation that
+#   roc_utils_resample() puts in neither class.
+# Any other curve is returned as it is: its replicates build their curves
+# from the resampled observations.
+roc_utils_sort_for_resampling <- function(roc, stratified) {
+  if (roc_utils_is_ordered_roc(roc) || !is.null(roc$weights)) {
+    return(roc)
+  }
+  # What roc_utils_resample() draws from. The vectors below are as long as
+  # the predictor: each is released as soon as it is not needed
+  predictor <- if (stratified) {
+    roc_utils_combine_predictor(roc$controls, roc$cases)
+  } else {
+    roc_utils_combine_predictor(roc$predictor)
+  }
+  predictor.order <- order(predictor, decreasing = roc$direction == "<")
+  predictor <- predictor[predictor.order]
+  first <- !duplicated(predictor)
+  values <- predictor[first]
+  predictor <- NULL
+  position <- integer(length(first))
+  position[predictor.order] <- cumsum(first)
+  predictor.order <- first <- NULL
+  if (stratified) {
+    n.controls <- length(roc$controls)
+    roc$sorted <- list(
+      values = values,
+      controls = position[seq_len(n.controls)],
+      cases = position[n.controls + seq_along(roc$cases)]
+    )
+  } else {
+    side <- c(-1L, 1L)[match(roc$response, roc$levels[1:2])]
+    roc$sorted <- list(values = values, observations = position * side)
+  }
+  roc
+}
+
+# The thresholds, sensitivities (se) and specificities (sp) of the resample
+# 'idx' (roc_utils_resample_idx()) of a curve, as roc_utils_curve_points()
+# gives them for the resampled controls and cases. 'sorted', 'direction' and
+# 'scale' are those of the curve (roc_utils_sort_for_resampling()).
+roc_utils_resampled_points <- function(sorted, idx, direction, scale) {
+  n.values <- length(sorted$values)
+  # The number of controls and cases drawn at each value: tabulate() counts
+  # the positive positions only, and no NA. As in roc_utils_curve_points(),
+  # each vector as long as the predictor is released as soon as it is not
+  # needed.
+  if (is.null(idx$observations)) {
+    fp <- tabulate(sorted$controls[idx$controls], n.values)
+    tp <- tabulate(sorted$cases[idx$cases], n.values)
+  } else {
+    observations <- sorted$observations[idx$observations]
+    tp <- tabulate(observations, n.values)
+    fp <- tabulate(-observations, n.values)
+    observations <- NULL
+  }
+  ncontrols <- sum(fp)
+  ncases <- sum(tp)
+  # One point per value that was drawn
+  drawn <- which(fp > 0L | tp > 0L)
+  fp <- cumsum(fp)[drawn]
+  tp <- cumsum(tp)[drawn]
+  values <- sorted$values[drawn]
+  drawn <- NULL
+  se <- c(0, roc_utils_weighted_rate(tp, ncases, scale))
+  tp <- NULL
+  sp <- c(scale, roc_utils_weighted_rate(ncontrols - fp, ncontrols, scale))
+  fp <- NULL
+  if (direction == "<") {
+    se <- rev(se)
+    sp <- rev(sp)
+    values <- rev(values)
+  }
+  list(thresholds = roc_utils_thresholds_numeric(values, direction), se = se, sp = sp)
+}
+
+# The ROC curve of a resample (roc_utils_resample()) drawn with 'idx', with
+# every field consistent with the resampled data. Returns a 'roc' ready for
+# auc(), coords() or smooth().
+roc_utils_resampled_roc <- function(roc, resampled, idx) {
+  if (is.null(roc$sorted)) {
+    weights <- roc_utils_class_weights(resampled)
+    points <- roc_utils_curve_points(resampled$controls, resampled$cases, roc$direction,
+      scale = ifelse(roc$percent, 100, 1),
+      weights.controls = weights$controls, weights.cases = weights$cases
+    )
+  } else {
+    points <- roc_utils_resampled_points(roc$sorted, idx, roc$direction, ifelse(roc$percent, 100, 1))
+    roc$sorted <- NULL
+  }
   roc$controls <- resampled$controls
   roc$cases <- resampled$cases
   roc$predictor <- resampled$predictor
@@ -427,7 +524,7 @@ bootstrap.resampled.curve <- function(roc, stratified, smoothing.args = NULL,
   if (!curve) {
     return(resampled)
   }
-  resampled <- roc_utils_resampled_roc(roc, resampled)
+  resampled <- roc_utils_resampled_roc(roc, resampled, idx)
   if (is.null(smoothing.args)) {
     return(resampled)
   }
@@ -599,7 +696,7 @@ ci_auc_bootstrap <- function(roc, conf.level, sides, boot.n, boot.stratified, pr
                              cl = NULL) {
   aucs <- roc_utils_drop_na_replicates(
     bootstrap.replicates(boot.n, bootstrap.replicate,
-      roc = roc, stratified = boot.stratified,
+      roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
       statistic = bootstrap.auc, auc.args = bootstrap.auc.args(roc$auc), na = NA_real_,
       FUN.VALUE = NA_real_, progress = progress, cl = cl
     )
@@ -620,7 +717,7 @@ bootstrap.pr.statistic <- function(curve, type) {
 bootstrap.pr.area <- function(area, boot.n, boot.stratified, progress = FALSE, cl = NULL) {
   roc_utils_drop_na_replicates(
     bootstrap.replicates(boot.n, bootstrap.replicate,
-      roc = attr(area, "roc"), stratified = boot.stratified,
+      roc = roc_utils_sort_for_resampling(attr(area, "roc"), boot.stratified), stratified = boot.stratified,
       statistic = bootstrap.pr.statistic, type = class(area), na = NA_real_,
       FUN.VALUE = NA_real_, progress = progress, cl = cl
     )

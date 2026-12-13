@@ -40,13 +40,13 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
   boot.n <- roc_utils_check_boot_n(boot.n)
   perfs <- if (of == "se") {
     bootstrap.replicates(boot.n, bootstrap.replicate,
-      roc = roc, stratified = boot.stratified,
+      roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
       statistic = bootstrap.se, sp = at, na = na, smoothing.args = smoothing.args,
       FUN.VALUE = na, simplify = "rows", progress = progress, cl = cl
     )
   } else {
     bootstrap.replicates(boot.n, bootstrap.replicate,
-      roc = roc, stratified = boot.stratified,
+      roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
       statistic = bootstrap.sp, se = at, na = na, smoothing.args = smoothing.args,
       FUN.VALUE = na, simplify = "rows", progress = progress, cl = cl
     )
@@ -252,7 +252,7 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
   na <- bootstrap.coords.na(x, ret)
   boot.n <- roc_utils_check_boot_n(boot.n)
   perfs <- bootstrap.replicates(boot.n, bootstrap.replicate,
-    roc = roc, stratified = boot.stratified,
+    roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
     statistic = bootstrap.coords, x = x, input = input, ret = ret,
     best.method = best.method, best.weights = best.weights,
     best.policy = best.policy, interpolate = interpolate, window = window,
