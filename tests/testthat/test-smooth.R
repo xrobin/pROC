@@ -265,16 +265,20 @@ test_that("binormal smoothing of degenerate data is not smoothable", {
   expect_error(smooth(roc(mtcars$am, predict(m, type = "response"), quiet = TRUE)), msg, fixed = TRUE)
   # All have sensitivity 0.75
   expect_error(smooth(roc(controls = c(1, 2, 3, 4), cases = c(0, 10, 11, 12), quiet = TRUE)), msg, fixed = TRUE)
-  # Sensitivities that differ by 1 / 3e7: lm() drops the slope. The points of
-  # a curve of 3 controls and 3e7 cases, too large to build here
-  curve <- list(
-    specificities = c(0, 0, 1, 2, 2, 3, 3) / 3, percent = FALSE,
-    sensitivities = c(3e7, 2.52e7, 2.52e7, 2.52e7, 2.52e7 - 1, 2.52e7 - 1, 0) / 3e7
-  )
-  expect_error(pROC:::smooth_roc_binormal(curve, 512), msg, fixed = TRUE)
   # Curves with more than one specificity and sensitivity are smoothed
   expect_equal(as.numeric(smooth(r.s100b)$auc), 0.73326529350349867, tolerance = 1e-10)
   expect_equal(as.numeric(smooth(r.wfns)$auc), 0.84524540402164394, tolerance = 1e-10)
+})
+
+test_that("binormal smoothing fits sensitivities closer than the rank tolerance of lm()", {
+  # The categories of 3 controls and 3e7 cases, too large to build here:
+  # the sensitivities of the points differ by 1 / 3e7
+  k <- c(0, 1, 0, 1, 0, 1, 0)
+  l <- c(4.8e6, 0, 1, 0, 1, 0, 3e7 - 4.8e6 - 2)
+  df <- data.frame(sp = qnorm(cumsum(k)[-7] / 3), se = qnorm(1 - cumsum(l)[-7] / 3e7))
+  start <- pROC:::binormal_ls(df[is.finite(df$sp) & is.finite(df$se), ])
+  expect_true(all(is.finite(start)) && start[["b"]] > 0)
+  expect_true(pROC:::binormal_fit(k, l, start)$converged)
 })
 
 test_that("binormal smoothing is the maximum-likelihood fit of the binormal model", {

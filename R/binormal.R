@@ -39,12 +39,11 @@ smooth_roc_binormal <- function(roc, n) {
   if (dim(df)[1] <= 1) {
     stop("ROC curve not smoothable (not enough points).")
   }
-  start <- binormal_ls(df)
-  if (smooth_roc_binormal_degenerate(df) || anyNA(start)) {
+  if (smooth_roc_binormal_degenerate(df)) {
     stop("ROC curve not smoothable (degenerate data).")
   }
   categories <- binormal_categories(roc)
-  fit <- binormal_fit(categories$controls, categories$cases, start)
+  fit <- binormal_fit(categories$controls, categories$cases, binormal_ls(df))
   if (!fit$converged) {
     stop("ROC curve not smoothable (the binormal fit did not converge).")
   }
@@ -66,10 +65,10 @@ smooth_roc_binormal <- function(roc, n) {
 # qnorm(sp) = c0 + c1 * qnorm(se): as qnorm(FPF) = -qnorm(sp), its a and b
 # in qnorm(TPF) = a + b * qnorm(FPF) are a = -c0 / c1 and b = -1 / c1.
 # The points of a ROC curve go down, so b > 0 unless they are degenerate.
-# a and b are NA when lm() finds the sensitivities constant to its
-# precision and drops the slope.
+# tol = 0: the slope of sensitivities that differ by less than the rank
+# tolerance of lm() is estimated, not dropped (NA).
 binormal_ls <- function(df) {
-  co <- unname(coefficients(lm(sp ~ se, df)))
+  co <- unname(coefficients(lm(sp ~ se, df, tol = 0)))
   c(a = -co[1] / co[2], b = -1 / co[2])
 }
 
@@ -972,8 +971,7 @@ proper_binormal_start <- function(k, l) {
   # The sign of c: from the least-squares fit; for degenerate data, from its
   # limit: a vertical line (one specificity) has b = Inf, so c = 1, and a
   # horizontal line (one sensitivity) b = 0, so c = -1. A single point has
-  # no line, nor points whose sensitivities lm() finds constant: both signs
-  # are tried.
+  # no line: both signs are tried.
   signs <- c(-1, 1)
   if (length(unique(df$sp)) == 1 && length(unique(df$se)) > 1) {
     signs <- 1
@@ -983,7 +981,7 @@ proper_binormal_start <- function(k, l) {
     params <- binormal_ls(df)
     a <- params[["a"]]
     b <- params[["b"]]
-    if (isTRUE(b > 0)) {
+    if (b > 0) {
       # M&P p. 9, Eq. 26, and p. 11, Eq. 32
       start <- c(da = sqrt(2) * a / sqrt(1 + b^2), c = (b - 1) / (b + 1))
       if (abs(start[["c"]]) <= 2 * start[["da"]]) {
