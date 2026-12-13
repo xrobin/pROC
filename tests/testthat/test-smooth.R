@@ -354,26 +354,46 @@ test_that("the binormal fit starts from cut-points far from 0", {
   expect_equal(s$binormal$cutpoints, c(-3.0906280, 3.4032969, 370.35230), tolerance = 1e-7)
 })
 
-test_that("the starting cut-points of the binormal fit give the observed cumulative proportions", {
+test_that("the starting cut-points of the binormal fit are the ML cut-points of each dichotomy", {
   n.controls <- 7
-  n.cases <- 38
-  pooled <- c(10, 28, 31, 43) / 45
-  expected <- function(z, a, b) (n.controls * pnorm(z) + n.cases * pnorm(b * z - a)) / 45
-  # the second start has cut-points beyond -10 and 10, the last one beyond
-  # -1e5 and 1e5
-  for (start in list(c(a = 1.5, b = 0.8), c(a = -0.42, b = 0.1), c(a = 0.3, b = 25), c(a = -0.42, b = 1e-5))) {
-    z <- pROC:::binormal_start_cutpoints(pooled, start[["a"]], start[["b"]], n.controls, n.cases)
-    expect_equal(expected(z, start[["a"]], start[["b"]]), pooled, tolerance = 1e-10)
-    expect_false(is.unsorted(z, strictly = TRUE))
+  n.cases <- 34
+  # no control below the first cut-point, all the cases below the last one
+  k.below <- c(0, 3, 5, 5)
+  l.below <- c(4, 4, 14, 34)
+  loglik <- function(t, k, l, a, b) {
+    k * pnorm(t, log.p = TRUE) + (n.controls - k) * pnorm(t, lower.tail = FALSE, log.p = TRUE) +
+      l * pnorm(b * t - a, log.p = TRUE) + (n.cases - l) * pnorm(b * t - a, lower.tail = FALSE, log.p = TRUE)
   }
-  # as the roots of uniroot
-  roots <- vapply(pooled, function(p) {
-    uniroot(function(z) expected(z, 1.5, 0.8) - p, c(-10, 10), tol = 1e-12)$root
-  }, numeric(1))
-  expect_equal(pROC:::binormal_start_cutpoints(pooled, 1.5, 0.8, n.controls, n.cases), roots, tolerance = 1e-10)
-  # two roots 5e-13 apart stay in order
-  z <- pROC:::binormal_start_cutpoints(c(384105, 403855, 403856, 406603) / 430330, 714665800, 455134150, 407833, 22497)
+  # the last two starts have cut-points below -100 and -1e5
+  for (start in list(c(a = 1.5, b = 0.8), c(a = 0.3, b = 25), c(a = -0.42, b = 0.01), c(a = -0.42, b = 1e-5))) {
+    a <- start[["a"]]
+    b <- start[["b"]]
+    z <- pROC:::binormal_start_cutpoints(k.below, l.below, a, b, n.controls, n.cases)
+    expect_false(is.unsorted(z, strictly = TRUE))
+    for (i in seq_along(z)) {
+      h <- 1e-6 * max(1, abs(z[i]))
+      expect_gt(loglik(z[i], k.below[i], l.below[i], a, b), loglik(z[i] - h, k.below[i], l.below[i], a, b))
+      expect_gt(loglik(z[i], k.below[i], l.below[i], a, b), loglik(z[i] + h, k.below[i], l.below[i], a, b))
+    }
+  }
+  # roots less than a double apart stay in order
+  z <- pROC:::binormal_start_cutpoints(c(384105, 384105, 384106, 384106), c(19999, 20000, 20000, 20001), 714665800, 455134150, 407833, 22497)
   expect_false(is.unsorted(z, strictly = TRUE))
+})
+
+test_that("the binormal fit converges where Newton steps of the observed information are not ascent directions", {
+  r <- roc(controls = rep(c(1, 3, 4, 5), c(22, 2, 1, 13)), cases = rep(2:4, c(96, 2417, 487)), quiet = TRUE)
+  s <- smooth(r)
+  expect_equal(s$binormal[c("a", "b", "logLik")], list(a = 12.138173, b = 40.957494, logLik = -1774.9012647), tolerance = 1e-5)
+})
+
+test_that("the binormal fit converges from the ML cut-points where it did not from the pooled proportions", {
+  r <- roc(
+    controls = rep(c(-9, -7, -4, 0, 7, 9, 10, 11, 12, 15, 16), c(1, 1, 3, 1, 1, 3, 3, 2, 2, 2, 1)),
+    cases = rep(-4:6, c(10, 42, 113, 205, 234, 196, 133, 46, 19, 1, 1)), quiet = TRUE
+  )
+  s <- smooth(r)
+  expect_equal(s$binormal[c("a", "b", "logLik")], list(a = 26.058018, b = 42.257661, logLik = -1141.2364841), tolerance = 1e-7)
 })
 
 test_that("binormal smoothing of ordered predictors does not depend on unused levels", {

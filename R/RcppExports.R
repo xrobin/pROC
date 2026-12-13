@@ -5,6 +5,10 @@ binormalTridiagonalSolveCpp <- function(tDiag, tOff, y) {
     .Call(`_pROC_binormalTridiagonalSolveCpp`, tDiag, tOff, y)
 }
 
+binormalStartCutpointsCpp <- function(kBelow, lBelow, a, b, nControls, nCases) {
+    .Call(`_pROC_binormalStartCutpointsCpp`, kBelow, lBelow, a, b, nControls, nCases)
+}
+
 delongPlacementsCpp <- function(roc) {
     .Call(`_pROC_delongPlacementsCpp`, roc)
 }

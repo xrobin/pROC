@@ -22,6 +22,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// binormalStartCutpointsCpp
+NumericVector binormalStartCutpointsCpp(NumericVector kBelow, NumericVector lBelow, double a, double b, double nControls, double nCases);
+RcppExport SEXP _pROC_binormalStartCutpointsCpp(SEXP kBelowSEXP, SEXP lBelowSEXP, SEXP aSEXP, SEXP bSEXP, SEXP nControlsSEXP, SEXP nCasesSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type kBelow(kBelowSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type lBelow(lBelowSEXP);
+    Rcpp::traits::input_parameter< double >::type a(aSEXP);
+    Rcpp::traits::input_parameter< double >::type b(bSEXP);
+    Rcpp::traits::input_parameter< double >::type nControls(nControlsSEXP);
+    Rcpp::traits::input_parameter< double >::type nCases(nCasesSEXP);
+    rcpp_result_gen = Rcpp::wrap(binormalStartCutpointsCpp(kBelow, lBelow, a, b, nControls, nCases));
+    return rcpp_result_gen;
+END_RCPP
+}
 // delongPlacementsCpp
 List delongPlacementsCpp(List roc);
 RcppExport SEXP _pROC_delongPlacementsCpp(SEXP rocSEXP) {
@@ -35,6 +50,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_pROC_binormalTridiagonalSolveCpp", (DL_FUNC) &_pROC_binormalTridiagonalSolveCpp, 3},
+    {"_pROC_binormalStartCutpointsCpp", (DL_FUNC) &_pROC_binormalStartCutpointsCpp, 6},
     {"_pROC_delongPlacementsCpp", (DL_FUNC) &_pROC_delongPlacementsCpp, 1},
     {NULL, NULL, 0}
 };

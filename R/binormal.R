@@ -123,39 +123,22 @@ binormal_fit <- function(k, l, start) {
   I <- length(k)
   a <- start[["a"]]
   b <- start[["b"]]
-  # Initial cut-points: where the expected cumulative proportion of all the
-  # observations under the start curve reaches the observed one. (D&A
-  # p. 490 take the controls' cumulative proportions, which the runs of
-  # cases would leave tied: "then the matrix {a_ij} will have infinite
-  # terms", G&M p. 133.)
-  z <- binormal_start_cutpoints(cumsum(k + l)[-I] / sum(k, l), a, b, sum(k), sum(l))
+  # Initial cut-points: the ML estimate of each one given a and b (MH&S
+  # p. 1039, Eq. 14). (D&A p. 490 take the controls' cumulative
+  # proportions, which the runs of cases would leave tied, "and
+  # consequently the matrix {a_ij} will have infinite terms", G&M p. 133.)
+  z <- binormal_start_cutpoints(cumsum(k)[-I], cumsum(l)[-I], a, b, sum(k), sum(l))
   binormal_scoring(c(a, b, z), k, l)
 }
 
-# The cut-points z where the expected cumulative proportion of all the
-# observations under the curve (a, b),
-# (n.controls * pnorm(z) + n.cases * pnorm(b * z - a)) / n, is 'pooled'.
-# It is a weighted mean of the proportions of the controls and of the cases,
-# both increasing with z: each root is between the cut-point that gives its
-# proportion of the controls alone, qnorm(pooled), and the one that gives it
-# of the cases alone. These intervals are halved, all at once, until they
-# cannot be halved: two roots, however close, are never out of order.
-binormal_start_cutpoints <- function(pooled, a, b, n.controls, n.cases) {
-  n <- n.controls + n.cases
-  z.controls <- qnorm(pooled)
-  z.cases <- (z.controls + a) / b
-  lower <- pmin(z.controls, z.cases)
-  upper <- pmax(z.controls, z.cases)
-  repeat {
-    z <- (lower + upper) / 2
-    wide <- which(z > lower & z < upper)
-    if (length(wide) == 0) {
-      return(z)
-    }
-    below <- (n.controls * pnorm(z[wide]) + n.cases * pnorm(b * z[wide] - a)) / n < pooled[wide]
-    lower[wide[below]] <- z[wide[below]]
-    upper[wide[!below]] <- z[wide[!below]]
-  }
+# The cut-points t that maximize the likelihood of each dichotomy of the
+# categories given a and b: the roots of MH&S Eq. 14, with k.below and
+# l.below the controls and cases below each one (MH&S Eq. 15). The
+# controls' term alone has its root at qnorm(k.below / n.controls), the
+# cases' term at (qnorm(l.below / n.cases) + a) / b, and both decrease with
+# t: the root is between the two, and increases with k.below and l.below.
+binormal_start_cutpoints <- function(k.below, l.below, a, b, n.controls, n.cases) {
+  binormalStartCutpointsCpp(k.below, l.below, a, b, n.controls, n.cases)
 }
 
 # Log-likelihood (D&A Eq. 3) at theta = c(a, b, cut-points); -Inf outside
@@ -280,8 +263,9 @@ binormal_step <- function(theta, k, l, observed) {
 # p. 490, Eq. 7), theta + A^-1 score halved until the log-likelihood does
 # not decrease, approaches the maximum. It can stall close to it, where
 # the expected information differs from the curvature of the
-# log-likelihood: Newton steps with the observed information finish, until
-# a full step gains (score . step, twice the expected increase of the
+# log-likelihood: Newton steps with the observed information finish (a
+# scoring step where the observed information gives no ascent direction),
+# until a full step gains (score . step, twice the expected increase of the
 # log-likelihood) no more than the rounding slack of the log-likelihood.
 # The step itself can stay above any fixed precision when the rounding of
 # the score dominates (very unbalanced data, n0 / n1 > 1e7); the full step
@@ -311,6 +295,11 @@ binormal_scoring <- function(theta, k, l) {
   }
   for (iteration in 1:50) {
     st <- binormal_step(theta, k, l, observed = TRUE)
+    if (!is.null(st) && st$gain <= 0) {
+      # the observed information is not positive definite here: the
+      # Newton step is not an ascent direction, the scoring step is
+      st <- binormal_step(theta, k, l, observed = FALSE)
+    }
     if (is.null(st)) {
       break
     }
