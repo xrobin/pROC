@@ -69,6 +69,14 @@ test_that("the proper fit smooths the degenerate data of issue #152", {
   expect_true(start[["c"]] > 0.5)
 })
 
+test_that("the proper fit starts from sensitivities that lm() finds constant", {
+  # Categories of 3 controls and 3e7 cases, whose sensitivities differ by
+  # 1 / 3e7: lm() drops the slope of the least-squares fit
+  start <- pROC:::proper_binormal_start(c(0, 1, 0, 1, 0, 1, 0), c(4.8e6, 0, 1, 0, 1, 0, 3e7 - 4.8e6 - 2))
+  expect_identical(start[["da"]], 0)
+  expect_true(start[["c"]] < 0)
+})
+
 test_that("proper fits of the aSAH curves", {
   s <- proper.s100b
   expect_equal(as.numeric(s$auc), 0.73339, tolerance = 1e-5)

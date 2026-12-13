@@ -265,6 +265,13 @@ test_that("binormal smoothing of degenerate data is not smoothable", {
   expect_error(smooth(roc(mtcars$am, predict(m, type = "response"), quiet = TRUE)), msg, fixed = TRUE)
   # All have sensitivity 0.75
   expect_error(smooth(roc(controls = c(1, 2, 3, 4), cases = c(0, 10, 11, 12), quiet = TRUE)), msg, fixed = TRUE)
+  # Sensitivities that differ by 1 / 3e7: lm() drops the slope. The points of
+  # a curve of 3 controls and 3e7 cases, too large to build here
+  curve <- list(
+    specificities = c(0, 0, 1, 2, 2, 3, 3) / 3, percent = FALSE,
+    sensitivities = c(3e7, 2.52e7, 2.52e7, 2.52e7, 2.52e7 - 1, 2.52e7 - 1, 0) / 3e7
+  )
+  expect_error(pROC:::smooth_roc_binormal(curve, 512), msg, fixed = TRUE)
   # Curves with more than one specificity and sensitivity are smoothed
   expect_equal(as.numeric(smooth(r.s100b)$auc), 0.73326529350349867, tolerance = 1e-10)
   expect_equal(as.numeric(smooth(r.wfns)$auc), 0.84524540402164394, tolerance = 1e-10)
