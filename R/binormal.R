@@ -294,6 +294,11 @@ binormal_scoring <- function(theta, k, l) {
   }
   for (iteration in 1:50) {
     st <- binormal_step(theta, k, l, observed = TRUE)
+    if (!is.null(st) && st$gain <= 0) {
+      # the observed information is not positive definite here: the
+      # Newton step is not an ascent direction, the scoring step is
+      st <- binormal_step(theta, k, l, observed = FALSE)
+    }
     if (is.null(st)) {
       break
     }
