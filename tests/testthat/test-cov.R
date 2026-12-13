@@ -331,3 +331,8 @@ test_that("cov checks 'method' before returning 0 for unpaired curves", {
   expect_error(cov(r.s100b, unpaired, method = "foo", paired = FALSE), "'arg' should be one of")
   expect_equal(cov(r.s100b, unpaired, method = "delong", paired = FALSE), 0)
 })
+
+test_that("the DeLong covariance is the same with and without its factor", {
+  rocs <- list(r.s100b, r.wfns, r.ndka)
+  expect_identical(pROC:::delong.cov(rocs, factor = FALSE), pROC:::delong.cov(rocs)[c("theta", "S")])
+})

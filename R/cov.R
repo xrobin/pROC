@@ -205,7 +205,7 @@ cov.roc <- function(roc1, roc2,
   # computed in fractions, on the scale of each curve
   scale <- ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
   if (method == "delong") {
-    cov <- delong.cov(list(roc1, roc2))$S[1, 2] * scale
+    cov <- delong.cov(list(roc1, roc2), factor = FALSE)$S[1, 2] * scale
   } else if (method == "obuchowski") {
     cov <- cov_roc_obuchowski(roc_utils_unpercent(roc1), roc_utils_unpercent(roc2)) / length(roc1$cases) * scale
   } else if (method == "ml") {
