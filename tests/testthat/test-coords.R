@@ -1112,6 +1112,9 @@ test_that("coords rejects an invalid best.weights cost or prevalence", {
   expect_error(coords(r, "all", ret = "ppv", best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
   expect_error(coords(r, 0.5, input = "tpr", best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
   expect_error(coords(smooth(r.s100b), "all", ret = c("ppv", "npv"), best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
+  expect_error(coords(r, 2.5, ret = "sensitivity", best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
+  expect_error(coords(smooth(r.s100b), 0.5, input = "specificity", best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
+  expect_error(confint(r, "coords", x = 2.5, ret = "sensitivity", best.weights = c(-1, 0.5), boot.n = 10), cost.msg, fixed = TRUE)
   # A zero cost gives NA rows, and an infinite r for youden and closest.topleft
   expect_true(all(is.na(coords(r, "best", best.weights = c(0, 0.5)))))
   expect_equal(nrow(coords(r, "best", best.weights = c(0, 0.5))), 5)

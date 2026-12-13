@@ -81,6 +81,7 @@ coords.basic.roc <- function(smooth.roc,
 
   ret <- roc_utils_match_coords_ret_args(ret, threshold = FALSE)
   interpolate <- match.arg(interpolate)
+  roc_utils_check_best_weights(best.weights)
 
   if (is.character(x)) {
     x <- match.arg(x, c("all", "best")) # no thresholds in smoothed roc: only best or all are possible
@@ -217,6 +218,7 @@ coords.roc <- function(roc,
 
   input <- roc_utils_match_coords_input_args(input)
   interpolate <- match.arg(interpolate)
+  roc_utils_check_best_weights(best.weights)
   roc <- sort_roc(roc)
 
   special <- coords_special_x(x, roc = roc)

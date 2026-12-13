@@ -809,7 +809,6 @@ roc_utils_calc_coords <- function(roc, thr, se, sp, best.weights, exact = FALSE,
   ncases <- if (observed) sizes[["cases"]] else NA_real_
   ncontrols <- if (observed) sizes[["controls"]] else NA_real_
   substr.percent <- ifelse(roc$percent, 100, 1)
-  roc_utils_check_best_weights(best.weights)
 
   exact <- rep_len(exact & roc_utils_has_counts(roc), length(se))
   # divided first: the ends of the curve, at 0 and 'substr.percent', give
@@ -967,7 +966,6 @@ roc_utils_check_best_weights <- function(weights, arg = "best.weights") {
 # @param method: youden or closest.topleft coords(best.method=)
 # @return numeric vector along roc$thresholds/roc$se/roc$sp.
 roc_utils_optim_crit <- function(se, sp, max, weights, method) {
-  roc_utils_check_best_weights(weights)
   r <- (1 - weights[2]) / (weights[1] * weights[2]) # r should be 1 by default
 
   if (method == "youden") {
