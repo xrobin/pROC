@@ -172,4 +172,6 @@ These rules apply to every change: bug fixes, reviews, and the bug-hunt PR (#148
 - **One item at a time.** Short, direct answers to the question asked.
 - **Only treat an answer as approval when it clearly answers the question asked.** Never claim the maintainer approved something without a record of it.
 - **Verify by running:** the release and the current code, before reporting numbers. Check delegated work yourself.
+- **Never block on a long command.** Run anything that takes more than about a minute (the full test suite, `R CMD check`, large reproductions, review agents) in the background, and read the maintainer's messages while it runs. A new message takes priority over the work in progress.
+- **Review before pushing.** Before pushing a fix, have a review agent check it, and iterate until both of you agree on it.
 - **Never push to `develop` or `master`, merge, or post on GitHub unless the maintainer asked for it.** Pushing to your own working branch is fine, without force (see "Commits").
