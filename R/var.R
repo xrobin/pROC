@@ -145,6 +145,7 @@ var_roc_bootstrap <- function(roc, boot.n, boot.stratified, progress = FALSE, cl
     aucs <- bootstrap.replicates(boot.n, bootstrap.replicate,
       roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
       statistic = bootstrap.auc, auc.args = bootstrap.auc.args(roc$auc), na = NA_real_,
+      observations = FALSE,
       FUN.VALUE = NA_real_, progress = progress, cl = cl
     )
   }

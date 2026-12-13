@@ -426,8 +426,9 @@ roc_utils_sort_for_resampling <- function(roc, stratified) {
 
 # The thresholds, sensitivities (se) and specificities (sp) of the resample
 # 'idx' (roc_utils_resample_idx()) of a curve, as roc_utils_curve_points()
-# gives them for the resampled controls and cases. 'sorted', 'direction' and
-# 'scale' are those of the curve (roc_utils_sort_for_resampling()).
+# gives them for the resampled controls and cases, or NULL for a resample
+# without controls or without cases. 'sorted', 'direction' and 'scale' are
+# those of the curve (roc_utils_sort_for_resampling()).
 roc_utils_resampled_points <- function(sorted, idx, direction, scale) {
   n.values <- length(sorted$values)
   # The number of controls and cases drawn at each value: tabulate() counts
@@ -445,6 +446,9 @@ roc_utils_resampled_points <- function(sorted, idx, direction, scale) {
   }
   ncontrols <- sum(fp)
   ncases <- sum(tp)
+  if (ncontrols == 0L || ncases == 0L) {
+    return(NULL)
+  }
   # One point per value that was drawn
   drawn <- which(fp > 0L | tp > 0L)
   fp <- cumsum(fp)[drawn]
@@ -466,6 +470,9 @@ roc_utils_resampled_points <- function(sorted, idx, direction, scale) {
 # The ROC curve of a resample (roc_utils_resample()) drawn with 'idx', with
 # every field consistent with the resampled data. Returns a 'roc' ready for
 # auc(), coords() or smooth().
+# resampled = NULL, for a sorted curve (roc_utils_sort_for_resampling()):
+# the curve has the points of the resample and no observations, as auc()
+# takes it. Returns NULL for a resample without controls or without cases.
 roc_utils_resampled_roc <- function(roc, resampled, idx) {
   if (is.null(roc$sorted)) {
     weights <- roc_utils_class_weights(resampled)
@@ -475,8 +482,12 @@ roc_utils_resampled_roc <- function(roc, resampled, idx) {
     )
   } else {
     points <- roc_utils_resampled_points(roc$sorted, idx, roc$direction, ifelse(roc$percent, 100, 1))
+    if (is.null(points)) {
+      return(NULL)
+    }
     roc$sorted <- NULL
   }
+  # Without a resample, these remove the observations of the curve
   roc$controls <- resampled$controls
   roc$cases <- resampled$cases
   roc$predictor <- resampled$predictor
@@ -503,8 +514,11 @@ roc_utils_resampled_roc <- function(roc, resampled, idx) {
 # replicates once, with one warning (roc_utils_drop_na_replicates()).
 # With curve = FALSE, statistic() gets the resampled observations
 # (roc_utils_resample()) instead of a curve, for ci_thresholds_curve().
-bootstrap.replicate <- function(n, roc, stratified, statistic, ..., na, smoothing.args = NULL, curve = TRUE) {
-  resampled <- bootstrap.resampled.curve(roc, stratified, smoothing.args, curve = curve)
+# observations = FALSE: statistic() reads only the points of the curve
+# (bootstrap.auc()), see bootstrap.resampled.curve().
+bootstrap.replicate <- function(n, roc, stratified, statistic, ..., na, smoothing.args = NULL, curve = TRUE,
+                                observations = TRUE) {
+  resampled <- bootstrap.resampled.curve(roc, stratified, smoothing.args, curve = curve, observations = observations)
   if (is.null(resampled)) {
     return(na)
   }
@@ -514,9 +528,16 @@ bootstrap.replicate <- function(n, roc, stratified, statistic, ..., na, smoothin
 
 # The resampled curve of a replicate, or NULL if it cannot be built.
 # 'idx' lets paired curves share their resample (bootstrap.test.replicate).
+# observations = FALSE: the caller reads only the points of the curve. The
+# resampled observations are then not built for a sorted curve
+# (roc_utils_sort_for_resampling()) that is not smoothed again: its points
+# are counted without them.
 bootstrap.resampled.curve <- function(roc, stratified, smoothing.args = NULL,
                                       idx = roc_utils_resample_idx(roc, stratified),
-                                      curve = TRUE) {
+                                      curve = TRUE, observations = TRUE) {
+  if (curve && !observations && !is.null(roc$sorted) && is.null(smoothing.args)) {
+    return(roc_utils_resampled_roc(roc, NULL, idx))
+  }
   resampled <- roc_utils_resample(roc, stratified, idx)
   if (length(resampled$controls) == 0 || length(resampled$cases) == 0) {
     return(NULL)
@@ -652,8 +673,10 @@ bootstrap.test.replicate <- function(n, roc1, roc2, stratified, test, x, paired,
   idx1 <- roc_utils_resample_idx(roc1, stratified)
   # Paired curves must see the same patients.
   idx2 <- if (paired) idx1 else roc_utils_resample_idx(roc2, stratified)
-  boot.roc1 <- bootstrap.resampled.curve(roc1, stratified, smoothing.args$roc1, idx1)
-  boot.roc2 <- bootstrap.resampled.curve(roc2, stratified, smoothing.args$roc2, idx2)
+  # The AUC reads only the points of the curves
+  observations <- test != "boot"
+  boot.roc1 <- bootstrap.resampled.curve(roc1, stratified, smoothing.args$roc1, idx1, observations = observations)
+  boot.roc2 <- bootstrap.resampled.curve(roc2, stratified, smoothing.args$roc2, idx2, observations = observations)
   if (is.null(boot.roc1) || is.null(boot.roc2)) {
     return(c(NA_real_, NA_real_))
   }
@@ -679,7 +702,10 @@ bootstrap.list.replicate <- function(n, rocs, smoothing.args, paired, stratified
     lapply(rocs, roc_utils_resample_idx, stratified)
   }
   vapply(seq_along(rocs), function(i) {
-    boot.roc <- bootstrap.resampled.curve(rocs[[i]], stratified, smoothing.args[[i]], idx[[i]])
+    # The AUC reads only the points of the curve
+    boot.roc <- bootstrap.resampled.curve(rocs[[i]], stratified, smoothing.args[[i]], idx[[i]],
+      observations = !is.null(type)
+    )
     if (is.null(boot.roc)) {
       NA_real_
     } else if (is.null(type)) {
@@ -698,6 +724,7 @@ ci_auc_bootstrap <- function(roc, conf.level, sides, boot.n, boot.stratified, pr
     bootstrap.replicates(boot.n, bootstrap.replicate,
       roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
       statistic = bootstrap.auc, auc.args = bootstrap.auc.args(roc$auc), na = NA_real_,
+      observations = FALSE,
       FUN.VALUE = NA_real_, progress = progress, cl = cl
     )
   )
