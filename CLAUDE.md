@@ -64,6 +64,12 @@ After changing `src/*.cpp` exports, regenerate bindings with `Rcpp::compileAttri
 testthat edition with helpers in `tests/testthat/helper-*.R`:
 - `helper-rocs.R` builds shared fixture curves from the bundled `aSAH` dataset (`r.s100b`, `r.wfns.percent`, ...). Reuse these instead of creating new ones. The `*.partial*` fixtures are built with the superseded `roc(partial.auc = )`: for a partial AUC in a new test, use `auc(r.s100b, partial.auc = ...)`.
 - `helper-*-expected.R` hold large hard-coded expected values. `print_output/` holds expected `print()` output. `_snaps/` holds vdiffr SVG snapshots.
+- CRAN policy (https://cran.r-project.org/web/packages/policies.html):
+  > Checking the package should take as little CPU time as possible, as the CRAN check farm is a very limited resource and there are thousands of packages. Long-running tests and vignette code can be made optional for checking, but do ensure that the checks that are left do exercise all the features of the package.
+  >
+  > If running a package uses multiple threads/cores it must never use more than two simultaneously: the check farm is a shared resource and will typically be running many checks simultaneously.
+  >
+  > Examples should run for no more than a few seconds each: they are intended to exemplify to the would-be user how to use the functions in the package.
 - Wrap expensive tests in `skip_slow()`, which runs only if `RUN_SLOW_TESTS=true` or `run_slow_tests <- TRUE` in the global env. Use `expect_doppelganger` / `expect_ggroc_doppelganger` from `helper-vdiffr.R`; they skip when vdiffr/ggplot2 are missing.
 - In a test with snapshots, wrap every skip in `announce_on_skip()` (e.g. `announce_on_skip(skip_if_not_installed("ggplot2", minimum_version = "4.0.0"))`; `skip_slow()` and the `expect_*doppelganger` wrappers already do it), and call `expect_doppelganger` with a literal title inside the `test_that()` block: otherwise a skipped test's snapshots are deleted as unused.
 - CI (GitHub Actions: `check-standard.yaml`, Windows included, and `test-coverage.yaml` for codecov) runs with `RUN_SLOW_TESTS=true`.
