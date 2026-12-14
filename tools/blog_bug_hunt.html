@@ -1,5 +1,5 @@
 <p>I let AI agents loose on pROC for several days in October. 
-They found 157 bugs in 1.19.1, plus 79 problems in its documentation and tests.
+They found 160 bugs in 1.19.1, plus 79 problems in its documentation and tests.
 I reviewed and revised everything. 
 Below: how the hunt worked, how I checked it, what might break your code with the next update (1.20), and every fix with its commit.
 
@@ -36,10 +36,10 @@ invalid element of <code>ret</code>, such as a misspelt or ambiguous
 coordinate, instead of silently dropping it.</li>
 </ul>
 <h2 id="results-that-change">Results that change</h2>
-<p>Most fixes change results. Of the 157 bugs fixed, 66 change a
+<p>Most fixes change results. Of the 160 bugs fixed, 66 change a
 returned value (a wrong number, curve, confidence interval, p-value or
-flag becomes right), 43 return a result where 1.19.1 failed with an
-error, 18 fail with an error where 1.19.1 returned a wrong or
+flag becomes right), 44 return a result where 1.19.1 failed with an
+error, 20 fail with an error where 1.19.1 returned a wrong or
 meaningless value, and 28 change only printed or plotted output. The
 other two change where pROC writes its bug-report file, and add a
 <code>paired</code> argument to <code>cov()</code> and
@@ -208,8 +208,8 @@ request and the final one. Every difference traced back to a documented
 decision.</p>
 <h2 id="other-fixes">Other fixes</h2>
 <p>A few bugs were also fixed in the development version, separately
-from the hunt: 26 bugs, two warning or error messages and a correction
-of the documentation (DEV-1 to DEV-29). They are included in the counts and in the lists below.</p>
+from the hunt: 29 bugs, two warning or error messages and a correction
+of the documentation (DEV-1 to DEV-32). They are included in the counts and in the lists below.</p>
 <p>In December, an additional audit of the whole package with the
 <a href="https://github.com/DietrichGebert/ponytail">ponytail</a> plugin
 found nine more problems (ponytail-1 to ponytail-9), also included.</p>
@@ -237,7 +237,7 @@ But how do you know what policies are needed beforehand?</li>
 <h2 id="all-the-changes">All the changes</h2>
 <p>Each entry links to its commit, with a reproducible example and the
 output before and after the fix.</p>
-<h3 id="bugs-fixed-129">Bugs fixed (157)</h3>
+<h3 id="bugs-fixed-129">Bugs fixed (160)</h3>
 <table class="smarttable">
 <thead>
 <tr>
@@ -1422,6 +1422,35 @@ or flipped the smoothed curve, which kept the percent and direction of
 the original curve</td>
 <td><a
 href="https://github.com/xrobin/pROC/commit/67a6ca8ac73b53352adabb889ab36d86613aced1">67a6ca8</a></td>
+</tr>
+<tr>
+<td>DEV-30 (develop)</td>
+<td>multiclass</td>
+<td>multiclass.roc: an infinite predictor value, or an NA with
+na.rm=FALSE, failed with a misleading "No valid data provided" error
+instead of returning the NaN or NA of roc()</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/02884d805ddd050a550389a12821ed741d458e85">02884d8</a>,
+<a
+href="https://github.com/xrobin/pROC/commit/da0c93a10d9f84624478da8634513000e10a075d">da0c93a</a></td>
+</tr>
+<tr>
+<td>DEV-31 (develop)</td>
+<td>coords</td>
+<td>coords/confint/plot.roc: an invalid best.weights was accepted unless
+the coordinates asked for used it</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/cc0156cda815ec43abc090337c5b6f7817049111">cc0156c</a>,
+<a
+href="https://github.com/xrobin/pROC/commit/5f0bbe8b538021c32cbcaae843a4fe30f2c14f5c">5f0bbe8</a></td>
+</tr>
+<tr>
+<td>DEV-32 (develop)</td>
+<td>coords</td>
+<td>coords/confint/plot.roc: an invalid best.method was accepted unless
+x="best"</td>
+<td><a
+href="https://github.com/xrobin/pROC/commit/5142c5262715838a96b39ce652c62edd5e1cf938">5142c52</a></td>
 </tr>
 <tr>
 <td>ponytail-2</td>
