@@ -44,11 +44,15 @@ bootstrap.cov <- function(roc1, roc2, pairing, boot.n, boot.stratified, boot.ret
 # AUCs of a list of curves in each replicate (roc.test.list, cov.list): one
 # row per curve and one column per replicate. With 'type' ("aupr" or
 # "auprg"), their areas under the PR or PRG curve.
-bootstrap.list <- function(rocs, smoothing.args, paired, boot.n, boot.stratified, progress = FALSE, cl = NULL,
+# pairing: for paired curves, the positions of the observations of each
+# patient in them (roc_utils_pair); NULL for unpaired curves
+bootstrap.list <- function(rocs, smoothing.args, pairing, boot.n, boot.stratified, progress = FALSE, cl = NULL,
                            type = NULL) {
   resampled.values <- bootstrap.replicates(boot.n, bootstrap.list.replicate,
     rocs = lapply(rocs, roc_utils_sort_for_resampling, boot.stratified),
-    smoothing.args = smoothing.args, paired = paired, stratified = boot.stratified, type = type,
+    smoothing.args = smoothing.args,
+    pairing = if (!is.null(pairing)) roc_utils_pairing_for_resampling(rocs, pairing, boot.stratified),
+    stratified = boot.stratified, type = type,
     FUN.VALUE = rep(NA_real_, length(rocs)), progress = progress, cl = cl
   )
   roc_utils_drop_na_replicates(resampled.values, margin = 2L)
@@ -746,13 +750,15 @@ bootstrap.test.replicate <- function(n, roc1, roc2, stratified, test, x, pairing
 
 # The AUC of each curve of a list of curves, or NA for the resampled curves
 # that could not be built. 'smoothing.args' holds the smoothing.args of each
-# smoothed curve, NULL for an empirical curve.
-bootstrap.list.replicate <- function(n, rocs, smoothing.args, paired, stratified, type = NULL) {
+# smoothed curve, NULL for an empirical curve. 'pairing': the positions of
+# the observations of each patient in paired curves
+# (roc_utils_pairing_for_resampling), NULL for unpaired curves.
+bootstrap.list.replicate <- function(n, rocs, smoothing.args, pairing, stratified, type = NULL) {
   # Draw every index before building anything, so that the random stream
   # does not depend on which replicates fail. Paired curves must see the
   # same patients.
-  idx <- if (paired) {
-    rep(list(roc_utils_resample_idx(rocs[[1]], stratified)), length(rocs))
+  idx <- if (!is.null(pairing)) {
+    roc_utils_resample_paired_idx(pairing, stratified)
   } else {
     lapply(rocs, roc_utils_resample_idx, stratified)
   }

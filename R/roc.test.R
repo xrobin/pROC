@@ -273,7 +273,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     if (method == "ml" && x$paired) {
       htest$estimate[] <- calcs$theta * scale # those of the paired fit
     }
-    tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW)
+    tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW, calcs$S, calcs$absS)
   }
 
   if (nrow(contrast) == 1 && method != "metz.kronman") {
@@ -334,7 +334,11 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
 # rounding error of their computation: 'tol' times the value their terms
 # would give without cancellation (absW: W before centring), plus the error
 # of the decomposition, relative to the largest sd or d.
-roc_test_contrasts <- function(L, theta, W, absW) {
+# Without a factor W (DeLong with partially paired curves, delong.cov), S
+# and absS, the bound of the size of its terms: the eigenvectors of L S L'
+# give the combinations, and those whose variance is negative beyond its
+# rounding error have NaN as sd.
+roc_test_contrasts <- function(L, theta, W, absW, S = NULL, absS = NULL) {
   # Only the curves that a contrast uses: the others cannot make it NA
   used <- colSums(L != 0) > 0
   if (!any(used)) {
@@ -342,9 +346,14 @@ roc_test_contrasts <- function(L, theta, W, absW) {
   }
   L <- L[, used, drop = FALSE]
   theta <- theta[used]
-  W <- W[, used, drop = FALSE]
-  absW <- absW[, used, drop = FALSE]
-  if (anyNA(W)) {
+  if (is.null(W)) {
+    S <- S[used, used, drop = FALSE]
+    absS <- absS[used, used, drop = FALSE]
+  } else {
+    W <- W[, used, drop = FALSE]
+    absW <- absW[, used, drop = FALSE]
+  }
+  if (anyNA(if (is.null(W)) S else W)) {
     return(list(d = as.vector(L %*% theta), sd = rep(NA_real_, nrow(L))))
   }
   # Rows on a common scale, by an exact power of 2 (in two steps, which
@@ -353,10 +362,27 @@ roc_test_contrasts <- function(L, theta, W, absW) {
   exponent <- -ceiling(log2(ifelse(scale == 0, 1, scale)))
   half <- exponent %/% 2
   L <- L * 2^half * 2^(exponent - half)
-  A <- W %*% t(L)
-  absA <- absW %*% t(abs(L))
   absd <- drop(abs(L) %*% abs(theta))
   tol <- sum(dim(L)) * tolerance_contrasts
+  if (is.null(W)) {
+    V <- L %*% S %*% t(L)
+    absV <- abs(L) %*% absS %*% t(abs(L))
+    decomposition <- eigen(V, symmetric = TRUE)
+    U <- decomposition$vectors
+    variance <- decomposition$values
+    variance[abs(variance) <= tol * (colSums(abs(U) * (absV %*% abs(U))) + max(abs(variance)))] <- 0
+    sd <- sqrt(pmax(variance, 0))
+    sd[variance < 0] <- NaN
+    d <- drop(crossprod(U, L %*% theta))
+    d[abs(d) <= tol * (drop(crossprod(abs(U), absd)) + max(absd))] <- 0
+    # on the scale of the contrasts (a single one: U is +-1)
+    if (nrow(L) == 1) {
+      return(list(d = d * U[1, 1] / 2^half / 2^(exponent - half), sd = sd / 2^half / 2^(exponent - half)))
+    }
+    return(list(d = d, sd = sd))
+  }
+  A <- W %*% t(L)
+  absA <- absW %*% t(abs(L))
   if (nrow(L) == 1) {
     d <- as.vector(L %*% theta)
     sd <- sqrt(sum(A^2))

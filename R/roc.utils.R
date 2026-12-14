@@ -1774,15 +1774,10 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     }
   }
   paired <- roc_utils_paired_list(rocs, paired)
-  if (paired) {
-    for (roc in rocs[-1]) {
-      if (!roc_utils_same_observations(rocs[[1]], roc)) {
-        stop("The ROC curves have different missing values. Build them on the observations complete in all the predictors, or use 'paired = FALSE'.")
-      }
-    }
-  }
+  # the positions of the observations of each patient in paired curves
+  pairing <- if (paired) roc_utils_pair(rocs, stats::na.pass)[c("cases", "controls")]
   list(
-    rocs = rocs, has.ml = has.ml, smoothing.args = smoothing.args, curves = curves, paired = paired,
+    rocs = rocs, has.ml = has.ml, smoothing.args = smoothing.args, curves = curves, paired = paired, pairing = pairing,
     paired.ml = paired && length(rocs) == 2 && roc_utils_has_binormal_fits(curves[[1]], curves[[2]]),
     type = type
   )
@@ -1878,7 +1873,8 @@ roc_utils_cov_factor <- function(x, centre = TRUE) {
 
 # (Partial) AUCs (theta) of a list of curves ('x' is the value of
 # roc_utils_list_rocs), their covariance matrix S and a factor W of it
-# (S = W'W), on the scale of the curves. With the bootstrap, S is the
+# (S = W'W, and absW: roc_test_contrasts), on the scale of the curves.
+# DeLong with partially paired curves: no W, but absS (delong.cov). With the bootstrap, S is the
 # covariance matrix of the resampled AUCs, returned as resampled.values.
 roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, cl) {
   # ML and DeLong compute in fractions: the scale of each curve
@@ -1900,6 +1896,13 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
     return(list(theta = theta, S = S, W = W, absW = abs(W)))
   }
   if (method == "delong") {
+    if (x$paired && anyNA(unlist(x$pairing))) {
+      # Partially paired: S has no factor W (delong.cov), only a bound absS
+      # of the size of its terms (roc_test_contrasts)
+      calcs <- delong.cov(x$rocs, pairing = x$pairing)
+      rownames(calcs$S) <- colnames(calcs$S) <- names(x$rocs)
+      return(list(theta = calcs$theta * scale, S = calcs$S * tcrossprod(scale), absS = calcs$absS * tcrossprod(scale)))
+    }
     if (x$paired) {
       calcs <- delong.cov(x$rocs)
     } else {
@@ -1917,7 +1920,7 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
     # the placements are on the 0-1 scale
     return(list(theta = calcs$theta * scale, S = calcs$S * tcrossprod(scale), W = t(t(calcs$W) * scale), absW = t(t(calcs$absW) * scale)))
   }
-  resampled.values <- bootstrap.list(x$rocs, x$smoothing.args, x$paired, boot.n, boot.stratified,
+  resampled.values <- bootstrap.list(x$rocs, x$smoothing.args, x$pairing, boot.n, boot.stratified,
     progress = roc_utils_normalise_progress(progress), cl = cl, type = x$type
   )
   S <- stats::cov(t(resampled.values))

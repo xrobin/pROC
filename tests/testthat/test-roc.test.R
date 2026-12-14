@@ -1262,8 +1262,6 @@ test_that("roc.test with a list of curves refuses what it does not support", {
   expect_error(roc.test(rocs, contrast = matrix(numeric(0), ncol = 3)), "'contrast' must be")
   expect_error(roc.test(rocs, contrast = c(1, Inf, 0)), "'contrast' must be")
   expect_error(roc.test(rocs, conf.level = 2), "conf.level")
-  missing <- roc(aSAH$outcome, c(NA, aSAH$ndka[-1]), quiet = TRUE)
-  expect_error(roc.test(list(r.s100b, missing, r.wfns)), "different missing values")
   reversed <- roc(aSAH$outcome, -aSAH$ndka, direction = ">", quiet = TRUE)
   expect_warning(roc.test(list(r.s100b, reversed, r.wfns), method = "delong"), "different direction")
   expect_warning(roc.test(list(r.s100b.partial, r.ndka, r.wfns), boot.n = 10, progress = FALSE), "Different AUC specifications")
@@ -1457,12 +1455,12 @@ test_that("roc.test and cov with a list of curves pair them as two curves", {
   expect_warning(t <- roc.test(list(r.s100b, cc[[2]], cc[[3]])), some, fixed = TRUE)
   expect_identical(t$method, unpaired.method)
   expect_error(roc.test(list(r.s100b, cc[[2]], cc[[3]]), paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
-  # Missing values in different rows: not the same observations
+  # Missing values in different rows: partially paired
   d <- aSAH
   d$s100b[which(good)[3]] <- NA
   d$ndka[which(good)[40]] <- NA
   missing <- lapply(list(d$s100b, d$ndka, as.numeric(d$wfns)), function(x) roc(controls = x[good], cases = x[!good], quiet = TRUE))
-  expect_error(roc.test(missing, paired = TRUE), "different missing values")
+  expect_identical(roc.test(missing, paired = TRUE)$method, "DeLong's test for 3 correlated ROC curves")
   expect_silent(roc.test(missing, paired = FALSE))
   # ... in the same rows: the same observations, with or without a given response
   d$ndka[which(good)[40]] <- aSAH$ndka[which(good)[40]]
@@ -1640,14 +1638,17 @@ test_that("the bootstrap roc.test resamples the patients of partially paired cur
 
 test_that("the bootstrap roc.test of partially paired curves without stratification", {
   skip_on_cran()
+  # x1 lacks a control (3) and a case (60); x2 lacks controls 10 and 90
   x1 <- replace(aSAH$s100b, c(3, 50, 60), NA)
   x2 <- replace(aSAH$ndka, c(10, 50, 90), NA)
   r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
   r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
-  set.seed(42)
+  set.seed(42) # for the exact values
   res <- roc.test(r1, r2, method = "bootstrap", boot.n = 10, boot.stratified = FALSE)
+  set.seed(42)
+  resampled <- bootstrap_partially_paired(x1, x2, aSAH$outcome == "Poor", 10, stratified = FALSE)
   expect_equal(unname(res$estimate), c(as.numeric(auc(r1)), as.numeric(auc(r2))))
-  expect_true(is.finite(res$statistic))
+  expect_equal(unname(res$statistic), (as.numeric(auc(r1)) - as.numeric(auc(r2))) / sd(resampled[1, ] - resampled[2, ]))
   # complete curves: as before, the same resample of both curves
   set.seed(42)
   res <- roc.test(r.s100b, r.ndka, method = "bootstrap", boot.n = 10, boot.stratified = FALSE)
@@ -1666,7 +1667,56 @@ test_that("the specificity roc.test resamples the patients of partially paired c
   x2 <- replace(aSAH$ndka, c(10, 50, 90), NA)
   r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
   r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
-  set.seed(42)
   res <- roc.test(r1, r2, method = "specificity", specificity = 0.8, boot.n = 10)
+  expect_identical(res$method, "Specificity test for two correlated ROC curves")
   expect_equal(unname(res$estimate), c(coords(r1, 0.8, "specificity", "sensitivity")[[1]], coords(r2, 0.8, "specificity", "sensitivity")[[1]]))
+})
+
+test_that("roc.test and cov of a list of partially paired curves", {
+  x1 <- replace(aSAH$s100b, c(3, 50, 60), NA)
+  x2 <- replace(aSAH$ndka, c(10, 50, 90), NA)
+  x3 <- replace(as.numeric(aSAH$wfns), 1:3, NA)
+  r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
+  r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
+  r3 <- roc(aSAH$outcome, x3, quiet = TRUE)
+  case <- aSAH$outcome == "Poor"
+  # DeLong: the covariances of each pair (Zhou and Gatsonis, 1996)
+  S <- cov(list(r1, r2, r3))
+  expect_equal(S[1:2, 1:2], zhou_gatsonis(x1, x2, case)$S)
+  expect_equal(S[c(1, 3), c(1, 3)], zhou_gatsonis(x1, x3, case)$S)
+  expect_equal(S[2:3, 2:3], zhou_gatsonis(x2, x3, case)$S)
+  # two curves: the test of roc.test(roc1, roc2)
+  expect_equal(roc.test(list(r1, r2))[c("statistic", "p.value", "conf.int", "estimate")], roc.test(r1, r2)[c("statistic", "p.value", "conf.int", "estimate")], ignore_attr = TRUE)
+  # Eq. 5 of DeLong et al. (1988)
+  res <- roc.test(list(r1, r2, r3))
+  theta <- c(auc(r1), auc(r2), auc(r3))
+  L <- rbind(c(1, -1, 0), c(0, 1, -1))
+  expect_equal(unname(res$statistic), drop(t(L %*% theta) %*% solve(L %*% S %*% t(L)) %*% (L %*% theta)))
+  expect_equal(unname(res$parameter), 2)
+})
+
+test_that("the bootstrap of a list of partially paired curves resamples the patients", {
+  skip_on_cran()
+  x1 <- replace(aSAH$s100b, c(3, 50, 60), NA)
+  x2 <- replace(aSAH$ndka, c(10, 50, 90), NA)
+  r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
+  r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
+  set.seed(42) # for the exact values
+  S <- cov(list(r1, r2), method = "bootstrap", boot.n = 10)
+  set.seed(42)
+  resampled <- bootstrap_partially_paired(x1, x2, aSAH$outcome == "Poor", 10)
+  expect_equal(S, cov(t(resampled)), ignore_attr = TRUE)
+})
+
+test_that("partially paired curves with a variance of the difference below zero give NaN", {
+  skip_on_cran()
+  y <- rep(0:1, each = 5)
+  x1 <- c(10, NA, NA, 1, 4, 9, 3, 2, NA, 8)
+  x2 <- c(10, 2, 8, 1, NA, NA, 3, NA, 9, 8)
+  r1 <- roc(y, x1, direction = "<", quiet = TRUE)
+  r2 <- roc(y, x2, direction = "<", quiet = TRUE)
+  S <- cov(list(r1, r2))
+  expect_lt(S[1, 1] + S[2, 2] - 2 * S[1, 2], 0)
+  expect_true(is.nan(roc.test(list(r1, r2))$statistic))
+  expect_true(is.nan(roc.test(r1, r2)$statistic))
 })

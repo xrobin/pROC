@@ -125,12 +125,11 @@ cov(...)
   \dQuote{bootstrap}, \dQuote{obuchowski} and \dQuote{ml} (see \dQuote{Computational
   details} section below).
 
-  Two paired curves with different missing values (partially paired)
+  Paired curves with different missing values (partially paired)
   are compared on all their observations, as described in
   \code{\link{roc.test}}, except with \code{method="obuchowski"}, which
   uses the observations of the patients in both curves only
   (\code{\link{pair_rocs}} with \code{na.action = na.omit}).
-  The curves of a list are not re-paired.
 
   The default is to use \dQuote{delong} method except with
   partial AUC, smoothed curves and curves with observation weights where

@@ -41,11 +41,13 @@ zhou_gatsonis_p <- function(zg) {
   2 * pnorm(-abs(z))
 }
 
-# The AUCs of the stratified bootstrap of two partially paired curves (as
+# The AUCs of the bootstrap of two partially paired curves (as
 # zhou_gatsonis()), resampling the patients: a row per curve, a column per
-# replicate, drawn as pROC draws them (the controls, then the cases, in the
-# order of the data)
-bootstrap_partially_paired <- function(x1, x2, case, boot.n) {
+# replicate, drawn as pROC draws them. Stratified: the controls, then the
+# cases, in the order of the data. Otherwise: the patients of the first curve
+# in the order of the data, then the controls and the cases of the second
+# curve only.
+bootstrap_partially_paired <- function(x1, x2, case, boot.n, stratified = TRUE) {
   auc <- function(x, rows) {
     x <- as.numeric(x[rows])
     cases <- x[case[rows] & !is.na(x)]
@@ -55,11 +57,16 @@ bootstrap_partially_paired <- function(x1, x2, case, boot.n) {
   present <- !is.na(x1) | !is.na(x2)
   control.rows <- which(!case & present)
   case.rows <- which(case & present)
+  patients <- c(which(!is.na(x1)), which(!case & is.na(x1) & present), which(case & is.na(x1) & present))
   replicate(boot.n, {
-    rows <- c(
-      control.rows[sample.int(length(control.rows), replace = TRUE)],
-      case.rows[sample.int(length(case.rows), replace = TRUE)]
-    )
+    rows <- if (stratified) {
+      c(
+        control.rows[sample.int(length(control.rows), replace = TRUE)],
+        case.rows[sample.int(length(case.rows), replace = TRUE)]
+      )
+    } else {
+      patients[sample.int(length(patients), replace = TRUE)]
+    }
     c(auc(x1, rows), auc(x2, rows))
   })
 }

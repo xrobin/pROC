@@ -94,14 +94,17 @@ delong.paired.calculations <- function(roc1, roc2, pairing) {
 # With 'pairing' (the positions of the observations of each patient in the
 # curves, roc_utils_pair), the curves can lack some patients (partially
 # paired): S is that of Zhou and Gatsonis (1996), p. 1690 (delong_partial),
-# the same as above if the curves hold the same patients. No factor W.
+# the same as above if the curves hold the same patients. No factor W, but
+# absS, S computed from the placements before centring and in absolute
+# value: the size of the terms that S is the difference of.
 delong.cov <- function(rocs, factor = TRUE, pairing = NULL) {
   V <- lapply(rocs, delongPlacements)
   theta <- vapply(V, `[[`, numeric(1), "theta")
   if (!is.null(pairing)) {
     terms <- delong_partial(V, pairing)
     S <- terms$cases$xi * terms$cases$scale / terms$cases$n + terms$controls$xi * terms$controls$scale / terms$controls$n
-    return(list(theta = theta, S = S))
+    absS <- terms$cases$abs.xi * terms$cases$scale / terms$cases$n + terms$controls$abs.xi * terms$controls$scale / terms$controls$n
+    return(list(theta = theta, S = S, absS = absS))
   }
   X <- do.call(cbind, lapply(V, `[[`, "X")) # V10, m x k
   Y <- do.call(cbind, lapply(V, `[[`, "Y")) # V01, n x k
@@ -125,20 +128,26 @@ delong.cov <- function(rocs, factor = TRUE, pairing = NULL) {
 # placements centred on the AUCs, divided by m_kl - 1 (and n_kl, xi01 for
 # the controls). For the cases and for the controls: xi, the number n of
 # patients and scale = n m_kl / (m_k m_l), so that the term of S is
-# xi * scale / n.
+# xi * scale / n, and abs.xi, xi of the placements before centring and in
+# absolute value.
 delong_partial <- function(V, pairing) {
   term <- function(placements, positions) {
-    E <- matrix(0, nrow(positions), ncol(positions))
+    E <- absE <- matrix(0, nrow(positions), ncol(positions))
     for (k in seq_along(V)) {
       present <- !is.na(positions[, k])
-      E[present, k] <- V[[k]][[placements]][positions[present, k]] - V[[k]]$theta
+      placed <- V[[k]][[placements]][positions[present, k]]
+      E[present, k] <- placed - V[[k]]$theta
+      absE[present, k] <- abs(placed)
     }
     shared <- crossprod(!is.na(positions) * 1)
-    xi <- crossprod(E) / (shared - 1)
     # A single shared observation: no covariance. None: no term.
-    xi[shared == 1] <- NA
-    xi[shared == 0] <- 0
-    list(xi = xi, n = nrow(positions), scale = nrow(positions) * shared / tcrossprod(diag(shared)))
+    xi <- function(E) {
+      xi <- crossprod(E) / (shared - 1)
+      xi[shared == 1] <- NA
+      xi[shared == 0] <- 0
+      xi
+    }
+    list(xi = xi(E), abs.xi = xi(absE), n = nrow(positions), scale = nrow(positions) * shared / tcrossprod(diag(shared)))
   }
   list(cases = term("X", pairing$cases), controls = term("Y", pairing$controls))
 }

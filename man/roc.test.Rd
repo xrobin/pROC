@@ -249,13 +249,13 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   by the superseded \code{roc.test.default} and \code{roc.test.formula} share their
   response and are paired.
 
-  Two paired curves with different missing values (partially paired)
+  Paired curves with different missing values (partially paired)
   are compared on all their observations (see the \dQuote{Computation
   details} section), except with \code{method="venkatraman"}, which
   compares the observations of the patients in both curves only
   (\code{\link{pair_rocs}} with \code{na.action = na.omit}): the test
   and the \code{estimate} then refer to these curves, returned as
-  \code{roc1} and \code{roc2}. The curves of a list are not re-paired.
+  \code{roc1} and \code{roc2}.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.
@@ -389,10 +389,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     D=(\theta^r - \theta^s) / sqrt(S^r + S^s)
   }
   is compared to the normal distribution (Hanley and McNeil, 1983).
-  With different missing values in two paired curves, the AUC and the
-  variance of each curve are those of all its observations, and their
-  covariance is computed from the placements of the patients in both
-  curves (Zhou and Gatsonis, 1996, p. 1690).
+  With different missing values in paired curves, the AUC and the
+  variance of each curve are those of all its observations, and the
+  covariance of two curves is computed from the placements of the
+  patients in both (Zhou and Gatsonis, 1996, p. 1690).
 
   With \code{method="ml"}, the variances \eqn{V^r}{V^r} and
   \eqn{V^s}{V^s} of the AUC of the two curves are computed as described in
