@@ -622,27 +622,18 @@ binormal_paired_scoring <- function(theta, data) {
   list(theta = theta, logLik = ll, converged = is.finite(ll) && !is.null(st) && st$gain <= tolerance)
 }
 
-# The observations of two paired curves roc1 and roc2 in the same order
-# (are.paired), and for each curve its predictor and its categories
-# (binormal_categories), NA for the observations it lacks. Curves with
-# different missing values are paired on the positions of their original
-# predictors.
+# The observations of two paired curves roc1 and roc2, a row per patient
+# (roc_utils_match_observations), and for each curve its predictor and its
+# categories (binormal_categories), NA for the observations it lacks.
 binormal_paired_observations <- function(roc1, roc2) {
-  if (roc_utils_same_observations(roc1, roc2)) {
-    observations <- function(roc) {
-      category <- binormal_categories(roc)$category
-      list(x = c(as.numeric(roc$controls), as.numeric(roc$cases)), category = c(category$controls, category$cases))
-    }
-    case <- rep(c(FALSE, TRUE), c(length(roc1$controls), length(roc1$cases)))
-  } else {
-    observations <- function(roc) {
-      x <- roc$original.predictor
-      x[!roc$original.response %in% roc$levels] <- NA
-      list(x = as.numeric(x), category = binormal_categories(roc)$of(x))
-    }
-    case <- roc1$original.response %in% roc1$levels[2]
+  matching <- roc_utils_match_observations(list(roc1, roc2))
+  case <- matching$.case
+  observations <- function(roc, position) {
+    category <- binormal_categories(roc)$category
+    x <- ifelse(case, as.numeric(roc$cases)[position], as.numeric(roc$controls)[position])
+    list(x = x, category = ifelse(case, category$cases[position], category$controls[position]))
   }
-  list(roc1 = observations(roc1), roc2 = observations(roc2), case = case)
+  list(roc1 = observations(roc1, matching[[2]]), roc2 = observations(roc2, matching[[3]]), case = case)
 }
 
 # Fit of the paired curves roc1 and roc2 (empirical), started as MHR

@@ -301,7 +301,9 @@ test_that("curves with the same weights are paired on their common observations"
   expect_true(paired)
   keep <- !is.na(k.missing) & k.missing > 0 & !is.na(ndka.missing)
   expect_identical(attr(paired, "roc1")$predictor, aSAH$s100b[keep])
-  expect_identical(attr(paired, "roc2")$predictor, aSAH$ndka[keep])
+  # roc2 lost no observation: it is the input curve
+  expect_identical(attr(paired, "roc2"), r.k2)
+  expect_identical(as.vector(attr(paired, "roc2")$predictor), aSAH$ndka[keep])
   expect_identical(attr(paired, "roc1")$weights, k[keep])
   expect_identical(attr(paired, "roc2")$weights, k[keep])
 })

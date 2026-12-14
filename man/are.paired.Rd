@@ -31,7 +31,8 @@ are.paired(...)
   }
   \item{return.paired.rocs}{if \code{TRUE} and the ROC curves can be
     paired, the two paired ROC curves with \code{NA}s removed will be
-    returned.
+    returned. Superseded by
+    \code{\link{pair_rocs}(roc1, roc2, na.action = na.omit)}.
   }
   \item{reuse.auc, reuse.ci, reuse.smooth}{
     if \code{return.paired.rocs=TRUE}, determines if \code{\link{auc}},
@@ -80,7 +81,7 @@ are.paired(...)
 }
 
 \seealso{
-\code{\link{roc}}, \code{\link{roc.test}},
+\code{\link{pair_rocs}}, \code{\link{roc}}, \code{\link{roc.test}},
 \code{\link{are.paired.multiclass.roc}}
 }
 
@@ -105,9 +106,9 @@ roc3 <- roc(aSAH.copy$outcome[!nas], aSAH.copy$ndka[!nas])
 are.paired(roc1, roc3) # FALSE
 
 # Getting the two paired ROC curves, also for a smoothed curve
-paired <- are.paired(smooth(roc1), roc2, return.paired.rocs = TRUE)
-paired.roc1 <- attr(paired, "roc1")
-paired.roc2 <- attr(paired, "roc2")
+paired <- pair_rocs(smooth(roc1), roc2, na.action = na.omit)
+paired.roc1 <- paired$rocs[[1]]
+paired.roc2 <- paired$rocs[[2]]
 }
 
 \keyword{programming}
