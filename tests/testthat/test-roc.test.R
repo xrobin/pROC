@@ -1596,6 +1596,7 @@ test_that("roc.test stops on a missing sensitivity or specificity", {
 })
 
 test_that("roc.test does not fit smoothed curves again when it cannot change them", {
+  skip_on_cran()
   # trace()'s tracer runs in the global environment
   assign(".test_smooth_count", 0L, envir = globalenv())
   trace(pROC:::smooth.roc,
