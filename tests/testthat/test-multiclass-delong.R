@@ -149,7 +149,7 @@ test_that("the bootstrap is the method where the DeLong variance does not apply"
 test_that("curves paired on the observations they share have a DeLong variance", {
   scores.na <- mc.scores
   scores.na[7, ] <- NA
-  ht <- roc.test(multiclass.roc(mc.response, scores.na), mc.ovo2, paired = TRUE)
+  ht <- roc.test(multiclass.roc(mc.response, scores.na), mc.ovo2, paired = TRUE, paired.na.action = na.omit)
   expect_equal(ht$method, "DeLong's test for two correlated multiclass ROC curves")
   expect_equal(ht$statistic, roc.test(multiclass.roc(mc.response[-7], mc.scores[-7, ]), multiclass.roc(mc.response[-7], mc.scores2[-7, ]), paired = TRUE)$statistic)
 })
@@ -163,4 +163,43 @@ test_that("a class with a single observation has no DeLong variance", {
     }
   }
   expect_true(is.na(roc.test(single, single, paired = TRUE)$p.value))
+})
+
+test_that("partially paired multiclass curves are compared on all their observations", {
+  # Two classes with complementary columns: M is the AUC of the ROC curve
+  x1 <- replace(aSAH$s100b, c(3, 50, 60), NA)
+  x2 <- replace(aSAH$ndka, c(10, 50, 90), NA)
+  mv <- function(x) multiclass.roc(aSAH$outcome, data.frame(Good = -x, Poor = x), quiet = TRUE)
+  m1 <- mv(x1)
+  m2 <- mv(x2)
+  case <- aSAH$outcome == "Poor"
+  zg <- zhou_gatsonis(x1, x2, case)
+  expect_equal(cov(m1, m2), zg$S[1, 2])
+  res <- roc.test(m1, m2)
+  expect_identical(res$method, "DeLong's test for two correlated multiclass ROC curves")
+  expect_equal(unname(res$statistic), (zg$theta[1] - zg$theta[2]) / sqrt(sum(zg$S * c(1, -1, -1, 1))))
+  # the bootstrap resamples the patients of either curve
+  set.seed(42) # for the exact values
+  boot <- cov(m1, m2, method = "bootstrap", boot.n = 10)
+  set.seed(42)
+  resampled <- bootstrap_partially_paired(x1, x2, case, 10)
+  expect_equal(boot, cov(resampled[1, ], resampled[2, ]))
+  # paired.na.action = na.omit: the patients in both curves
+  ok <- !is.na(x1) & !is.na(x2)
+  q <- function(x) multiclass.roc(aSAH$outcome[ok], data.frame(Good = -x[ok], Poor = x[ok]), quiet = TRUE)
+  expect_equal(cov(m1, m2, paired.na.action = na.omit), cov(q(x1), q(x2)))
+  expect_equal(roc.test(m1, m2, paired.na.action = na.omit)$statistic, roc.test(q(x1), q(x2))$statistic)
+})
+
+test_that("paired.na.action of multiclass curves", {
+  skip_on_cran()
+  m1 <- multiclass.roc(aSAH$gos6, replace(aSAH$s100b, 1:3, NA), levels = c(3, 4, 5), quiet = TRUE)
+  m2 <- multiclass.roc(aSAH$gos6, replace(aSAH$ndka, 4:6, NA), levels = c(3, 4, 5), quiet = TRUE)
+  expect_error(roc.test(m1, m2, paired.na.action = na.fail), "missing values")
+  expect_error(cov(m1, m2, paired.na.action = "no such function"), "'paired.na.action' must be a function", fixed = TRUE)
+  # ignored for unpaired curves
+  expect_equal(cov(m1, m2, paired = FALSE, paired.na.action = na.fail), 0)
+  # the bootstrap of univariate curves with partial pairing
+  set.seed(42)
+  expect_true(is.finite(roc.test(m1, m2, boot.n = 10)$statistic))
 })

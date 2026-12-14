@@ -216,7 +216,7 @@ test_that("are.paired detects multiclass curves of the same response", {
   expect_false(are.paired(multiclass.roc(mc.response, scores), multiclass.roc(mc.response, marker, quiet = TRUE)))
 })
 
-test_that("paired multiclass curves are compared on the observations they share", {
+test_that("paired multiclass curves are compared on the observations they share with paired.na.action = na.omit", {
   skip_on_cran()
   marker <- mc.marker
   marker[c(3, 30)] <- NA
@@ -225,7 +225,10 @@ test_that("paired multiclass curves are compared on the observations they share"
   shared <- setdiff(1:60, c(3, 30, 41))
   mc1 <- multiclass.roc(mc.response, scores, versus = "rest")
   mc2 <- multiclass.roc(mc.response, marker, versus = "rest", direction = "<")
+  # by default: all the observations
   ht <- roc.test(auc(mc1, average = "weighted"), auc(mc2, average = "weighted"), boot.n = 20, paired = TRUE)
+  expect_equal(unname(ht$estimate), c(as.numeric(auc(mc1, average = "weighted")), as.numeric(auc(mc2, average = "weighted"))))
+  ht <- roc.test(auc(mc1, average = "weighted"), auc(mc2, average = "weighted"), boot.n = 20, paired = TRUE, paired.na.action = na.omit)
   expect_equal(ht$estimate, c(
     "AUC of roc1" = as.numeric(auc(multiclass.roc(mc.response[shared], scores[shared, ], versus = "rest"), average = "weighted")),
     "AUC of roc2" = as.numeric(auc(multiclass.roc(mc.response[shared], marker[shared], versus = "rest", direction = "<"), average = "weighted"))
@@ -233,7 +236,7 @@ test_that("paired multiclass curves are compared on the observations they share"
   expect_equal(ht$roc1$response, mc.response[shared])
   expect_equal(attr(ht$roc1$auc, "average"), "weighted")
   set.seed(42)
-  covariance <- cov(mc1, mc2, boot.n = 20, paired = TRUE)
+  covariance <- cov(mc1, mc2, boot.n = 20, paired = TRUE, paired.na.action = na.omit)
   set.seed(42)
   expect_equal(covariance, cov(
     multiclass.roc(mc.response[shared], scores[shared, ], versus = "rest"),

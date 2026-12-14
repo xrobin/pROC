@@ -300,7 +300,8 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
       stop("Only two-sided tests are available with several contrasts.")
     }
     if (anyNA(tested$sd)) {
-      # A single case or control: the variance is undefined
+      # A single case or control, or (partially paired curves) a variance
+      # below zero: the statistic is undefined
       stat <- df <- NA_real_
     } else {
       # Contrasts without variance: no degree of freedom, and as for two
