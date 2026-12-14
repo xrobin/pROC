@@ -1597,20 +1597,18 @@ test_that("roc.test stops on a missing sensitivity or specificity", {
 
 test_that("roc.test does not fit smoothed curves again when it cannot change them", {
   skip_on_cran()
-  # trace()'s tracer runs in the global environment
-  assign(".test_smooth_count", 0L, envir = globalenv())
+  # The tracer runs in the frame of smooth.roc: it counts in 'counter'
+  counter <- new.env()
+  counter$n <- 0L
   trace(pROC:::smooth.roc,
-    tracer = quote(assign(".test_smooth_count", get(".test_smooth_count", envir = globalenv()) + 1L, envir = globalenv())),
+    tracer = bquote(assign("n", get("n", envir = .(counter)) + 1L, envir = .(counter))),
     print = FALSE
   )
-  on.exit({
-    suppressMessages(try(untrace(pROC:::smooth.roc), silent = TRUE))
-    rm(".test_smooth_count", envir = globalenv())
-  })
+  on.exit(suppressMessages(untrace(pROC:::smooth.roc)))
   count <- function(expr) {
-    assign(".test_smooth_count", 0L, envir = globalenv())
+    counter$n <- 0L
     force(expr)
-    get(".test_smooth_count", envir = globalenv())
+    counter$n
   }
   s100b <- smooth(r.s100b)
   ndka <- smooth(r.ndka)

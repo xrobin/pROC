@@ -579,20 +579,21 @@ roc.test.roc <- function(roc1, roc2,
 
   # The curves as tested, with the AUC specification of the test: the smoothed
   # ones as paired (the pairing fitted them again to the paired observations),
-  # fitted again on fractions for a percent curve. Those on fractions for the
-  # test, and those on the scale of the input curves for the estimates and the
-  # returned curves.
-  as.tested <- function(roc, paired.roc, input, smooth) {
-    if (!smooth) {
-      return(roc)
-    }
-    paired.roc$ci <- NULL
-    if (roc$percent == paired.roc$percent) paired.roc else roc_utils_resmooth_as(roc, input, reuse.auc = TRUE)
+  # without their CI. Those on fractions for the test (a percent curve fitted
+  # again on fractions), and those on the scale of the input curves for the
+  # estimates and the returned curves.
+  curve1 <- roc1
+  curve2 <- roc2
+  if (smooth1) {
+    reported1 <- paired1
+    reported1$ci <- NULL
+    curve1 <- if (reported1$percent) roc_utils_resmooth_as(roc1, input1, reuse.auc = TRUE) else reported1
   }
-  curve1 <- as.tested(roc1, paired1, input1, smooth1)
-  curve2 <- as.tested(roc2, paired2, input2, smooth2)
-  reported1 <- as.tested(reported1, paired1, input1, smooth1)
-  reported2 <- as.tested(reported2, paired2, input2, smooth2)
+  if (smooth2) {
+    reported2 <- paired2
+    reported2$ci <- NULL
+    curve2 <- if (reported2$percent) roc_utils_resmooth_as(roc2, input2, reuse.auc = TRUE) else reported2
+  }
 
   estimate <- c(reported1$auc, reported2$auc)
   names(estimate) <- c(roc_test_auc_name(reported1$auc, "roc1", smooth1), roc_test_auc_name(reported2$auc, "roc2", smooth2))

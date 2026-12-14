@@ -1729,7 +1729,8 @@ roc_utils_auc_range <- function(auc) {
 # - rocs: the empirical curves, carrying the AUC specifications;
 # - has.ml: whether the curves as given have an ML variance (roc_utils_has_ml);
 # - smoothing.args: the smoothing.args of the smoothed curves, NULL for the others;
-# - curves: the curves as they are tested, with their AUC;
+# - curves: the curves as they are tested and returned, the smoothed ones
+#   without their CI;
 # - paired: whether the curves are tested as paired (roc_utils_paired_list);
 # - paired.ml: whether they are two paired curves smoothed with
 #   method = "binormal", which have a paired fit (binormal_paired_fit);
