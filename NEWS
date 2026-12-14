@@ -27,6 +27,7 @@
     - Added 'aupr' and 'auprg', the areas under the precision-recall and precision-recall-gain curves, with 'confint', 'var', 'cov', 'roc.test', 'are.paired' and plot methods (issue #176)
   * 'multiclass.roc' (issue #175):
     - Added one-vs-rest curves with 'versus = "rest"'
+    - Added AUCμ with 'score = "difference"' (issue #222)
     - Added weighted and micro averages with the 'average' argument of 'auc'
     - The pairwise curves are named, and the AUC of each pair or class is kept and printed
     - The binary curves in '$rocs' hold their (partial) AUC
