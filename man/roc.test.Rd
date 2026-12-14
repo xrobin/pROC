@@ -249,12 +249,13 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   by the superseded \code{roc.test.default} and \code{roc.test.formula} share their
   response and are paired.
 
-  Two paired curves with different missing values are re-paired as in
-  \code{\link{are.paired}}; the test and the \code{estimate} refer to
-  the re-paired curves, returned as \code{roc1} and \code{roc2},
-  except with \code{method="ml"}, which also uses the observations of
-  only one curve (see the \dQuote{Computation details} section). The
-  curves of a list are not re-paired.
+  Two paired curves with different missing values (partially paired)
+  are compared on all their observations with \code{method="delong"}
+  and \code{"ml"} (see the \dQuote{Computation details} section). The
+  other methods compare the observations of the patients in both curves
+  only (\code{\link{pair_rocs}} with \code{na.action = na.omit}): the
+  test and the \code{estimate} refer to these curves, returned as
+  \code{roc1} and \code{roc2}. The curves of a list are not re-paired.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.
@@ -385,6 +386,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     D=(\theta^r - \theta^s) / sqrt(S^r + S^s)
   }
   is compared to the normal distribution (Hanley and McNeil, 1983).
+  With different missing values in two paired curves, the AUC and the
+  variance of each curve are those of all its observations, and their
+  covariance is computed from the placements of the patients in both
+  curves (Zhou and Gatsonis, 1996, p. 1690).
 
   With \code{method="ml"}, the variances \eqn{V^r}{V^r} and
   \eqn{V^s}{V^s} of the AUC of the two curves are computed as described in
@@ -653,6 +658,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   binormal model for robust fitting of proper ROC curves to a pair of
   correlated, possibly degenerate, ROC datasets''. \emph{Medical
   Physics} \bold{44}, 2207--2222. DOI: \doi{10.1002/mp.12263}.
+
+  Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
+  comparing correlated ROC curves using incomplete data''.
+  \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
+  \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
 }
 
 \seealso{

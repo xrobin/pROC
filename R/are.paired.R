@@ -314,23 +314,31 @@ roc_utils_not_paired_automatically <- paste(
   "Use 'paired = TRUE' if they hold the same patients in the same order, or 'paired = FALSE' if they do not."
 )
 
+# The curves paired on the patients they both hold (stats::na.omit), as a
+# list: for the methods that need both observations of every patient
+roc_utils_complete_pair <- function(roc1, roc2) {
+  roc_utils_pair(list(roc1, roc2), stats::na.omit)$rocs
+}
+
 # The pairing decision of roc.test, cov and power.roc.test:
 # - paired = TRUE requires curves that can be paired (roc_utils_can_pair);
 # - paired = FALSE treats the curves as unpaired;
 # - paired = NULL detects it with are.paired() and tells the decision, with a
 #   warning for the curves that can be paired but have no given response.
-# Returns TRUE with the curves paired on their common observations in
-# attributes "roc1" and "roc2", or FALSE.
+# Returns TRUE with the curves in attributes "roc1" and "roc2" (the curve of
+# an auc with its AUC), and the positions of the observations of each patient
+# in them in "pairing" (roc_utils_pair), or FALSE.
 roc_utils_paired <- function(roc1, roc2, paired) {
   paired <- roc_utils_check_paired(paired)
   if (!is.null(paired) && !paired) {
     return(FALSE)
   }
   can.pair <- roc_utils_can_pair(roc1, roc2, given.only = FALSE)
-  # TRUE with the curves paired on their common observations
+  # TRUE with the curves, and the positions of the observations of each
+  # patient in them (partially paired)
   with.curves <- function() {
-    rocs <- roc_utils_pair(list(roc1, roc2), stats::na.omit)$rocs
-    structure(TRUE, roc1 = rocs[[1]], roc2 = rocs[[2]])
+    pair <- roc_utils_pair(list(roc1, roc2), stats::na.pass)
+    structure(TRUE, roc1 = pair$rocs[[1]], roc2 = pair$rocs[[2]], pairing = pair[c("cases", "controls")])
   }
   if (!is.null(paired)) {
     if (isTRUE(attr(can.pair, "different.weights"))) {

@@ -412,8 +412,8 @@ test_that("paired roc.test and cov of binormal fits use the unpaired observation
   # pinned within the convergence of the fit
   expect_equal(unname(t$estimate), c(0.7219282, 0.6091849), tolerance = 1e-5)
   expect_equal(t$statistic, c(Z = 1.280447), tolerance = 1e-5)
-  # the returned curves are those of the paired observations
-  expect_length(c(attr(t$roc1, "roc")$controls, attr(t$roc1, "roc")$cases), 84)
+  # the returned curves have all their observations
+  expect_length(c(attr(t$roc1, "roc")$controls, attr(t$roc1, "roc")$cases), 96)
   expect_identical(cov(s1, s2), fit$vcov[1, 2])
   expect_equal(cov(s1, s2), -0.0005440315, tolerance = 1e-5)
   # a predictor in the other direction

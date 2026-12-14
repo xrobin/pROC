@@ -153,8 +153,9 @@ roc_utils_pr_pair <- function(area1, area2, paired, fun) {
   roc2 <- attr(area2, "roc")
   rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
   if (rocs.are.paired) {
-    roc1 <- attr(rocs.are.paired, "roc1")
-    roc2 <- attr(rocs.are.paired, "roc2")
+    rocs <- roc_utils_complete_pair(attr(rocs.are.paired, "roc1"), attr(rocs.are.paired, "roc2"))
+    roc1 <- rocs[[1]]
+    roc2 <- rocs[[2]]
   }
   list(roc1 = roc1, roc2 = roc2, paired = isTRUE(rocs.are.paired), type = type)
 }

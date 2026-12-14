@@ -125,10 +125,11 @@ cov(...)
   \dQuote{bootstrap}, \dQuote{obuchowski} and \dQuote{ml} (see \dQuote{Computational
   details} section below).
 
-  Two paired curves with different missing values are re-paired as in
-  \code{\link{are.paired}}; the covariance refers to the re-paired
-  curves, except with \code{method="ml"}, which also uses the
-  observations of only one curve, as described in \code{\link{roc.test}}.
+  Two paired curves with different missing values (partially paired)
+  are compared on all their observations with \code{method="delong"}
+  and \code{"ml"}, as described in \code{\link{roc.test}}. The other
+  methods use the observations of the patients in both curves only
+  (\code{\link{pair_rocs}} with \code{na.action = na.omit}).
   The curves of a list are not re-paired.
 
   The default is to use \dQuote{delong} method except with
@@ -298,6 +299,11 @@ cov(...)
   determination for diagnostic accuracy studies involving binormal ROC
   curve indices''. \emph{Statistics in Medicine}, \bold{16}(13),
   1529--1542. DOI: \doi{10.1002/(SICI)1097-0258(19970715)16:13<1529::AID-SIM565>3.0.CO;2-H}.
+
+  Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
+  comparing correlated ROC curves using incomplete data''.
+  \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
+  \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
   
   Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLongs Algorithm for Comparing
   the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal

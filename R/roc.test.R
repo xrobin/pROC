@@ -488,17 +488,14 @@ roc.test.roc <- function(roc1, roc2,
     roc1 <- attr(rocs.are.paired, "roc1")
     roc2 <- attr(rocs.are.paired, "roc2")
   }
-  # The AUCs of the curves as paired, before they are unsmoothed
-  roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
-  roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
-  # Unsmooth after the pairing, which re-pairs smoothed curves with their
-  # smoothed AUC
-  if (smooth1) {
-    roc1 <- roc_utils_unsmooth(roc1)
+  # The AUCs of the curves, before they are unsmoothed: after the pairing,
+  # which re-pairs smoothed curves with their smoothed AUC
+  prepare <- function(roc, smooth, ...) {
+    roc <- roc_utils_with_auc(roc, reuse.auc, ...)
+    if (smooth) roc_utils_unsmooth(roc) else roc
   }
-  if (smooth2) {
-    roc2 <- roc_utils_unsmooth(roc2)
-  }
+  roc1 <- prepare(roc1, smooth1, ...)
+  roc2 <- prepare(roc2, smooth2, ...)
 
   # Test on fractions: the curves can have different scales (percent). The
   # estimates are reported on the scale of their curve, the CI of the
@@ -575,6 +572,15 @@ roc.test.roc <- function(roc1, roc2,
     }
   }
 
+  # These methods compare the patients of both curves only
+  if (paired && method %in% c("bootstrap", "venkatraman", "sensitivity", "specificity")) {
+    rocs <- roc_utils_complete_pair(attr(rocs.are.paired, "roc1"), attr(rocs.are.paired, "roc2"))
+    reported1 <- prepare(rocs[[1]], smooth1, ...)
+    reported2 <- prepare(rocs[[2]], smooth2, ...)
+    roc1 <- roc_test_unpercent(reported1)
+    roc2 <- roc_test_unpercent(reported2)
+  }
+
   # The curves as tested: the smoothed ones fitted again (to the paired
   # observations), with the AUC specification of the test. Those on fractions
   # for the test, and those on the scale of the input curves for the estimates
@@ -604,7 +610,7 @@ roc.test.roc <- function(roc1, roc2,
   if (method == "delong") {
     roc_test_check_conf_level(conf.level)
     if (paired) {
-      delong.calcs <- delong.paired.calculations(roc1, roc2)
+      delong.calcs <- delong.paired.calculations(roc1, roc2, attr(rocs.are.paired, "pairing"))
       stat <- c("Z" = roc_test_normal_stat(delong.calcs$d, delong.calcs$sig))
       htest$method <- "DeLong's test for two correlated ROC curves"
     } else {

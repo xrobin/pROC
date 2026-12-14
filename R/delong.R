@@ -76,23 +76,37 @@ ci_auc_delong <- function(roc, conf.level, scale, sides) {
   roc_utils_auc_ci(V$theta, sqrt(S), conf.level, scale, sides)
 }
 
-delong.paired.calculations <- function(roc1, roc2) {
-  calcs <- delong.cov(list(roc1, roc2), factor = FALSE)
+# pairing: the positions of the observations of each patient in the curves
+# (roc_utils_pair)
+delong.paired.calculations <- function(roc1, roc2, pairing) {
+  calcs <- delong.cov(list(roc1, roc2), factor = FALSE, pairing = pairing)
   L <- c(1, -1)
   # A single case or control: cov() and thus sig are NA (as in ci_auc_delong)
-  list("d" = sum(L * calcs$theta), "sig" = sqrt(drop(L %*% calcs$S %*% L)))
+  variance <- drop(L %*% calcs$S %*% L)
+  # (the covariance of partially paired curves can exceed the variances)
+  list("d" = sum(L * calcs$theta), "sig" = if (is.na(variance) || variance >= 0) sqrt(variance) else NaN)
 }
 
 # AUCs (theta) of k paired ROC curves and their covariance matrix S,
 # DeLong et al. (1988) p. 840: S = S10 / m + S01 / n.
 # With factor = TRUE, also W, a factor of S (S = W'W): the centred placements
 # of each observation, and absW, the size of the placements before centring.
-delong.cov <- function(rocs, factor = TRUE) {
+# With 'pairing' (the positions of the observations of each patient in the
+# curves, roc_utils_pair), the curves can lack some patients (partially
+# paired): S is that of Zhou and Gatsonis (1996), p. 1690 (delong_partial),
+# the same as above if the curves hold the same patients. No factor W.
+delong.cov <- function(rocs, factor = TRUE, pairing = NULL) {
   V <- lapply(rocs, delongPlacements)
+  theta <- vapply(V, `[[`, numeric(1), "theta")
+  if (!is.null(pairing)) {
+    terms <- delong_partial(V, pairing)
+    S <- terms$cases$xi * terms$cases$scale / terms$cases$n + terms$controls$xi * terms$controls$scale / terms$controls$n
+    return(list(theta = theta, S = S))
+  }
   X <- do.call(cbind, lapply(V, `[[`, "X")) # V10, m x k
   Y <- do.call(cbind, lapply(V, `[[`, "Y")) # V01, n x k
   calcs <- list(
-    theta = vapply(V, `[[`, numeric(1), "theta"),
+    theta = theta,
     S = stats::cov(X) / nrow(X) + stats::cov(Y) / nrow(Y)
   )
   if (factor) {
@@ -100,6 +114,33 @@ delong.cov <- function(rocs, factor = TRUE) {
     calcs$absW <- rbind(roc_utils_cov_factor(X, centre = FALSE) / sqrt(nrow(X)), roc_utils_cov_factor(Y, centre = FALSE) / sqrt(nrow(Y)))
   }
   calcs
+}
+
+# The terms of the covariance matrix of Zhou and Gatsonis (1996), p. 1690,
+# of partially paired curves with placements V (delongPlacements) and the
+# positions of the observations of each patient in them 'pairing'
+# (roc_utils_pair): S_kl = m_kl / (m_k m_l) xi10 + n_kl / (n_k n_l) xi01,
+# with m_kl the cases in both curves k and l (m_2 in the paper; m_kk = m_k,
+# the cases of curve k), xi10 the sum over them of the products of their
+# placements centred on the AUCs, divided by m_kl - 1 (and n_kl, xi01 for
+# the controls). For the cases and for the controls: xi, the number n of
+# patients and scale = n m_kl / (m_k m_l), so that the term of S is
+# xi * scale / n.
+delong_partial <- function(V, pairing) {
+  term <- function(placements, positions) {
+    E <- matrix(0, nrow(positions), ncol(positions))
+    for (k in seq_along(V)) {
+      present <- !is.na(positions[, k])
+      E[present, k] <- V[[k]][[placements]][positions[present, k]] - V[[k]]$theta
+    }
+    shared <- crossprod(!is.na(positions) * 1)
+    xi <- crossprod(E) / (shared - 1)
+    # A single shared observation: no covariance. None: no term.
+    xi[shared == 1] <- NA
+    xi[shared == 0] <- 0
+    list(xi = xi, n = nrow(positions), scale = nrow(positions) * shared / tcrossprod(diag(shared)))
+  }
+  list(cases = term("X", pairing$cases), controls = term("Y", pairing$controls))
 }
 
 delongPlacements <- function(roc) {

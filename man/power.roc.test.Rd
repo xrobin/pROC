@@ -164,14 +164,14 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{roc1} for both curves (\code{roc1} is the reference), as in
   Obuchowski and McClish (1997), Example 2.
 
-  Paired curves with different missing values are re-paired as in
-  \code{\link{are.paired}}; the AUCs, variances, covariance and numbers
-  of cases and controls are those of the re-paired curves. With
-  \code{method="ml"} they are not re-paired, as in
-  \code{\link{roc.test}}: the bivariate fit uses all the observations,
-  the numbers of cases and controls are those of the observations in
-  either curve, and the sample size is for the same proportions of
-  observations missing in one curve.
+  Paired curves with different missing values (partially paired) are
+  compared on all their observations with \code{method="delong"} and
+  \code{"ml"}, as in \code{\link{roc.test}}: the numbers of cases and
+  controls are those of the observations in either curve, and the
+  sample size is for the same proportions of observations missing in
+  one curve. With the other methods, the AUCs, variances, covariance
+  and numbers of cases and controls are those of the patients in both
+  curves (\code{\link{pair_rocs}} with \code{na.action = na.omit}).
 
   For the sample size, \code{ncases} is computed directly from formula 2
   and ncontrols is deduced with \code{kappa} (defaults to the
@@ -276,6 +276,11 @@ alternative = c("two.sided", "one.sided"), ...)
   the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
   Processing Letters}, \bold{21}, 1389--1393. 
   DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
+  comparing correlated ROC curves using incomplete data''.
+  \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
+  \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
 }
 
 \seealso{

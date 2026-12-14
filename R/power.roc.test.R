@@ -131,7 +131,10 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
         input2 <- roc2
         roc1 <- attr(rocs.are.paired, "roc1")
         roc2 <- attr(rocs.are.paired, "roc2")
-        covvar <- covvar(roc1, roc2, method, kappa = if (size) kappa, input1 = input1, input2 = input2, ...)
+        covvar <- covvar(roc1, roc2, method,
+          kappa = if (size) kappa, input1 = input1, input2 = input2,
+          pairing = attr(rocs.are.paired, "pairing"), ...
+        )
       } else {
         covvar <- covvar_unpaired(roc1, roc2, method, kappa = kappa, size = size, ...)
       }
@@ -645,16 +648,28 @@ solve_zalpha <- function(nd, zbeta, v0, va, delta) {
 # roc1, roc2: the curves paired by power.roc.test.roc
 # input1, input2: the curves with all their observations, which cov pairs
 # again, and which the paired fit uses
+# pairing: the positions of the observations of each patient in roc1 and
+# roc2 (roc_utils_pair)
 # kappa: ratio of controls to cases at which the variances are computed
 # (defaults to the observed one)
-covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
+covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, pairing, ...) {
   cov12 <- cov(input1, input2, boot.return = TRUE, method = method, paired = TRUE, ...)
-  auc <- c(as.numeric(roc1$auc), as.numeric(roc2$auc))
-  observed <- power_roc_test_observed(roc1)
-  n <- c(controls = length(observed$controls), cases = length(observed$cases))
   bootstrapped <- !is.null(attr(cov12, "resampled.values"))
   # ML is the other method of smoothed curves
   ml <- !bootstrapped && inherits(roc1, "smooth.roc")
+  if (is.null(method)) {
+    # The method cov() chose
+    method <- if (bootstrapped) "bootstrap" else if (ml) "ml" else "delong"
+  }
+  if (method %in% c("bootstrap", "obuchowski")) {
+    # cov() compared the patients of both curves only
+    rocs <- roc_utils_complete_pair(roc1, roc2)
+    roc1 <- rocs[[1]]
+    roc2 <- rocs[[2]]
+  }
+  auc <- c(as.numeric(roc1$auc), as.numeric(roc2$auc))
+  observed <- power_roc_test_observed(roc1)
+  n <- c(controls = length(observed$controls), cases = length(observed$cases))
   if (bootstrapped) {
     var1 <- var(attr(cov12, "resampled.values")[1, ])
     var2 <- var(attr(cov12, "resampled.values")[2, ])
@@ -673,12 +688,12 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
     var1 <- fit$vcov[1, 1]
     var2 <- fit$vcov[2, 2]
   } else {
+    if (method == "delong") {
+      # the patients in either curve, as with ML
+      n <- c(controls = nrow(pairing$controls), cases = nrow(pairing$cases))
+    }
     var1 <- var(roc1, method = method, ...)
     var2 <- var(roc2, method = method, ...)
-  }
-  if (is.null(method)) {
-    # The method cov() chose
-    method <- if (bootstrapped) "bootstrap" else if (ml) "ml" else "delong"
   }
   ncases <- n[["cases"]]
   covvar <- list(var1 = var1 * ncases, var2 = var2 * ncases, cov12 = cov12 * ncases)
@@ -687,14 +702,8 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
     # Variances for a design with kappa controls per case: n_cases * var is
     # a function of kappa only
     if (method == "delong") {
-      # the covariance as the variances (structural components)
-      V1 <- delongPlacements(roc1)
-      V2 <- delongPlacements(roc2)
-      covvar <- list(
-        var1 = var_per_case_delong(roc1, kappa),
-        var2 = var_per_case_delong(roc2, kappa),
-        cov12 = cov(V1$X, V2$X) + cov(V1$Y, V2$Y) / kappa
-      )
+      S <- delong_cov_per_case(roc1, roc2, pairing, kappa)
+      covvar <- list(var1 = S[1, 1], var2 = S[2, 2], cov12 = S[1, 2])
     } else if (method == "obuchowski") {
       covvar <- list(
         var1 = var_roc_obuchowski(roc1, kappa),
@@ -715,6 +724,18 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, ...) {
   covvar$n <- n
   covvar$method <- method
   return(covvar)
+}
+
+# The DeLong covariance matrix of two paired curves (delong_partial), times
+# the number of cases M, for a design with kappa controls per case and the
+# proportions of cases and of controls in either or both curves observed in
+# 'pairing': M S_kl = M m_kl / (m_k m_l) xi10 + M n_kl / (n_k n_l) xi01,
+# where M m_kl / (m_k m_l) = p_kl / (p_k p_l) with the proportions p of the
+# cases, and M n_kl / (n_k n_l) = q_kl / (q_k q_l kappa) with those q of the
+# controls.
+delong_cov_per_case <- function(roc1, roc2, pairing, kappa) {
+  terms <- delong_partial(lapply(list(roc1, roc2), delongPlacements), pairing)
+  terms$cases$xi * terms$cases$scale + terms$controls$xi * terms$controls$scale / kappa
 }
 
 # As covvar(), for two unpaired ROC curves: the variances of the unpaired

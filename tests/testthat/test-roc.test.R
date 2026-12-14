@@ -1594,3 +1594,35 @@ test_that("roc.test stops on a missing sensitivity or specificity", {
   expect_error(roc.test(r.s100b, r.wfns, method = "sensitivity", sensitivity = NA_real_), "Argument 'sensitivity' must be numeric of length 1", fixed = TRUE)
   expect_error(roc.test(r.s100b, r.wfns, method = "specificity", specificity = TRUE), "Argument 'specificity' must be numeric of length 1", fixed = TRUE)
 })
+
+test_that("DeLong's roc.test uses all the observations of partially paired curves", {
+  x1 <- replace(aSAH$s100b, c(3, 50, 60), NA)
+  x2 <- replace(aSAH$ndka, c(10, 50, 90), NA)
+  r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
+  r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
+  zg <- zhou_gatsonis(x1, x2, aSAH$outcome == "Poor")
+  res <- roc.test(r1, r2)
+  expect_identical(res$method, "DeLong's test for two correlated ROC curves")
+  expect_equal(unname(res$estimate), zg$theta)
+  sd <- sqrt(sum(zg$S * c(1, -1, -1, 1)))
+  expect_equal(unname(res$statistic), (zg$theta[1] - zg$theta[2]) / sd)
+  expect_equal(as.numeric(res$conf.int), zg$theta[1] - zg$theta[2] + c(-1, 1) * qnorm(0.975) * sd)
+  # the curves as given
+  expect_identical(res$roc1$cases, r1$cases)
+  # Zhou and Gatsonis (1996) is DeLong's covariance with the same patients
+  ok <- !is.na(x1) & !is.na(x2)
+  q1 <- roc(aSAH$outcome[ok], x1[ok], quiet = TRUE)
+  q2 <- roc(aSAH$outcome[ok], x2[ok], quiet = TRUE)
+  expect_equal(zhou_gatsonis(x1[ok], x2[ok], aSAH$outcome[ok] == "Poor")$S, matrix(c(var(q1), cov(q1, q2), cov(q1, q2), var(q2)), 2))
+})
+
+test_that("DeLong's roc.test of curves sharing a single case is NA", {
+  skip_on_cran()
+  y <- c(0, 0, 0, 0, 1, 1, 1, 1)
+  a <- c(1, 2, 3, 4, 3.5, 6, NA, 5)
+  b <- c(2, 1, 4, 3, NA, NA, 7, 8)
+  r1 <- roc(y, a, quiet = TRUE)
+  r2 <- roc(y, b, quiet = TRUE)
+  expect_true(is.na(roc.test(r1, r2)$statistic))
+  expect_true(is.na(cov(r1, r2)))
+})

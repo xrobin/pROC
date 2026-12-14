@@ -342,6 +342,38 @@ test_that("power.roc.test with bootstrap uses the variance of each AUC", {
   expect_equal(res$ncases, (zalpha + zbeta)^2 * va / delta^2)
 })
 
+test_that("power.roc.test with DeLong uses all the observations of partially paired curves", {
+  skip_on_cran()
+  x1 <- replace(aSAH$s100b, c(3, 50), NA)
+  x2 <- replace(aSAH$ndka, c(10, 90), NA)
+  r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
+  r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
+  zg <- zhou_gatsonis(x1, x2, aSAH$outcome == "Poor")
+  # the patients in either curve
+  M <- 41
+  N <- 72
+  delta <- zg$theta[1] - zg$theta[2]
+  v <- M * sum(zg$S * c(1, -1, -1, 1))
+  zalpha <- qnorm(0.975)
+  res <- power.roc.test(r1, r2, method = "delong")
+  expect_equal(c(res$ncases, res$ncontrols), c(M, N))
+  expect_equal(c(as.numeric(res$auc1), as.numeric(res$auc2)), zg$theta)
+  expect_equal(res$power, pnorm((sqrt(M * delta^2) - zalpha * sqrt(v)) / sqrt(v)))
+  res <- power.roc.test(r1, r2, method = "delong", power = 0.9)
+  expect_equal(res$ncases, (zalpha + qnorm(0.9))^2 * v / delta^2)
+  expect_equal(res$ncontrols, res$ncases * N / M)
+  # another ratio of controls to cases, with the same proportions in either
+  # or both curves (Zhou and Gatsonis, 1996, p. 1690)
+  kappa <- 3
+  p <- zg$m / M
+  q <- zg$n / N
+  per.case <- zg$var10 / p + zg$var01 / (kappa * q)
+  cov12 <- zg$xi10 * (zg$m12 / M) / prod(p) + zg$xi01 * (zg$n12 / N) / (prod(q) * kappa)
+  res <- power.roc.test(r1, r2, method = "delong", power = 0.9, kappa = kappa)
+  expect_equal(res$ncases, (zalpha + qnorm(0.9))^2 * (sum(per.case) - 2 * cov12) / delta^2)
+  expect_equal(res$ncontrols, kappa * res$ncases)
+})
+
 test_that("power.roc.test re-pairs curves with NAs at different positions", {
   skip_on_cran()
   x1 <- aSAH$s100b
@@ -356,7 +388,7 @@ test_that("power.roc.test re-pairs curves with NAs at different positions", {
   numeric_fields <- function(res) {
     unlist(res[c("ncases", "ncontrols", "auc1", "auc2", "sig.level", "power")])
   }
-  for (method in c("delong", "obuchowski")) {
+  for (method in "obuchowski") {
     expect_equal(
       numeric_fields(power.roc.test(r1, r2, method = method)),
       numeric_fields(power.roc.test(q1, q2, method = method))
