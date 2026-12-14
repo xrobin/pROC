@@ -52,6 +52,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   chkDots(...)
   sides <- match.arg(sides)
   scale <- if (!missing(scale)) match.arg(scale)
+  roc_utils_match_best_method(best.method)
   roc_utils_check_best_weights(best.weights)
   if (!is.null(method)) {
     method <- match.arg(method, c("delong", "bootstrap", "ml"))

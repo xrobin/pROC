@@ -1130,6 +1130,17 @@ test_that("coords rejects an invalid best.weights cost or prevalence", {
   expect_true(all(is.na(coords(r, 0.5, input = "specificity", ret = c("youden", "closest.topleft"), best.weights = c(NA, 0.5)))))
 })
 
+test_that("coords and confint reject an invalid best.method whatever the coordinates asked for", {
+  r <- roc(c(0, 0, 0, 1, 1, 1), c(1, 2, 3, 2, 3, 4), quiet = TRUE)
+  msg <- "should be one of"
+  expect_error(coords(r, 2.5, ret = "sensitivity", best.method = "bogus"), msg)
+  expect_error(coords(smooth(r.s100b), 0.5, input = "specificity", best.method = "bogus"), msg)
+  expect_error(confint(r, "coords", x = 2.5, ret = "sensitivity", best.method = "bogus", boot.n = 10), msg)
+  expect_error(confint(r, "thresholds", thresholds = 2.5, best.method = "bogus", boot.n = 10), msg)
+  # "topleft" is still an alias of "closest.topleft"
+  expect_identical(coords(r, "best", best.method = "topleft"), coords(r, "best", best.method = "closest.topleft"))
+})
+
 test_that("coords 'best' with no point in the partial AUC window gives only pROC's warning", {
   # specificities 0, 0.5, 0.5, 1, 1: none in [0.6, 0.8]
   r <- roc(controls = c(1, 3), cases = c(2, 4), quiet = TRUE)

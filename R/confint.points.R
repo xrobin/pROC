@@ -168,6 +168,7 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
   force(call)
   interpolate <- match.arg(interpolate, c("linear", "conservative", "nearest"))
   best.policy <- match.arg(best.policy, c("unique.stop", "stop", "omit", "random"))
+  roc_utils_match_best_method(best.method)
   roc_utils_check_best_weights(best.weights)
   progress <- roc_utils_normalise_progress(progress)
   # The range of "best" (coords, bootstrap.coords)

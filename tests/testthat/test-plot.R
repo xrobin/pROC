@@ -327,6 +327,7 @@ test_that("plot.roc names print.thres.best.weights in its errors", {
     "cost ('print.thres.best.weights[1]')",
     fixed = TRUE
   )
+  expect_error(plot(r.s100b, print.thres = 0.5, print.thres.best.method = "bogus"), "should be one of")
   # also with thresholds that do not use the weights
   expect_error(
     plot(r.s100b, print.thres = 0.5, print.thres.best.weights = "a"),
