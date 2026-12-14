@@ -809,14 +809,14 @@ test_that("power.roc.test with smoothed curves with different missing values fol
   expect_equal(size$ncases, res$ncases)
   expect_equal(size$ncontrols, res$ncontrols)
   expect_equal(power.roc.test(s1, s2, power = res$power, sig.level = NULL, paired = TRUE)$sig.level, 0.05)
-  # Bootstrap: the re-paired curves
+  # Bootstrap: all the observations, as ML
   set.seed(42)
   z <- unname(roc.test(s1, s2, method = "bootstrap", boot.n = 10, paired = TRUE)$statistic)
   set.seed(42)
   res <- power.roc.test(s1, s2, method = "bootstrap", boot.n = 10, paired = TRUE)
   expect_equal(res$power, pnorm(z - qnorm(0.975)))
-  expect_equal(res$ncases, sum(aSAH$outcome[-(1:5)] == "Poor"))
-  expect_equal(res$ncontrols, sum(aSAH$outcome[-(1:5)] == "Good"))
+  expect_equal(res$ncases, length(r.s100b$cases))
+  expect_equal(res$ncontrols, length(r.s100b$controls))
 })
 
 test_that("power.roc.test bootstraps the other smoothed curves", {
