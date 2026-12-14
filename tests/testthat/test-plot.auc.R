@@ -320,6 +320,7 @@ test_that("polygon and arrows of a confint result error when no device is open",
 })
 
 test_that("plot.ci.se/plot.ci.sp/plot.ci.thresholds/plot.ci.coords error clearly when no device is open", {
+  skip_on_cran()
   skip_if(dev.cur() != 1, "a device is already open outside this test")
   ci_se <- ci.se(r.s100b, specificities = seq(0, 1, .05), boot.n = 20)
   ci_sp <- ci.sp(r.s100b, sensitivities = seq(0, 1, .05), boot.n = 20)

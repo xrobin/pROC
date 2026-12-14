@@ -7,6 +7,7 @@ test_that("geom_roc_threshold adds a point and a label in front of the ROC", {
 })
 
 test_that("geom_roc_threshold with pattern = NA adds the points without labels", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   th <- c(0.1, 0.205, 0.5)
   p <- ggroc(r.s100b) +
@@ -82,6 +83,7 @@ test_that("geom_roc_threshold('all') marks only real thresholds on a partial AUC
 })
 
 test_that("geom_roc_threshold gives an empty layer when no threshold is in the partial AUC window", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   r <- roc(controls = c(1, 3), cases = c(2, 4), quiet = TRUE)
   expect_warning(layer <- geom_roc_threshold(auc(r, partial.auc = c(0.8, 0.6))), "No coordinates found")
@@ -110,6 +112,7 @@ test_that("geom_roc_threshold uses best.method and best.weights as plot.roc", {
 })
 
 test_that("geom_roc_threshold of an auc object marks the thresholds within its partial AUC", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
   label_of <- function(layer) {

@@ -400,6 +400,7 @@ test_that("a threshold given several times has a cross each time, as with plot.c
 })
 
 test_that("the specificity and the sensitivity are drawn under their other names", {
+  skip_on_cran()
   renamed <- function(x, input = unique(x$input), parm = c(tnr = "specificity", tpr = "sensitivity", recall = "sensitivity")) {
     x$input <- input
     x$parm <- unname(parm[x$parm])
@@ -522,6 +523,7 @@ test_that("the cross of the best point is that of graphics::arrows at the point 
 })
 
 test_that("the best point is searched where the confidence intervals were computed", {
+  skip_on_cran()
   pair <- c("specificity", "sensitivity")
   # within the partial AUC of an auc object
   pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
@@ -663,6 +665,7 @@ test_that("the objects of ci are not drawn by the helpers of confint results", {
 })
 
 test_that("text writes the label of a confint result: the area with the interval of ci", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
@@ -876,6 +879,7 @@ test_that("geom_errorbar_confint draws the crosses of thresholds on the points o
 })
 
 test_that("geom_errorbar_confint draws the cross of the best point of a curve", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   cross <- best_cross(r.s100b)
   p <- ggroc(r.s100b) + geom_errorbar_confint(cross$best)

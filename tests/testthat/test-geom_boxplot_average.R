@@ -19,6 +19,7 @@ boxplot_boxes <- function(stats, at) {
 }
 
 test_that("geom_boxplot_average draws the boxes of boxplot.average.roc", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
@@ -76,6 +77,7 @@ test_that("geom_boxplot_average draws the boxes of boxplot.average.roc", {
 })
 
 test_that("geom_boxplot_average has the statistics of boxplot.average.roc with any number of curves", {
+  skip_slow()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
@@ -120,6 +122,7 @@ test_that("geom_boxplot_average has the statistics of boxplot.average.roc with a
 })
 
 test_that("geom_boxplot_average draws whole boxes at the limits of the axis", {
+  skip_slow()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
@@ -180,6 +183,7 @@ test_that("geom_boxplot_average computes the statistics on the final scale of th
 })
 
 test_that("geom_boxplot_average passes the mapping and the arguments to geom_boxplot", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   vertical <- average_roc(fold.rocs)
   # unknown aesthetics, as in geom_boxplot

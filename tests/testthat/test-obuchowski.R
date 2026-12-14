@@ -30,6 +30,7 @@ test_that("binormal A and B are recovered from exactly binormal data", {
 })
 
 test_that("var obuchowski matches the Equation (4) columns of Tables II and III", {
+  skip_on_cran()
   # Table II, A = 1.19, B = 1; full area, FPR 0-.05, 0-.2, .05-.1
   expect_equal(obuchowski.se100(1.19, 1), c(0.035, 0.003, 0.015, 0.004), tolerance = 0.001, scale = 1)
   # Table III, A = 0.89, B = 1/3

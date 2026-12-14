@@ -119,6 +119,7 @@ test_that("bootstrap cov works with smooth and !reuse.auc", {
 })
 
 test_that("cov keeps the partial AUC of auc objects of smoothed curves", {
+  skip_on_cran()
   a1 <- auc(smooth(r.s100b), partial.auc = c(1, .8))
   a2 <- auc(smooth(r.ndka), partial.auc = c(1, .8))
   s1 <- smooth(roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, partial.auc = c(1, .8)))
@@ -200,6 +201,7 @@ test_that("cov selects the bootstrap when only roc2 has a partial AUC", {
 })
 
 test_that("cov works on curves smoothed in roc() with a partial AUC", {
+  skip_on_cran()
   r1 <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, partial.auc = c(1, .8), quiet = TRUE)
   r2 <- roc(aSAH$outcome, aSAH$ndka, smooth = TRUE, partial.auc = c(1, .8), quiet = TRUE)
   s1 <- smooth(roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), quiet = TRUE))
@@ -211,6 +213,7 @@ test_that("cov works on curves smoothed in roc() with a partial AUC", {
 })
 
 test_that("cov compares the smoothing arguments of the curves", {
+  skip_on_cran()
   set.seed(42)
   msg <- "Different smoothing parameters"
   s2 <- smooth(r.ndka)
@@ -288,6 +291,7 @@ test_that("bootstrap cov with a list of curves works", {
 })
 
 test_that("bootstrap cov with a list of smoothed curves works", {
+  skip_on_cran()
   smoothed <- list(smooth(r.s100b), smooth(r.ndka), smooth(r.wfns.num))
   set.seed(42)
   S <- cov(smoothed, boot.n = 10, progress = FALSE)

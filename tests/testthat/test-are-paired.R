@@ -49,6 +49,7 @@ test_that("are.paired works with auc and mixed roc", {
 })
 
 test_that("are.paired return.paired.rocs works", {
+  skip_on_cran()
   pair <- are.paired(r.wfns, r.ndka, return.paired.rocs = TRUE)
   expect_true(pair)
   expect_identical(attr(pair, "roc1"), r.wfns)
@@ -349,6 +350,7 @@ test_that("the paired curves of an auc input have no CI", {
 })
 
 test_that("the empirical curve returned for a smoothed curve takes its AUC specification and CI arguments", {
+  skip_on_cran()
   s <- smooth(r.s100b)
   s$auc <- auc(s, partial.auc = c(1, 0.9))
   s$ci <- ci.auc(s, method = "bootstrap", boot.n = 10, conf.level = 0.9)

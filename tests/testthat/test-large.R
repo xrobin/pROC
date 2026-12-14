@@ -12,6 +12,7 @@ test_that("roc can deal with 1E5 data points and many thresholds", {
 })
 
 test_that("roc can deal with 1E6 data points and few thresholds", {
+  skip_on_cran()
   response <- rbinom(1E6, 1, .5)
   predictor <- rpois(1E6, 1)
   # ~ 0.3s

@@ -300,6 +300,7 @@ test_that("confint of an average curve is that of what was averaged", {
 })
 
 test_that("confint of a threshold average takes any threshold, as confint of a curve", {
+  skip_on_cran()
   # The specificity and sensitivity of the folds at a threshold, from the observations
   rates <- function(rocs, t, direction) {
     negative <- if (direction == "<") function(x) x < t else function(x) x > t

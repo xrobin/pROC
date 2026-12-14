@@ -5,6 +5,7 @@ test_that("geom_text_ci is geom_text_confint", {
 })
 
 test_that("geom_text_confint writes the label of a confint result: the area with the interval of ci", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   label <- function(layer) ggplot2::layer_data(ggroc(r.s100b) + layer, 2)$label
   expect_identical(label(geom_text_confint(confint(r.s100b))), roc_utils_auc_label(auc(r.s100b), ci(r.s100b)))
@@ -42,6 +43,7 @@ test_that("geom_text_confint writes the AUC with its interval", {
 })
 
 test_that("geom_text_confint labels of a list follow the elements, as those of geom_text_auc", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   rocs <- list(s100b = r.s100b, wfns = r.wfns, r.ndka)
   cis <- lapply(rocs, confint)

@@ -44,6 +44,7 @@ test_that("the window collection covers every case from the issue", {
 })
 
 test_that("auc(), coords() and polygon() all match the reference implementation", {
+  skip_slow()
   pdf(NULL)
   on.exit(dev.off())
   for_each_window(function(curve.name, focus, window.name, roc, bounds, oracle) {
@@ -62,6 +63,7 @@ test_that("auc(), coords() and polygon() all match the reference implementation"
 })
 
 test_that("auc(), coords() and polygon() agree with each other on random curves", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   set.seed(145)
@@ -286,6 +288,7 @@ test_that("roc_utils_interpolate_partial_auc_boundary() agrees with the referenc
 })
 
 test_that("coords() special values restricted to a partial AUC are unchanged by the refactor", {
+  skip_on_cran()
   actual <- partial_auc_coords_snapshot()
   expect_identical(names(actual), names(partial_auc_coords_expected))
   for (id in names(partial_auc_coords_expected)) {

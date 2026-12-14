@@ -576,6 +576,7 @@ test_that("coords with x = 'local maximas' takes partial AUC into account", {
 })
 
 test_that("coords with x = 'convex hull' returns the points 'best' can return alone", {
+  skip_on_cran()
   for (r in list(r.s100b, r.s100b.percent, r.wfns, r.ndka)) {
     hull <- coords(r, "convex hull", ret = "threshold")$threshold
     best <- lapply(10^seq(-3, 3, length.out = 200), function(w) {
@@ -684,6 +685,7 @@ test_that("local maximas do not depend on the scale, or on which class is the ca
 })
 
 test_that("a partial AUC window that contains thresholds has local maximas", {
+  skip_on_cran()
   set.seed(1)
   for (i in 1:200) {
     controls <- sample(1:6, sample(3:8, 1), replace = TRUE)
@@ -863,6 +865,7 @@ test_that("Coords pick the upper-left end of flat bits with complementary inputs
 })
 
 test_that("coords returns the threshold of exact points with any numeric input", {
+  skip_on_cran()
   resp <- c(0, 0, 0, 0, 0, 1, 1, 1, 1, 1)
   pred <- c(1, 2, 3, 4, 6, 5, 7, 8, 9, 10)
   r <- roc(resp, pred, quiet = TRUE)
@@ -928,6 +931,7 @@ test_that("coords interpolate = 'nearest' moves the input to the nearest point o
 })
 
 test_that("coords interpolate = 'conservative' returns the best point that meets the input", {
+  skip_slow()
   ret <- c("threshold", "specificity", "sensitivity")
   expect_equal(coords(r.s100b, c(0.9, 0.91, 0.95), input = "specificity", ret = "threshold", interpolate = "conservative")$threshold, c(0.435, 0.475, 0.475))
   # The upper-left end of a flat bit, including from an exact point

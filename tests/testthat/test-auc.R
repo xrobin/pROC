@@ -352,7 +352,11 @@ test_that("the partial auc of flat, steep and decreasing binormal curves matches
 
 test_that("the partial auc of a proper binormal curve is the integral of the fitted curve", {
   skip_if_not_installed("mvtnorm")
-  s <- smooth(r.s100b, method = "proper")
+  # perfect performance
+  expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "specificity"), .1)
+  expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "sensitivity"), .1)
+  skip_on_cran()
+  s <- proper.s100b
   da <- s$proper$da
   c <- s$proper$c
   # Area under the curve (FPF(v), TPF(v)) between two specificities
@@ -393,9 +397,6 @@ test_that("the partial auc of a proper binormal curve is the integral of the fit
       tolerance = 1e-12, info = c
     )
   }
-  # perfect performance
-  expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "specificity"), .1)
-  expect_equal(proper_binormal_partial_auc(0, 1, c(1, .9), "sensitivity"), .1)
 })
 
 
@@ -438,6 +439,7 @@ test_that("the partial auc of a proper binormal curve matches the closed forms o
 })
 
 test_that("the curves stored in other objects are bare", {
+  skip_on_cran()
   s <- smooth(r.s100b)
   rci <- roc(aSAH$outcome, aSAH$s100b, ci = TRUE, of = "se", boot.n = 10, quiet = TRUE)
   stored <- list(
@@ -456,6 +458,7 @@ test_that("the curves stored in other objects are bare", {
 })
 
 test_that("the areas stored in CIs hold a bare copy of their curve", {
+  skip_on_cran()
   s.no.curve <- smooth(r.s100b)
   attr(s.no.curve$auc, "roc") <- NULL
   areas <- list(
@@ -509,6 +512,7 @@ test_that("an AUC without its curve errors clearly where a curve is needed", {
 })
 
 test_that("geom layers stop clearly on an AUC without its curve", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   a <- roc.test(auc(r.s100b), r.wfns)$roc1$auc
   expect_error(ggplot2::ggplot_build(ggroc(r.s100b) + geom_polygon_auc(a)), "no ROC curve")

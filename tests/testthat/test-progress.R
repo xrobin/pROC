@@ -42,6 +42,7 @@ test_that("the bar does not change the result", {
 
 
 test_that("every bootstrap entry point accepts progress", {
+  skip_on_cran()
   # The point of the dispatcher: one place to add this, not two dozen.
   expect_match(progress_output(ci.se(r.wfns, boot.n = B, progress = TRUE)), "100%")
   expect_match(progress_output(ci.sp(r.wfns, boot.n = B, progress = TRUE)), "100%")
@@ -65,6 +66,7 @@ test_that("every bootstrap entry point accepts progress", {
 
 
 test_that("smoothed bootstraps accept progress too", {
+  skip_on_cran()
   s <- smooth(r.ndka)
   expect_match(progress_output(ci.auc(s, method = "bootstrap", boot.n = B, progress = TRUE)), "100%")
   expect_match(progress_output(ci.se(s, boot.n = B, progress = TRUE)), "100%")

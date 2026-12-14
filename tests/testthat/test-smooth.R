@@ -125,6 +125,7 @@ test_that("logcondens smoothing respects direction", {
 })
 
 test_that("smooth with reuse.ci recomputes the CI on the smoothed curve", {
+  skip_on_cran()
   set.seed(42)
   r <- r.s100b
   r$ci <- ci.auc(r, method = "bootstrap", boot.n = 10, conf.level = 0.9, progress = "none")
@@ -467,6 +468,7 @@ test_that("fitdistr smoothing of a single case gives an NA curve", {
 })
 
 test_that("missing, infinite or all-zero density values give a NA/NaN AUC", {
+  skip_on_cran()
   x <- seq(-4, 6, length.out = 200)
   dc <- dnorm(x)
   dk <- dnorm(x, 1.5)
@@ -723,6 +725,7 @@ test_that("smooth with reuse.ci keeps the best.method, best.weights and best.pol
 })
 
 test_that("smoothing a smoothed curve keeps its AUC and CI", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), partial.auc.correct = TRUE, quiet = TRUE)
   # its stored curve has no AUC: the specification comes from the smoothed curve
   s <- roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), partial.auc.correct = TRUE, smooth = TRUE, quiet = TRUE)
@@ -736,6 +739,7 @@ test_that("smoothing a smoothed curve keeps its AUC and CI", {
 })
 
 test_that("an ML CI is re-used only on a curve with an ML CI", {
+  skip_on_cran()
   rs <- smooth(r.ndka)
   rs$ci <- ci(rs)
   expect_identical(attr(rs$ci, "method"), "ml")

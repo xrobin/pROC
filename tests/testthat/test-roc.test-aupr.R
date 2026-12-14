@@ -76,6 +76,7 @@ test_that("roc.test tests one aupr or auprg object against the absence of discri
 })
 
 test_that("roc.test of aupr and auprg works with percent", {
+  skip_on_cran()
   set.seed(42)
   fraction <- roc.test(pr.s100b, pr.wfns, boot.n = 10, paired = TRUE)
   set.seed(42)
@@ -121,6 +122,7 @@ test_that("cov of aupr and auprg is the bootstrap covariance", {
 })
 
 test_that("roc.test and cov take a list of aupr or auprg objects", {
+  skip_on_cran()
   # Two areas: the test of two areas
   set.seed(42)
   expect_message(ht <- roc.test(list(pr.s100b, pr.wfns), boot.n = 20), "Setting paired: TRUE")
@@ -153,6 +155,7 @@ test_that("roc.test and cov take a list of aupr or auprg objects", {
 })
 
 test_that("only the bootstrap compares aupr and auprg objects", {
+  skip_on_cran()
   only <- "Only method = \"bootstrap\" is available"
   expect_error(roc.test(pr.s100b, pr.wfns, method = "delong"), only)
   expect_error(roc.test(prg.s100b, prg.wfns, method = "venkatraman"), only)

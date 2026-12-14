@@ -26,6 +26,7 @@ test_that("ci.coords accepts threshold output with x=best or if input was thresh
 })
 
 test_that("ci.coords with interpolate gives the coordinates of a real point", {
+  skip_on_cran()
   # Each resample moves to a point with a real threshold, at least as specific as x
   ci <- ci.coords(r.s100b, c(0.91, 0.5), input = "specificity", interpolate = "conservative", boot.n = 20, progress = "none")
   expect_identical(attr(ci, "ret"), c("threshold", "specificity", "sensitivity"))
@@ -283,6 +284,7 @@ test_that("ci.coords 'best' ignores resamples with no point in the partial AUC r
 })
 
 test_that("ci.coords 'best' on smoothed curves ignores resamples with no point in the partial AUC range", {
+  skip_on_cran()
   set.seed(42)
   s <- smooth(roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, partial.auc = c(0.9, 0.899)))
   # About 12% of the resamples have no point in the range: some of 150 always do
@@ -376,6 +378,7 @@ test_that("ci.coords with NA in a numeric x gives NA rows", {
 })
 
 test_that("ci.coords 'best' on smoothed curves searches every resample within the partial AUC range", {
+  skip_on_cran()
   set.seed(42)
   # The resamples lost the partial AUC range and returned the global best
   s <- smooth(r.s100b.partial)
@@ -426,6 +429,7 @@ test_that("ci.coords ignores the non-stratified resamples where a count input is
   expect_error(ci.coords(r.s100b, 73, input = "tn", ret = "tp", boot.n = 20), "Input tn (73) not in range (0-72)", fixed = TRUE)
   set.seed(1)
   expect_error(ci.coords(smooth(r.s100b), 73, input = "tn", ret = "tp", boot.n = 20), "Input tn (73) not in range (0-72)", fixed = TRUE)
+  skip_on_cran()
   # Smoothed curve, non-stratified
   set.seed(1)
   expect_warning(
@@ -489,6 +493,7 @@ test_that("ci.coords 'precision-recall' is the CI of the precision at the recall
 })
 
 test_that("ci.coords is one-sided with sides", {
+  skip_on_cran()
   boot.ci <- function(roc, ...) {
     set.seed(42) # the same replicates for each side
     ci.coords(roc, c(0.1, 0.2), ret = "all", boot.n = 20, ...)

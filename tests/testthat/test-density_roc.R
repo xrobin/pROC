@@ -20,6 +20,7 @@ test_that("density_roc returns a basic.roc without observations", {
 })
 
 test_that("density_roc builds the curve of roc(density.controls = , density.cases = )", {
+  skip_on_cran()
   for (percent in c(FALSE, TRUE)) {
     for (direction in c("auto", "<", ">")) {
       for (densities in list(list(dens.controls, dens.cases), list(dens.cases, dens.controls))) {

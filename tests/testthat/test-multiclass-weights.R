@@ -120,6 +120,7 @@ test_that("a missing weight outside the levels does not matter without na.rm", {
 })
 
 test_that("observations are resampled with their weight", {
+  skip_on_cran()
   idx <- c(1:15, 1:5, 21:30, 30, 30, 36:60)
   for (versus in c("one", "rest")) {
     for (average in c("macro", "weighted", if (versus == "rest") "micro")) {

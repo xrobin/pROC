@@ -90,6 +90,7 @@ test_that("geom_text_auc labels of a list follow the elements", {
 })
 
 test_that("geom_text_auc labels are in the theme's ink unless a colour is given or mapped", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   rocs <- list(s100b = r.s100b, wfns = r.wfns, ndka = r.ndka)
   colour_of <- function(p, i) unique(ggplot2::layer_data(p, i)$colour)

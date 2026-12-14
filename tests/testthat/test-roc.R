@@ -615,6 +615,7 @@ test_that("duplicated levels give a clear error", {
 })
 
 test_that("roc.test and multiclass.roc formula methods with subset can plot and smooth", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   # gos6 has no observation for level 2

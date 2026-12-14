@@ -190,6 +190,7 @@ test_that("the ML method is refused where it does not apply", {
 })
 
 test_that("unpaired roc.test of binormal fits defaults to the ML method", {
+  skip_on_cran()
   male <- aSAH$gender == "Male"
   s1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE))
   s2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE))
@@ -243,6 +244,7 @@ test_that("the bivariate normal distribution function matches mvtnorm", {
 })
 
 test_that("the paired binormal fit maximizes the likelihood of MHR Eq. 1, with the expected information", {
+  skip_on_cran()
   # s100b x wfns: 31 x 5 categories
   categories <- lapply(list(r.s100b, r.wfns), function(roc) pROC:::binormal_categories(roc)$category)
   I <- length(s.s100b$binormal$cutpoints) + 1
@@ -302,6 +304,7 @@ test_that("the paired binormal fit of independent predictors is the fit of each 
 })
 
 test_that("the partially paired binormal fit maximizes the likelihood of MHR Eq. 3, with the expected information", {
+  skip_slow()
   s100b <- aSAH$s100b
   ndka <- aSAH$ndka
   s100b[seq(1, 113, 7)] <- NA
@@ -393,6 +396,7 @@ test_that("the partially paired binormal fit of independent predictors is the fi
 })
 
 test_that("paired roc.test and cov of binormal fits use the unpaired observations of curves with different missing values", {
+  skip_on_cran()
   s100b <- aSAH$s100b
   ndka <- aSAH$ndka
   s100b[seq(1, 113, 7)] <- NA
@@ -488,7 +492,7 @@ test_that("the paired ML method is refused where it does not apply", {
   expect_error(cov(r.s100b, r.ndka, method = "ml"), "The ML method is only supported for the full AUC of curves smoothed", fixed = TRUE)
   expect_error(roc.test(smooth(r.s100b.partial1), smooth(r.ndka.partial1), method = "ml"), "The ML method is only supported for the full AUC", fixed = TRUE)
   skip_if_not_installed("mvtnorm")
-  proper <- list(smooth(r.s100b, method = "proper"), smooth(r.ndka, method = "proper"))
+  proper <- list(proper.s100b, proper.ndka)
   expect_error(roc.test(proper[[1]], proper[[2]], method = "ml"), message, fixed = TRUE)
   expect_error(cov(proper[[1]], proper[[2]], method = "ml"), message, fixed = TRUE)
   expect_error(roc.test(proper, method = "ml"), message, fixed = TRUE)
@@ -496,7 +500,7 @@ test_that("the paired ML method is refused where it does not apply", {
 
 test_that("no method is selected for paired proper curves", {
   skip_if_not_installed("mvtnorm")
-  proper <- list(smooth(r.s100b, method = "proper"), smooth(r.ndka, method = "proper"))
+  proper <- list(proper.s100b, proper.ndka)
   message <- "No method is selected automatically for paired ROC curves smoothed with method=\"proper\": the bootstrap would take very long. Choose method=\"bootstrap\", test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\"."
   expect_error(roc.test(proper[[1]], proper[[2]]), message, fixed = TRUE)
   expect_error(cov(proper[[1]], proper[[2]]), message, fixed = TRUE)
@@ -505,6 +509,7 @@ test_that("no method is selected for paired proper curves", {
   # one proper curve, and partial AUCs
   expect_warning(expect_error(roc.test(proper[[1]], s.ndka), message, fixed = TRUE), "Different smoothing parameters", fixed = TRUE)
   expect_error(roc.test(auc(proper[[1]], partial.auc = c(1, 0.9)), auc(proper[[2]], partial.auc = c(1, 0.9))), message, fixed = TRUE)
+  skip_slow()
   # the options of the message
   expect_identical(roc.test(proper[[1]], proper[[2]], method = "bootstrap", boot.n = 2, progress = "none")$method, "Bootstrap test for two correlated ROC curves")
   expect_identical(roc.test(proper[[1]], proper[[2]], paired = FALSE)$method, "Wald test for two binormal ROC curves")
@@ -526,6 +531,7 @@ test_that("the paired ML method warns about high correlations with few observati
   expect_warning(cov(s1, s2, method = "ml"), message, fixed = TRUE)
   # once, as roc.test and cov
   expect_identical(capture_warnings(power.roc.test(s1, s2, paired = TRUE)), message)
+  skip_slow()
   # M_n and M_p count the controls and cases of each predictor, paired or
   # not (MHR pp. 113-114): 50 per curve warn, not 51
   unpaired <- function(m) {
@@ -565,6 +571,7 @@ proper_auc_gradient <- function(da, c, n) {
 }
 
 test_that("the ML variance of a proper fit uses the inverse expected information", {
+  skip_on_cran()
   skip_if_not_installed("mvtnorm")
   s <- smooth(r.wfns, method = "proper")
   fit <- s$proper
@@ -579,6 +586,7 @@ test_that("the ML variance of a proper fit uses the inverse expected information
 })
 
 test_that("vcov and ci of the parameters of a proper fit (P&M pp. 820-821)", {
+  skip_on_cran()
   skip_if_not_installed("mvtnorm")
   s <- smooth(r.wfns, method = "proper")
   fit <- s$proper
@@ -598,7 +606,7 @@ test_that("vcov and ci of the parameters of a proper fit (P&M pp. 820-821)", {
   expect_identical(unname(upper[, "0%"]), c(0, -1))
   lower <- ci(s, of = "parameters", sides = "lower")
   expect_identical(unname(lower[, "100%"]), c(Inf, 1))
-  s.ndka <- smooth(r.ndka, method = "proper")
+  s.ndka <- proper.ndka
   expect_lt(coef(s.ndka)[["da"]] - qnorm(0.975) * sqrt(vcov(s.ndka)[1, 1]), 0)
   expect_identical(ci(s.ndka, of = "parameters")["da", "2.5%"], 0)
   # conf.level = 1: the whole range
@@ -609,7 +617,7 @@ test_that("the parameters of a proper fit have no variance where the information
   skip_if_not_installed("mvtnorm")
   msg <- "The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction, as when d_a is close to 0."
   # da close to 0: the log-likelihood is flat in a direction that moves da
-  s <- smooth(r.s100b, method = "proper")
+  s <- proper.s100b
   fit <- s$proper
   e <- eigen(pROC:::proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases), symmetric = TRUE)
   n <- length(e$values)
@@ -660,6 +668,7 @@ test_that("the columns of the CI of the parameters are named as the other CIs", 
 })
 
 test_that("the CI of the parameters stays in their range, and is NA without a variance", {
+  skip_on_cran()
   # conf.level = 0, one-sided: qnorm(0) is -Inf on the bounded side
   upper <- ci(s.s100b, of = "parameters", conf.level = 0, sides = "upper")
   expect_identical(unname(upper["b", c(1, 3)]), c(0, 0))
@@ -668,7 +677,7 @@ test_that("the CI of the parameters stays in their range, and is NA without a va
   lower <- ci(smooth(r.wfns, method = "proper"), of = "parameters", conf.level = 0, sides = "lower")
   expect_identical(unname(lower["c", c(1, 3)]), c(1, 1))
   # one-sided where vcov is NA: both bounds NA
-  s <- smooth(r.s100b, method = "proper")
+  s <- proper.s100b
   for (sides in c("lower", "upper")) {
     expect_warning(ci <- ci(s, of = "parameters", sides = sides), "undefined", fixed = TRUE)
     expect_identical(unname(ci[, c(1, 3)]), matrix(NA_real_, 2, 2))
@@ -727,6 +736,7 @@ test_that("unpaired roc.test of two perfect proper fits has Z = 0", {
 })
 
 test_that("unpaired roc.test of proper fits defaults to the ML method", {
+  skip_on_cran()
   skip_if_not_installed("mvtnorm")
   male <- aSAH$gender == "Male"
   s1 <- smooth(roc(aSAH$outcome[male], aSAH$wfns[male], quiet = TRUE), method = "proper")
@@ -737,6 +747,7 @@ test_that("unpaired roc.test of proper fits defaults to the ML method", {
 })
 
 test_that("the proper ML variance warns at the chance line", {
+  skip_on_cran()
   skip_if_not_installed("mvtnorm")
   # empirical AUC below 0.5: the fit is the chance line
   s <- smooth(roc(controls = c(2, 4, 6, 8), cases = c(1, 3, 5, 7), direction = "<", quiet = TRUE), method = "proper")
@@ -760,6 +771,7 @@ test_that("a single point on or below the chance line gives the chance line, wit
 })
 
 test_that("Metz and Kronman's test is their chi-square with the inverse expected information", {
+  skip_on_cran()
   male <- aSAH$gender == "Male"
   s1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE))
   s2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE))
@@ -812,6 +824,7 @@ test_that("Metz and Kronman's test detects crossing curves with the same AUC", {
 })
 
 test_that("Metz and Kronman's test is refused where it does not apply", {
+  skip_on_cran()
   male <- aSAH$gender == "Male"
   s1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE))
   s2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE))
@@ -955,6 +968,7 @@ test_that("Metz and Kronman's test of a list of curves is their Eq. 8", {
 })
 
 test_that("Metz and Kronman's test of a list of curves tests contrasts of a and b together", {
+  skip_on_cran()
   male <- aSAH$gender == "Male"
   s1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE))
   s2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE))

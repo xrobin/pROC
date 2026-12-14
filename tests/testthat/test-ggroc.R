@@ -7,6 +7,7 @@ test_that("ggroc sets coord_fixed like plot.roc asp=1", {
 })
 
 test_that("ggroc sets plot.roc-style axis labels", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_equal(ggroc(r.s100b)$labels$x, "Specificity")
   expect_equal(ggroc(r.s100b)$labels$y, "Sensitivity")

@@ -18,6 +18,7 @@ test_that("geom_polygon_max_auc sits behind geom_polygon_auc", {
 })
 
 test_that("geom_polygon_max_auc fill defaults to the theme's ink and paper", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   fill_of <- function(p) unique(ggplot2::ggplot_build(p)$data[[1]]$fill)
   p <- ggroc(r.s100b) + geom_polygon_max_auc(r.s100b)

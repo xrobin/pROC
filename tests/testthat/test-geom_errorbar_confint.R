@@ -17,6 +17,7 @@ test_that("geom_errorbar_confint thresholds draws a cross in front of the ROC", 
 })
 
 test_that("geom_errorbar_confint draws the caps of the bars at the limits of the axis", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   # ggplot2's own error bar loses its caps there: the scale of ggroc has limits
   bars <- data.frame(specificity = c(0, 0.5, 1), lower = c(1, 0.6, 0.1), upper = c(1, 0.9, 0.4))
@@ -54,6 +55,7 @@ test_that("geom_errorbar_confint draws the caps of the bars at the limits of the
 })
 
 test_that("geom_errorbar_confint draws an interval without length as the tick of its cap", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   # The sensitivity at specificity 0 is 1 in every resample
   ci_se <- confint(r.s100b, "se", specificities = c(0, 0.5), boot.n = 20, progress = "none")

@@ -143,6 +143,7 @@ test_that("ci.auc is one-sided with sides", {
 })
 
 test_that("ci.auc with bootstrap is one-sided with sides", {
+  skip_on_cran()
   boot.ci <- function(roc, ...) {
     set.seed(42) # the same replicates for each side
     ci.auc(roc, method = "bootstrap", boot.n = 20, ...)
@@ -219,6 +220,7 @@ test_that("ci.auc.auc works with a partial AUC from a roc with full AUC", {
 for (stratified in c(TRUE, FALSE)) {
   for (test.roc in list(r.s100b, smooth(r.s100b), auc(r.s100b), r.s100b.partial1, auc(r.s100b, partial.auc = c(.9, .99), partial.auc.focus = "se"))) {
     test_that("ci.auc with bootstrap works", {
+  skip_on_cran()
       n <- round(runif(1, 3, 9)) # keep boot.n small
       test.ci <- ci.auc(test.roc, method = "bootstrap", boot.n = n, conf.level = .91, boot.stratified = stratified)
       expect_is(test.ci, "ci.auc")

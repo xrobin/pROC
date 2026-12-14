@@ -120,6 +120,7 @@ test_that("var returns the bootstrap variance of aupr and auprg", {
 })
 
 test_that("ci.aupr, ci.auprg and var work with weights", {
+  skip_on_cran()
   weighted <- roc(aSAH$outcome, aSAH$s100b, weights = 1 + (seq_len(113) %% 4) / 2, quiet = TRUE)
   for (area in list(aupr(weighted), auprg(weighted))) {
     for (stratified in c(TRUE, FALSE)) {

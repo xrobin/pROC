@@ -86,6 +86,7 @@ test_that("obuchowski var of a corrected partial AUC is on the corrected scale",
 })
 
 test_that("var works on smoothed percent curves", {
+  skip_on_cran()
   s <- smooth(r.s100b)
   s.percent <- smooth(r.s100b.percent)
   set.seed(42)
@@ -98,6 +99,7 @@ test_that("var works on smoothed percent curves", {
 })
 
 test_that("var of a smoothed curve with a corrected partial AUC does not warn for each resample", {
+  skip_on_cran()
   set.seed(42)
   # smooth() recomputed the corrected pAUC of every resample, warning when below the diagonal
   # Each value twice (once shifted by 0.05), so that nearly all the resamples can be smoothed

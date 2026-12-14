@@ -77,6 +77,7 @@ test_that("with two classes it is the DeLong variance of the ROC curve", {
 })
 
 test_that("ci.auc and roc.test of a multiclass curve use the DeLong variance", {
+  skip_on_cran()
   ci.mc <- ci(mc.ovo)
   expect_s3_class(ci.mc, "ci.auc")
   expect_equal(attr(ci.mc, "method"), "delong")

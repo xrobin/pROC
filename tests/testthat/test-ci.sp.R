@@ -53,6 +53,7 @@ test_that("ci.sp of a smoothed curve gives an NA interval when no resample can b
 })
 
 test_that("ci.sp of a smoothed curve with a corrected partial AUC does not warn for each resample", {
+  skip_on_cran()
   set.seed(42)
   # smooth() recomputed the corrected pAUC of every resample, warning when below the diagonal
   # Each value twice (once shifted by 0.05), so that nearly all the resamples can be smoothed
@@ -75,6 +76,7 @@ test_that("ci.sp with NA sensitivities gives NA rows", {
 })
 
 test_that("ci.sp is one-sided with sides", {
+  skip_on_cran()
   boot.ci <- function(roc, ...) {
     set.seed(42) # the same replicates for each side
     ci.sp(roc, if (roc$percent) c(90, 50) else c(0.9, 0.5), boot.n = 20, ...)
