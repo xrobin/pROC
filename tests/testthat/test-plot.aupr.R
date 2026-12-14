@@ -14,6 +14,7 @@ trapezoids <- function(points) {
 }
 
 test_that("the plotted precision-recall curve is the curve that aupr integrates", {
+  skip_on_cran()
   for (r in list(r.wfns, r.s100b, r.ndka, r.ndka.wrong, r.wfns.weighted)) {
     points <- roc_utils_pr_plot(aupr(r))$points
     expect_named(points, c("recall", "precision"))
@@ -102,6 +103,7 @@ test_that("plot, lines and polygons of aupr and auprg return their argument, and
 })
 
 test_that("the polygons of aupr and auprg need an open plot", {
+  skip_on_cran()
   skip_if(dev.cur() != 1, "a device is open")
   expect_error(polygon(pr.wfns), "needs an open plot")
   expect_error(max_polygon(prg.wfns), "needs an open plot")
@@ -160,6 +162,7 @@ test_that("ggroc plots aupr and auprg objects", {
 })
 
 test_that("the ggplot2 layers of aupr and auprg are inserted behind the curve", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   ci.pr <- confint(r.wfns, "coords", x = seq(0, 1, .05), input = "recall", ret = "precision", boot.n = 10)
   p <- ggroc(pr.wfns) + geom_polygon_max_auc(pr.wfns) + geom_polygon_auc(pr.wfns) + geom_ribbon_confint(ci.pr) +
@@ -184,6 +187,7 @@ test_that("the ggplot2 layers of aupr and auprg are inserted behind the curve", 
 })
 
 test_that("the layers of ROC and precision-recall plots can be mixed", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_error(ggplot2::ggplot_build(ggroc(r.wfns) + geom_polygon_auc(pr.wfns) + geom_pr_identity(prg.wfns)), NA)
   expect_error(ggplot2::ggplot_build(ggroc(pr.wfns) + geom_polygon_auc(auc(r.wfns)) + geom_roc_identity(r.wfns)), NA)
@@ -197,6 +201,7 @@ test_that("geom_polygon_auc takes the colour of the precision-recall curve", {
 })
 
 test_that("geom_ribbon_confint validates the confint of coords", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_warning(
     geom_ribbon_confint(confint(r.wfns, "coords", x = c(0.2, 0.5), input = "recall", ret = "precision", boot.n = 10)),

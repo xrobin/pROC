@@ -18,6 +18,7 @@ test_that("geom_roc_identity sits in front of the AUC polygon", {
 })
 
 test_that("geom_roc_identity colour defaults to the theme's ink and paper and can be set with color=", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   colour_of <- function(p) unique(ggplot2::ggplot_build(p)$data[[1]]$colour)
   p <- ggroc(r.s100b) + geom_roc_identity(r.s100b)

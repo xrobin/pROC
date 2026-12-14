@@ -122,6 +122,7 @@ test_that("cl = TRUE uses the registered default cluster", {
 
 
 test_that("cl = TRUE without a default cluster is an informative error", {
+  skip_on_cran()
   parallel::setDefaultCluster(NULL)
   expect_error(
     ci.auc(r.s100b, method = "bootstrap", boot.n = 5, cl = TRUE),
@@ -144,6 +145,7 @@ test_that("sequential values of cl stay sequential", {
 
 
 test_that("a nonsensical cl is rejected", {
+  skip_on_cran()
   expect_error(ci.auc(r.s100b, method = "bootstrap", boot.n = 5, cl = "snow"), "'cl' must be")
   expect_error(ci.auc(r.s100b, method = "bootstrap", boot.n = 5, cl = list(1, 2)), "'cl' must be")
   expect_error(ci.auc(r.s100b, method = "bootstrap", boot.n = 5, cl = -1), "'cl' must be")
@@ -171,6 +173,7 @@ test_that("RNG streams are one per replicate, not one per worker", {
 
 
 test_that("generating streams leaves the caller's generator as it found it", {
+  skip_on_cran()
   set.seed(42, kind = "Mersenne-Twister")
   before.kind <- RNGkind()
   invisible(roc_utils_rng_streams(10))

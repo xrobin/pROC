@@ -53,6 +53,7 @@ test_that("ci dispatches on aupr and auprg objects, and the roc methods compute 
 })
 
 test_that("ci.aupr and ci.auprg have no method for the other objects", {
+  skip_on_cran()
   expect_error(ci.aupr(auprg(r.s100b)), "no applicable method")
   expect_error(ci.auprg(aupr(r.s100b)), "no applicable method")
   expect_error(ci.aupr(auc(r.s100b)), "no applicable method")
@@ -88,6 +89,7 @@ test_that("ci.aupr and ci.auprg compute one-sided CIs", {
 })
 
 test_that("ci.aupr, ci.auprg and var of a perfect curve warn", {
+  skip_on_cran()
   # Every stratified resample is perfect
   expect_warning(ci.pr <- ci(aupr(pr.perfect), boot.n = 10), "misleading")
   expect_equal(as.numeric(ci.pr), c(1, 1, 1))
@@ -100,6 +102,7 @@ test_that("ci.aupr, ci.auprg and var of a perfect curve warn", {
 })
 
 test_that("ci.aupr, ci.auprg and var ignore the replicates without case or control", {
+  skip_on_cran()
   ties <- roc(c(0, 0, 1, 0, 1), c(1, 2, 2, 3, 3), quiet = TRUE)
   set.seed(42) # for the exact number of replicates
   expect_warning(
@@ -120,6 +123,7 @@ test_that("var returns the bootstrap variance of aupr and auprg", {
 })
 
 test_that("ci.aupr, ci.auprg and var work with weights", {
+  skip_on_cran()
   weighted <- roc(aSAH$outcome, aSAH$s100b, weights = 1 + (seq_len(113) %% 4) / 2, quiet = TRUE)
   for (area in list(aupr(weighted), auprg(weighted))) {
     for (stratified in c(TRUE, FALSE)) {
@@ -131,6 +135,7 @@ test_that("ci.aupr, ci.auprg and var work with weights", {
 })
 
 test_that("ci.aupr, ci.auprg and var validate their arguments", {
+  skip_on_cran()
   pr <- aupr(r.s100b)
   expect_error(ci(pr, conf.level = 95), "conf.level")
   expect_error(ci(pr, boot.n = -1), "boot.n")
@@ -150,6 +155,7 @@ test_that("ci.aupr, ci.auprg and var validate their arguments", {
 })
 
 test_that("ci.aupr and ci.auprg are not taken as an AUC", {
+  skip_on_cran()
   expect_error(power.roc.test(ci(aupr(r.s100b), boot.n = 10), ncases = 41, ncontrols = 72), "no applicable method")
 })
 

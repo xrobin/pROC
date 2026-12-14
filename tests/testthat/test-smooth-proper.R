@@ -9,9 +9,6 @@ skip_if_not_installed("mvtnorm")
 mtcars.glm <- glm(am ~ wt + hp, data = mtcars, family = "binomial")
 r.mtcars <- roc(mtcars$am, predict(mtcars.glm, type = "response"), quiet = TRUE)
 
-# The fit takes about 0.3 s: fit it once for the whole file
-proper.s100b <- smooth(r.s100b, method = "proper")
-
 # Slopes of the curve, from FPF = 0 to 1: non-increasing on a proper curve
 proper_slopes <- function(s) {
   fpf <- rev(1 - s$specificities)
@@ -47,6 +44,7 @@ test_that("Eq. 36 has the closed forms at c = 0, at da = 0 and under reflection"
 })
 
 test_that("Eq. 36 is the area under the curve of Eqs. 33-34", {
+  skip_on_cran()
   for (s in list(proper.s100b, smooth(r.mtcars, method = "proper"), smooth(r.wfns, method = "proper"))) {
     x <- s$specificities
     y <- s$sensitivities
@@ -77,6 +75,7 @@ test_that("the proper fit starts from sensitivities closer than the rank toleran
 })
 
 test_that("proper fits of the aSAH curves", {
+  skip_on_cran()
   s <- proper.s100b
   expect_equal(as.numeric(s$auc), 0.73339, tolerance = 1e-5)
   expect_equal(s$proper$logLik, -338.29553, tolerance = 1e-7)
@@ -91,6 +90,7 @@ test_that("proper fits of the aSAH curves", {
 })
 
 test_that("the proper fit is symmetric under reflection of the data", {
+  skip_on_cran()
   # Reversing the classes and the predictor reflects the curve across the
   # negative diagonal: c changes sign, the AUC is the same (Pesce & Metz p. 819)
   s <- proper.s100b
@@ -103,6 +103,7 @@ test_that("the proper fit is symmetric under reflection of the data", {
 })
 
 test_that("the initial cut-points and the likelihood are continuous as c tends to 0", {
+  skip_on_cran()
   # The bound of Eq. 35 tends to infinity: the cut-points must not be
   # searched from it
   s <- proper.s100b
@@ -119,6 +120,7 @@ test_that("the initial cut-points and the likelihood are continuous as c tends t
 })
 
 test_that("a start far from the data finds its initial cut-points", {
+  skip_on_cran()
   # Categories of a sample of the highly skewed AUC = 0.95 curve of Pesce &
   # Metz Table 1: from the least-squares start (c < 0), the bound of Eq. 35
   # is far from the cut-points, and the initial search over the whole range
@@ -132,6 +134,7 @@ test_that("a start far from the data finds its initial cut-points", {
 })
 
 test_that("data without a least-squares start are not fitted with the chance line", {
+  skip_on_cran()
   # No operating point inside the square, yet no perfect performance: the
   # start was (0, 0), a stationary point (AUC 0.5, logLik -17.88)
   r <- roc(controls = 1:10, cases = c(0, 11:20), quiet = TRUE)
@@ -142,6 +145,7 @@ test_that("data without a least-squares start are not fitted with the chance lin
 })
 
 test_that("data with an empirical AUC below 0.5 are not fitted with the chance line", {
+  skip_on_cran()
   # The isopleth of AUC <= 0.5 is the chance line, a stationary point: AUC
   # 0.5 exactly (logLik -59.5738)
   k <- c(0, 1, 0, 2, 0, 1, 0, 3, 1, 3, 0)
@@ -163,6 +167,7 @@ test_that("data with an empirical AUC of exactly 0.5 are not fitted with the cha
 })
 
 test_that("a fit started at d_a = 0 can leave it", {
+  skip_on_cran()
   # d_a = |x|: the central difference in x is 0 at x = 0
   s <- smooth(r.wfns, method = "proper")
   k <- s$proper$categories$controls
@@ -192,6 +197,7 @@ test_that("the fit lies inside the range of Eq. 35, with its logLik", {
 })
 
 test_that("the skewed starts find a maximum the least-squares start misses", {
+  skip_on_cran()
   # A sample of 25 + 25 cases of a Pesce & Metz population: the
   # least-squares c is about 0: the least-squares start and the starts at
   # c = 0 and c > 0 reach logLik -148.4139, the start at c < 0 the maximum,
@@ -204,6 +210,7 @@ test_that("the skewed starts find a maximum the least-squares start misses", {
 })
 
 test_that("the skewed starts find the higher of two local maxima", {
+  skip_slow()
   # DOB3, modality 3, reader 5 of the RJafroc ROC book (PROPROC: AUC
   # 0.8467, d_a 0.0285, c 0.606): all the starts reached a lower maximum
   # (logLik -128.5244, AUC 0.8028, c 0.141) when the skewed ones were chosen
@@ -216,6 +223,7 @@ test_that("the skewed starts find the higher of two local maxima", {
 })
 
 test_that("direction and percent", {
+  skip_slow()
   s <- proper.s100b
   r.reversed <- roc(aSAH$outcome, -aSAH$s100b, quiet = TRUE)
   expect_identical(r.reversed$direction, ">")
@@ -228,6 +236,7 @@ test_that("direction and percent", {
 })
 
 test_that("roc(smooth = TRUE) passes the method, and it is stored for replays", {
+  skip_slow()
   s <- roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, smooth = TRUE, smooth.method = "proper")
   expect_identical(s$smoothing.args$method, "proper")
   expect_equal(s$proper, proper.s100b$proper)
@@ -235,6 +244,7 @@ test_that("roc(smooth = TRUE) passes the method, and it is stored for replays", 
 })
 
 test_that("ordered predictors can also be smoothed with the proper method", {
+  skip_on_cran()
   expect_s3_class(smooth(r.wfns, method = "proper"), "smooth.roc")
   expect_error(smooth(r.wfns, method = "density"),
     "ROC curves of ordered predictors can be smoothed only with binormal or proper smoothing.",
@@ -243,9 +253,10 @@ test_that("ordered predictors can also be smoothed with the proper method", {
 })
 
 test_that("Obuchowski methods refuse proper curves", {
+  skip_on_cran()
   # their A and B parameters are those of the conventional binormal model
   s1 <- proper.s100b
-  s2 <- smooth(r.ndka, method = "proper")
+  s2 <- proper.ndka
   msg <- "Obuchowski method is not supported for smoothed ROCs. Use method=\"bootstrap\" instead."
   expect_error(var(s1, method = "obuchowski"), msg, fixed = TRUE)
   expect_error(cov(s1, s2, method = "obuchowski"), msg, fixed = TRUE)
@@ -278,6 +289,7 @@ test_that("perfect performance gives the limit AUC = 1 with a warning", {
 })
 
 test_that("a single category is not smoothable", {
+  skip_on_cran()
   # all values tied
   expect_error(smooth(roc(controls = c(1, 1, 1), cases = c(1, 1), quiet = TRUE), method = "proper"),
     "ROC curve not smoothable (not enough points).",
@@ -329,6 +341,7 @@ test_that("the fit is the chance line when no proper curve is better", {
 })
 
 test_that("the starts of large data do not overflow", {
+  skip_on_cran()
   # 60000 x 60000 pairs of controls and cases exceed .Machine$integer.max
   k <- c(20000L, 15000L, 12000L, 8000L, 5000L)
   l <- rev(k)

@@ -65,6 +65,7 @@ test_that("aupr and auprg ignore the partial AUC of the curve", {
 })
 
 test_that("aupr and auprg have no partial area", {
+  skip_on_cran()
   expect_error(aupr(r.wfns, partial.auc = c(1, 0.9)), "unused argument")
   expect_error(auprg(r.wfns, partial.auc = c(1, 0.9)), "unused argument")
 })
@@ -103,6 +104,7 @@ test_that("aupr and auprg objects mirror auc objects", {
 })
 
 test_that("aupr and auprg are not taken as an AUC", {
+  skip_on_cran()
   expect_error(power.roc.test(aupr(r.wfns), ncases = 41, ncontrols = 72), "no applicable method")
   expect_error(power.roc.test(auprg(r.wfns), ncases = 41, ncontrols = 72), "no applicable method")
 })
@@ -140,6 +142,7 @@ test_that("aupr and auprg are NA without cases or controls", {
 })
 
 test_that("aupr and auprg have no method for smoothed and multiclass curves", {
+  skip_on_cran()
   expect_error(aupr(smooth(r.s100b)), "no applicable method")
   expect_error(auprg(smooth(r.s100b)), "no applicable method")
   expect_error(aupr(multiclass.roc(mc.response, mc.marker, quiet = TRUE)), "no applicable method")

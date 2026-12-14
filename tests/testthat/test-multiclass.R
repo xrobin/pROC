@@ -14,6 +14,7 @@ test_that("univariate multiclass roc/auc works", {
 })
 
 test_that("univariate multiclass roc works with formula", {
+  skip_on_cran()
   expect_warning(uv.mr <- multiclass.roc(gos6 ~ s100b, aSAH), "2")
   expect_equal(as.numeric(auc(uv.mr)), 0.6539999352)
   expect_warning(uv.mr <- multiclass.roc(aSAH$gos6 ~ aSAH$s100b), "2")
@@ -70,6 +71,7 @@ test_that("univariate multiclass roc/auc works with directions", {
 })
 
 test_that("univariate multiclass handles missing levels", {
+  skip_on_cran()
   expect_warning(multiclass.roc(aSAH$gos6, aSAH$s100b), "response level")
 })
 
@@ -233,6 +235,7 @@ test_that("multivariate multiclass roc/auc works with direction", {
 })
 
 test_that("multivariate behavior with missing levels/columns", {
+  skip_on_cran()
   n <- c(10, 10, 10)
   responses <- factor(c(rep("X1", n[1]), rep("X2", n[2]), rep("X3", n[3])))
   # construct prediction matrix: one column per class
@@ -269,6 +272,7 @@ test_that("multivariate behavior with missing levels/columns", {
 })
 
 test_that("Invalid CI functions fail cleanly", {
+  skip_on_cran()
   expect_warning(uv.mr <- multiclass.roc(aSAH$gos6, aSAH$s100b), "2")
   expect_error(ci.se(uv.mr), "not available for multiclass ROC curves")
   expect_error(ci.se(uv.mr$auc), "not available for multiclass ROC curves")
@@ -289,6 +293,7 @@ test_that("multivariate with decision values for exactly half of the levels warn
 })
 
 test_that("requested levels without observation are dropped whatever the response type", {
+  skip_on_cran()
   x <- c(1, 2, 3, 4, 5, 6)
   resp <- c("a", "a", "b", "b", "c", "c")
   expect_warning(ref <- multiclass.roc(factor(resp, levels = c("a", "b", "c", "q")), x, quiet = TRUE), "No observation for response level\\(s\\): q")
@@ -305,6 +310,7 @@ test_that("requested levels without observation are dropped whatever the respons
 })
 
 test_that("multivariate with a subset of levels does not warn about columns present in response", {
+  skip_on_cran()
   response <- c("a", "a", "b", "b", "c", "c")
   P <- cbind(a = c(.9, .8, .1, .2, .1, .3), b = c(.1, .2, .7, .8, .2, .1), c = c(.1, .1, .2, .1, .7, .8))
   expect_silent(mc <- multiclass.roc(response, P, levels = c("a", "b")))
@@ -314,6 +320,7 @@ test_that("multivariate with a subset of levels does not warn about columns pres
 })
 
 test_that("multiclass.roc requires at least two levels", {
+  skip_on_cran()
   response <- c(1, 1, 2, 2, 3, 3)
   predictor <- c(1, 2, 3, 4, 5, 6)
   expect_error(multiclass.roc(response, predictor, levels = 3, quiet = TRUE), "at least two levels")
@@ -327,6 +334,7 @@ test_that("multiclass.roc requires at least two levels", {
 })
 
 test_that("CI functions give a clear error for multivariate multiclass curves", {
+  skip_on_cran()
   set.seed(42)
   response <- factor(rep(c("a", "b", "c"), each = 4))
   predictor <- matrix(c(9:1, 1:3, 1:12, 12:1), ncol = 3, dimnames = list(NULL, c("a", "b", "c")))
@@ -339,6 +347,7 @@ test_that("CI functions give a clear error for multivariate multiclass curves", 
 })
 
 test_that("multiclass.roc with a data.frame response gives a clear error", {
+  skip_on_cran()
   d <- data.frame(y = factor(rep(c("a", "b", "c"), each = 4)), x = c(1:4, 3:6, 5:8))
   expect_error(multiclass.roc(d["y"], d$x), "'response' must be a vector or factor")
   expect_error(multiclass.roc(list(d$y), d$x), "'response' must be a vector or factor")
@@ -347,6 +356,7 @@ test_that("multiclass.roc with a data.frame response gives a clear error", {
 })
 
 test_that("multiclass.roc with smooth = TRUE gives a clear error", {
+  skip_on_cran()
   gos <- droplevels(aSAH$gos6)
   expect_error(multiclass.roc(gos, aSAH$s100b, smooth = TRUE, quiet = TRUE), "Smoothing of a multiclass ROC curve not implemented")
   m <- cbind("1" = aSAH$s100b, "3" = aSAH$ndka, "4" = aSAH$age, "5" = as.numeric(aSAH$wfns))
@@ -355,6 +365,7 @@ test_that("multiclass.roc with smooth = TRUE gives a clear error", {
 })
 
 test_that("multiclass.roc with ci gives a clear error and ignores auc", {
+  skip_on_cran()
   set.seed(42)
   gos <- droplevels(aSAH$gos6)
   m <- cbind("1" = aSAH$s100b, "3" = aSAH$ndka, "4" = aSAH$age, "5" = as.numeric(aSAH$wfns))
@@ -371,6 +382,7 @@ test_that("multiclass.roc with ci gives a clear error and ignores auc", {
 })
 
 test_that("multiclass.roc rejects duplicated levels", {
+  skip_on_cran()
   expect_error(multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(1, 1, 3), quiet = TRUE), "'levels' must not contain duplicated values")
   m <- matrix(seq_len(3 * nrow(aSAH)), ncol = 3, dimnames = list(NULL, c("1", "3", "4")))
   expect_error(multiclass.roc(aSAH$gos6, m, levels = c(1, 1, 3)), "'levels' must not contain duplicated values")
@@ -393,6 +405,7 @@ test_that("auc of a multiclass.roc computes each pairwise AUC once", {
 })
 
 test_that("multivariate multiclass.roc says when only one column matches a level", {
+  skip_on_cran()
   y <- factor(c("a", "a", "b", "b", "c", "c"))
   p <- matrix(c(.9, .8, .1, .2, .1, .3, .1, .2, .8, .7, .1, .2, 0, 0, .1, .1, .8, .5), ncol = 3, dimnames = list(NULL, c("a", "B", "C")))
   expect_error(multiclass.roc(y, p), "Only one column of 'predictor' ('a') could be matched", fixed = TRUE)
@@ -476,6 +489,7 @@ test_that("a marker separating ordered classes has a middle class at 0.5 against
 })
 
 test_that("the micro average is refused where it is not defined", {
+  skip_on_cran()
   expect_error(auc(mc.ovo, average = "micro"), "The micro-average is only available for one-vs-rest curves")
   expect_error(auc(mc.uv.ovo, average = "micro"), "The micro-average is only available for one-vs-rest curves")
   expect_error(auc(mc.uv.ovr, average = "micro"), "The micro-average needs a 'predictor' with one column per class")
@@ -537,6 +551,7 @@ test_that("has.partial.auc works on multiclass curves", {
 })
 
 test_that("functions without a multiclass method fail cleanly", {
+  skip_on_cran()
   for (mc in list(mc.ovo, mc.uv.ovo, mc.ovr, mc.uv.ovr)) {
     for (f in c("smooth", "coords", "power.roc.test", "text", "points")) {
       expect_error(match.fun(f)(mc), sprintf("'%s' not available for multiclass ROC curves.", f), fixed = TRUE)
@@ -567,6 +582,7 @@ test_that("auc takes the partial AUC by position", {
 })
 
 test_that("average is not an argument of multiclass.roc", {
+  skip_on_cran()
   expect_error(multiclass.roc(mc.response, mc.scores, average = "weighted"), "'average' is an argument of 'auc'")
   expect_error(multiclass.roc(mc.response ~ mc.marker, average = "weighted", quiet = TRUE), "'average' is an argument of 'auc'")
 })
@@ -583,6 +599,7 @@ test_that("plot draws the curves of a multiclass curve", {
 })
 
 test_that("plot and lines of a multiclass curve return it invisibly", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   for (mc in list(mc.ovo, mc.ovr, mc.uv.ovo, mc.uv.ovr)) {

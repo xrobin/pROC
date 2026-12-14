@@ -18,6 +18,7 @@ test_that("geom_polygon_max_auc sits behind geom_polygon_auc", {
 })
 
 test_that("geom_polygon_max_auc fill defaults to the theme's ink and paper", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   fill_of <- function(p) unique(ggplot2::ggplot_build(p)$data[[1]]$fill)
   p <- ggroc(r.s100b) + geom_polygon_max_auc(r.s100b)
@@ -44,6 +45,7 @@ test_that("geom_polygon_max_auc works with partial AUC", {
 })
 
 test_that("geom_polygon_max_auc gives a clear error on a curve without AUC", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, aSAH$s100b, auc = FALSE, quiet = TRUE)
   expect_error(geom_polygon_max_auc(r), "'data' has no 'auc'")
 })

@@ -97,6 +97,7 @@ test_that("roc_convex_hull of a list takes percent curves, direction and the sen
 })
 
 test_that("roc_convex_hull of a list names the curves as ggroc does", {
+  skip_on_cran()
   curves <- list(r.s100b, r.ndka, r.wfns)
   names(curves)[2] <- "ndka"
   expect_identical(unique(roc_convex_hull(curves)$curve), c("ndka", "3", "1"))
@@ -136,6 +137,7 @@ test_that("roc_convex_hull of a list takes partial AUCs and curves of different 
 })
 
 test_that("roc_convex_hull refuses what has no thresholds or mixes scales", {
+  skip_on_cran()
   expect_error(roc_convex_hull(smooth(r.s100b)), "applicable method")
   expect_error(roc_convex_hull(auc(smooth(r.s100b))), "applicable method")
   expect_error(roc_convex_hull(list(r.s100b, smooth(r.s100b))), "must be 'roc' curves or their 'auc'")

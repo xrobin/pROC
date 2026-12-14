@@ -227,6 +227,7 @@ test_that("plot.ci.coords draws visible ticks for a single x", {
 })
 
 test_that("plot.ci.coords gives a clear error for non-numeric x", {
+  skip_on_cran()
   set.seed(42)
   pdf(NULL)
   on.exit(dev.off())
@@ -236,6 +237,7 @@ test_that("plot.ci.coords gives a clear error for non-numeric x", {
 })
 
 test_that("plot with ci = TRUE on a curve without CI gives a clear error", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   expect_error(plot(r.s100b, ci = TRUE), "has no confidence interval")
@@ -244,6 +246,7 @@ test_that("plot with ci = TRUE on a curve without CI gives a clear error", {
 })
 
 test_that("plot.roc and lines.roc default/formula return the NA/NaN of roc() with a warning", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
@@ -295,6 +298,7 @@ test_that("percent print.thres labels show the threshold as non-percent ones", {
 })
 
 test_that("CI shapes are drawn in increasing order whatever order the CI was computed in", {
+  announce_on_skip(skip_on_cran())
   announce_on_skip(skip_if(getRversion() < "4.1"))
   set.seed(42)
   ci_sp <- ci.sp(r.s100b, sensitivities = c(0.75, 0.25, 0.5), boot.n = 10, progress = "none")
@@ -315,6 +319,7 @@ test_that("CI shapes are drawn in increasing order whatever order the CI was com
 })
 
 test_that("plot.roc names print.thres.best.weights in its errors", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   expect_error(
@@ -338,6 +343,7 @@ test_that("plot.roc names print.thres.best.weights in its errors", {
 })
 
 test_that("plot.roc draws no threshold when none is in the partial AUC window", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   r <- roc(controls = c(1, 3), cases = c(2, 4), partial.auc = c(0.8, 0.6), quiet = TRUE)
@@ -490,6 +496,7 @@ test_that("plot.roc draws the sensitivity of a ci.coords with plot.ci.coords", {
 })
 
 test_that("plot.roc skips with a warning a ci.coords that does not map onto the ROC axes", {
+  announce_on_skip(skip_on_cran())
   set.seed(42)
   pdf(NULL)
   on.exit(dev.off())

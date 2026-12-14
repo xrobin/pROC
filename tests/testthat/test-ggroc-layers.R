@@ -20,6 +20,7 @@ test_that("ggroc_legacy_axes_from_plot reads the parent x mapping", {
 })
 
 test_that("layers stop with a clear error on ggplot2 < 4.0.0", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   skip_if_not_installed("testthat", minimum_version = "3.1.7") # local_mocked_bindings()
   local_mocked_bindings(ggroc_ggplot2_version = function() "3.5.2", .package = "pROC")
@@ -49,6 +50,7 @@ test_that("layers given a list draw each curve in its own facet", {
 })
 
 test_that("the layers of a curve take its colour unless one is given", {
+  skip_slow()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   rocs <- list(s100b = r.s100b, wfns = r.wfns, ndka = r.ndka)
   # The colours hold whatever the bootstrap resamples, so no seed is needed
@@ -100,6 +102,7 @@ test_that("the layers of a curve take its colour unless one is given", {
 })
 
 test_that("the layers of a list add a mapping to their own", {
+  skip_slow()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   rocs <- list(s100b = r.s100b, wfns = r.wfns, ndka = r.ndka)
   # The mapped values hold whatever the bootstrap resamples, so no seed is needed

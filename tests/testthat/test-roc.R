@@ -153,6 +153,7 @@ test_that("roc.formula takes its response as model.response() gives it, without 
 })
 
 test_that("roc.formula drops the I() of its response, as model.response() does", {
+  skip_on_cran()
   skip_if(getRversion() < "4.1.2", "model.response() keeps I() before R 4.1.2")
   d <- aSAH
   d$y <- as.integer(d$outcome)
@@ -161,6 +162,7 @@ test_that("roc.formula drops the I() of its response, as model.response() does",
 })
 
 test_that("roc.formula behaves", {
+  skip_on_cran()
   # By this point we've tested the main stuff, so just check a few basic elements
   roc.check.only.items <- c("sensitivities", "specificities", "thresholds", "cases", "controls")
 
@@ -218,6 +220,7 @@ test_that("roc.formula behaves", {
 })
 
 test_that("roc can't take both response/predictor and case/control", {
+  skip_on_cran()
   expect_error(roc(aSAH$outcome, aSAH$ndka, controls = aSAH$ndka[aSAH$outcome == "Good"], cases = aSAH$ndka[aSAH$outcome == "Poor"]))
 })
 
@@ -293,6 +296,7 @@ test_that("roc.density works with extra arguments", {
 })
 
 test_that("roc doesn't accept density with other arguments", {
+  skip_on_cran()
   density.controls <- density(aSAH$ndka[aSAH$outcome == "Good"])
   density.cases <- density(aSAH$ndka[aSAH$outcome == "Poor"])
   expect_error(
@@ -342,6 +346,7 @@ test_that("the superseded ret of roc.data.frame and roc_ returns the curve or it
 
 
 test_that("roc.data.frame reject invalid columns", {
+  skip_on_cran()
   outcomes <- aSAH$outcome
   suppressWarnings(expect_error(roc(aSAH, outcomes, s100b), "Column")) # Warning about NSE
   suppressWarnings(expect_error(roc(aSAH, "outcomes", "s100b"), "Column")) # Warning about NSE
@@ -353,6 +358,7 @@ test_that("roc.data.frame reject invalid columns", {
 })
 
 test_that("roc reject and warns for invalid levels", {
+  skip_on_cran()
   expect_warning(expect_error(roc(aSAH$gos6, aSAH$s100b), "No case observation"), "levels")
   expect_error(roc(aSAH$gos6, aSAH$s100b, levels = levels(aSAH$gos6)), "levels")
   expect_warning(roc(factor(aSAH$gos6), aSAH$s100b, quiet = TRUE), "levels")
@@ -365,6 +371,7 @@ test_that("roc reject and warns for invalid levels", {
 })
 
 test_that("roc reject and warns for invalid predictors", {
+  skip_on_cran()
   expect_error(roc(aSAH$outcome, as.character(aSAH$wfns)), "Predictor")
   expect_warning(roc(aSAH$outcome, as.matrix(aSAH$ndka)), class = "deprecatedWarning")
   expect_warning(roc(as.matrix(aSAH$outcome), aSAH$ndka), class = "deprecatedWarning")
@@ -374,6 +381,7 @@ test_that("roc reject and warns for invalid predictors", {
 })
 
 test_that("roc reject requires cases & controls", {
+  skip_on_cran()
   expect_error(roc(aSAH$outcome[aSAH$outcome == "Good"], aSAH$ndka[aSAH$outcome == "Good"]), "case")
   expect_error(roc(aSAH$outcome[aSAH$outcome == "Poor"], aSAH$ndka[aSAH$outcome == "Poor"]), "control")
 
@@ -426,6 +434,7 @@ test_that("roc works with spaces in formula", {
 
 
 test_that("roc works with `with` and formula", {
+  skip_on_cran()
   # This is the correct way to do things... with on the formula
   formW <- with(aSAH, as.formula("outcome ~ wfns"))
   roc(formW)
@@ -521,6 +530,7 @@ test_that("roc with densities evaluates panel.first on its own plot", {
 })
 
 test_that("formulas without response or with unsupported terms give a clear error", {
+  skip_on_cran()
   d <- data.frame(y = c(0, 0, 0, 1, 1, 1), x = c(1, 3, 2, 4, 2.5, 6), z = c(2, 1, 3, 5, 4, 6))
   expect_error(roc(~x, d), "a response is required")
   expect_error(auc(~x, d), "a response is required")
@@ -543,6 +553,7 @@ test_that("na.action attribute is kept when responses outside levels are removed
 })
 
 test_that("density with cases/controls error names the right arguments", {
+  skip_on_cran()
   x <- seq(0, 1, length.out = 10)
   expect_error(
     roc(controls = 1:2, cases = 3:4, density.controls = x, density.cases = rev(x)),
@@ -552,6 +563,7 @@ test_that("density with cases/controls error names the right arguments", {
 })
 
 test_that("roc_ works when called from a function through Map", {
+  skip_on_cran()
   d <- data.frame(y = c(0, 0, 0, 1, 1, 1), x = c(1, 3, 2, 4, 2.5, 6), z = c(2, 1, 3, 5, 4, 6))
   f <- function(pred) {
     a <- 1
@@ -601,6 +613,7 @@ test_that("formula methods with subset can plot and smooth", {
 })
 
 test_that("a data.frame response gives a clear error", {
+  skip_on_cran()
   set.seed(42)
   expect_error(auc(aSAH["outcome"], aSAH$s100b, quiet = TRUE), "'response' must be a vector or factor")
   expect_error(ci(aSAH["outcome"], aSAH$s100b, quiet = TRUE), "'response' must be a vector or factor")
@@ -608,6 +621,7 @@ test_that("a data.frame response gives a clear error", {
 })
 
 test_that("duplicated levels give a clear error", {
+  skip_on_cran()
   expect_error(roc(aSAH$outcome, aSAH$s100b, levels = c("Good", "Good"), quiet = TRUE), "'levels' must contain two different values")
   y <- as.numeric(aSAH$outcome == "Poor")
   expect_error(roc(y, aSAH$s100b, levels = c(0, 0), quiet = TRUE), "'levels' must contain two different values")
@@ -615,6 +629,7 @@ test_that("duplicated levels give a clear error", {
 })
 
 test_that("roc.test and multiclass.roc formula methods with subset can plot and smooth", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   # gos6 has no observation for level 2
@@ -643,6 +658,7 @@ test_that("roc.test and multiclass.roc formula methods with subset can plot and 
 })
 
 test_that("roc stops on an invalid 'percent'", {
+  skip_on_cran()
   for (percent in list(NA, "yes", c(TRUE, FALSE), NULL)) {
     expect_error(roc(aSAH$outcome, aSAH$s100b, percent = percent, quiet = TRUE), "'percent' must be TRUE or FALSE", fixed = TRUE)
   }
@@ -688,6 +704,7 @@ test_that("curves and their AUC have the basic classes", {
 })
 
 test_that("cov and roc.test stop on a second curve that is not a ROC curve", {
+  skip_on_cran()
   not.a.curve <- structure(list(sensitivities = c(1, 0), specificities = c(0, 1)), class = "foo")
   expect_error(cov(r.s100b, not.a.curve), "'roc2' must be an object of class 'roc' or 'smooth.roc'.", fixed = TRUE)
   expect_error(roc.test(r.s100b, not.a.curve), "'roc2' must be an object of class 'roc' or 'smooth.roc'.", fixed = TRUE)

@@ -76,6 +76,7 @@ test_that("roc.test tests one aupr or auprg object against the absence of discri
 })
 
 test_that("roc.test of aupr and auprg works with percent", {
+  skip_on_cran()
   set.seed(42)
   fraction <- roc.test(pr.s100b, pr.wfns, boot.n = 10, paired = TRUE)
   set.seed(42)
@@ -121,6 +122,7 @@ test_that("cov of aupr and auprg is the bootstrap covariance", {
 })
 
 test_that("roc.test and cov take a list of aupr or auprg objects", {
+  skip_on_cran()
   # Two areas: the test of two areas
   set.seed(42)
   expect_message(ht <- roc.test(list(pr.s100b, pr.wfns), boot.n = 20), "Setting paired: TRUE")
@@ -153,6 +155,7 @@ test_that("roc.test and cov take a list of aupr or auprg objects", {
 })
 
 test_that("only the bootstrap compares aupr and auprg objects", {
+  skip_on_cran()
   only <- "Only method = \"bootstrap\" is available"
   expect_error(roc.test(pr.s100b, pr.wfns, method = "delong"), only)
   expect_error(roc.test(prg.s100b, prg.wfns, method = "venkatraman"), only)
@@ -168,6 +171,7 @@ test_that("only the bootstrap compares aupr and auprg objects", {
 })
 
 test_that("aupr, auprg and ROC curves are not compared with each other", {
+  skip_on_cran()
   same <- "compares an 'aupr' object with another 'aupr' object"
   expect_error(roc.test(pr.s100b, prg.wfns), same)
   expect_error(roc.test(pr.s100b, r.wfns), same)
@@ -195,6 +199,7 @@ test_that("aupr, auprg and ROC curves are not compared with each other", {
 })
 
 test_that("roc.test and cov of aupr validate their arguments", {
+  skip_on_cran()
   expect_error(roc.test(pr.s100b, pr.wfns, conf.level = 95, paired = TRUE), "conf.level")
   expect_error(roc.test(pr.s100b, pr.wfns, boot.n = -1, paired = TRUE), "boot.n")
   expect_error(roc.test(pr.s100b, pr.wfns, alternative = "both", paired = TRUE))
@@ -205,6 +210,7 @@ test_that("roc.test and cov of aupr validate their arguments", {
 })
 
 test_that("roc.test and cov of two perfect curves warn", {
+  skip_on_cran()
   perfect <- aupr(roc(c(0, 0, 0, 1, 1), 1:5, quiet = TRUE))
   expect_warning(ht <- roc.test(perfect, perfect, boot.n = 10, paired = TRUE), "misleading")
   expect_identical(ht$p.value, 1)
@@ -226,6 +232,7 @@ test_that("are.paired works with aupr and auprg objects", {
 })
 
 test_that("cov of aupr warns about areas on different scales, roc.test compares them on one scale", {
+  skip_on_cran()
   inconsistent <- "use percent inconsistently"
   expect_no_warning(roc.test(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE))
   expect_warning(cov(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE), inconsistent)
@@ -234,6 +241,7 @@ test_that("cov of aupr warns about areas on different scales, roc.test compares 
 })
 
 test_that("roc.test and cov of aupr work with weights", {
+  skip_on_cran()
   weights <- 1 + (seq_len(113) %% 4) / 2
   weighted.s100b <- aupr(roc(aSAH$outcome, aSAH$s100b, weights = weights, quiet = TRUE))
   weighted.wfns <- aupr(roc(aSAH$outcome, aSAH$wfns, weights = weights, quiet = TRUE))

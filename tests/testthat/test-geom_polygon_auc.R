@@ -42,6 +42,7 @@ test_that("geom_polygon_auc follows the parent plot's axes", {
 })
 
 test_that("geom_polygon_auc works on a ggroc.list plot", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   p <- ggroc(list(r.s100b, smooth(r.s100b)), colour = "red", linetype = 2, linewidth = 3) +
     geom_polygon_auc(auc(r.s100b))
@@ -65,6 +66,7 @@ test_that("geom_polygon_auc works", {
 })
 
 test_that("geom_polygon_auc works with percent and legacy.axes = TRUE", {
+  announce_on_skip(skip_on_cran())
   test_geom_polygon_auc_percent_legacy_screenshot <- function() {
     print(ggroc(r.s100b.percent, legacy.axes = TRUE) + geom_polygon_auc(auc(r.s100b.percent)))
   }
@@ -73,6 +75,7 @@ test_that("geom_polygon_auc works with percent and legacy.axes = TRUE", {
 
 
 test_that("geom_polygon_auc works with percent and legacy.axes = TRUE", {
+  announce_on_skip(skip_on_cran())
   test_geom_polygon_auc_partial_screenshot <- function() {
     auc_sp <- auc(r.s100b, partial.auc = c(0.8, 0.9), partial.auc.focus = "sp")
     auc_se <- auc(r.s100b, partial.auc = c(0.8, 0.9), partial.auc.focus = "se")
@@ -84,11 +87,13 @@ test_that("geom_polygon_auc works with percent and legacy.axes = TRUE", {
 })
 
 test_that("geom_polygon_auc gives a clear error on a curve without AUC", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, aSAH$s100b, auc = FALSE, quiet = TRUE)
   expect_error(geom_polygon_auc(r), "'data' has no 'auc'")
 })
 
 test_that("geom_polygon_auc draws each curve of a list in its own facet", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   rocs <- list(s100b = r.s100b, wfns = r.wfns, ndka = r.ndka)
   p <- ggroc(rocs) + ggplot2::facet_grid(. ~ name) + geom_polygon_auc(rocs)
@@ -135,6 +140,7 @@ test_that("geom_polygon_auc works with a list in facets", {
 })
 
 test_that("geom_polygon_auc of a curve whose auc has no curve draws that curve", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   curve <- roc.test(auc(r.s100b), r.wfns)$roc1
   expect_identical(

@@ -93,6 +93,7 @@ test_that("paired curves are resampled together", {
 })
 
 test_that("ci.auc of a multiclass curve is a bootstrap ci.auc", {
+  skip_on_cran()
   for (mc in mc.all) {
     ci.mc <- ci.auc(mc, method = "bootstrap", boot.n = 20)
     expect_s3_class(ci.mc, c("ci.auc", "ci", "numeric"), exact = TRUE)
@@ -116,6 +117,7 @@ test_that("ci.auc of a multiclass curve is a bootstrap ci.auc", {
 })
 
 test_that("ci.auc of a multiclass curve follows the seed and the AUC", {
+  skip_on_cran()
   set.seed(42)
   ci.mc <- ci(auc(mc.ovr, average = "micro", partial.auc = c(1, .8)), boot.n = 20)
   set.seed(42)
@@ -177,6 +179,7 @@ test_that("a perfect multiclass curve has no variance, with a warning", {
 })
 
 test_that("only the AUC of a multiclass curve has a CI", {
+  skip_on_cran()
   for (mc in mc.all) {
     expect_error(ci(mc, of = "se"), "'ci.se' not available for multiclass ROC curves.", fixed = TRUE)
     expect_error(ci(mc$auc, of = "coords"), "'ci.coords' not available for multiclass ROC curves.", fixed = TRUE)
@@ -184,6 +187,7 @@ test_that("only the AUC of a multiclass curve has a CI", {
 })
 
 test_that("the AUC of a multiclass curve is not specified in ci, var, cov and roc.test", {
+  skip_on_cran()
   expect_error(ci(mc.ovo, average = "weighted"), "Unused arguments in '...'")
   expect_error(var(mc.ovo, partial.auc = c(1, .9)), "Unused arguments in '...'")
   expect_error(cov(mc.ovo, mc.ovr, average = "weighted"), "Unused arguments in '...'")
@@ -213,6 +217,7 @@ test_that("are.paired detects multiclass curves of the same response", {
 })
 
 test_that("paired multiclass curves are compared on the observations they share", {
+  skip_on_cran()
   marker <- mc.marker
   marker[c(3, 30)] <- NA
   scores <- mc.scores
@@ -241,6 +246,7 @@ test_that("paired multiclass curves are compared on the observations they share"
 })
 
 test_that("roc.test compares two multiclass curves", {
+  skip_on_cran()
   expect_message(ht <- roc.test(mc.ovo, mc.uv.ovo, boot.n = 20), "Setting paired: TRUE")
   expect_s3_class(ht, "htest")
   expect_equal(ht$method, "Bootstrap test for two correlated multiclass ROC curves")
@@ -289,6 +295,7 @@ test_that("cov of two multiclass curves is the covariance of their paired replic
 })
 
 test_that("paired = TRUE needs multiclass curves of the same observations", {
+  skip_on_cran()
   unpaired <- multiclass.roc(mc.response[-1], mc.scores[-1, ])
   expect_error(roc.test(mc.ovo, unpaired, paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
   expect_error(cov(mc.ovo, unpaired, paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
@@ -297,6 +304,7 @@ test_that("paired = TRUE needs multiclass curves of the same observations", {
 })
 
 test_that("different multiclass AUCs are compared with a warning", {
+  skip_on_cran()
   expect_warning(roc.test(mc.ovo, auc(mc.ovo, average = "weighted"), boot.n = 20, paired = TRUE), "Different AUC specifications")
   expect_warning(roc.test(mc.ovo, mc.ovr, boot.n = 20, paired = TRUE), "Different AUC specifications")
   expect_warning(cov(mc.ovo, auc(mc.ovo, partial.auc = c(1, .8)), boot.n = 20, paired = TRUE), "Different AUC specifications")

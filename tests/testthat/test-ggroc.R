@@ -7,6 +7,7 @@ test_that("ggroc sets coord_fixed like plot.roc asp=1", {
 })
 
 test_that("ggroc sets plot.roc-style axis labels", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_equal(ggroc(r.s100b)$labels$x, "Specificity")
   expect_equal(ggroc(r.s100b)$labels$y, "Sensitivity")
@@ -122,6 +123,7 @@ test_that("Ggroc screenshot looks normal with a list of smooth.roc", {
 })
 
 test_that("ggroc.list binds mixed roc and smooth.roc", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_error(ggroc(list(empirical = r.s100b, binormal = smooth(r.s100b))), NA)
 })
@@ -135,6 +137,7 @@ test_that("Ggroc mixed empirical and smooth list screenshot looks normal", {
 })
 
 test_that("Ggroc converts size to linewidth", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_warning(g <- ggroc(r.s100b, size = 2), class = "deprecatedWarning")
   expect_equal(g$layers[[1]]$aes_params, list(linewidth = 2))
@@ -156,6 +159,7 @@ test_that("ggroc names unnamed elements of a partially named list by index", {
 })
 
 test_that("ggroc does not rely on partial argument matching", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   old <- options(warnPartialMatchArgs = TRUE, warnPartialMatchDollar = TRUE)
   on.exit(options(old))

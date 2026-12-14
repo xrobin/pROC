@@ -89,12 +89,14 @@ test_that("coords returns an ordered threshold column", {
 })
 
 test_that("numeric x is rejected for ordered threshold lookup", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, text.levels, quiet = TRUE)
   expect_error(coords(r, 2, input = "threshold"), "Numeric")
   expect_error(ci.thresholds(r, thresholds = 2, boot.n = 3), "Numeric")
 })
 
 test_that("cases and controls require identical levels", {
+  skip_on_cran()
   controls <- aSAH$wfns[aSAH$outcome == "Good"]
   cases <- aSAH$wfns[aSAH$outcome == "Poor"]
   r <- roc(controls = controls, cases = cases, quiet = TRUE)
@@ -141,6 +143,7 @@ test_that("ci.thresholds accepts a level label", {
 })
 
 test_that("plot print.thres does not error with ordered thresholds", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, text.levels, quiet = TRUE)
   pdf(NULL)
   on.exit(dev.off())
@@ -177,6 +180,7 @@ test_that("ci.coords returns NA for ordered threshold CIs", {
 })
 
 test_that("only binormal smoothing is allowed for ordered predictors", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, text.levels, quiet = TRUE)
   expect_error(smooth(r, method = "density"), "binormal")
   expect_error(smooth(r, method = "fitdistr"), "binormal")
@@ -208,6 +212,7 @@ test_that("a level named Inf is ranked by position, not by label", {
 })
 
 test_that("a colliding Inf sentinel is rejected for the matching direction", {
+  skip_on_cran()
   resp <- factor(c("ctl", "ctl", "ctl", "case", "case", "case"), levels = c("ctl", "case"))
   expect_error(
     roc(resp, ordered(c("a", "a", "a", "Inf", "Inf", "Inf"), levels = c("a", "Inf")),
@@ -253,6 +258,7 @@ test_that("an exact keyword that is also a level warns and keeps the keyword", {
 })
 
 test_that("plot print.thres accepts a vector of labels and an ordered value", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, text.levels, quiet = TRUE)
   pdf(NULL)
   on.exit(dev.off())
@@ -261,6 +267,7 @@ test_that("plot print.thres accepts a vector of labels and an ordered value", {
 })
 
 test_that("roc(smooth=TRUE) with a non-binormal method is rejected for ordered predictors", {
+  skip_on_cran()
   expect_error(
     roc(aSAH$outcome, text.levels, quiet = TRUE, smooth = TRUE, smooth.method = "density"),
     "binormal"
@@ -276,6 +283,7 @@ test_that("roc(smooth=TRUE) with a non-binormal method is rejected for ordered p
 })
 
 test_that("transpose with numeric-only ret stays numeric on an ordered ROC", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, text.levels, quiet = TRUE)
   expect_warning(
     obtained <- coords(r, "all", ret = c("specificity", "sensitivity"), transpose = TRUE),
@@ -298,6 +306,7 @@ test_that("ci.coords default ret omits threshold on an ordered ROC", {
 })
 
 test_that("unknown and missing threshold labels have clear messages", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, text.levels, quiet = TRUE, direction = "<")
   expect_error(coords(r, "-Inf", input = "threshold"), "Inf\" sentinel")
   # A missing label gives a NA row, as a missing value of any other input
@@ -305,6 +314,7 @@ test_that("unknown and missing threshold labels have clear messages", {
 })
 
 test_that("coords on a numeric ROC restores the match.arg error", {
+  skip_on_cran()
   expect_error(coords(r.ndka, "foo"), "arg")
 })
 

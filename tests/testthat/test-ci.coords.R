@@ -4,6 +4,7 @@ data(aSAH)
 context("ci.coords")
 
 test_that("ci.coords accepts threshold output with x=best", {
+  skip_on_cran()
   expect_warning(
     expect_error(ci.coords(r.wfns, x = "best", input = "specificity", ret = c("threshold", "specificity", "sensitivity"), boot.n = 1), NA),
     "not available for ordered"
@@ -11,10 +12,12 @@ test_that("ci.coords accepts threshold output with x=best", {
 })
 
 test_that("ci.coords rejects threshold output except with x=best", {
+  skip_on_cran()
   expect_error(ci.coords(r.s100b, x = 0.9, input = "specificity", ret = c("threshold", "specificity", "sensitivity"), boot.n = 1))
 })
 
 test_that("ci.coords accepts threshold output with x=best or if input was threshold", {
+  skip_on_cran()
   expect_warning(
     expect_s3_class(ci.coords(r.wfns, x = "2", input = "threshold", ret = c("threshold", "specificity", "sensitivity"), boot.n = 1), "ci.coords"),
     "not available for ordered"
@@ -26,6 +29,7 @@ test_that("ci.coords accepts threshold output with x=best or if input was thresh
 })
 
 test_that("ci.coords with interpolate gives the coordinates of a real point", {
+  skip_on_cran()
   # Each resample moves to a point with a real threshold, at least as specific as x
   ci <- ci.coords(r.s100b, c(0.91, 0.5), input = "specificity", interpolate = "conservative", boot.n = 20, progress = "none")
   expect_identical(attr(ci, "ret"), c("threshold", "specificity", "sensitivity"))
@@ -56,6 +60,7 @@ test_that("ci.coords with interpolate gives the coordinates of a real point", {
 })
 
 test_that("ci.coords merges identical best points from empty ordered levels", {
+  skip_on_cran()
   # Level 2 is unused: thresholds 2 and 3 are the same point in every replicate,
   # and clearly the best one, so that "stop" fails deterministically
   predictor <- ordered(c(rep("1", 20), rep("4", 2), rep("3", 20), rep("1", 2)), levels = c("1", "2", "3", "4"))
@@ -102,6 +107,7 @@ test_that("best.policy omit and random merge identical best points, as unique.st
 })
 
 test_that("best.policy unique.stop still stops on distinct best points", {
+  skip_on_cran()
   res <- data.frame(threshold = c(1.5, 2.5), specificity = c(0.5, 0.5), sensitivity = c(0.8, 0.8))
   expect_error(enforce.best.policy(res, "unique.stop"), "More than one distinct")
   res <- data.frame(specificity = c(0.5, 0.6), sensitivity = c(0.8, 0.7))
@@ -225,6 +231,7 @@ test_that("ci.coords works on a smoothed curve with x = 'best'", {
 
 
 test_that("ci.coords rejects input = 'threshold' on a smoothed curve", {
+  skip_on_cran()
   # As coords() does: a smoothed curve has no thresholds.
   s <- smooth(r.s100b)
   expect_error(ci.coords(s, 0.5, input = "threshold", ret = "sp", boot.n = 3))
@@ -283,6 +290,7 @@ test_that("ci.coords 'best' ignores resamples with no point in the partial AUC r
 })
 
 test_that("ci.coords 'best' on smoothed curves ignores resamples with no point in the partial AUC range", {
+  skip_on_cran()
   set.seed(42)
   s <- smooth(roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, partial.auc = c(0.9, 0.899)))
   # About 12% of the resamples have no point in the range: some of 150 always do
@@ -317,6 +325,7 @@ test_that("ci.coords 'x' passed through roc() or ci.coords() does not collide wi
 })
 
 test_that("ci.coords of a smoothed curve with a corrected partial AUC does not warn for each resample", {
+  skip_on_cran()
   set.seed(42)
   # smooth() recomputed the corrected pAUC of every resample, warning when below the diagonal
   # Each value twice (once shifted by 0.05), so that nearly all the resamples can be smoothed
@@ -329,6 +338,7 @@ test_that("ci.coords of a smoothed curve with a corrected partial AUC does not w
 })
 
 test_that("ci.coords stops on unknown, misspelt or ambiguous 'ret' elements", {
+  skip_on_cran()
   e <- tryCatch(ci.coords(r.s100b, 0.9, input = "specificity", ret = c("sensitivity", "Youden"), boot.n = 3), error = identity)
   expect_identical(conditionMessage(e), "Invalid or ambiguous coordinate(s) in 'ret': 'Youden'.")
   expect_identical(e$call[[1]], as.name("ci.coords.roc"))
@@ -376,6 +386,7 @@ test_that("ci.coords with NA in a numeric x gives NA rows", {
 })
 
 test_that("ci.coords 'best' on smoothed curves searches every resample within the partial AUC range", {
+  skip_on_cran()
   set.seed(42)
   # The resamples lost the partial AUC range and returned the global best
   s <- smooth(r.s100b.partial)
@@ -426,6 +437,7 @@ test_that("ci.coords ignores the non-stratified resamples where a count input is
   expect_error(ci.coords(r.s100b, 73, input = "tn", ret = "tp", boot.n = 20), "Input tn (73) not in range (0-72)", fixed = TRUE)
   set.seed(1)
   expect_error(ci.coords(smooth(r.s100b), 73, input = "tn", ret = "tp", boot.n = 20), "Input tn (73) not in range (0-72)", fixed = TRUE)
+  skip_on_cran()
   # Smoothed curve, non-stratified
   set.seed(1)
   expect_warning(
@@ -489,6 +501,7 @@ test_that("ci.coords 'precision-recall' is the CI of the precision at the recall
 })
 
 test_that("ci.coords is one-sided with sides", {
+  skip_on_cran()
   boot.ci <- function(roc, ...) {
     set.seed(42) # the same replicates for each side
     ci.coords(roc, c(0.1, 0.2), ret = "all", boot.n = 20, ...)

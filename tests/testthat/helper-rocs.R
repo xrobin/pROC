@@ -23,3 +23,9 @@ r.s100b.percent.partial1 <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE, quiet 
 
 r.s100b.partial2 <- roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, partial.auc = c(.9, .99), partial.auc.focus = "se")
 r.s100b.percent.partial2 <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE, quiet = TRUE, partial.auc = c(90, 99), partial.auc.focus = "se")
+
+# Proper fits take about 1 s each: fit them once for all the tests
+if (requireNamespace("mvtnorm", quietly = TRUE)) {
+  proper.s100b <- smooth(r.s100b, method = "proper")
+  proper.ndka <- smooth(r.ndka, method = "proper")
+}

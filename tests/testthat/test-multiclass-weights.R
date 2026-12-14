@@ -76,6 +76,7 @@ test_that("multiclass.roc takes weights with a formula and a subset of levels", 
 })
 
 test_that("multiclass.roc validates weights", {
+  skip_on_cran()
   expect_error(multiclass.roc(mc.response, mc.scores, weights = 1:3), "'weights' must be a numeric vector of the same length as 'response'.", fixed = TRUE)
   expect_error(multiclass.roc(mc.response, mc.marker, weights = rep("1", 60)), "'weights' must be a numeric vector of the same length as 'response'.", fixed = TRUE)
   expect_error(multiclass.roc(mc.response, mc.scores, versus = "rest", weights = -mc.weights), "'weights' must be non-negative, with a finite sum.", fixed = TRUE)
@@ -96,6 +97,7 @@ test_that("observations with a missing weight are dropped", {
 })
 
 test_that("a class without weight is a level without observation", {
+  skip_on_cran()
   w <- ifelse(mc.response == "c", 0, mc.weights)
   expect_warning(mc <- multiclass.roc(mc.response, mc.scores, weights = w), "No observation for response level(s): c", fixed = TRUE)
   expect_equal(mc$levels, c("a", "b"))
@@ -120,6 +122,7 @@ test_that("a missing weight outside the levels does not matter without na.rm", {
 })
 
 test_that("observations are resampled with their weight", {
+  skip_on_cran()
   idx <- c(1:15, 1:5, 21:30, 30, 30, 36:60)
   for (versus in c("one", "rest")) {
     for (average in c("macro", "weighted", if (versus == "rest") "micro")) {
@@ -142,6 +145,7 @@ test_that("observations are resampled with their weight", {
 })
 
 test_that("multiclass curves with different weights are not paired", {
+  skip_on_cran()
   weighted <- multiclass.roc(mc.response, mc.scores, weights = mc.weights)
   expect_true(are.paired(weighted, multiclass.roc(mc.response, mc.marker, weights = mc.weights, quiet = TRUE)))
   expect_false(are.paired(weighted, mc.ovo))

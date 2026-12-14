@@ -55,6 +55,7 @@ test_that("bootstrap var runs with roc, auc and smooth.roc objects", {
 })
 
 test_that("var errors on curves smoothed with numeric densities", {
+  skip_on_cran()
   set.seed(42)
   x <- seq(0, 1, length.out = 64)
   s1 <- smooth(r.s100b, method = "density", density.controls = dnorm(x, .2, .2), density.cases = dnorm(x, .5, .2))
@@ -63,6 +64,7 @@ test_that("var errors on curves smoothed with numeric densities", {
 })
 
 test_that("var errors on curves built from numeric densities", {
+  skip_on_cran()
   set.seed(42)
   x <- seq(-4, 6, length.out = 64)
   d1 <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
@@ -71,6 +73,7 @@ test_that("var errors on curves built from numeric densities", {
 })
 
 test_that("var with unsupported obuchowski cases errors without claiming to use bootstrap", {
+  skip_on_cran()
   set.seed(42)
   expect_error(var(smooth(r.s100b), method = "obuchowski"), "Use method=\"bootstrap\" instead")
   expect_error(var(r.s100b.partial2, method = "obuchowski"), "Use method=\"bootstrap\" instead")
@@ -86,6 +89,7 @@ test_that("obuchowski var of a corrected partial AUC is on the corrected scale",
 })
 
 test_that("var works on smoothed percent curves", {
+  skip_on_cran()
   s <- smooth(r.s100b)
   s.percent <- smooth(r.s100b.percent)
   set.seed(42)
@@ -98,6 +102,7 @@ test_that("var works on smoothed percent curves", {
 })
 
 test_that("var of a smoothed curve with a corrected partial AUC does not warn for each resample", {
+  skip_on_cran()
   set.seed(42)
   # smooth() recomputed the corrected pAUC of every resample, warning when below the diagonal
   # Each value twice (once shifted by 0.05), so that nearly all the resamples can be smoothed

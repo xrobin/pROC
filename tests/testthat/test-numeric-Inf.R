@@ -1,6 +1,7 @@
 library(pROC)
 
 test_that("roc rejects rejects invalid data", {
+  skip_on_cran()
   # Control always negative
   controls <- c(-Inf, 1, 2, 3, 4, 5)
   cases <- c(2, 3, 4, 5, 6)
@@ -16,6 +17,7 @@ test_that("roc rejects rejects invalid data", {
 })
 
 test_that("roc rejects rejects also valid data", {
+  skip_on_cran()
   # OK
   controls <- c(1, 2, 3, 4, 5)
   cases <- c(-Inf, 2, 3, 4, 5, 6)

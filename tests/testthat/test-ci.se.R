@@ -43,6 +43,7 @@ for (stratified in c(TRUE, FALSE)) {
 }
 
 test_that("ci.se names itself in the multiclass error", {
+  skip_on_cran()
   mc <- multiclass.roc(aSAH$gos6, aSAH$s100b, levels = c(3, 4, 5), quiet = TRUE)
   expect_error(ci.se(mc), "'ci.se' not available for multiclass ROC curves.", fixed = TRUE)
 })
@@ -59,6 +60,7 @@ test_that("ci.se of a smoothed curve gives an NA interval when no resample can b
 })
 
 test_that("ci.se of a smoothed curve with a corrected partial AUC does not warn for each resample", {
+  skip_on_cran()
   set.seed(42)
   # smooth() recomputed the corrected pAUC of every resample, warning when below the diagonal
   # Each value twice (once shifted by 0.05), so that nearly all the resamples can be smoothed
@@ -81,6 +83,7 @@ test_that("ci.se with NA specificities gives NA rows", {
 })
 
 test_that("ci.se is one-sided with sides", {
+  skip_on_cran()
   boot.ci <- function(roc, ...) {
     set.seed(42) # the same replicates for each side
     ci.se(roc, if (roc$percent) c(90, 50) else c(0.9, 0.5), boot.n = 20, ...)

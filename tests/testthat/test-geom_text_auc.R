@@ -16,11 +16,13 @@ test_that("geom_text_auc does not use the ci.auc stored in the curve", {
 })
 
 test_that("geom_text_auc gives a clear error on a curve without AUC", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, aSAH$s100b, auc = FALSE, quiet = TRUE)
   expect_error(geom_text_auc(r), "'data' has no 'auc'")
 })
 
 test_that("geom_text_auc has no 'ci' argument", {
+  skip_on_cran()
   # the area and the interval could be those of two curves
   msg <- "geom_text_auc() has no 'ci' argument: give the result of confint() by itself, as in geom_text_confint(confint(x))."
   expect_error(geom_text_auc(r.s100b, ci = ci.auc(r.s100b)), msg, fixed = TRUE)
@@ -36,6 +38,7 @@ test_that("geom_text_auc has no 'ci' argument", {
 })
 
 test_that("geom_text_auc does not take confidence intervals: geom_text_confint does", {
+  skip_on_cran()
   # it has no method for the results of confint
   expect_error(geom_text_auc(confint(r.s100b)), "no applicable method")
   expect_error(geom_text_auc(confint(aupr(r.s100b), boot.n = 10, progress = "none")), "no applicable method")
@@ -52,6 +55,7 @@ test_that("geom_text_auc does not take confidence intervals: geom_text_confint d
 })
 
 test_that("geom_text_auc does not take a confint result beside areas in a list", {
+  skip_on_cran()
   # the label of the area before it is built first
   skip_if_not_installed("ggplot2")
   expect_error(geom_text_auc(list(s100b = r.s100b, wfns = confint(r.wfns))), "no applicable method")
@@ -90,6 +94,7 @@ test_that("geom_text_auc labels of a list follow the elements", {
 })
 
 test_that("geom_text_auc labels are in the theme's ink unless a colour is given or mapped", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   rocs <- list(s100b = r.s100b, wfns = r.wfns, ndka = r.ndka)
   colour_of <- function(p, i) unique(ggplot2::layer_data(p, i)$colour)

@@ -12,11 +12,13 @@ test_that("B1: roc(smooth = TRUE) stores all its ... in smoothing.args, as in 1.
 })
 
 test_that("B2: curves smoothed the same way are compared without warning", {
+  skip_on_cran()
   set.seed(42)
   expect_no_warning(roc.test(smooth(r.s100b), smooth(r.ndka), method = "bootstrap", boot.n = 5), message = msg.smoothing)
 })
 
 test_that("B3: the plot arguments of roc(smooth = TRUE) count as smoothing arguments, as in 1.19.1", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   s1 <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, plot = TRUE, col = "red", quiet = TRUE)
@@ -28,6 +30,7 @@ test_that("B3: the plot arguments of roc(smooth = TRUE) count as smoothing argum
 })
 
 test_that("B4: an explicit default counts as a difference, as in 1.19.1", {
+  skip_on_cran()
   set.seed(42)
   expected <- roc.test(smooth(r.s100b, method = "density"), smooth(r.ndka, method = "density"), boot.n = 5)$p.value
   set.seed(42)
@@ -36,11 +39,13 @@ test_that("B4: an explicit default counts as a difference, as in 1.19.1", {
 })
 
 test_that("B5: n = 512L counts as a difference from the default 512, as in 1.19.1", {
+  skip_on_cran()
   set.seed(42)
   expect_warning(cov(smooth(r.s100b, n = 512L), smooth(r.ndka), method = "bootstrap", boot.n = 5), msg.smoothing)
 })
 
 test_that("B6: an abbreviated kernel counts as a difference, as in 1.19.1", {
+  skip_on_cran()
   set.seed(42)
   expected <- roc.test(smooth(r.s100b, method = "density", kernel = "epanechnikov"), smooth(r.ndka, method = "density", kernel = "epanechnikov"), boot.n = 5)$p.value
   set.seed(42)
@@ -60,6 +65,7 @@ test_that("B7: ci of a curve with an expression in smoothing.args (1.19.1: NA)",
 })
 
 test_that("B8: roc.test of a curve with an expression in smoothing.args (1.19.1: error)", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   s <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, plot = TRUE, main = quote(italic(s100b)), quiet = TRUE)

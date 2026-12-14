@@ -159,6 +159,7 @@ test_that("power.roc.test sig.level can take 2 ROC curves with Obuchowski varian
 })
 
 test_that("power.roc.test defaults to bootstrap with partial AUC", {
+  skip_on_cran()
   set.seed(42)
   res.default <- power.roc.test(r.wfns.partial, r.ndka.partial, power = 0.9, boot.n = 100)
   set.seed(42)
@@ -175,6 +176,7 @@ test_that("power.roc.test defaults to bootstrap with partial AUC", {
 })
 
 test_that("power.roc.test refuses explicit DeLong with partial AUC", {
+  skip_on_cran()
   expect_error(
     power.roc.test(r.wfns.partial, r.ndka.partial, power = 0.9, method = "delong"),
     "DeLong's method is not supported for partial AUC"
@@ -320,6 +322,7 @@ test_that("kappa works with two ROC curves", {
 })
 
 test_that("power.roc.test with bootstrap uses the variance of each AUC", {
+  skip_on_cran()
   # The variances must be computed over the replicates (rows of
   # resampled.values), not over the two curves of a single replicate.
   zalpha <- qnorm(1 - 0.05 / 2)
@@ -340,6 +343,7 @@ test_that("power.roc.test with bootstrap uses the variance of each AUC", {
 })
 
 test_that("power.roc.test re-pairs curves with NAs at different positions", {
+  skip_on_cran()
   x1 <- aSAH$s100b
   x2 <- aSAH$ndka
   x1[c(3, 50)] <- NA
@@ -384,6 +388,7 @@ test_that("power.roc.test accepts the auc of a percent ROC curve", {
 })
 
 test_that("power.roc.test returns NaN for an auc outside 0-1, as in 1.19.1", {
+  skip_on_cran()
   # As base R's power.prop.test(), no range check: qnorm() gives NaN (P1)
   expect_warning(res <- power.roc.test(auc = 73, ncases = 41, ncontrols = 72), "NaNs produced")
   expect_true(is.nan(res$power))
@@ -415,12 +420,14 @@ test_that("power.roc.test with binormal parameters accepts FPR bounds in any ord
 })
 
 test_that("power.roc.test with binormal parameters requires all four FPR bounds", {
+  skip_on_cran()
   base <- list(A1 = 2.6, B1 = 1, A2 = 1.9, B2 = 1, rn = 0.6, ra = 0.6, delta = 0.037)
   expect_error(power.roc.test(c(base, list(FPR11 = 0.2, FPR12 = 0)), power = 0.8), "FPR21, FPR22")
   expect_error(power.roc.test(c(base, list(FPR11 = 0.2, FPR12 = 0, FPR21 = 0)), power = 0.8), "FPR22")
 })
 
 test_that("power.roc.test warns on different AUC specifications, as roc.test", {
+  skip_on_cran()
   expect_warning(
     res <- power.roc.test(r.s100b.partial1, r.ndka, boot.n = 10),
     "Different AUC specifications"
@@ -429,6 +436,7 @@ test_that("power.roc.test warns on different AUC specifications, as roc.test", {
 })
 
 test_that("power.roc.test with obuchowski refuses different AUC specifications", {
+  skip_on_cran()
   expect_warning(
     expect_error(power.roc.test(r.s100b.partial1, r.ndka, method = "obuchowski"), "between a full and a partial AUC"),
     "Different AUC specifications"
@@ -440,6 +448,7 @@ test_that("power.roc.test with obuchowski refuses different AUC specifications",
 })
 
 test_that("power.roc.test with binormal parameters refuses different FPR ranges", {
+  skip_on_cran()
   base <- list(A1 = 2.6, B1 = 1, A2 = 1.9, B2 = 1, rn = 0.6, ra = 0.6, delta = 0.037)
   expect_error(power.roc.test(c(base, list(FPR11 = 0, FPR12 = 0.2, FPR21 = 0, FPR22 = 0.4)), power = 0.8), "must be identical")
   expect_error(power.roc.test(c(base, list(FPR11 = 0, FPR12 = 0.4, FPR21 = 0, FPR22 = 0.2)), power = 0.8), "must be identical")
@@ -533,6 +542,7 @@ test_that("power.roc.test uses the covariance under the null hypothesis with Obu
 })
 
 test_that("power.roc.test with two ROC curves computes the variance at the requested kappa", {
+  skip_on_cran()
   observed.kappa <- length(r.s100b$controls) / length(r.s100b$cases)
   expect_equal(
     power.roc.test(r.s100b, r.ndka, power = 0.9, kappa = observed.kappa),
@@ -559,6 +569,7 @@ test_that("power.roc.test with two ROC curves computes the variance at the reque
 })
 
 test_that("power.roc.test warns that kappa does not enter the bootstrap variance", {
+  skip_on_cran()
   set.seed(42)
   expect_warning(
     power.roc.test(r.s100b, r.ndka, power = 0.9, kappa = 4, method = "bootstrap", boot.n = 10),
@@ -578,6 +589,7 @@ test_that("power.roc.test with two ROC curves returns NA with a single case", {
 })
 
 test_that("power.roc.test names the missing arguments", {
+  skip_on_cran()
   pl <- list(A1 = 2.6, B1 = 1, A2 = 1.9, B2 = 1, rn = 0.6, ra = 0.6, delta = 0.037)
   # neither power nor sample size: auc is given (numeric) or does not exist (list)
   expect_error(power.roc.test(auc = 0.8), "'power' or 'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.", fixed = TRUE)
@@ -592,6 +604,7 @@ test_that("power.roc.test names the missing arguments", {
 })
 
 test_that("power.roc.test rejects missing or vector arguments", {
+  skip_on_cran()
   expect_error(power.roc.test(auc = 0.8, ncases = NA, ncontrols = 50), "'ncases' must be a single positive number", fixed = TRUE)
   expect_error(power.roc.test(auc = 0.8, ncases = 40, ncontrols = c(50, 60)), "'ncontrols' must be a single positive number", fixed = TRUE)
   expect_error(power.roc.test(auc = 0.8, ncases = 40, kappa = NA), "'kappa' must be a single positive number", fixed = TRUE)
@@ -628,6 +641,7 @@ binormal.rocs <- function(n, auc1, auc2, rho) {
 }
 
 test_that("power.roc.test with DeLong reproduces Jung (2024)", {
+  skip_on_cran()
   # Jung SH (2024), Pharmaceutical Statistics 23:557-569, Table 3: total
   # sample size N for gamma = 0.5 (as many cases as controls), power 0.8 and
   # two-sided alpha = 0.05, for the test of Eqs. 3-5. Large samples estimate
@@ -648,6 +662,7 @@ test_that("power.roc.test with DeLong does not depend on the order of the curves
 })
 
 test_that("power.roc.test with DeLong is finite when the better, correlated curve is roc1", {
+  skip_on_cran()
   # 1.19.1 gave NaN ("NaNs produced"): its null variance was negative
   r <- binormal.rocs(100, 0.95, 0.80, 0.9)
   expect_no_warning(res <- power.roc.test(r[[1]], r[[2]], power = 0.8, paired = TRUE))
@@ -696,6 +711,7 @@ test_that("power.roc.test works with one binormal smoothed curve", {
 })
 
 test_that("power.roc.test works with two binormal smoothed curves", {
+  skip_slow()
   s1 <- smooth(r.s100b)
   s2 <- smooth(r.ndka)
   expect_message(res <- power.roc.test(s1, s2), "Setting paired: TRUE")
@@ -731,6 +747,7 @@ test_that("power.roc.test works with two binormal smoothed curves", {
 })
 
 test_that("power.roc.test with smoothed curves with different missing values follows roc.test", {
+  skip_slow()
   ndka <- aSAH$ndka
   ndka[1:5] <- NA
   s1 <- smooth(r.s100b)
@@ -778,6 +795,7 @@ test_that("power.roc.test bootstraps the other smoothed curves", {
   res <- power.roc.test(s1, s2, boot.n = 10, paired = TRUE)
   expect_equal(res$power, pnorm(z - qnorm(0.975)))
   expect_equal(res$ncases, length(r.s100b$cases))
+  skip_slow()
   # A smoothed curve with an empirical curve, in any order, and as auc objects
   for (curves in list(list(s1, r.ndka), list(r.s100b, s2), list(auc(s1), r.ndka), list(r.s100b, auc(s2)))) {
     expect_warning(
@@ -802,6 +820,7 @@ test_that("power.roc.test bootstraps the other smoothed curves", {
 })
 
 test_that("power.roc.test refuses the methods that var and cov refuse for smoothed curves", {
+  skip_on_cran()
   s1 <- smooth(r.s100b)
   s2 <- smooth(r.ndka)
   for (method in c("delong", "obuchowski")) {
@@ -827,6 +846,7 @@ test_that("power.roc.test refuses the methods that var and cov refuse for smooth
 })
 
 test_that("power.roc.test errors on curves built from numeric densities", {
+  skip_on_cran()
   x <- seq(-5, 6, length.out = 512)
   numeric.density <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
   msg <- "Cannot compute the power of ROC curves smoothed with numeric density.controls and density.cases."
@@ -836,6 +856,7 @@ test_that("power.roc.test errors on curves built from numeric densities", {
 })
 
 test_that("power.roc.test explains that an auc object given as 'auc' is a curve", {
+  skip_on_cran()
   expect_error(power.roc.test(auc = auc(r.s100b), power = 0.9), "as.numeric()", fixed = TRUE)
 })
 
@@ -896,6 +917,7 @@ test_that("power.roc.test of unpaired curves is the power of the unpaired roc.te
 })
 
 test_that("power.roc.test of unpaired curves warns about a perfect curve as var does", {
+  skip_on_cran()
   perfect1 <- roc(rep(0:1, each = 10), 1:20, quiet = TRUE)
   perfect2 <- roc(rep(0:1, each = 12), 1:24, quiet = TRUE)
   msg <- "var() of a ROC curve with AUC == 1 is always 0 and can be misleading."
@@ -924,6 +946,17 @@ test_that("power.roc.test of unpaired curves uses the method of roc.test", {
   expect_identical(res$ncases, c(20L, 21L))
   expect_equal(power.roc.test(s1, s2, method = "ml", paired = FALSE), res)
   expect_equal(power.roc.test(auc(s1), auc(s2), paired = FALSE), res)
+  # The methods that roc.test and var refuse
+  expect_error(power.roc.test(u.s100b, u.ndka, method = "ml", paired = FALSE), "The ML method is only supported", fixed = TRUE)
+  expect_error(power.roc.test(s1, s2, method = "delong", paired = FALSE), "not supported for smoothed ROCs", fixed = TRUE)
+  expect_error(power.roc.test(s1, s2, method = "obuchowski", paired = FALSE), "not supported for smoothed ROCs", fixed = TRUE)
+  expect_error(
+    power.roc.test(auc(u.s100b, partial.auc = c(1, 0.8)), u.ndka, method = "delong", paired = FALSE),
+    "not supported for partial AUC",
+    fixed = TRUE
+  )
+  expect_error(power.roc.test(u.s100b, u.ndka, paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
+  skip_on_cran()
   # Bootstrap: the variances of the resampling of roc.test, without the
   # covariance of the resampled AUCs
   # (partial AUC, other smoothings, a smoothed curve with an empirical one)
@@ -958,19 +991,10 @@ test_that("power.roc.test of unpaired curves uses the method of roc.test", {
   set.seed(42)
   expect_warning(res <- power.roc.test(s1, u.ndka, boot.n = 10, paired = FALSE), "Different smoothing parameters")
   expect_equal(res$power, power_of_resampled(rt, cv))
-  # The methods that roc.test and var refuse
-  expect_error(power.roc.test(u.s100b, u.ndka, method = "ml", paired = FALSE), "The ML method is only supported", fixed = TRUE)
-  expect_error(power.roc.test(s1, s2, method = "delong", paired = FALSE), "not supported for smoothed ROCs", fixed = TRUE)
-  expect_error(power.roc.test(s1, s2, method = "obuchowski", paired = FALSE), "not supported for smoothed ROCs", fixed = TRUE)
-  expect_error(
-    power.roc.test(auc(u.s100b, partial.auc = c(1, 0.8)), u.ndka, method = "delong", paired = FALSE),
-    "not supported for partial AUC",
-    fixed = TRUE
-  )
-  expect_error(power.roc.test(u.s100b, u.ndka, paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
 })
 
 test_that("power.roc.test of unpaired curves works with percent and every method", {
+  skip_on_cran()
   u.s100b.percent <- roc(aSAH$outcome[1:60], aSAH$s100b[1:60], percent = TRUE, quiet = TRUE)
   u.ndka.percent <- roc(aSAH$outcome[61:113], aSAH$ndka[61:113], percent = TRUE, quiet = TRUE)
   # ML
@@ -996,6 +1020,7 @@ test_that("power.roc.test of unpaired curves works with percent and every method
 })
 
 test_that("power.roc.test of unpaired proper binormal curves uses ML", {
+  skip_slow()
   skip_if_not_installed("mvtnorm")
   s1 <- smooth(u.s100b, method = "proper")
   s2 <- smooth(u.ndka, method = "proper")
@@ -1062,6 +1087,7 @@ test_that("power.roc.test computes the sample size of unpaired curves", {
 })
 
 test_that("power.roc.test of unpaired curves works with Obuchowski variance", {
+  skip_on_cran()
   # The parameters of the curves without correlation
   p1 <- pROC:::binormal_params_obuchowski(r.s100b)
   p2 <- pROC:::binormal_params_obuchowski(r.ndka)
@@ -1195,6 +1221,7 @@ test_that("power.roc.test of ROC curves takes planned ncases and ncontrols", {
 })
 
 test_that("power.roc.test of ROC curves checks the planned ncases and ncontrols", {
+  skip_on_cran()
   expect_error(power.roc.test(r.s100b, r.ndka, ncases = 82, ncontrols = 144, kappa = 2), "'kappa' cannot be given with both 'ncontrols' and 'ncases'", fixed = TRUE)
   expect_error(power.roc.test(r.s100b, r.ndka, ncases = 82, power = 0.8), "'power' or 'sig.level' must be NULL with 'ncases' or 'ncontrols'", fixed = TRUE)
   expect_error(power.roc.test(r.s100b, ncontrols = 82, power = 0.8), "'power' or 'sig.level' must be NULL with 'ncases' or 'ncontrols'", fixed = TRUE)

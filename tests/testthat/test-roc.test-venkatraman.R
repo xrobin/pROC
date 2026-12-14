@@ -100,6 +100,7 @@ test_that("paired venkatraman draws no random numbers without ties", {
 })
 
 test_that("paired venkatraman reproduces Example 4.1 of Venkatraman and Begg (1996)", {
+  skip_slow()
   # Melanoma data of Table 4 (72 patients), one row per patient
   ex41 <- data.frame(
     x = c(
@@ -141,6 +142,7 @@ test_that("paired venkatraman reproduces Example 4.1 of Venkatraman and Begg (19
 })
 
 test_that("venkatraman rejects a partial AUC on either curve", {
+  skip_on_cran()
   set.seed(42)
   expect_warning(
     expect_error(roc.test(r.s100b.partial1, r.ndka, method = "venkatraman", boot.n = 2), "Venkatraman's test is not supported for partial AUC"),
@@ -177,6 +179,7 @@ test_that("unpaired venkatraman statistic integrates the error curves over [0, 1
 })
 
 test_that("unpaired venkatraman permutes curves of different designs on a common scale", {
+  skip_on_cran()
   # Both curves separate cases from controls perfectly. On the mixture scale
   # of the statistic, every control of either curve lies below every case,
   # so every permutation must give two perfect curves again (E = 0). Permuting

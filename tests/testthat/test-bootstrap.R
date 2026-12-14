@@ -310,6 +310,7 @@ test_that("a resampled curve without observations has the points of the resample
 })
 
 test_that("non-stratified bootstrap drops the resamples that lose a class", {
+  skip_on_cran()
   set.seed(42)
   # 2 cases (or controls) among 20: about 12% of the resamples have none,
   # so some of 200 resamples always do (all keep both classes with p < 1e-11)
@@ -334,6 +335,7 @@ test_that("non-stratified bootstrap drops the resamples that lose a class", {
 })
 
 test_that("non-stratified ci.auc and var drop the resamples that lose the controls", {
+  skip_on_cran()
   set.seed(42)
   # 2 controls out of 10: about 11% of the resamples lose both of them, so
   # some of 200 resamples always do (none does with p < 1e-9)
@@ -354,6 +356,7 @@ test_that("the bootstrap NA warning does not name an internal call", {
 })
 
 test_that("non-stratified bootstraps of ordered predictors drop the resamples that lose a class", {
+  skip_on_cran()
   set.seed(42)
   pred <- factor(c("a", "c", "b", "b", "c", "c", "d", "d", "d", "d"), levels = c("a", "b", "c", "d"), ordered = TRUE)
   r <- roc(c(0, 0, rep(1, 8)), pred, quiet = TRUE)
@@ -370,6 +373,7 @@ test_that("non-stratified bootstraps of ordered predictors drop the resamples th
 })
 
 test_that("boot.n must be a non-negative number", {
+  skip_on_cran()
   set.seed(42)
   msg <- "'boot.n' must be a non-negative number."
   for (boot.n in list(-1, NA, Inf, "a", numeric(0))) {
@@ -443,18 +447,21 @@ f.ri <- roc(f.resp, c(1:27, 20.5, 25.5, 28), quiet = TRUE)
 f.rc <- roc(c(0, 0, rep(1, 8)), c(1, 3, 2, 4:10), quiet = TRUE) # 2 controls in 10
 
 test_that("F1: ci.auc drops the non-stratified resamples that lose a class", {
+  skip_on_cran()
   set.seed(1)
   expect_warning(ci <- ci.auc(f.ri, method = "bootstrap", boot.n = 200, boot.stratified = FALSE), "NA value")
   expect_false(anyNA(ci))
 })
 
 test_that("F2: ci.sp drops the non-stratified resamples that lose a class", {
+  skip_on_cran()
   set.seed(1)
   expect_warning(ci <- ci.sp(f.ri, sensitivities = 0.5, boot.n = 200, boot.stratified = FALSE), "NA value")
   expect_false(anyNA(ci))
 })
 
 test_that("F3: ci.coords drops the non-stratified resamples that lose a class", {
+  skip_on_cran()
   set.seed(1)
   expect_warning(ci <- ci.coords(f.ri, x = 0.5, input = "sensitivity", ret = "specificity", boot.n = 200, boot.stratified = FALSE), "NA value")
   expect_false(anyNA(ci$specificity))
@@ -468,6 +475,7 @@ test_that("F4: ci.thresholds drops the non-stratified resamples that lose a clas
 })
 
 test_that("F5: roc.test drops the non-stratified resamples that lose a class", {
+  skip_on_cran()
   set.seed(1)
   r2 <- roc(f.resp, c(1:27, 26, 2, 28), quiet = TRUE)
   expect_warning(t <- roc.test(f.ri, r2, method = "bootstrap", boot.n = 200, boot.stratified = FALSE), "NA value")
@@ -475,6 +483,7 @@ test_that("F5: roc.test drops the non-stratified resamples that lose a class", {
 })
 
 test_that("F9: ci.coords of a smoothed curve keeps the replicates aligned when smoothing fails", {
+  skip_on_cran()
   s9 <- smooth(roc(rep(0:1, each = 6), c(1, 1, 1, 2, 2, 3, 1, 2, 2, 3, 3, 3), quiet = TRUE))
   set.seed(1)
   expect_warning(ci <- ci.coords(s9, x = c(0.5, 0.9), input = "specificity", ret = c("sensitivity", "specificity"), boot.n = 100), "NA value")
@@ -483,6 +492,7 @@ test_that("F9: ci.coords of a smoothed curve keeps the replicates aligned when s
 })
 
 test_that("F9: bootstraps of a smoothed curve whose resamples share one specificity run", {
+  skip_slow()
   # Such a resample is degenerate data: its replicate is NA. lm() returned the
   # vertical line with a slope of 0 or +/-1e-16, and some made coords() abort
   s9 <- smooth(roc(rep(0:1, each = 6), c(1, 1, 1, 2, 2, 3, 1, 2, 2, 3, 3, 3), quiet = TRUE))
@@ -500,6 +510,7 @@ test_that("F9: bootstraps of a smoothed curve whose resamples share one specific
 })
 
 test_that("F11: ci.coords drops the resamples with no best point in the partial AUC range", {
+  skip_on_cran()
   r11 <- roc(rep(0:1, each = 5), c(1, 2, 3, 4, 6, 5, 7, 8, 9, 10), partial.auc = c(0.9, 0.7), quiet = TRUE)
   set.seed(1)
   expect_warning(ci <- ci.coords(r11, "best", boot.n = 50), "NA value")
@@ -507,6 +518,7 @@ test_that("F11: ci.coords drops the resamples with no best point in the partial 
 })
 
 test_that("F12: ci.auc of a smoothed percent curve with a corrected partial AUC", {
+  skip_on_cran()
   s12 <- smooth(roc(aSAH$outcome, aSAH$ndka, partial.auc = c(100, 80), partial.auc.correct = TRUE, percent = TRUE, quiet = TRUE))
   set.seed(1)
   expect_no_warning(ci <- ci.auc(s12, boot.n = 20))
@@ -514,6 +526,7 @@ test_that("F12: ci.auc of a smoothed percent curve with a corrected partial AUC"
 })
 
 test_that("F13: var of a smoothed curve with a corrected partial AUC does not warn per replicate", {
+  skip_on_cran()
   s13 <- smooth(roc(rep(0:1, each = 8), c(0.1, 0.5, 0.9, 1.3, 1.6, 2.0, 2.4, 2.9, 0.3, 0.8, 1.2, 1.7, 2.2, 2.6, 3.1, 3.4),
     partial.auc = c(1, 0.9), partial.auc.correct = TRUE, quiet = TRUE
   ))
@@ -523,6 +536,7 @@ test_that("F13: var of a smoothed curve with a corrected partial AUC does not wa
 })
 
 test_that("F14: roc.test of a smoothed curve with an extra smoothing argument writes no file", {
+  skip_on_cran()
   wd <- tempfile("pROC-F14-")
   dir.create(wd)
   owd <- setwd(wd)

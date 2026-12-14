@@ -44,6 +44,7 @@ test_that("cov with obuchowski, percent and mixed roc/auc works", {
 
 
 test_that("cov with different auc specifications warns", {
+  skip_on_cran()
   expect_warning(cov(r.wfns, r.ndka.percent))
   expect_warning(cov(r.wfns.percent, r.ndka))
   # Also mixing auc/roc
@@ -119,6 +120,7 @@ test_that("bootstrap cov works with smooth and !reuse.auc", {
 })
 
 test_that("cov keeps the partial AUC of auc objects of smoothed curves", {
+  skip_on_cran()
   a1 <- auc(smooth(r.s100b), partial.auc = c(1, .8))
   a2 <- auc(smooth(r.ndka), partial.auc = c(1, .8))
   s1 <- smooth(roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, partial.auc = c(1, .8)))
@@ -131,6 +133,7 @@ test_that("cov keeps the partial AUC of auc objects of smoothed curves", {
 })
 
 test_that("cov errors on curves smoothed with numeric densities", {
+  skip_on_cran()
   set.seed(42)
   x <- seq(0, 1, length.out = 64)
   s1 <- smooth(r.s100b, method = "density", density.controls = dnorm(x, .2, .2), density.cases = dnorm(x, .5, .2))
@@ -139,6 +142,7 @@ test_that("cov errors on curves smoothed with numeric densities", {
 })
 
 test_that("cov errors on curves built from numeric densities", {
+  skip_on_cran()
   set.seed(42)
   x <- seq(-4, 6, length.out = 64)
   d1 <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
@@ -154,6 +158,7 @@ test_that("obuchowski cov of percent curves with partial AUC is the fraction cov
 })
 
 test_that("obuchowski cov refuses a full and a partial AUC", {
+  skip_on_cran()
   expect_warning(
     expect_error(cov(r.ndka, r.s100b.partial1, method = "obuchowski"), "between a full and a partial AUC"),
     "Different AUC specifications"
@@ -192,6 +197,7 @@ test_that("cov re-pairs curves with NAs at different positions", {
 })
 
 test_that("cov selects the bootstrap when only roc2 has a partial AUC", {
+  skip_on_cran()
   set.seed(42)
   expect_warning(res.12 <- cov(r.ndka, r.s100b.partial1, boot.n = 10), "Different AUC specifications")
   set.seed(42)
@@ -200,6 +206,7 @@ test_that("cov selects the bootstrap when only roc2 has a partial AUC", {
 })
 
 test_that("cov works on curves smoothed in roc() with a partial AUC", {
+  skip_on_cran()
   r1 <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, partial.auc = c(1, .8), quiet = TRUE)
   r2 <- roc(aSAH$outcome, aSAH$ndka, smooth = TRUE, partial.auc = c(1, .8), quiet = TRUE)
   s1 <- smooth(roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), quiet = TRUE))
@@ -211,6 +218,7 @@ test_that("cov works on curves smoothed in roc() with a partial AUC", {
 })
 
 test_that("cov compares the smoothing arguments of the curves", {
+  skip_on_cran()
   set.seed(42)
   msg <- "Different smoothing parameters"
   s2 <- smooth(r.ndka)
@@ -243,6 +251,7 @@ test_that("cov with a list of curves works", {
 })
 
 test_that("cov with other lists is stats::cov", {
+  skip_on_cran()
   df <- data.frame(a = 1:3, b = c(2, 4, 7))
   expect_identical(cov(df), stats::cov(df))
   expect_error(cov(list(1:3, 4:6)))
@@ -288,6 +297,7 @@ test_that("bootstrap cov with a list of curves works", {
 })
 
 test_that("bootstrap cov with a list of smoothed curves works", {
+  skip_on_cran()
   smoothed <- list(smooth(r.s100b), smooth(r.ndka), smooth(r.wfns.num))
   set.seed(42)
   S <- cov(smoothed, boot.n = 10, progress = FALSE)
@@ -296,6 +306,7 @@ test_that("bootstrap cov with a list of smoothed curves works", {
 })
 
 test_that("cov with a list of unpaired curves has no covariance", {
+  skip_on_cran()
   rocs <- list(s100b = r.s100b, ndka = roc(aSAH$outcome[-1], aSAH$ndka[-1], quiet = TRUE), wfns = roc(aSAH$outcome[-(1:2)], aSAH$wfns[-(1:2)], quiet = TRUE))
   expect_message(S <- cov(rocs), "Setting paired: FALSE", fixed = TRUE)
   variances <- diag(vapply(rocs, var, numeric(1)))
@@ -327,6 +338,7 @@ test_that("cov of a percent and a fraction curve is on the scale of both", {
 })
 
 test_that("cov checks 'method' before returning 0 for unpaired curves", {
+  skip_on_cran()
   unpaired <- roc(aSAH$outcome[1:50], aSAH$ndka[1:50], quiet = TRUE)
   expect_error(cov(r.s100b, unpaired, method = "foo", paired = FALSE), "'arg' should be one of")
   expect_equal(cov(r.s100b, unpaired, method = "delong", paired = FALSE), 0)

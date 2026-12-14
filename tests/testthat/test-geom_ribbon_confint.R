@@ -59,6 +59,7 @@ test_that("geom_ribbon_ci is geom_ribbon_confint", {
 })
 
 test_that("geom_ribbon_confint takes the results of confint only", {
+  skip_on_cran()
   set.seed(42)
   ci_se <- ci.se(r.s100b, specificities = c(0.25, 0.5), boot.n = 10, progress = "none")
   expect_error(

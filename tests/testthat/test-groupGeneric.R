@@ -12,6 +12,7 @@ test_that("Ops on auc and ci objects drop the attributes, including unary operat
 })
 
 test_that("Ops between auc and ci objects return plain numbers without warning", {
+  skip_on_cran()
   # R < 4.1.0 only dispatches Ops when both operands find the same method object;
   # Ops.auc and Ops.ci.auc are identical() but distinct once lazy-loaded.
   skip_if(getRversion() < "4.1")

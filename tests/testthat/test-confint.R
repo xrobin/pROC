@@ -52,6 +52,7 @@ test_that("confint of a ROC curve is the CI of the AUC, as a data frame", {
 })
 
 test_that("confint takes only its own arguments", {
+  skip_on_cran()
   # partial AUC arguments: the CI of a partial AUC is that of auc(curve, partial.auc = )
   expect_warning(x <- confint(r.s100b, partial.auc = c(1, 0.8)), disregarded("partial.auc"), fixed = TRUE)
   expect_frame(x, confint(r.s100b))
@@ -101,6 +102,7 @@ test_that("confint takes only its own arguments", {
 })
 
 test_that("confint warns once about a perfect curve, naming itself", {
+  skip_on_cran()
   perfect <- roc(c(0, 0, 0, 1, 1, 1), c(1, 2, 3, 4, 5, 6), quiet = TRUE)
   msg <- "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading."
   expect_warning(x <- confint(perfect), msg, fixed = TRUE)
@@ -206,6 +208,7 @@ test_that("confint of an auc object takes the parm of its curve", {
 })
 
 test_that("confint of a partial AUC computes se and sp across its range by default", {
+  skip_on_cran()
   across <- function(range) seq(min(range), max(range), length.out = 11)
   areas <- list(
     list(curve = r.s100b, range = c(1, 0.9)),
@@ -271,6 +274,7 @@ test_that("confint of a partial AUC computes se and sp across its range by defau
 })
 
 test_that("confint of an aupr or auprg object is the CI of that area", {
+  skip_on_cran()
   for (area in list(aupr(r.s100b), auprg(r.s100b), aupr(r.s100b.percent))) {
     set.seed(42)
     x <- confint(area, level = 0.9, sides = "upper", boot.n = 10, progress = "none")
@@ -290,6 +294,7 @@ test_that("confint of an aupr or auprg object is the CI of that area", {
 })
 
 test_that("confint of multiclass curves and AUCs is the CI of the AUC", {
+  skip_on_cran()
   for (object in list(mc.ovo, auc(mc.ovo))) {
     expect_frame(confint(object), cbind(parm = "auc", bounds(ci(mc.ovo))))
   }
@@ -327,6 +332,7 @@ test_that("confint has the bounds of one-sided CIs", {
 })
 
 test_that("confint of a binormal fit has the AUC and the parameters", {
+  skip_on_cran()
   x <- confint(s.s100b)
   expect_frame(x, cbind(parm = c("auc", "a", "b"), rbind(bounds(ci(s.s100b)), bounds(ci(s.s100b, of = "parameters")))))
   # rows in the order of parm
@@ -349,6 +355,7 @@ test_that("confint of a binormal fit has the AUC and the parameters", {
 })
 
 test_that("confint of a proper fit has the AUC and the parameters", {
+  skip_on_cran()
   skip_if_not_installed("mvtnorm")
   s.proper <- smooth(r.wfns, method = "proper")
   x <- confint(s.proper, level = 0.9)
@@ -364,6 +371,7 @@ test_that("confint of a proper fit has the AUC and the parameters", {
 })
 
 test_that("confint of curves without a maximum-likelihood fit has the AUC only", {
+  skip_on_cran()
   s.density <- smooth(r.s100b, method = "density")
   expect_identical(confint(s.density, boot.n = 10, progress = "none")$parm, "auc")
   expect_error(
@@ -378,6 +386,7 @@ test_that("confint without any parm has no row", {
 })
 
 test_that("confint has one row per point and coordinate of the other CIs", {
+  skip_on_cran()
   for (curve in list(r.s100b, s.s100b)) {
     set.seed(42)
     x <- confint(curve, "se", specificities = c(0.9, 0.95), boot.n = 10, progress = "none")
@@ -437,6 +446,7 @@ test_that("confint has one row per point and coordinate of the other CIs", {
 })
 
 test_that("confint matches parm partially, an exact match first", {
+  skip_on_cran()
   x <- confint(s.s100b)
   expect_frame(confint(s.s100b, "au"), data.frame(x[1, ], row.names = NULL))
   expect_frame(confint(s.s100b, c("b", "au", "a")), data.frame(x[c(3, 1, 2), ], row.names = NULL))
@@ -472,6 +482,7 @@ test_that("confint matches parm partially, an exact match first", {
 })
 
 test_that("confint results keep the record of the CI", {
+  skip_on_cran()
   x <- confint(r.s100b, level = 0.9, sides = "upper")
   expect_s3_class(x, c("confint.roc", "data.frame"), exact = TRUE)
   expected <- ci(r.s100b, conf.level = 0.9, sides = "upper")
@@ -507,6 +518,7 @@ test_that("confint results keep the record of the CI", {
 })
 
 test_that("confint results print the level and the method, then the data frame", {
+  skip_on_cran()
   header <- function(x) capture.output(print(x))[1]
   x <- confint(r.s100b)
   expect_output(expect_identical(print(x), x))
@@ -529,6 +541,7 @@ test_that("confint results print the level and the method, then the data frame",
 })
 
 test_that("rows and columns of confint results are bare data frames", {
+  skip_on_cran()
   bare <- pROC:::roc_utils_confint_bare
   set.seed(42)
   points <- confint(r.s100b, "coords", x = c(0.5, 0.9), input = "specificity", ret = c("sensitivity", "ppv"), boot.n = 10, progress = "none")
@@ -592,6 +605,7 @@ test_that("stacked confint results are a bare data frame", {
 })
 
 test_that("confint has no 'of' argument: it is 'parm'", {
+  skip_on_cran()
   msg <- "confint() has no 'of' argument: give what to compute the confidence intervals of as 'parm'."
   expect_error(confint(r.s100b, of = "se"), msg, fixed = TRUE)
   expect_error(confint(r.s100b, "auc", of = "se"), msg, fixed = TRUE)
@@ -606,6 +620,7 @@ test_that("confint has no 'of' argument: it is 'parm'", {
 })
 
 test_that("confint checks level before computing anything", {
+  skip_on_cran()
   msg <- "'level' must be a single number within the interval [0,1]."
   expect_error(confint(r.s100b, level = 2), msg, fixed = TRUE)
   expect_error(confint(r.s100b, character(0), level = 2), msg, fixed = TRUE)
@@ -620,6 +635,7 @@ test_that("confint checks level before computing anything", {
 })
 
 test_that("confint checks the method before computing anything", {
+  skip_on_cran()
   # the method itself, whatever the parm
   for (object in list(r.s100b, auc(r.s100b), mc.ovo, aupr(r.s100b))) {
     e <- tryCatch(confint(object, character(0), method = "foo"), error = identity)

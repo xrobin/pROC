@@ -61,6 +61,7 @@ test_that("paired DeLong conf.int is on the percent scale of percent curves", {
 })
 
 test_that("roc.test of a percent and a fraction curve tests the difference of their AUCs", {
+  skip_slow()
   # The estimates are on the scale of their curve, the CI on the scale of roc1.
   # No warning about the scales: the AUC specifications are compared on fractions
   expect_same_test <- function(mixed, fraction, scale) {
@@ -124,6 +125,7 @@ test_that("roc.test of a percent and a fraction curve tests the difference of th
 })
 
 test_that("roc.test of a curve against itself on the other scale finds no difference", {
+  skip_on_cran()
   # The percent curve (100 * k / n) is not 100 times the fraction curve in
   # floating point: the tests convert it from its observations
   r <- roc(aSAH$outcome, aSAH$age, quiet = TRUE)
@@ -170,6 +172,7 @@ test_that("roc.test of sensitivity or specificity takes curves on the same scale
 })
 
 test_that("roc.test checks conf.level when the method is selected automatically", {
+  skip_on_cran()
   expect_error(roc.test(r.wfns, r.s100b, conf.level = 2), "conf.level must be between 0 and 1")
   expect_error(roc.test(r.wfns, r.s100b, conf.level = "0.9"), "conf.level must be numeric")
   expect_error(roc.test(aSAH$outcome, aSAH$wfns, aSAH$s100b, conf.level = 2), "conf.level must be between 0 and 1")
@@ -300,6 +303,7 @@ test_that("roc.formula works", {
 
 
 test_that("roc.formula supports subset and na.omit", {
+  skip_on_cran()
   check.only.items <- c("p.value", "statistic")
 
   expect_identical(
@@ -332,6 +336,7 @@ test_that("roc.formula supports subset and na.omit", {
 })
 
 test_that("paired tests don't work on unpaired curves", {
+  skip_on_cran()
   # Make an unpaired ROC curve
   up.r.ndka <- roc(controls = aSAH$ndka[aSAH$outcome == "Good"], cases = aSAH$ndka[aSAH$outcome == "Poor"], quiet = TRUE)
   # unpaired by default
@@ -453,6 +458,7 @@ test_that("se/sp roc.test works with mixed roc, auc and smooth.roc objects", {
 })
 
 test_that("roc.test keeps the partial AUC of auc objects of smoothed curves", {
+  skip_on_cran()
   a1 <- auc(smooth(r.s100b), partial.auc = c(1, .8))
   a2 <- auc(smooth(r.ndka), partial.auc = c(1, .8))
   s1 <- smooth(roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, partial.auc = c(1, .8)))
@@ -467,6 +473,7 @@ test_that("roc.test keeps the partial AUC of auc objects of smoothed curves", {
 })
 
 test_that("roc.test errors on curves smoothed with numeric densities", {
+  skip_on_cran()
   set.seed(42)
   x <- seq(0, 1, length.out = 64)
   s1 <- smooth(r.s100b, method = "density", density.controls = dnorm(x, .2, .2), density.cases = dnorm(x, .5, .2))
@@ -476,6 +483,7 @@ test_that("roc.test errors on curves smoothed with numeric densities", {
 })
 
 test_that("roc.test errors on curves built from numeric densities", {
+  skip_on_cran()
   set.seed(42)
   x <- seq(-4, 6, length.out = 64)
   d1 <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
@@ -536,6 +544,7 @@ test_that("roc.test of one curve tests the AUC against 0.5", {
 })
 
 test_that("roc.test of one curve bootstraps partial AUC and smoothed curves", {
+  skip_on_cran()
   ht <- roc.test(r.ndka.partial, boot.n = 10)
   expect_identical(ht$method, "Bootstrap test for one ROC curve")
   expect_identical(ht$parameter, c(boot.n = 10, boot.stratified = 1))
@@ -564,6 +573,7 @@ test_that("roc.test of one curve bootstraps partial AUC and smoothed curves", {
 })
 
 test_that("roc.test of one binormal curve is a Wald test with the ML variance", {
+  skip_on_cran()
   s <- smooth(r.ndka)
   ht <- roc.test(s)
   expect_identical(ht$method, "Wald test for one binormal ROC curve")
@@ -585,13 +595,14 @@ test_that("roc.test of one binormal curve is a Wald test with the ML variance", 
   expect_identical(roc.test(auc(s, partial.auc = c(1, 0.9)), boot.n = 10)$method, "Bootstrap test for one ROC curve")
 
   skip_if_not_installed("mvtnorm")
-  proper <- smooth(r.ndka, method = "proper")
+  proper <- proper.ndka
   ht <- roc.test(proper, alternative = "greater")
   expect_identical(ht$method, "Wald test for one binormal ROC curve")
   expect_equal(unname(ht$statistic), (as.numeric(proper$auc) - 0.5) / sqrt(var(proper)))
 })
 
 test_that("roc.test of one curve refuses the methods that need two curves", {
+  skip_on_cran()
   for (method in c("venkatraman", "sensitivity", "specificity")) {
     expect_error(roc.test(r.ndka, method = method), "requires two ROC curves")
   }
@@ -645,6 +656,7 @@ test_that("roc.test of one curve at the null with zero variance gives 0, p = 1",
 })
 
 test_that("roc.test selects the bootstrap when only roc2 has a partial AUC", {
+  skip_on_cran()
   set.seed(42)
   expect_warning(res.12 <- roc.test(r.ndka, r.s100b.partial1, boot.n = 10), "Different AUC specifications")
   set.seed(42)
@@ -681,6 +693,7 @@ test_that("sensitivity and specificity tests report the tested values as estimat
 })
 
 test_that("roc.test data.name is a single string for long calls", {
+  skip_on_cran()
   set.seed(42)
   t1 <- roc.test(
     roc(aSAH$outcome, aSAH$s100b, levels = c("Good", "Poor"), direction = "<", quiet = TRUE),
@@ -761,6 +774,7 @@ test_that("DeLong roc.test with a single case or control returns NA", {
 })
 
 test_that("roc.test default/formula give a clear error when roc() returns NaN", {
+  skip_on_cran()
   d <- data.frame(
     y = c(0, 0, 0, 1, 1, 1),
     x1 = c(1, 2, Inf, 4, 5, 6),
@@ -773,6 +787,7 @@ test_that("roc.test default/formula give a clear error when roc() returns NaN", 
 })
 
 test_that("roc.test works on curves smoothed in roc() with a partial AUC", {
+  skip_on_cran()
   r1 <- roc(aSAH$outcome, aSAH$s100b, smooth = TRUE, partial.auc = c(1, .8), partial.auc.focus = "se", partial.auc.correct = TRUE, quiet = TRUE)
   r2 <- roc(aSAH$outcome, aSAH$ndka, smooth = TRUE, partial.auc = c(1, .8), partial.auc.focus = "se", partial.auc.correct = TRUE, quiet = TRUE)
   s1 <- smooth(roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), partial.auc.focus = "se", partial.auc.correct = TRUE, quiet = TRUE))
@@ -803,6 +818,7 @@ test_that("unpaired DeLong roc.test compares D to the normal distribution", {
 })
 
 test_that("bootstrap conf.int is as expected", {
+  skip_on_cran()
   set.seed(42)
   t <- roc.test(r.s100b, r.ndka, method = "bootstrap", boot.n = 100)
   expect_equal(as.numeric(t$conf.int), c(-0.05590307622403937, 0.29472421443542141))
@@ -878,6 +894,7 @@ test_that("unpaired DeLong roc.test with equal AUCs and zero variance gives D = 
 })
 
 test_that("roc.test compares the smoothing arguments of the curves", {
+  skip_on_cran()
   set.seed(42)
   msg <- "Different smoothing parameters"
   s2 <- smooth(r.ndka)
@@ -895,6 +912,7 @@ test_that("roc.test compares the smoothing arguments of the curves", {
 })
 
 test_that("roc.test rejects a missing or vector conf.level", {
+  skip_on_cran()
   set.seed(42)
   msg <- "conf.level must be a single number between 0 and 1."
   expect_error(roc.test(r.s100b, r.ndka, conf.level = NA_real_), msg, fixed = TRUE)
@@ -904,6 +922,7 @@ test_that("roc.test rejects a missing or vector conf.level", {
 })
 
 test_that("roc.test returns the smoothed curves with the call of the input curves", {
+  skip_on_cran()
   set.seed(42)
   # do.call() stored the whole deparsed curve as the call
   s1 <- smooth(r.s100b)
@@ -916,6 +935,7 @@ test_that("roc.test returns the smoothed curves with the call of the input curve
 })
 
 test_that("roc.test returns fitdistr curves with the names of the density functions", {
+  skip_on_cran()
   skip_if_not_installed("MASS")
   # sd = exp(logsd) needs no 'lower': the bounded (L-BFGS-B) fit fails in
   # some bootstrap resamples
@@ -939,6 +959,7 @@ test_that("roc.test returns fitdistr curves with the names of the density functi
 })
 
 test_that("roc(smooth = TRUE) does not take the x of ci.coords as a smoothing argument", {
+  skip_on_cran()
   set.seed(42)
   # x is a formal of density(), but the data of the smoother
   a <- roc(aSAH$outcome, aSAH$s100b,
@@ -1053,6 +1074,7 @@ test_that("roc.test, cov and power.roc.test take the same 'paired' argument", {
 })
 
 test_that("roc.test, cov and power.roc.test tell the detected pairing", {
+  skip_on_cran()
   unpaired <- roc(aSAH$outcome[-1], aSAH$ndka[-1], quiet = TRUE)
   expect_message(t <- roc.test(r.s100b, r.ndka), "Setting paired: TRUE", fixed = TRUE)
   expect_identical(t$method, "DeLong's test for two correlated ROC curves")
@@ -1225,6 +1247,7 @@ test_that("roc.test with a list of curves handles degenerate cases", {
 })
 
 test_that("roc.test with a list of curves refuses what it does not support", {
+  skip_on_cran()
   rocs <- list(r.s100b, r.ndka, r.wfns)
   expect_error(roc.test(list(r.s100b)), "At least 2 ROC curves")
   expect_error(roc.test(list(r.s100b, 1)), "must be 'roc', 'smooth.roc' or 'auc' objects")
@@ -1262,6 +1285,7 @@ test_that("roc.test with a list of curves takes the explicit defaults and names"
 })
 
 test_that("bootstrap roc.test with a list of curves is the two-curve test for two curves", {
+  skip_on_cran()
   for (rocs in list(list(r.s100b, r.ndka), list(r.s100b.partial, r.wfns.partial), list(r.s100b.percent, r.wfns.percent))) {
     set.seed(42)
     two <- roc.test(rocs[[1]], rocs[[2]], method = "bootstrap", boot.n = 20, alternative = "less", progress = FALSE)
@@ -1325,6 +1349,7 @@ test_that("bootstrap roc.test with a list of curves handles contrasts without va
 })
 
 test_that("roc.test with a list of smoothed curves uses the bootstrap", {
+  skip_on_cran()
   smoothed <- list(a = smooth(r.s100b), b = smooth(r.ndka), c = smooth(r.wfns.num))
   # The two-curve test, for full and partial AUCs
   for (rocs in list(smoothed[1:2], lapply(smoothed[1:2], auc, partial.auc = c(1, 0.9), partial.auc.correct = TRUE))) {
@@ -1377,6 +1402,7 @@ test_that("roc.test with a list of unpaired curves works", {
 })
 
 test_that("roc.test with a list of two unpaired curves is the two-curve test", {
+  skip_on_cran()
   u.ndka <- roc(aSAH$outcome[-1], aSAH$ndka[-1], quiet = TRUE)
   fields <- c("statistic", "parameter", "p.value", "conf.int")
   expect_equal(roc.test(list(r.s100b, u.ndka))[fields], roc.test(r.s100b, u.ndka)[fields])
@@ -1398,6 +1424,7 @@ test_that("roc.test with a list of two unpaired curves is the two-curve test", {
 })
 
 test_that("roc.test and cov with a list of curves pair them as two curves", {
+  skip_on_cran()
   good <- aSAH$outcome == "Good"
   rocs <- list(r.s100b, r.ndka, r.wfns.num)
   cc <- lapply(list(aSAH$s100b, aSAH$ndka, as.numeric(aSAH$wfns)), function(x) roc(controls = x[good], cases = x[!good], quiet = TRUE))
@@ -1457,6 +1484,7 @@ test_that("roc.test and cov with a list of curves pair them as two curves", {
 })
 
 test_that("roc.test with a list of unpaired binormal curves uses the ml method", {
+  skip_slow()
   u.ndka <- roc(aSAH$outcome[-1], aSAH$ndka[-1], quiet = TRUE)
   u.wfns <- roc(aSAH$outcome[-(1:2)], as.numeric(aSAH$wfns)[-(1:2)], quiet = TRUE)
   fields <- c("statistic", "parameter", "p.value", "conf.int", "estimate")
@@ -1518,6 +1546,7 @@ test_that("the curves returned by roc.test for auc inputs have no CI", {
 })
 
 test_that("roc.test and cov re-pair smoothed curves with a corrected partial AUC without warning", {
+  skip_on_cran()
   pa <- function(s) auc(s, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
   x1 <- replace(aSAH$ndka, 1, NA)
   x2 <- replace(aSAH$s100b, 2, NA)
@@ -1537,6 +1566,7 @@ test_that("roc.test and cov re-pair smoothed curves with a corrected partial AUC
 })
 
 test_that("an invalid 'paired' stops in every two-curve function", {
+  skip_on_cran()
   msg <- "'paired' must be TRUE, FALSE or NULL."
   for (paired in list(NA, "yes", c(TRUE, TRUE))) {
     expect_error(roc.test(r.s100b, r.wfns, paired = paired), msg, fixed = TRUE)
@@ -1559,6 +1589,7 @@ test_that("an invalid 'paired' stops in every two-curve function", {
 })
 
 test_that("roc.test stops on a missing sensitivity or specificity", {
+  skip_on_cran()
   expect_error(roc.test(r.s100b, r.wfns, method = "specificity", specificity = NA_real_), "Argument 'specificity' must be numeric of length 1", fixed = TRUE)
   expect_error(roc.test(r.s100b, r.wfns, method = "sensitivity", sensitivity = NA_real_), "Argument 'sensitivity' must be numeric of length 1", fixed = TRUE)
   expect_error(roc.test(r.s100b, r.wfns, method = "specificity", specificity = TRUE), "Argument 'specificity' must be numeric of length 1", fixed = TRUE)
