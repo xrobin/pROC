@@ -130,7 +130,9 @@ curve in \code{rocs}.
 }
 
 \value{
-  A list of class \dQuote{multiclass.roc} if \code{predictor} is a vector
+  If \code{\link{roc}} returns \code{NA} or \code{NaN} for one of the
+  curves, that value. Otherwise,
+  a list of class \dQuote{multiclass.roc} if \code{predictor} is a vector
   (univariate), or \dQuote{mv.multiclass.roc} if it is a matrix or
   data.frame (multivariate), with the following fields: 
   \item{auc}{the multi-class AUC, always computed: a numeric of class
