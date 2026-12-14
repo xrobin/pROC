@@ -136,6 +136,30 @@ test_that("roc.default handles NAs", {
   )
 })
 
+test_that("roc.formula takes its response as model.response() gives it, without the row names", {
+  d <- aSAH
+  d$y <- as.integer(d$outcome)
+  expected <- roc(d$y, d$s100b, quiet = TRUE)
+  # a one-column matrix, without and with a class, loses its dimensions
+  d$m <- matrix(d$y, ncol = 1)
+  d$z <- ts(d$m)
+  expect_no_warning(rf <- roc(m ~ s100b, d, quiet = TRUE))
+  expect_equal_roc_formula(rf, expected)
+  expect_no_warning(rf <- roc(z ~ s100b, d, quiet = TRUE))
+  expect_identical(as.numeric(rf$auc), as.numeric(expected$auc))
+  expect_null(dim(rf$response))
+  # the names of the response are not those of the rows
+  expect_null(names(roc(outcome ~ s100b, aSAH, subset = age > 40, quiet = TRUE)$response))
+})
+
+test_that("roc.formula drops the I() of its response, as model.response() does", {
+  skip_if(getRversion() < "4.1.2", "model.response() keeps I() before R 4.1.2")
+  d <- aSAH
+  d$y <- as.integer(d$outcome)
+  expect_no_warning(rf <- roc(I(y) ~ s100b, d, quiet = TRUE))
+  expect_equal_roc_formula(rf, roc(d$y, d$s100b, quiet = TRUE))
+})
+
 test_that("roc.formula behaves", {
   # By this point we've tested the main stuff, so just check a few basic elements
   roc.check.only.items <- c("sensitivities", "specificities", "thresholds", "cases", "controls")

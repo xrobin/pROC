@@ -27,6 +27,12 @@ bootstrap.shape <- function(x) {
   if (is.null(d)) length(x) else d
 }
 
+# Curves that the shared fixtures do not have: direction ">" (on the negated
+# predictor), and observation weights
+r.s100b.negated <- roc(aSAH$outcome, -aSAH$s100b, direction = ">", quiet = TRUE)
+r.ndka.negated <- roc(aSAH$outcome, -aSAH$ndka, direction = ">", quiet = TRUE)
+r.s100b.weights <- roc(aSAH$outcome, aSAH$s100b, weights = rep(c(1, 2, 0.5), length.out = nrow(aSAH)), quiet = TRUE)
+
 bootstrap.cases <- list(
   ## ---- confint: auc ----------------------------------------------------
   confint.auc.strat = quote(confint(r.wfns, "auc", method = "bootstrap", boot.n = bootstrap.B)),
@@ -109,7 +115,66 @@ bootstrap.cases <- list(
   confint.coords.random = quote(confint(r.s100b, "coords",
     x = "best", best.policy = "random",
     ret = c("sensitivity", "specificity"), boot.n = bootstrap.B
-  ))
+  )),
+
+  ## ---- direction ">" ---------------------------------------------------
+  confint.auc.reversed = quote(confint(r.s100b.negated, "auc", method = "bootstrap", boot.n = bootstrap.B)),
+  confint.auc.reversed.ns = quote(confint(r.s100b.negated, "auc", method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE)),
+  confint.coords.reversed = quote(confint(r.s100b.negated, "coords",
+    x = c(0.1, 0.5, 0.9), input = "specificity",
+    ret = c("sensitivity", "ppv"), boot.n = bootstrap.B
+  )),
+  var.boot.reversed = quote(var(r.s100b.negated, method = "bootstrap", boot.n = bootstrap.B)),
+  cov.boot.reversed = quote(cov(r.s100b.negated, r.ndka.negated, method = "bootstrap", boot.n = bootstrap.B)),
+  cov.boot.reversed.ns = quote(cov(r.s100b.negated, r.ndka.negated, method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE)),
+
+  ## ---- the thresholds of the resampled curves --------------------------
+  confint.coords.best.thr = quote(confint(r.s100b, "coords",
+    x = "best", ret = c("threshold", "sensitivity"), boot.n = bootstrap.B
+  )),
+  confint.coords.best.thr.ns = quote(confint(r.ndka, "coords",
+    x = "best", ret = c("threshold", "specificity"), boot.n = bootstrap.B,
+    boot.stratified = FALSE
+  )),
+  confint.coords.best.thr.reversed = quote(confint(r.s100b.negated, "coords",
+    x = "best", ret = "threshold", boot.n = bootstrap.B
+  )),
+
+  ## ---- the class sizes of non-stratified resamples ---------------------
+  confint.coords.counts.ns = quote(confint(r.s100b, "coords",
+    x = c(0.5, 0.9), input = "specificity",
+    ret = c("tp", "fp", "npv"), boot.n = bootstrap.B,
+    boot.stratified = FALSE
+  )),
+
+  ## ---- threshold input: read on the predictor of the resample ---------
+  confint.coords.thr.input = quote(confint(r.s100b, "coords",
+    x = c(0.075, 0.205, 0.5), input = "threshold",
+    ret = c("specificity", "sensitivity"), boot.n = bootstrap.B
+  )),
+  confint.coords.thr.input.reversed.ns = quote(confint(r.s100b.negated, "coords",
+    x = c(-0.5, -0.205, -0.075), input = "threshold",
+    ret = c("specificity", "sensitivity", "tp"), boot.n = bootstrap.B, boot.stratified = FALSE
+  )),
+
+  ## ---- the best threshold of a percent curve ---------------------------
+  confint.coords.best.percent = quote(confint(r.s100b.percent, "coords",
+    x = "best", ret = c("threshold", "sensitivity"), boot.n = bootstrap.B
+  )),
+
+  ## ---- few distinct values: resamples lose some of them ----------------
+  var.boot.ties = quote(var(r.wfns.num, method = "bootstrap", boot.n = bootstrap.B)),
+  var.boot.ties.ns = quote(var(r.wfns.num, method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE)),
+  confint.coords.ties = quote(confint(r.wfns.num, "coords",
+    x = "best", ret = c("threshold", "sensitivity", "specificity"), boot.n = bootstrap.B
+  )),
+
+  ## ---- percent, observation weights, lists of curves -------------------
+  var.boot.percent = quote(var(r.s100b.percent, method = "bootstrap", boot.n = bootstrap.B)),
+  confint.auc.weighted = quote(confint(r.s100b.weights, "auc", method = "bootstrap", boot.n = bootstrap.B)),
+  var.boot.weighted.ns = quote(var(r.s100b.weights, method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE)),
+  roctest.list.boot = quote(roc.test(list(r.s100b, r.ndka, r.wfns), method = "bootstrap", boot.n = bootstrap.B)),
+  roctest.list.boot.ns = quote(roc.test(list(r.s100b, r.ndka.negated), method = "bootstrap", boot.n = bootstrap.B, boot.stratified = FALSE))
 )
 
 # Run one case reproducibly. Warnings are expected on some paths (NA replicates,

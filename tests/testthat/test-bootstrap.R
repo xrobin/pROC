@@ -252,6 +252,63 @@ test_that("stratified and non-stratified resampling keep their shapes", {
   )
 })
 
+test_that("the curve of a resample counted on the sorted predictor is the curve of its observations", {
+  # A predictor with a class, and values that differ in their last bit
+  near.ties <- roc(rep(0:1, 4), I(rep(c(0.3, 0.1 + 0.2, 0.5, 0.7), each = 2)), direction = "<", quiet = TRUE)
+  # A response with such values: roc() takes 0.3 and 0.1 + 0.2 as one class
+  near.ties.response <- roc(rep(c(0.7, 0.3, 0.7, 0.1 + 0.2), 3), 1:12, levels = c(0.7, 0.3), direction = "<", quiet = TRUE)
+  for (roc in list(r.s100b, r.s100b.percent, r.s100b.negated, r.wfns.num, near.ties, near.ties.response)) {
+    # Resamples that draw some observations several times and others never
+    half <- function(n) (seq_len(n) * 7L) %% (n %/% 2L) + 1L
+    for (idx in list(
+      list(controls = half(length(roc$controls)), cases = half(length(roc$cases))),
+      list(observations = half(length(roc$predictor)))
+    )) {
+      stratified <- is.null(idx$observations)
+      sorted <- roc_utils_sort_for_resampling(roc, stratified)
+      resampled <- roc_utils_resample(roc, stratified, idx)
+      expect_gt(min(lengths(resampled[c("controls", "cases")])), 0)
+      expect_identical(roc_utils_resampled_roc(sorted, resampled, idx), roc_utils_resampled_roc(roc, resampled, idx))
+    }
+  }
+  # Ordered predictors and observation weights are not counted
+  expect_identical(roc_utils_sort_for_resampling(r.wfns, stratified = TRUE), r.wfns)
+  expect_identical(roc_utils_sort_for_resampling(r.s100b.weights, stratified = FALSE), r.s100b.weights)
+})
+
+test_that("a resampled curve without observations has the points of the resample", {
+  half <- function(n) (seq_len(n) * 7L) %% (n %/% 2L) + 1L
+  for (idx in list(
+    list(controls = half(length(r.s100b$controls)), cases = half(length(r.s100b$cases))),
+    list(observations = half(length(r.s100b$predictor)))
+  )) {
+    stratified <- is.null(idx$observations)
+    sorted <- roc_utils_sort_for_resampling(r.s100b, stratified)
+    with <- bootstrap.resampled.curve(sorted, stratified, idx = idx)
+    without <- bootstrap.resampled.curve(sorted, stratified, idx = idx, observations = FALSE)
+    # the curve of the resample, without the fields of its observations
+    kept <- setdiff(names(with), c("controls", "cases", "predictor", "response"))
+    expect_setequal(names(without), kept)
+    expect_identical(without[kept], with[kept])
+    expect_identical(class(without), class(with))
+    expect_identical(bootstrap.auc(without, list()), bootstrap.auc(with, list()))
+    # a curve that is not sorted is built from the observations of the resample
+    expect_identical(bootstrap.resampled.curve(r.s100b, stratified, idx = idx, observations = FALSE), with)
+  }
+  # resamples without cases and without controls
+  sorted <- roc_utils_sort_for_resampling(r.s100b, stratified = FALSE)
+  for (level in r.s100b$levels) {
+    one.class <- list(observations = rep(which(r.s100b$response == level)[1:5], 10))
+    expect_null(bootstrap.resampled.curve(sorted, FALSE, idx = one.class))
+    expect_null(bootstrap.resampled.curve(sorted, FALSE, idx = one.class, observations = FALSE))
+  }
+  # the observations of a resample are never a curve
+  expect_identical(
+    bootstrap.resampled.curve(sorted, FALSE, idx = idx, curve = FALSE, observations = FALSE),
+    roc_utils_resample(r.s100b, FALSE, idx)
+  )
+})
+
 test_that("non-stratified bootstrap drops the resamples that lose a class", {
   set.seed(42)
   # 2 cases (or controls) among 20: about 12% of the resamples have none,

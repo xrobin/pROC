@@ -209,5 +209,117 @@ expected.bootstrap <- list(
     class = c("confint.roc", "data.frame"),
     shape = c(2L, 5L),
     values = c(0.4853658537, 0.7100694444, 0.7506097561, 0.8579861111)
+  ),
+  confint.auc.reversed = list(
+    class = c("confint.roc", "data.frame"),
+    shape = c(1L, 3L),
+    values = c(0.6243309621, 0.7852007114)
+  ),
+  confint.auc.reversed.ns = list(
+    class = c("confint.roc", "data.frame"),
+    shape = c(1L, 3L),
+    values = c(0.644458912, 0.7967761438)
+  ),
+  confint.coords.reversed = list(
+    class = c("confint.roc", "data.frame"),
+    shape = 6:5,
+    values = c(0.9079268293, 0.5911585366, 0.2756707317, 0.3648509705, 0.4015372487, 
+      0.6107069672, 1, 0.8474847561, 0.4634146341, 0.3875236295, 0.4911209655, 
+      0.7251908397)
+  ),
+  var.boot.reversed = list(
+    class = "numeric",
+    shape = 1L,
+    values = 0.0028306028
+  ),
+  cov.boot.reversed = list(
+    class = "numeric",
+    shape = 1L,
+    values = -0.0008687651
+  ),
+  cov.boot.reversed.ns = list(
+    class = "numeric",
+    shape = 1L,
+    values = 1.55674e-05
+  ),
+  confint.coords.best.thr = list(
+    class = c("confint.roc", "data.frame"),
+    shape = c(2L, 5L),
+    values = c(0.201125, 0.4853658537, 0.279875, 0.7506097561)
+  ),
+  confint.coords.best.thr.ns = list(
+    class = c("confint.roc", "data.frame"),
+    shape = c(2L, 5L),
+    values = c(11.08, 0.4707777778, 19.655875, 0.9012858852)
+  ),
+  confint.coords.best.thr.reversed = list(
+    class = c("confint.roc", "data.frame"),
+    shape = c(1L, 5L),
+    values = c(-0.279875, -0.201125)
+  ),
+  confint.coords.counts.ns = list(
+    class = c("confint.roc", "data.frame"),
+    shape = 6:5,
+    values = c(18.815, 7.9, 29.5125, 5.9025, 0.7343169399, 0.6544606578, 44.8464285714, 
+      26.8641666667, 40.5, 8.1, 0.8766450846, 0.7738249673)
+  ),
+  confint.coords.thr.input = list(
+    class = c("confint.roc", "data.frame"),
+    shape = 6:5,
+    values = c(0.1666666667, 0.7006944444, 0.9583333333, 0.8103658537, 0.4853658537, 
+      0.1817073171, 0.2545138889, 0.8579861111, 1, 0.9457317073, 0.7506097561, 
+      0.3981707317)
+  ),
+  confint.coords.thr.input.reversed.ns = list(
+    class = c("confint.roc", "data.frame"),
+    shape = c(9L, 5L),
+    values = c(0.9625897129, 0.7024605263, 0.1859285714, 0.22578125, 0.4731050532, 0.8467633929, 
+      7.225, 15.35, 27.675, 1, 0.8495614035, 0.3178405573, 0.3874450031, 0.7664779682, 
+      0.9696052632, 15, 34.55, 46.875)
+  ),
+  confint.coords.best.percent = list(
+    class = c("confint.roc", "data.frame"),
+    shape = c(2L, 5L),
+    values = c(0.201125, 48.5365853659, 0.279875, 75.0609756098)
+  ),
+  var.boot.ties = list(
+    class = "numeric",
+    shape = 1L,
+    values = 0.0004048277
+  ),
+  var.boot.ties.ns = list(
+    class = "numeric",
+    shape = 1L,
+    values = 0.0009750783
+  ),
+  confint.coords.ties = list(
+    class = c("confint.roc", "data.frame"),
+    shape = c(3L, 5L),
+    values = c(1.5, 0.5585365854, 0.4923611111, 4.275, 0.9756097561, 0.9256944444)
+  ),
+  var.boot.percent = list(
+    class = "numeric",
+    shape = 1L,
+    values = 28.3060280354
+  ),
+  confint.auc.weighted = list(
+    class = c("confint.roc", "data.frame"),
+    shape = c(1L, 3L),
+    values = c(0.6212394871, 0.7607710833)
+  ),
+  var.boot.weighted.ns = list(
+    class = "numeric",
+    shape = 1L,
+    values = 0.0025999877
+  ),
+  roctest.list.boot = list(
+    class = "htest",
+    shape = 9L,
+    values = c(54.6441013341, 0)
+  ),
+  roctest.list.boot.ns = list(
+    class = "htest",
+    shape = 11L,
+    values = c(1.7975749619, 0.0722443891)
   )
 )
