@@ -191,8 +191,8 @@ roc_utils_match_observations <- function(curves) {
 
 # The curves 'rocs' (curves, smoothed curves or areas, which can be paired)
 # paired on the observations that 'na.action' keeps: stats::na.pass keeps
-# them all, stats::na.omit those of the patients in every curve. A curve that
-# lost observations is built again on those left, with its smoothing
+# them all, stats::na.omit those of the patients in every curve. If a curve
+# lost observations, every curve is built again on those left, with its smoothing
 # (reuse.smooth), the specification of its AUC (reuse.auc) and the arguments
 # of its CI (reuse.ci) or of an area given as input. Without
 # reuse.smooth, the empirical curve of a smoothed curve, with its AUC
@@ -237,12 +237,17 @@ roc_utils_pair <- function(rocs, na.action, reuse.auc = TRUE, reuse.ci = FALSE, 
   case <- observations$.case
   positions <- unname(as.matrix(observations[-1]))
   storage.mode(positions) <- "integer"
+  # If a curve lost observations, all the curves are built again, so that
+  # they can be paired again
+  lost <- any(vapply(seq_along(curves), function(i) {
+    sum(!is.na(positions[, i])) < length(curves[[i]]$controls) + length(curves[[i]]$cases)
+  }, logical(1)))
   paired <- lapply(seq_along(rocs), function(i) {
     input <- if (inherits(rocs[[i]], c("auc", "aupr", "auprg"))) roc_utils_curve_of_area(rocs[[i]]) else rocs[[i]]
     smoothed <- if (inherits(input, "smooth.roc")) input
     curve <- curves[[i]]
     kept <- list(controls = stats::na.omit(positions[!case, i]), cases = stats::na.omit(positions[case, i]))
-    if (length(kept$controls) == length(curve$controls) && length(kept$cases) == length(curve$cases)) {
+    if (!lost) {
       return(take.auc(if (is.null(smoothed)) curve else if (reuse.smooth) smoothed else with.ci(with.auc(curve, smoothed), smoothed), rocs[[i]]))
     }
     rows <- roc_utils_observation_rows(curve)

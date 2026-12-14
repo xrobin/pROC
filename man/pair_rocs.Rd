@@ -14,8 +14,7 @@ pair_rocs(..., na.action = na.pass)
 }
 
 \arguments{
-  \item{\dots}{two or more ROC curves that can be paired (see
-    \code{\link{are.paired}}): \dQuote{\link{roc}},
+  \item{\dots}{two or more ROC curves built on the same patients: \dQuote{\link{roc}},
     \dQuote{\link{smooth.roc}}, \dQuote{\link{auc}},
     \dQuote{\link{aupr}} or \dQuote{\link{auprg}} objects (types can be
     mixed). Names are kept in the value.
@@ -31,22 +30,24 @@ pair_rocs(..., na.action = na.pass)
 }
 
 \details{
-  The curves are paired on the observations they share: those at the
-  same positions if the curves hold the same observations, or otherwise
-  those in the same rows of their \code{response} (with its missing
-  values, as given to \code{\link{roc}}). Curves built from
+  Each curve is paired with the first one, on the observations they
+  share: those at the same positions if the curves hold the same
+  observations, or otherwise those in the same rows of their
+  \code{response} (with its missing values, as given to
+  \code{\link{roc}}). They must have the same \code{levels} and
+  observation weights. Curves built from
   \code{controls} and \code{cases} are paired on the positions in
   \code{controls} and \code{cases}.
 
-  A curve that loses observations to \code{na.action} is built again on
-  those left, with the smoothing of a smoothed curve and the
-  specification of the area of its AUC or of the \dQuote{\link{auc}}
-  given.
+  If a curve loses observations to \code{na.action}, every curve is
+  built again on those left, with the smoothing of a smoothed curve and
+  the specification of the area of its AUC or of the
+  \dQuote{\link{auc}} given.
 }
 
 \value{
   A list with the following elements:
-  \item{rocs}{the curves, as given, or built again if they lost
+  \item{rocs}{the curves, as given, or built again if a curve lost
     observations. An area given in \code{\dots} gives its curve, with
     the area in its \code{auc} element.
   }

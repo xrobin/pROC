@@ -40,6 +40,13 @@ test_that("pair_rocs with na.omit gives the curves of are.paired", {
   expect_identical(pair_rocs(r.s100b.na, r.ndka.na, na.action = "na.omit"), pair)
 })
 
+test_that("the curves built again by pair_rocs can be paired again", {
+  # only the first curve loses observations: both are built again
+  pair <- pair_rocs(r.s100b, r.ndka.na, na.action = na.omit)
+  expect_true(are.paired(pair$rocs[[1]], pair$rocs[[2]]))
+  expect_identical(pair_rocs(pair$rocs[[1]], pair$rocs[[2]])$rocs, pair$rocs)
+})
+
 test_that("pair_rocs names the curves as given", {
   pair <- pair_rocs(a = r.s100b.na, b = r.ndka.na)
   expect_named(pair$rocs, c("a", "b"))

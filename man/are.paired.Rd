@@ -32,7 +32,9 @@ are.paired(...)
   \item{return.paired.rocs}{if \code{TRUE} and the ROC curves can be
     paired, the two paired ROC curves with \code{NA}s removed will be
     returned. Superseded by
-    \code{\link{pair_rocs}(roc1, roc2, na.action = na.omit)}.
+    \code{\link{pair_rocs}(roc1, roc2, na.action = na.omit)}, which
+    returns the curves of \code{reuse.auc = TRUE, reuse.ci = FALSE,
+    reuse.smooth = TRUE}.
   }
   \item{reuse.auc, reuse.ci, reuse.smooth}{
     if \code{return.paired.rocs=TRUE}, determines if \code{\link{auc}},
