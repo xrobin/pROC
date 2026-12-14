@@ -27,15 +27,15 @@ cov(...)
 \S3method{cov}{roc}(roc1, roc2, method=c("delong", "bootstrap", "obuchowski", "ml"),
   reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), parallel=FALSE,
-  paired = NULL, cl = NULL, ...)
+  paired = NULL, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{cov}{aupr}(roc1, roc2, method="bootstrap", boot.n=2000,
   boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, ...)
+  cl = NULL, paired.na.action = na.pass, ...)
 \S3method{cov}{auprg}(roc1, roc2, method="bootstrap", boot.n=2000,
   boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, ...)
+  cl = NULL, paired.na.action = na.pass, ...)
 \S3method{cov}{list}(x, ...)
 }
 
@@ -52,9 +52,9 @@ cov(...)
     \dQuote{\link{roc}}, \dQuote{\link{auc}} or
     \dQuote{\link{smooth.roc}} objects, or as \dQuote{\link{aupr}}
     objects only or \dQuote{\link{auprg}} objects only. Paired curves
-    must be built on the same observations. \code{method="obuchowski"} is
+    must share their response. \code{method="obuchowski"} is
     not available (only \code{"bootstrap"} is for \dQuote{aupr} and
-    \dQuote{auprg} objects); \code{paired}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
+    \dQuote{auprg} objects); \code{paired}, \code{paired.na.action}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
     \code{progress} and \code{cl} apply as for two curves. A list without
     any ROC curve or area is passed to
     \code{\link[stats:cor]{cov}} in the \pkg{stats} package.
@@ -107,6 +107,11 @@ cov(...)
     paired, \code{FALSE} to treat the curves as unpaired, as in
     \code{\link{roc.test}}. The curves of a list are paired if they all
     are.
+  }
+  \item{paired.na.action}{for paired curves, the patients compared, as
+    in \code{\link{roc.test}}: all the observations of partially paired
+    curves with \code{\link{na.pass}} (default), those of the patients in
+    every curve with \code{\link{na.omit}}.
   }
   \item{\dots}{further arguments passed to or from other methods,
     especially arguments for \code{cov.roc} when calling \code{cov},

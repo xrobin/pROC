@@ -33,10 +33,11 @@ cov.auc <- function(roc1, roc2, ...) {
 cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
                                   boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                                   progress = getOption("pROCProgress", interactive()),
-                                  paired = NULL, cl = NULL, ...) {
+                                  paired = NULL, cl = NULL, paired.na.action = na.pass, ...) {
   chkDots(...)
   roc_utils_pr_method(method)
-  x <- roc_utils_pr_pair(roc1, roc2, paired, "cov")
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
+  x <- roc_utils_pr_pair(roc1, roc2, paired, "cov", paired.na.action)
   roc_utils_pr_warn_percent(list(x$roc1, x$roc2))
   if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
@@ -65,9 +66,10 @@ cov.list <- function(x, ...) {
 cov_roc_list <- function(rocs, method = c("delong", "bootstrap", "ml"),
                          boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                          progress = getOption("pROCProgress", interactive()),
-                         paired = NULL, cl = NULL, ...) {
+                         paired = NULL, cl = NULL, paired.na.action = na.pass, ...) {
   chkDots(...)
-  x <- roc_utils_list_rocs(rocs, paired, "the covariance of")
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
+  x <- roc_utils_list_rocs(rocs, paired, "the covariance of", paired.na.action)
   method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml"))
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
     warning("cov() of ROC curves with AUC == 1 is always 0 and can be misleading.")
@@ -91,6 +93,7 @@ cov.roc <- function(roc1, roc2,
                     parallel = FALSE,
                     paired = NULL,
                     cl = NULL,
+                    paired.na.action = na.pass,
                     ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   # NULL: chosen below
@@ -99,6 +102,7 @@ cov.roc <- function(roc1, roc2,
     method <- match.arg(method)
   }
   paired <- roc_utils_check_paired(paired)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   if (is_multiclass(roc2)) {
     # never paired with a multiclass curve
     return(0)
@@ -129,12 +133,13 @@ cov.roc <- function(roc1, roc2,
     smoothing.args$roc2 <- roc2$smoothing.args
   }
 
-  rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
+  rocs.are.paired <- roc_utils_paired(roc1, roc2, paired, paired.na.action)
   if (!rocs.are.paired) {
     return(0)
   }
-  roc1 <- attr(rocs.are.paired, "roc1")
-  roc2 <- attr(rocs.are.paired, "roc2")
+  # the curves as paired: also those of the ML fit
+  input1 <- roc1 <- attr(rocs.are.paired, "roc1")
+  input2 <- roc2 <- attr(rocs.are.paired, "roc2")
   # The AUCs of the curves, before they are unsmoothed: after the pairing,
   # which re-pairs smoothed curves with their smoothed AUC
   prepare <- function(roc, smooth, ...) {

@@ -55,11 +55,13 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
                                alternative = c("two.sided", "one.sided"),
                                reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
                                paired = NULL, ncontrols = NULL, ncases = NULL,
+                               paired.na.action = na.pass,
                                ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
   power_roc_test_stop_if_numeric_density(roc1)
   paired <- roc_utils_check_paired(paired)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   if (!is.null(power) && (!roc_utils_is_single_number(power) || power < 0 || power > 1)) {
     stop("'power' must be a single number ranging from 0 to 1")
   }
@@ -117,7 +119,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       }
       roc2 <- roc_utils_unpercent(roc2)
 
-      rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
+      rocs.are.paired <- roc_utils_paired(roc1, roc2, paired, paired.na.action)
 
       if (is.null(power) && is.null(sig.level)) {
         stop("'sig.level' or 'power' must be provided.")
@@ -127,10 +129,10 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       # size only, and to planned numbers of cases and controls.
       size <- planned || (!is.null(power) && !is.null(sig.level))
       if (rocs.are.paired) {
-        input1 <- roc1
-        input2 <- roc2
-        roc1 <- attr(rocs.are.paired, "roc1")
-        roc2 <- attr(rocs.are.paired, "roc2")
+        # the curves as paired (with 'paired.na.action'), which cov pairs
+        # again with all their observations
+        input1 <- roc1 <- attr(rocs.are.paired, "roc1")
+        input2 <- roc2 <- attr(rocs.are.paired, "roc2")
         covvar <- covvar(roc1, roc2, method,
           kappa = if (size) kappa, input1 = input1, input2 = input2,
           pairing = attr(rocs.are.paired, "pairing"), ...
@@ -649,8 +651,8 @@ solve_zalpha <- function(nd, zbeta, v0, va, delta) {
 # number of cases): var and cov, in a single run with the bootstrap, or
 # the paired fit with ML
 # roc1, roc2: the curves paired by power.roc.test.roc
-# input1, input2: the curves with all their observations, which cov pairs
-# again, and which the paired fit uses
+# input1, input2: the curves as paired (with all their observations by
+# default), which cov pairs again, and which the paired fit uses
 # pairing: the positions of the observations of each patient in roc1 and
 # roc2 (roc_utils_pair)
 # kappa: ratio of controls to cases at which the variances are computed

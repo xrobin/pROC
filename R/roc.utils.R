@@ -1736,7 +1736,7 @@ roc_utils_auc_range <- function(auc) {
 # - type: for a list of aupr or auprg objects, their class: the areas under
 #   the PR or PRG curve of their curves are compared, not their AUCs.
 # 'what' completes the error for a smoothing that cannot be replayed.
-roc_utils_list_rocs <- function(rocs, paired, what) {
+roc_utils_list_rocs <- function(rocs, paired, what, na.action = stats::na.pass) {
   if (length(rocs) < 2) {
     stop("At least 2 ROC curves are required.")
   }
@@ -1748,7 +1748,6 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     }
     rocs <- lapply(rocs, attr, "roc")
   }
-  curves <- rocs
   smoothing.args <- vector("list", length(rocs))
   has.ml <- logical(length(rocs))
   for (i in seq_along(rocs)) {
@@ -1757,25 +1756,34 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
       # (the curves of PR areas need no AUC)
       roc <- roc_utils_with_auc(roc)
     }
-    smoothed <- inherits(roc, "smooth.roc")
     has.ml[i] <- roc_utils_has_ml(roc)
-    if (smoothed) {
+    if (inherits(roc, "smooth.roc")) {
       roc_utils_stop_if_numeric_density(roc, what)
       smoothing.args[[i]] <- roc$smoothing.args
-      smoothed.roc <- roc
-      roc <- roc_utils_unsmooth(roc)
     }
-    if (!inherits(roc, "roc")) {
+    if (!inherits(roc_utils_empirical_curve(roc), "roc")) {
       stop("All the elements of the list must be 'roc', 'smooth.roc' or 'auc' objects.")
     }
-    rocs[[i]] <- curves[[i]] <- roc
-    if (smoothed) {
-      curves[[i]] <- roc_utils_resmooth_as(roc, smoothed.roc, reuse.auc = TRUE)
-    }
+    rocs[i] <- list(roc)
   }
   paired <- roc_utils_paired_list(rocs, paired)
-  # the positions of the observations of each patient in paired curves
-  pairing <- if (paired) roc_utils_pair(rocs, stats::na.pass)[c("cases", "controls")]
+  # Paired curves with 'na.action' (built again if it removes patients), and
+  # the positions of the observations of each patient in them
+  pairing <- NULL
+  if (paired) {
+    pair <- roc_utils_pair(rocs, na.action)
+    rocs[] <- pair$rocs
+    pairing <- pair[c("cases", "controls")]
+  }
+  # The empirical curves (rocs) and the smoothed ones fitted again (curves)
+  curves <- rocs
+  for (i in seq_along(rocs)) {
+    if (inherits(rocs[[i]], "smooth.roc")) {
+      smoothed.roc <- rocs[[i]]
+      rocs[[i]] <- roc_utils_unsmooth(smoothed.roc)
+      curves[[i]] <- roc_utils_resmooth_as(rocs[[i]], smoothed.roc, reuse.auc = TRUE)
+    }
+  }
   list(
     rocs = rocs, has.ml = has.ml, smoothing.args = smoothing.args, curves = curves, paired = paired, pairing = pairing,
     paired.ml = paired && length(rocs) == 2 && roc_utils_has_binormal_fits(curves[[1]], curves[[2]]),

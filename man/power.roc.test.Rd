@@ -19,7 +19,8 @@ power.roc.test(...)
 \S3method{power.roc.test}{roc}(roc1, roc2, sig.level = 0.05, 
 power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided"),
 reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
-paired = NULL, ncontrols = NULL, ncases = NULL, ...)
+paired = NULL, ncontrols = NULL, ncases = NULL,
+paired.na.action = na.pass, ...)
 \S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{power.roc.test}{auc}(roc1, roc2, ...)
 # One ROC curve with a given AUC:
@@ -104,6 +105,11 @@ alternative = c("two.sided", "one.sided"), ...)
     \code{\link{are.paired}}, \code{TRUE} to require curves that can be
     paired, \code{FALSE} to treat the curves as unpaired, as in
     \code{\link{roc.test}}.
+  }
+  \item{paired.na.action}{for paired curves, the patients compared, as
+    in \code{\link{roc.test}}: all the observations of partially paired
+    curves with \code{\link{na.pass}} (default), those of the patients in
+    both curves with \code{\link{na.omit}}.
   }
   \item{\dots}{further arguments passed to or from other methods,
     especially \code{\link{cov}} and \code{\link{var}} (especially

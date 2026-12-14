@@ -80,3 +80,62 @@ test_that("pair_rocs refuses what it cannot pair", {
   expect_error(pair_rocs(r.s100b.na, r.ndka.na, na.action = na.fail), "missing values")
   expect_no_error(pair_rocs(r.s100b, r.ndka, na.action = na.fail))
 })
+
+test_that("paired.na.action = na.omit gives the results of the patients in both curves", {
+  ok <- !is.na(s100b.na) & !is.na(ndka.na)
+  q1 <- roc(aSAH$outcome[ok], s100b.na[ok], quiet = TRUE)
+  q2 <- roc(aSAH$outcome[ok], ndka.na[ok], quiet = TRUE)
+  tested <- c("statistic", "p.value", "estimate", "conf.int")
+  expect_equal(
+    unclass(roc.test(r.s100b.na, r.ndka.na, paired.na.action = na.omit))[tested],
+    unclass(roc.test(q1, q2))[tested],
+    ignore_attr = TRUE
+  )
+  expect_equal(cov(r.s100b.na, r.ndka.na, paired.na.action = na.omit), cov(q1, q2))
+})
+
+test_that("paired.na.action in every paired function", {
+  skip_on_cran()
+  ok <- !is.na(s100b.na) & !is.na(ndka.na)
+  q1 <- roc(aSAH$outcome[ok], s100b.na[ok], quiet = TRUE)
+  q2 <- roc(aSAH$outcome[ok], ndka.na[ok], quiet = TRUE)
+  q3 <- roc(aSAH$outcome[ok], aSAH$wfns[ok], quiet = TRUE)
+  tested <- c("statistic", "p.value", "estimate", "conf.int")
+  same <- function(a, b) expect_equal(unclass(a)[tested], unclass(b)[tested], ignore_attr = TRUE)
+  set.seed(42) # for the exact values
+  a <- roc.test(r.s100b.na, r.ndka.na, method = "bootstrap", boot.n = 10, paired.na.action = "na.omit")
+  set.seed(42)
+  same(a, roc.test(q1, q2, method = "bootstrap", boot.n = 10))
+  # smoothed curves, with the ML fit
+  same(
+    roc.test(smooth(r.s100b.na), smooth(r.ndka.na), method = "ml", paired.na.action = na.omit),
+    roc.test(smooth(q1), smooth(q2), method = "ml")
+  )
+  expect_equal(
+    cov(smooth(r.s100b.na), smooth(r.ndka.na), method = "ml", paired.na.action = na.omit),
+    cov(smooth(q1), smooth(q2), method = "ml")
+  )
+  numbers <- function(res) unlist(res[c("ncases", "ncontrols", "power")])
+  expect_equal(numbers(power.roc.test(r.s100b.na, r.ndka.na, paired.na.action = na.omit)), numbers(power.roc.test(q1, q2)))
+  # lists and PR areas
+  expect_equal(
+    roc.test(list(r.s100b.na, r.ndka.na, r.wfns), paired.na.action = na.omit)$statistic,
+    roc.test(list(q1, q2, q3))$statistic
+  )
+  expect_equal(cov(list(r.s100b.na, r.ndka.na, r.wfns), paired.na.action = na.omit), cov(list(q1, q2, q3)))
+  set.seed(42)
+  a <- roc.test(aupr(r.s100b.na), aupr(r.ndka.na), boot.n = 10, paired = TRUE, paired.na.action = na.omit)
+  set.seed(42)
+  same(a, roc.test(aupr(q1), aupr(q2), boot.n = 10, paired = TRUE))
+  # na.fail: only curves that lost the same patients
+  expect_error(roc.test(r.s100b.na, r.ndka.na, paired.na.action = na.fail), "missing values")
+  expect_error(cov(list(r.s100b.na, r.ndka.na), paired.na.action = na.fail), "missing values")
+  expect_equal(roc.test(r.s100b, r.ndka, paired.na.action = na.fail)$p.value, roc.test(r.s100b, r.ndka)$p.value)
+  # ignored for unpaired curves
+  expect_equal(roc.test(r.s100b.na, r.ndka.na, paired = FALSE, paired.na.action = na.fail)$p.value, roc.test(r.s100b.na, r.ndka.na, paired = FALSE)$p.value)
+  msg <- "'paired.na.action' must be a function"
+  expect_error(roc.test(r.s100b.na, r.ndka.na, paired.na.action = "no such function"), msg, fixed = TRUE)
+  expect_error(cov(r.s100b.na, r.ndka.na, paired.na.action = 1), msg, fixed = TRUE)
+  expect_error(power.roc.test(r.s100b.na, r.ndka.na, paired.na.action = NULL), msg, fixed = TRUE)
+  expect_error(roc.test(list(r.s100b.na, r.ndka.na), paired.na.action = NA), msg, fixed = TRUE)
+})

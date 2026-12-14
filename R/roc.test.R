@@ -128,11 +128,12 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
                                             alternative = c("two.sided", "less", "greater"),
                                             paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                                             progress = getOption("pROCProgress", interactive()),
-                                            conf.level = 0.95, cl = NULL, ...) {
+                                            conf.level = 0.95, cl = NULL, paired.na.action = na.pass, ...) {
   chkDots(...)
   roc_utils_pr_method(method)
   alternative <- match.arg(alternative)
   paired <- roc_utils_check_paired(paired)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   roc_test_check_conf_level(conf.level)
   boot.n <- roc_utils_check_boot_n(boot.n)
   progress <- roc_utils_normalise_progress(progress)
@@ -156,7 +157,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     htest$statistic <- c(D = roc_test_normal_stat(d - unname(htest$null.value), sig))
     htest$roc1 <- roc
   } else {
-    x <- roc_utils_pr_pair(roc1, roc2, paired, "roc.test")
+    x <- roc_utils_pr_pair(roc1, roc2, paired, "roc.test", paired.na.action)
     if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
       warning("roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
     }
@@ -198,15 +199,16 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
                           alternative = c("two.sided", "less", "greater"),
                           paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                           progress = getOption("pROCProgress", interactive()),
-                          conf.level = 0.95, cl = NULL, ...) {
+                          conf.level = 0.95, cl = NULL, paired.na.action = na.pass, ...) {
   chkDots(...)
   alternative <- match.arg(alternative)
   roc_test_check_conf_level(conf.level)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   data.name <- deparse1(substitute(rocs))
   if (length(rocs) == 1) {
     stop("At least 2 ROC curves are required. Use roc.test(roc) to test a single curve.")
   }
-  x <- roc_utils_list_rocs(rocs, paired, "the statistic on")
+  x <- roc_utils_list_rocs(rocs, paired, "the statistic on", paired.na.action)
   rocs <- x$curves
   estimate <- roc_utils_list_theta(x)
   # Test on fractions: the curves can have different scales (percent). The
@@ -429,10 +431,12 @@ roc.test.roc <- function(roc1, roc2,
                          parallel = FALSE,
                          conf.level = 0.95,
                          cl = NULL,
+                         paired.na.action = na.pass,
                          ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   alternative <- match.arg(alternative)
   paired <- roc_utils_check_paired(paired)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
   if (!missing(roc2) && is_multiclass(roc2)) {
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)
@@ -508,13 +512,14 @@ roc.test.roc <- function(roc1, roc2,
     smoothing.args$roc2 <- roc2$smoothing.args
   }
 
-  rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
+  rocs.are.paired <- roc_utils_paired(roc1, roc2, paired, paired.na.action)
   paired <- isTRUE(rocs.are.paired)
   # the positions of the observations of each patient in paired curves
   pairing <- attr(rocs.are.paired, "pairing")
   if (paired) {
-    roc1 <- attr(rocs.are.paired, "roc1")
-    roc2 <- attr(rocs.are.paired, "roc2")
+    # the curves as paired: also those of the ML fit
+    input1 <- roc1 <- attr(rocs.are.paired, "roc1")
+    input2 <- roc2 <- attr(rocs.are.paired, "roc2")
   }
   # The AUCs of the curves, before they are unsmoothed: after the pairing,
   # which re-pairs smoothed curves with their smoothed AUC

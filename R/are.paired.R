@@ -326,9 +326,10 @@ roc_utils_complete_pair <- function(roc1, roc2) {
 # - paired = NULL detects it with are.paired() and tells the decision, with a
 #   warning for the curves that can be paired but have no given response.
 # Returns TRUE with the curves in attributes "roc1" and "roc2" (the curve of
-# an auc with its AUC), and the positions of the observations of each patient
-# in them in "pairing" (roc_utils_pair), or FALSE.
-roc_utils_paired <- function(roc1, roc2, paired) {
+# an auc with its AUC), paired with 'na.action' (roc_utils_pair: built again
+# if it removes patients), and the positions of the observations of each
+# patient in them in "pairing", or FALSE.
+roc_utils_paired <- function(roc1, roc2, paired, na.action = stats::na.pass) {
   paired <- roc_utils_check_paired(paired)
   if (!is.null(paired) && !paired) {
     return(FALSE)
@@ -337,7 +338,7 @@ roc_utils_paired <- function(roc1, roc2, paired) {
   # TRUE with the curves, and the positions of the observations of each
   # patient in them (partially paired)
   with.curves <- function() {
-    pair <- roc_utils_pair(list(roc1, roc2), stats::na.pass)
+    pair <- roc_utils_pair(list(roc1, roc2), na.action)
     structure(TRUE, roc1 = pair$rocs[[1]], roc2 = pair$rocs[[2]], pairing = pair[c("cases", "controls")])
   }
   if (!is.null(paired)) {
@@ -359,6 +360,13 @@ roc_utils_paired <- function(roc1, roc2, paired) {
   }
   message(sprintf("Setting paired: %s", isTRUE(can.pair)))
   if (can.pair) with.curves() else can.pair
+}
+
+# 'paired.na.action' as a function
+roc_utils_check_paired_na_action <- function(paired.na.action) {
+  tryCatch(match.fun(paired.na.action), error = function(e) {
+    stop("'paired.na.action' must be a function, or the name of a function, such as na.pass or na.omit.", call. = FALSE)
+  })
 }
 
 # 'paired' as TRUE, FALSE or NULL

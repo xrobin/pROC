@@ -35,22 +35,22 @@ sensitivity = NULL,
 specificity = NULL, alternative = c("two.sided", "less", "greater"),
 paired=NULL, reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE,
 ties.method="random", progress = getOption("pROCProgress", interactive()),
-parallel=FALSE, conf.level=0.95, cl = NULL, ...)
+parallel=FALSE, conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{auc}(roc1, roc2, ...)
 \S3method{roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{roc.test}{aupr}(roc1, roc2, method="bootstrap",
 alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
-conf.level=0.95, cl = NULL, ...)
+conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{auprg}(roc1, roc2, method="bootstrap",
 alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
-conf.level=0.95, cl = NULL, ...)
+conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{list}(rocs, contrast=NULL, method=c("delong", "bootstrap", "ml",
 "metz.kronman"),
 alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
-conf.level=0.95, cl = NULL, ...)
+conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{formula}(formula, data, ..., subset, na.action)
 \S3method{roc.test}{default}(response, predictor1, predictor2=NULL,
 na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
@@ -71,7 +71,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \dQuote{\link{roc}}, \dQuote{\link{auc}} or
     \dQuote{\link{smooth.roc}} objects, or as \dQuote{\link{aupr}}
     objects only or \dQuote{\link{auprg}} objects only. Paired curves
-    must be built on the same observations.
+    must share their response.
   }
   \item{contrast}{the contrasts of the AUCs (with
     \code{method="metz.kronman"}, of the binormal parameters) to test
@@ -134,6 +134,14 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \code{FALSE} treats the curves as unpaired. The curves of a list are
     paired if they all are; if only some are, they are all tested as
     unpaired. Does not apply to the test of one curve.
+  }
+  \item{paired.na.action}{for paired curves, a function (or its name)
+    that chooses the patients compared, as \code{na.action} in
+    \code{\link{pair_rocs}}: \code{\link{na.pass}} (default) compares
+    all the observations of partially paired curves (with different
+    missing values), \code{\link{na.omit}} only those of the patients in
+    every curve, and \code{\link{na.fail}} stops if a curve lacks a
+    patient that another curve has. Ignored for unpaired curves.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the
