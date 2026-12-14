@@ -135,6 +135,9 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
           kappa = if (size) kappa, input1 = input1, input2 = input2,
           pairing = attr(rocs.are.paired, "pairing"), ...
         )
+        # the curves compared (paired on the patients of both with Obuchowski)
+        roc1 <- covvar$roc1
+        roc2 <- covvar$roc2
       } else {
         covvar <- covvar_unpaired(roc1, roc2, method, kappa = kappa, size = size, ...)
       }
@@ -721,6 +724,9 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, pairing, ..
     covvar$var0 <- 2 * covvar$var1 - 2 * cov0.roc.obuchowski(roc1, roc2, kappa)
   }
   covvar$auc <- auc
+  # the curves compared, with these AUCs
+  covvar$roc1 <- roc1
+  covvar$roc2 <- roc2
   covvar$n <- n
   covvar$method <- method
   return(covvar)

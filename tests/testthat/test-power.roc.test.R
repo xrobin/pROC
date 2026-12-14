@@ -388,6 +388,10 @@ test_that("power.roc.test re-pairs curves with NAs at different positions", {
   numeric_fields <- function(res) {
     unlist(res[c("ncases", "ncontrols", "auc1", "auc2", "sig.level", "power")])
   }
+  # the AUCs returned are those of their curves
+  res <- power.roc.test(r1, r2, method = "obuchowski")
+  expect_equal(as.numeric(res$auc1), as.numeric(auc(attr(res$auc1, "roc"))))
+  expect_no_error(var(res$auc1))
   for (method in "obuchowski") {
     expect_equal(
       numeric_fields(power.roc.test(r1, r2, method = method)),
