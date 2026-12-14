@@ -94,15 +94,16 @@ multiclass_roc_univariate <- function(response, predictor,
   return(multiclass.roc)
 }
 
-# The responses of the observations with a weight: the others are in no curve
 # The NA or NaN that roc() returned for a curve it could not build (NA
 # values with na.rm = FALSE, infinite predictor values), which
-# multiclass.roc returns as roc() does; NULL if all the curves were built
+# multiclass.roc returns as roc() does: NA if any curve gave NA, as roc()
+# checks the NA values first; NULL if all the curves were built
 multiclass_failed_curve <- function(rocs) {
   failed <- Filter(Negate(roc_utils_is_curve), rocs)
-  if (length(failed) > 0) failed[[1]]
+  if (length(failed) > 0) failed[[which.min(vapply(failed, is.nan, logical(1)))]]
 }
 
+# The responses of the observations with a weight: the others are in no curve
 multiclass_observed <- function(response, weights) {
   if (is.null(weights)) response else response[!is.na(weights) & weights > 0]
 }
