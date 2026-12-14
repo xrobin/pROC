@@ -40,3 +40,26 @@ zhou_gatsonis_p <- function(zg) {
   z <- (zg$theta[1] - zg$theta[2]) / sqrt(sum(zg$S * c(1, -1, -1, 1)))
   2 * pnorm(-abs(z))
 }
+
+# The AUCs of the stratified bootstrap of two partially paired curves (as
+# zhou_gatsonis()), resampling the patients: a row per curve, a column per
+# replicate, drawn as pROC draws them (the controls, then the cases, in the
+# order of the data)
+bootstrap_partially_paired <- function(x1, x2, case, boot.n) {
+  auc <- function(x, rows) {
+    x <- as.numeric(x[rows])
+    cases <- x[case[rows] & !is.na(x)]
+    controls <- x[!case[rows] & !is.na(x)]
+    mean(outer(cases, controls, function(a, b) (a > b) + 0.5 * (a == b)))
+  }
+  present <- !is.na(x1) | !is.na(x2)
+  control.rows <- which(!case & present)
+  case.rows <- which(case & present)
+  replicate(boot.n, {
+    rows <- c(
+      control.rows[sample.int(length(control.rows), replace = TRUE)],
+      case.rows[sample.int(length(case.rows), replace = TRUE)]
+    )
+    c(auc(x1, rows), auc(x2, rows))
+  })
+}

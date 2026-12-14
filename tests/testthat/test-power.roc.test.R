@@ -402,11 +402,16 @@ test_that("power.roc.test re-pairs curves with NAs at different positions", {
       numeric_fields(power.roc.test(q1, q2, method = method, power = 0.9, sig.level = NULL))
     )
   }
+  # the bootstrap resamples the patients in either curve
   set.seed(42)
-  res.r <- power.roc.test(r1, r2, method = "bootstrap", boot.n = 20)
+  res <- power.roc.test(r1, r2, method = "bootstrap", boot.n = 20)
   set.seed(42)
-  res.q <- power.roc.test(q1, q2, method = "bootstrap", boot.n = 20)
-  expect_equal(numeric_fields(res.r), numeric_fields(res.q))
+  resampled <- bootstrap_partially_paired(x1, x2, aSAH$outcome == "Poor", 20)
+  expect_equal(c(res$ncases, res$ncontrols), c(41, 72))
+  expect_equal(c(as.numeric(res$auc1), as.numeric(res$auc2)), c(as.numeric(auc(r1)), as.numeric(auc(r2))))
+  v <- 41 * var(resampled[1, ] - resampled[2, ])
+  delta <- as.numeric(auc(r1)) - as.numeric(auc(r2))
+  expect_equal(res$power, pnorm((sqrt(41 * delta^2) - qnorm(0.975) * sqrt(v)) / sqrt(v)))
 })
 
 test_that("power.roc.test accepts the auc of a percent ROC curve", {

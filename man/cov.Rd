@@ -126,9 +126,9 @@ cov(...)
   details} section below).
 
   Two paired curves with different missing values (partially paired)
-  are compared on all their observations with \code{method="delong"}
-  and \code{"ml"}, as described in \code{\link{roc.test}}. The other
-  methods use the observations of the patients in both curves only
+  are compared on all their observations, as described in
+  \code{\link{roc.test}}, except with \code{method="obuchowski"}, which
+  uses the observations of the patients in both curves only
   (\code{\link{pair_rocs}} with \code{na.action = na.omit}).
   The curves of a list are not re-paired.
 

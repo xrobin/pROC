@@ -163,7 +163,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     # Test on fractions, as roc.test.roc: the estimates on the scale of their
     # curve, the CI on the scale of roc1
     scale <- ifelse(c(x$roc1$percent, x$roc2$percent), 100, 1)
-    boot <- bootstrap.test(roc_test_unpercent(x$roc1), roc_test_unpercent(x$roc2), x$type, NULL, x$paired,
+    boot <- bootstrap.test(roc_test_unpercent(x$roc1), roc_test_unpercent(x$roc2), x$type, NULL, x$pairing,
       boot.n, boot.stratified, list(),
       progress = progress, cl = cl
     )
@@ -484,6 +484,8 @@ roc.test.roc <- function(roc1, roc2,
 
   rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
   paired <- isTRUE(rocs.are.paired)
+  # the positions of the observations of each patient in paired curves
+  pairing <- attr(rocs.are.paired, "pairing")
   if (paired) {
     roc1 <- attr(rocs.are.paired, "roc1")
     roc2 <- attr(rocs.are.paired, "roc2")
@@ -572,8 +574,8 @@ roc.test.roc <- function(roc1, roc2,
     }
   }
 
-  # These methods compare the patients of both curves only
-  if (paired && method %in% c("bootstrap", "venkatraman", "sensitivity", "specificity")) {
+  # Venkatraman's test compares the patients of both curves only
+  if (paired && method == "venkatraman") {
     rocs <- roc_utils_complete_pair(attr(rocs.are.paired, "roc1"), attr(rocs.are.paired, "roc2"))
     reported1 <- prepare(rocs[[1]], smooth1, ...)
     reported2 <- prepare(rocs[[2]], smooth2, ...)
@@ -610,7 +612,7 @@ roc.test.roc <- function(roc1, roc2,
   if (method == "delong") {
     roc_test_check_conf_level(conf.level)
     if (paired) {
-      delong.calcs <- delong.paired.calculations(roc1, roc2, attr(rocs.are.paired, "pairing"))
+      delong.calcs <- delong.paired.calculations(roc1, roc2, pairing)
       stat <- c("Z" = roc_test_normal_stat(delong.calcs$d, delong.calcs$sig))
       htest$method <- "DeLong's test for two correlated ROC curves"
     } else {
@@ -689,7 +691,7 @@ roc.test.roc <- function(roc1, roc2,
       if (!is.numeric(specificity) || length(specificity) != 1 || is.na(specificity)) {
         stop("Argument 'specificity' must be numeric of length 1 for a specificity test.")
       }
-      boot <- bootstrap.test(roc1, roc2, "sp", specificity / scale[1], paired, boot.n, boot.stratified, smoothing.args,
+      boot <- bootstrap.test(roc1, roc2, "sp", specificity / scale[1], pairing, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl
       )
       if (paired) {
@@ -707,7 +709,7 @@ roc.test.roc <- function(roc1, roc2,
       if (!is.numeric(sensitivity) || length(sensitivity) != 1 || is.na(sensitivity)) {
         stop("Argument 'sensitivity' must be numeric of length 1 for a sensitivity test.")
       }
-      boot <- bootstrap.test(roc1, roc2, "se", sensitivity / scale[1], paired, boot.n, boot.stratified, smoothing.args,
+      boot <- bootstrap.test(roc1, roc2, "se", sensitivity / scale[1], pairing, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl
       )
       if (paired) {
@@ -723,7 +725,7 @@ roc.test.roc <- function(roc1, roc2,
       htest$estimate <- boot$estimate * scale
       names(htest$estimate) <- sprintf("specificity of roc%d at %s sensitivity", 1:2, sensitivity)
     } else {
-      boot <- bootstrap.test(roc1, roc2, "boot", NULL, paired, boot.n, boot.stratified, smoothing.args,
+      boot <- bootstrap.test(roc1, roc2, "boot", NULL, pairing, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl
       )
       if (paired) {

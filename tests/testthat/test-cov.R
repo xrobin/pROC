@@ -189,13 +189,14 @@ test_that("cov pairs curves with NAs at different positions", {
   q2 <- roc(aSAH$outcome[ok], x2[ok], quiet = TRUE)
   # DeLong: all the observations (Zhou and Gatsonis, 1996)
   expect_equal(cov(r1, r2), zhou_gatsonis(x1, x2, aSAH$outcome == "Poor")$S[1, 2])
-  # the other methods: the patients of both curves
+  # Obuchowski: the patients of both curves
   expect_equal(cov(r1, r2, method = "obuchowski"), cov(q1, q2, method = "obuchowski"))
+  # the bootstrap resamples the patients
   set.seed(42)
   c.na <- cov(r1, r2, method = "bootstrap", boot.n = 10)
   set.seed(42)
-  c.ok <- cov(q1, q2, method = "bootstrap", boot.n = 10)
-  expect_equal(c.na, c.ok)
+  resampled <- bootstrap_partially_paired(x1, x2, aSAH$outcome == "Poor", 10)
+  expect_equal(c.na, cov(resampled[1, ], resampled[2, ]))
 })
 
 test_that("cov selects the bootstrap when only roc2 has a partial AUC", {

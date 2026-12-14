@@ -44,7 +44,7 @@ cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
   if (!x$paired) {
     return(0)
   }
-  bootstrap.cov(x$roc1, x$roc2, boot.n, boot.stratified, boot.return, list(),
+  bootstrap.cov(x$roc1, x$roc2, x$pairing, boot.n, boot.stratified, boot.return, list(),
     progress = roc_utils_normalise_progress(progress), cl = cl, test = x$type
   )
 }
@@ -198,8 +198,8 @@ cov.roc <- function(roc1, roc2,
     }
   }
 
-  # These methods compare the patients of both curves only
-  if (method %in% c("bootstrap", "obuchowski")) {
+  # The Obuchowski method compares the patients of both curves only
+  if (method == "obuchowski") {
     rocs <- roc_utils_complete_pair(attr(rocs.are.paired, "roc1"), attr(rocs.are.paired, "roc2"))
     roc1 <- prepare(rocs[[1]], smooth1, ...)
     roc2 <- prepare(rocs[[2]], smooth2, ...)
@@ -215,7 +215,7 @@ cov.roc <- function(roc1, roc2,
     # the fit to all the observations of the curves, paired or not
     cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)$vcov[1, 2] * scale
   } else { # method == "bootstrap"
-    cov <- bootstrap.cov(roc1, roc2, boot.n, boot.stratified, boot.return, smoothing.args,
+    cov <- bootstrap.cov(roc1, roc2, attr(rocs.are.paired, "pairing"), boot.n, boot.stratified, boot.return, smoothing.args,
       progress = progress, cl = cl
     )
   }

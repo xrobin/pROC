@@ -661,7 +661,7 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, pairing, ..
     # The method cov() chose
     method <- if (bootstrapped) "bootstrap" else if (ml) "ml" else "delong"
   }
-  if (method %in% c("bootstrap", "obuchowski")) {
+  if (method == "obuchowski") {
     # cov() compared the patients of both curves only
     rocs <- roc_utils_complete_pair(roc1, roc2)
     roc1 <- rocs[[1]]
@@ -670,6 +670,10 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, pairing, ..
   auc <- c(as.numeric(roc1$auc), as.numeric(roc2$auc))
   observed <- power_roc_test_observed(roc1)
   n <- c(controls = length(observed$controls), cases = length(observed$cases))
+  if (method %in% c("delong", "bootstrap")) {
+    # the patients in either curve, as with ML
+    n <- c(controls = nrow(pairing$controls), cases = nrow(pairing$cases))
+  }
   if (bootstrapped) {
     var1 <- var(attr(cov12, "resampled.values")[1, ])
     var2 <- var(attr(cov12, "resampled.values")[2, ])
@@ -688,10 +692,6 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, pairing, ..
     var1 <- fit$vcov[1, 1]
     var2 <- fit$vcov[2, 2]
   } else {
-    if (method == "delong") {
-      # the patients in either curve, as with ML
-      n <- c(controls = nrow(pairing$controls), cases = nrow(pairing$cases))
-    }
     var1 <- var(roc1, method = method, ...)
     var2 <- var(roc2, method = method, ...)
   }

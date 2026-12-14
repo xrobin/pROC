@@ -19,14 +19,17 @@
 
 ##########  AUC of two ROC curves (roc.test, cov)  ##########
 
-bootstrap.cov <- function(roc1, roc2, boot.n, boot.stratified, boot.return, smoothing.args,
+# pairing: the positions of the observations of each patient in the paired
+# curves (roc_utils_pair)
+bootstrap.cov <- function(roc1, roc2, pairing, boot.n, boot.stratified, boot.return, smoothing.args,
                           progress = FALSE, cl = NULL, test = "boot") {
   # One column per replicate, holding the statistic of each curve.
   resampled.values <- bootstrap.replicates(boot.n, bootstrap.test.replicate,
     roc1 = roc_utils_sort_for_resampling(roc1, boot.stratified),
     roc2 = roc_utils_sort_for_resampling(roc2, boot.stratified),
     stratified = boot.stratified, test = test,
-    x = NULL, paired = TRUE, smoothing.args = smoothing.args,
+    x = NULL, pairing = roc_utils_pairing_for_resampling(list(roc1, roc2), pairing, boot.stratified),
+    smoothing.args = smoothing.args,
     FUN.VALUE = c(NA_real_, NA_real_), progress = progress, cl = cl
   )
   resampled.values <- roc_utils_drop_na_replicates(resampled.values, margin = 2L)
@@ -51,14 +54,17 @@ bootstrap.list <- function(rocs, smoothing.args, paired, boot.n, boot.stratified
   roc_utils_drop_na_replicates(resampled.values, margin = 2L)
 }
 
-bootstrap.test <- function(roc1, roc2, test, x, paired, boot.n, boot.stratified, smoothing.args,
+# pairing: for paired curves, the positions of the observations of each
+# patient in them (roc_utils_pair); NULL for unpaired curves
+bootstrap.test <- function(roc1, roc2, test, x, pairing, boot.n, boot.stratified, smoothing.args,
                            progress = FALSE, cl = NULL) {
   # One column per replicate, holding the statistic of each curve.
   resampled.values <- bootstrap.replicates(boot.n, bootstrap.test.replicate,
     roc1 = roc_utils_sort_for_resampling(roc1, boot.stratified),
     roc2 = roc_utils_sort_for_resampling(roc2, boot.stratified),
     stratified = boot.stratified, test = test,
-    x = x, paired = paired, smoothing.args = smoothing.args,
+    x = x, pairing = if (!is.null(pairing)) roc_utils_pairing_for_resampling(list(roc1, roc2), pairing, boot.stratified),
+    smoothing.args = smoothing.args,
     FUN.VALUE = c(NA_real_, NA_real_), progress = progress, cl = cl
   )
 
@@ -345,6 +351,47 @@ roc_utils_resample_idx <- function(roc, stratified) {
   } else {
     list(observations = sample.int(length(roc$predictor), replace = TRUE))
   }
+}
+
+# The indices of one resample of the patients of paired curves (the rows of
+# 'pairing', roc_utils_pairing_for_resampling), for each curve as
+# roc_utils_resample_idx() gives them: those of the patients it holds.
+# Curves that hold the same patients get the indices of
+# roc_utils_resample_idx().
+roc_utils_resample_paired_idx <- function(pairing, stratified) {
+  held <- function(positions, rows, k) {
+    idx <- positions[rows, k]
+    idx[!is.na(idx)]
+  }
+  if (stratified) {
+    controls <- sample.int(nrow(pairing$controls), replace = TRUE)
+    cases <- sample.int(nrow(pairing$cases), replace = TRUE)
+    lapply(seq_len(ncol(pairing$cases)), function(k) {
+      list(controls = held(pairing$controls, controls, k), cases = held(pairing$cases, cases, k))
+    })
+  } else {
+    observations <- sample.int(nrow(pairing$observations), replace = TRUE)
+    lapply(seq_len(ncol(pairing$observations)), function(k) {
+      list(observations = held(pairing$observations, observations, k))
+    })
+  }
+}
+
+# 'pairing' (roc_utils_pair) of the curves 'rocs' with, for a resample that is
+# not stratified, 'observations': the positions of the observations of each
+# patient in the predictor of each curve, in the order of the predictor of
+# the first curve
+roc_utils_pairing_for_resampling <- function(rocs, pairing, stratified) {
+  if (stratified) {
+    return(pairing)
+  }
+  positions <- vapply(seq_along(rocs), function(k) {
+    in.predictor <- function(class, positions) which(rocs[[k]]$response %in% rocs[[k]]$levels[class])[positions]
+    c(in.predictor(1, pairing$controls[, k]), in.predictor(2, pairing$cases[, k]))
+  }, integer(nrow(pairing$controls) + nrow(pairing$cases)))
+  positions <- matrix(positions, ncol = length(rocs))
+  pairing$observations <- positions[order(positions[, 1]), , drop = FALSE]
+  pairing
 }
 
 # One bootstrap resample of a ROC curve's observations.
@@ -666,13 +713,21 @@ bootstrap.coords.na <- function(x, ret) {
 # One bootstrap replicate of a paired or unpaired comparison of two curves.
 # Returns the statistic for each curve, or c(NA, NA) if either resampled curve
 # could not be built. 'smoothing.args' holds the smoothing.args of each
-# smoothed curve (roc1, roc2), NULL for an empirical curve.
-bootstrap.test.replicate <- function(n, roc1, roc2, stratified, test, x, paired, smoothing.args) {
+# smoothed curve (roc1, roc2), NULL for an empirical curve. 'pairing': the
+# positions of the observations of each patient in paired curves
+# (roc_utils_pairing_for_resampling), NULL for unpaired curves.
+bootstrap.test.replicate <- function(n, roc1, roc2, stratified, test, x, pairing, smoothing.args) {
   # Draw every index before building anything, so that the random stream
-  # does not depend on which replicates fail
-  idx1 <- roc_utils_resample_idx(roc1, stratified)
-  # Paired curves must see the same patients.
-  idx2 <- if (paired) idx1 else roc_utils_resample_idx(roc2, stratified)
+  # does not depend on which replicates fail. Paired curves must see the
+  # same patients.
+  if (is.null(pairing)) {
+    idx1 <- roc_utils_resample_idx(roc1, stratified)
+    idx2 <- roc_utils_resample_idx(roc2, stratified)
+  } else {
+    idx <- roc_utils_resample_paired_idx(pairing, stratified)
+    idx1 <- idx[[1]]
+    idx2 <- idx[[2]]
+  }
   # The AUC reads only the points of the curves
   observations <- test != "boot"
   boot.roc1 <- bootstrap.resampled.curve(roc1, stratified, smoothing.args$roc1, idx1, observations = observations)

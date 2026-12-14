@@ -165,13 +165,13 @@ alternative = c("two.sided", "one.sided"), ...)
   Obuchowski and McClish (1997), Example 2.
 
   Paired curves with different missing values (partially paired) are
-  compared on all their observations with \code{method="delong"} and
-  \code{"ml"}, as in \code{\link{roc.test}}: the numbers of cases and
-  controls are those of the observations in either curve, and the
-  sample size is for the same proportions of observations missing in
-  one curve. With the other methods, the AUCs, variances, covariance
-  and numbers of cases and controls are those of the patients in both
-  curves (\code{\link{pair_rocs}} with \code{na.action = na.omit}).
+  compared on all their observations, as in \code{\link{roc.test}}:
+  the numbers of cases and controls are those of the observations in
+  either curve, and the sample size is for the same proportions of
+  observations missing in one curve. With \code{method="obuchowski"},
+  the AUCs, variances, covariance and numbers of cases and controls are
+  those of the patients in both curves (\code{\link{pair_rocs}} with
+  \code{na.action = na.omit}).
 
   For the sample size, \code{ncases} is computed directly from formula 2
   and ncontrols is deduced with \code{kappa} (defaults to the

@@ -250,15 +250,18 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   response and are paired.
 
   Two paired curves with different missing values (partially paired)
-  are compared on all their observations with \code{method="delong"}
-  and \code{"ml"} (see the \dQuote{Computation details} section). The
-  other methods compare the observations of the patients in both curves
-  only (\code{\link{pair_rocs}} with \code{na.action = na.omit}): the
-  test and the \code{estimate} refer to these curves, returned as
+  are compared on all their observations (see the \dQuote{Computation
+  details} section), except with \code{method="venkatraman"}, which
+  compares the observations of the patients in both curves only
+  (\code{\link{pair_rocs}} with \code{na.action = na.omit}): the test
+  and the \code{estimate} then refer to these curves, returned as
   \code{roc1} and \code{roc2}. The curves of a list are not re-paired.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.
+  For paired curves, the bootstrap resamples the patients, with their
+  observations in each curve: those of partially paired curves are
+  resampled with the patients they lack in one curve.
   If a density smoothing was performed with numeric
   \code{density.cases} or \code{density.controls} the bootstrap cannot
   be performed and an error is issued.

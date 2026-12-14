@@ -1545,7 +1545,7 @@ test_that("the curves returned by roc.test for auc inputs have no CI", {
   expect_identical(ht$rocs[[2]]$ci, r2$ci)
 })
 
-test_that("roc.test and cov re-pair smoothed curves with a corrected partial AUC without warning", {
+test_that("roc.test and cov pair smoothed curves with a corrected partial AUC without warning", {
   skip_on_cran()
   pa <- function(s) auc(s, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
   x1 <- replace(aSAH$ndka, 1, NA)
@@ -1555,11 +1555,8 @@ test_that("roc.test and cov re-pair smoothed curves with a corrected partial AUC
   # the empirical corrected pAUC of ndka is not defined, the smoothed one is
   s1$auc <- pa(s1)
   s2$auc <- pa(s2)
-  ok <- !is.na(x1) & !is.na(x2)
-  expected <- c(
-    pa(smooth(roc(aSAH$outcome[ok], x1[ok], quiet = TRUE))),
-    pa(smooth(roc(aSAH$outcome[ok], x2[ok], quiet = TRUE)))
-  )
+  # the bootstrap uses all the observations
+  expected <- c(s1$auc, s2$auc)
   expect_no_warning(res <- roc.test(s1, s2, boot.n = 2, progress = "none", paired = TRUE))
   expect_equal(unname(res$estimate), as.numeric(expected))
   expect_no_warning(cov(s1, s2, boot.n = 2, progress = "none", paired = TRUE))
@@ -1625,4 +1622,51 @@ test_that("DeLong's roc.test of curves sharing a single case is NA", {
   r2 <- roc(y, b, quiet = TRUE)
   expect_true(is.na(roc.test(r1, r2)$statistic))
   expect_true(is.na(cov(r1, r2)))
+})
+
+test_that("the bootstrap roc.test resamples the patients of partially paired curves", {
+  x1 <- replace(aSAH$s100b, c(3, 50, 60), NA)
+  x2 <- replace(aSAH$ndka, c(10, 50, 90), NA)
+  r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
+  r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
+  set.seed(42)
+  res <- roc.test(r1, r2, method = "bootstrap", boot.n = 20)
+  set.seed(42)
+  resampled <- bootstrap_partially_paired(x1, x2, aSAH$outcome == "Poor", 20)
+  expect_identical(res$method, "Bootstrap test for two correlated ROC curves")
+  expect_equal(unname(res$estimate), c(as.numeric(auc(r1)), as.numeric(auc(r2))))
+  expect_equal(unname(res$statistic), (as.numeric(auc(r1)) - as.numeric(auc(r2))) / sd(resampled[1, ] - resampled[2, ]))
+})
+
+test_that("the bootstrap roc.test of partially paired curves without stratification", {
+  skip_on_cran()
+  x1 <- replace(aSAH$s100b, c(3, 50, 60), NA)
+  x2 <- replace(aSAH$ndka, c(10, 50, 90), NA)
+  r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
+  r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
+  set.seed(42)
+  res <- roc.test(r1, r2, method = "bootstrap", boot.n = 10, boot.stratified = FALSE)
+  expect_equal(unname(res$estimate), c(as.numeric(auc(r1)), as.numeric(auc(r2))))
+  expect_true(is.finite(res$statistic))
+  # complete curves: as before, the same resample of both curves
+  set.seed(42)
+  res <- roc.test(r.s100b, r.ndka, method = "bootstrap", boot.n = 10, boot.stratified = FALSE)
+  set.seed(42)
+  idx <- replicate(10, sample.int(113, replace = TRUE))
+  diffs <- apply(idx, 2, function(i) {
+    as.numeric(auc(aSAH$outcome[i], aSAH$s100b[i], quiet = TRUE, direction = "<")) -
+      as.numeric(auc(aSAH$outcome[i], aSAH$ndka[i], quiet = TRUE, direction = "<"))
+  })
+  expect_equal(unname(res$statistic), (as.numeric(r.s100b$auc) - as.numeric(r.ndka$auc)) / sd(diffs))
+})
+
+test_that("the specificity roc.test resamples the patients of partially paired curves", {
+  skip_on_cran()
+  x1 <- replace(aSAH$s100b, c(3, 50, 60), NA)
+  x2 <- replace(aSAH$ndka, c(10, 50, 90), NA)
+  r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
+  r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
+  set.seed(42)
+  res <- roc.test(r1, r2, method = "specificity", specificity = 0.8, boot.n = 10)
+  expect_equal(unname(res$estimate), c(coords(r1, 0.8, "specificity", "sensitivity")[[1]], coords(r2, 0.8, "specificity", "sensitivity")[[1]]))
 })

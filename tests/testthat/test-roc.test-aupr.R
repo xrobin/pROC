@@ -92,14 +92,14 @@ test_that("roc.test of aupr and auprg works with percent", {
   expect_equal(as.numeric(mixed$conf.int), as.numeric(fraction$conf.int))
 })
 
-test_that("roc.test of aupr pairs the curves on their common observations", {
+test_that("roc.test of aupr pairs the curves on all their observations", {
   s100b.missing <- aSAH$s100b
   s100b.missing[c(3, 50)] <- NA
   r.missing <- roc(aSAH$outcome, s100b.missing, quiet = TRUE)
   ht <- roc.test(aupr(r.missing), pr.wfns, boot.n = 10, paired = TRUE)
   expect_identical(ht$method, "Bootstrap test for two correlated PR curves")
-  expect_length(ht$roc2$response, 111)
-  expect_equal(ht$estimate[[2]], as.numeric(aupr(roc(aSAH$outcome[-c(3, 50)], aSAH$wfns[-c(3, 50)], quiet = TRUE))))
+  expect_length(ht$roc2$response, 113)
+  expect_equal(unname(ht$estimate), c(as.numeric(aupr(r.missing)), as.numeric(pr.wfns)))
 })
 
 test_that("cov of aupr and auprg is the bootstrap covariance", {
