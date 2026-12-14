@@ -161,9 +161,8 @@ plot.basic.roc <- function(x,
   if (!is.na(special.thres)) {
     print.thres <- special.thres
   }
-  if (identical(print.thres, "best")) {
-    roc_utils_check_best_weights(print.thres.best.weights, "print.thres.best.weights")
-  }
+  roc_utils_match_best_method(print.thres.best.method)
+  roc_utils_check_best_weights(print.thres.best.weights, "print.thres.best.weights")
   print.thres.requested <- !(is.null(print.thres) || identical(print.thres, "no") || identical(print.thres, FALSE))
 
   # we need the auc here. The thresholds also depend on it: with a partial AUC,

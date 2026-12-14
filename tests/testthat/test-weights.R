@@ -102,6 +102,13 @@ test_that("direction = 'auto' compares the weighted medians", {
   expect_identical(roc(response, predictor, weights = c(1, 1, 1, 10, 1, 1), quiet = TRUE)$direction, ">")
 })
 
+test_that("direction = 'auto' works with weights on large integer predictors", {
+  expect_identical(roc(c(0, 1), c(.Machine$integer.max, 1L), weights = c(1, 1), quiet = TRUE)$direction, ">")
+  # Controls' weighted median is integer.max - 0.5, below the case
+  predictor <- c(.Machine$integer.max - 1L, .Machine$integer.max, .Machine$integer.max)
+  expect_identical(roc(c(0, 0, 1), predictor, weights = c(1, 1, 1), quiet = TRUE)$direction, "<")
+})
+
 test_that("weights work with a formula, missing values and subset", {
   aSAH.w <- aSAH
   aSAH.w$w <- w

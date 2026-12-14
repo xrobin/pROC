@@ -34,6 +34,9 @@ multiclass.roc.formula <- function(formula, data, ..., subset, na.action, weight
     predictors <- predictors[, 1]
   }
   multiclass.roc <- multiclass.roc.default(response, predictors, weights = roc.data$weights, ...)
+  if (is.atomic(multiclass.roc)) {
+    return(multiclass.roc) # NA or NaN: nothing to decorate
+  }
   multiclass.roc$call <- call
   # the call may hold the formula in a variable: keep the names for print
   multiclass.roc$predictor.name <- roc.data$predictor.names
@@ -78,6 +81,10 @@ multiclass_roc_univariate <- function(response, predictor,
     }, simplify = FALSE, response = response, predictor = predictor, percent = percent, direction = direction, weights = weights, ...)
     names(rocs) <- multiclass_pair_names(levels)
   }
+  failed <- multiclass_failed_curve(rocs)
+  if (!is.null(failed)) {
+    return(failed)
+  }
 
   multiclass.roc$rocs <- rocs
 
@@ -85,6 +92,15 @@ multiclass_roc_univariate <- function(response, predictor,
   multiclass.roc$auc <- auc.multiclass.roc(multiclass.roc, ...)
 
   return(multiclass.roc)
+}
+
+# The NA or NaN that roc() returned for a curve it could not build (NA
+# values with na.rm = FALSE, infinite predictor values), which
+# multiclass.roc returns as roc() does: NA if any curve gave NA, as roc()
+# checks the NA values first; NULL if all the curves were built
+multiclass_failed_curve <- function(rocs) {
+  failed <- Filter(Negate(roc_utils_is_curve), rocs)
+  if (length(failed) > 0) failed[[which.min(vapply(failed, is.nan, logical(1)))]]
 }
 
 # The responses of the observations with a weight: the others are in no curve
@@ -258,6 +274,10 @@ multiclass_roc_multivariate <- function(response, predictor, levels, percent, di
     )
     names(rocs) <- multiclass_pair_names(levels)
   }
+  failed <- multiclass_failed_curve(if (versus == "rest") rocs else unlist(unname(rocs), recursive = FALSE))
+  if (!is.null(failed)) {
+    return(failed)
+  }
   multiclass.roc$rocs <- rocs
 
   multiclass.roc$auc <- auc.mv.multiclass.roc(multiclass.roc, ...)
@@ -321,6 +341,9 @@ multiclass.roc.default <- function(response, predictor,
     # for a single decision value for separating the classes
     direction <- match.arg(direction)
     mc.roc <- multiclass_roc_univariate(response, predictor, levels, percent, direction, versus, weights, ...)
+  }
+  if (is.atomic(mc.roc)) {
+    return(mc.roc) # NA or NaN: nothing to decorate
   }
   mc.roc$call <- match.call()
   return(mc.roc)

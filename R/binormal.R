@@ -65,8 +65,10 @@ smooth_roc_binormal <- function(roc, n) {
 # qnorm(sp) = c0 + c1 * qnorm(se): as qnorm(FPF) = -qnorm(sp), its a and b
 # in qnorm(TPF) = a + b * qnorm(FPF) are a = -c0 / c1 and b = -1 / c1.
 # The points of a ROC curve go down, so b > 0 unless they are degenerate.
+# tol = 0: the slope of sensitivities that differ by less than the rank
+# tolerance of lm() is estimated, not dropped (NA).
 binormal_ls <- function(df) {
-  co <- unname(coefficients(lm(sp ~ se, df)))
+  co <- unname(coefficients(lm(sp ~ se, df, tol = 0)))
   c(a = -co[1] / co[2], b = -1 / co[2])
 }
 

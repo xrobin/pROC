@@ -1112,6 +1112,10 @@ test_that("coords rejects an invalid best.weights cost or prevalence", {
   expect_error(coords(r, "all", ret = "ppv", best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
   expect_error(coords(r, 0.5, input = "tpr", best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
   expect_error(coords(smooth(r.s100b), "all", ret = c("ppv", "npv"), best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
+  expect_error(coords(r, 2.5, ret = "sensitivity", best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
+  expect_error(coords(smooth(r.s100b), 0.5, input = "specificity", best.weights = c(-1, 0.5)), cost.msg, fixed = TRUE)
+  expect_error(confint(r, "coords", x = 2.5, ret = "sensitivity", best.weights = c(-1, 0.5), boot.n = 10), cost.msg, fixed = TRUE)
+  expect_error(confint(r, "thresholds", thresholds = 2.5, best.weights = c(-1, 0.5), boot.n = 10), cost.msg, fixed = TRUE)
   # A zero cost gives NA rows, and an infinite r for youden and closest.topleft
   expect_true(all(is.na(coords(r, "best", best.weights = c(0, 0.5)))))
   expect_equal(nrow(coords(r, "best", best.weights = c(0, 0.5))), 5)
@@ -1124,6 +1128,17 @@ test_that("coords rejects an invalid best.weights cost or prevalence", {
   # A NA cost gives NA
   expect_true(all(is.na(coords(r, "best", best.weights = c(NA, 0.5)))))
   expect_true(all(is.na(coords(r, 0.5, input = "specificity", ret = c("youden", "closest.topleft"), best.weights = c(NA, 0.5)))))
+})
+
+test_that("coords and confint reject an invalid best.method whatever the coordinates asked for", {
+  r <- roc(c(0, 0, 0, 1, 1, 1), c(1, 2, 3, 2, 3, 4), quiet = TRUE)
+  msg <- "should be one of"
+  expect_error(coords(r, 2.5, ret = "sensitivity", best.method = "bogus"), msg)
+  expect_error(coords(smooth(r.s100b), 0.5, input = "specificity", best.method = "bogus"), msg)
+  expect_error(confint(r, "coords", x = 2.5, ret = "sensitivity", best.method = "bogus", boot.n = 10), msg)
+  expect_error(confint(r, "thresholds", thresholds = 2.5, best.method = "bogus", boot.n = 10), msg)
+  # "topleft" is still an alias of "closest.topleft"
+  expect_identical(coords(r, "best", best.method = "topleft"), coords(r, "best", best.method = "closest.topleft"))
 })
 
 test_that("coords 'best' with no point in the partial AUC window gives only pROC's warning", {

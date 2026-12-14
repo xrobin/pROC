@@ -626,3 +626,39 @@ test_that("multiclass plots handle many classes and classes named as curves", {
   expect_equal(levels(ggroc(mc, micro = TRUE)$data$name), c(levels, "micro.1"))
   expect_equal(nlevels(ggroc(multiclass.roc(response, scores))$data$name), 30)
 })
+
+test_that("multiclass.roc returns the NA or NaN of roc() for a curve it cannot build", {
+  response <- factor(rep(c("a", "b", "c"), each = 4))
+  predictor <- c(1, 2, 3, 4, 3, 4, 5, Inf, 6, 7, 8, 9)
+  inf.msg <- "Infinite value(s) in predictor"
+  w <- capture_warnings(res <- multiclass.roc(response, predictor, quiet = TRUE))
+  expect_identical(res, NaN)
+  expect_match(w, inf.msg, fixed = TRUE, all = TRUE)
+  w <- capture_warnings(res <- multiclass.roc(response, predictor, versus = "rest", quiet = TRUE))
+  expect_identical(res, NaN)
+  expect_match(w, inf.msg, fixed = TRUE, all = TRUE)
+  data <- data.frame(response, predictor)
+  w <- capture_warnings(res <- multiclass.roc(response ~ predictor, data, quiet = TRUE))
+  expect_identical(res, NaN)
+  expect_match(w, inf.msg, fixed = TRUE, all = TRUE)
+  m <- cbind(a = 12:1, b = 1:12, c = c(1:8, Inf, 10:12))
+  w <- capture_warnings(res <- multiclass.roc(response, m, quiet = TRUE))
+  expect_identical(res, NaN)
+  expect_match(w, inf.msg, fixed = TRUE, all = TRUE)
+  w <- capture_warnings(res <- multiclass.roc(response, m, versus = "rest", quiet = TRUE))
+  expect_identical(res, NaN)
+  expect_match(w, inf.msg, fixed = TRUE, all = TRUE)
+  predictor[8] <- NA
+  expect_identical(multiclass.roc(response, predictor, na.rm = FALSE, quiet = TRUE), NA)
+  # values outside the levels are not in the curves
+  predictor[8] <- Inf
+  expect_s3_class(multiclass.roc(response, predictor, levels = c("a", "c"), quiet = TRUE), "multiclass.roc")
+  # nor those with a weight of 0
+  expect_s3_class(multiclass.roc(response, predictor, weights = c(rep(1, 7), 0, rep(1, 4)), quiet = TRUE), "multiclass.roc")
+  # NA rather than NaN with both, as roc() gives, whichever pair has which
+  predictor[12] <- NA
+  w <- capture_warnings(res <- multiclass.roc(response, predictor, na.rm = FALSE, quiet = TRUE))
+  expect_identical(res, NA)
+  expect_match(w, inf.msg, fixed = TRUE, all = TRUE)
+  expect_identical(roc(response, predictor, levels = c("b", "c"), na.rm = FALSE, quiet = TRUE), NA)
+})

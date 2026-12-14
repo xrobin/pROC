@@ -81,6 +81,8 @@ coords.basic.roc <- function(smooth.roc,
 
   ret <- roc_utils_match_coords_ret_args(ret, threshold = FALSE)
   interpolate <- match.arg(interpolate)
+  best.method <- roc_utils_match_best_method(best.method)
+  roc_utils_check_best_weights(best.weights)
 
   if (is.character(x)) {
     x <- match.arg(x, c("all", "best")) # no thresholds in smoothed roc: only best or all are possible
@@ -135,7 +137,6 @@ coords.basic.roc <- function(smooth.roc,
         )
       }
     } else {
-      best.method <- roc_utils_match_best_method(best.method)
       optim.crit <- roc_utils_optim_crit(
         smooth.roc$sensitivities, smooth.roc$specificities,
         ifelse(smooth.roc$percent, 100, 1),
@@ -217,6 +218,8 @@ coords.roc <- function(roc,
 
   input <- roc_utils_match_coords_input_args(input)
   interpolate <- match.arg(interpolate)
+  best.method <- roc_utils_match_best_method(best.method)
+  roc_utils_check_best_weights(best.weights)
   roc <- sort_roc(roc)
 
   special <- coords_special_x(x, roc = roc)
@@ -312,7 +315,6 @@ coords.roc <- function(roc,
       )
       res <- roc_utils_coords_basic(thres[lm.idx], sp[lm.idx], se[lm.idx])
     } else { # x == "best"
-      best.method <- roc_utils_match_best_method(best.method)
       optim.crit <- roc_utils_optim_crit(
         roc$sensitivities, roc$specificities,
         ifelse(roc$percent, 100, 1),
