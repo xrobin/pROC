@@ -693,20 +693,32 @@ multiclass_pair <- function(mc1, mc2, na.action = stats::na.omit) {
   if (identical(rows1, rows2)) {
     return(list(mc1, mc2))
   }
-  # The rows that 'na.action' keeps of those of either curve: if a curve
-  # loses some, both are built again on their rows kept
+  # The rows that 'na.action' keeps of those of either curve, as in
+  # roc_utils_pair(): a row per patient, its class and its row in each curve
+  # (NA where the curve lacks it). If a curve loses some, both are built again
+  # on the rows kept, each without those it does not keep, so that the rows of
+  # the two curves stay those of the same patients.
   all.rows <- sort(union(rows1, rows2))
   kept <- na.action(data.frame(
-    ifelse(all.rows %in% rows1, all.rows, NA),
-    ifelse(all.rows %in% rows2, all.rows, NA)
+    .class = mc1$response[all.rows],
+    `1` = ifelse(all.rows %in% rows1, all.rows, NA),
+    `2` = ifelse(all.rows %in% rows2, all.rows, NA),
+    check.names = FALSE
   ))
-  rows <- lapply(kept, function(x) as.integer(x[!is.na(x)]))
+  rows <- lapply(kept[-1], function(x) as.integer(x[!is.na(x)]))
   if (identical(rows[[1]], rows1) && identical(rows[[2]], rows2)) {
     return(list(mc1, mc2))
   }
+  kept.rows <- sort(union(rows[[1]], rows[[2]]))
   paired <- lapply(1:2, function(k) {
     mc <- list(mc1, mc2)[[k]]
-    shared <- multiclass_resample(mc, rows[[k]])
+    dropped <- setdiff(kept.rows, rows[[k]])
+    if (inherits(mc, "mv.multiclass.roc")) {
+      mc$predictor[dropped, ] <- NA
+    } else {
+      mc$predictor[dropped] <- NA
+    }
+    shared <- multiclass_resample(mc, kept.rows)
     if (!is.null(shared)) {
       shared$auc <- do.call(auc, c(list(shared), bootstrap.auc.args(mc$auc), list(average = attr(mc$auc, "average"))))
     }
@@ -833,7 +845,8 @@ roc.test.multiclass.roc <- function(roc1, roc2,
     V2 <- multiclass_delong_placements(mcs[[2]])
     variance <- multiclass_delong_cov(V1) * scales[1]^2 + multiclass_delong_cov(V2) * scales[2]^2 -
       if (mcs$paired) 2 * multiclass_delong_cov(V1, V2) * prod(scales) else 0
-    sig <- sqrt(variance)
+    # (the covariance of partially paired curves can exceed the variances)
+    sig <- if (is.na(variance) || variance >= 0) sqrt(variance) else NaN
   } else {
     boot.n <- roc_utils_check_boot_n(boot.n)
     aucs <- bootstrap.multiclass(mcs[1:2], boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)
