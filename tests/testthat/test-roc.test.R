@@ -1563,3 +1563,30 @@ test_that("roc.test stops on a missing sensitivity or specificity", {
   expect_error(roc.test(r.s100b, r.wfns, method = "sensitivity", sensitivity = NA_real_), "Argument 'sensitivity' must be numeric of length 1", fixed = TRUE)
   expect_error(roc.test(r.s100b, r.wfns, method = "specificity", specificity = TRUE), "Argument 'specificity' must be numeric of length 1", fixed = TRUE)
 })
+
+test_that("roc.test does not fit smoothed curves again when it cannot change them", {
+  # trace()'s tracer runs in the global environment
+  assign(".test_smooth_count", 0L, envir = globalenv())
+  trace(pROC:::smooth.roc,
+    tracer = quote(assign(".test_smooth_count", get(".test_smooth_count", envir = globalenv()) + 1L, envir = globalenv())),
+    print = FALSE
+  )
+  on.exit({
+    suppressMessages(try(untrace(pROC:::smooth.roc), silent = TRUE))
+    rm(".test_smooth_count", envir = globalenv())
+  })
+  count <- function(expr) {
+    assign(".test_smooth_count", 0L, envir = globalenv())
+    force(expr)
+    get(".test_smooth_count", envir = globalenv())
+  }
+  s100b <- smooth(r.s100b)
+  ndka <- smooth(r.ndka)
+  expect_identical(count(roc.test(s100b, ndka, paired = FALSE, method = "ml")), 0L)
+  expect_identical(count(roc.test(s100b, ndka, paired = TRUE, method = "ml")), 0L)
+  expect_identical(count(roc.test(list(s100b, ndka), paired = FALSE, method = "ml")), 0L)
+  expect_identical(count(cov(list(s100b, ndka), paired = FALSE, method = "ml")), 0L)
+  # A percent curve is fitted again on fractions
+  s100b.percent <- smooth(r.s100b.percent)
+  expect_identical(count(roc.test(s100b.percent, ndka, paired = FALSE, method = "ml")), 1L)
+})

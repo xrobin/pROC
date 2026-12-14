@@ -1729,7 +1729,7 @@ roc_utils_auc_range <- function(auc) {
 # - rocs: the empirical curves, carrying the AUC specifications;
 # - has.ml: whether the curves as given have an ML variance (roc_utils_has_ml);
 # - smoothing.args: the smoothing.args of the smoothed curves, NULL for the others;
-# - curves: the curves as they are tested, smoothed again if they were;
+# - curves: the curves as they are tested, with their AUC;
 # - paired: whether the curves are tested as paired (roc_utils_paired_list);
 # - paired.ml: whether they are two paired curves smoothed with
 #   method = "binormal", which have a paired fit (binormal_paired_fit);
@@ -1762,15 +1762,16 @@ roc_utils_list_rocs <- function(rocs, paired, what) {
     if (smoothed) {
       roc_utils_stop_if_numeric_density(roc, what)
       smoothing.args[[i]] <- roc$smoothing.args
-      smoothed.roc <- roc
+      curves[[i]] <- roc
+      curves[[i]]$ci <- NULL
       roc <- roc_utils_unsmooth(roc)
     }
     if (!inherits(roc, "roc")) {
       stop("All the elements of the list must be 'roc', 'smooth.roc' or 'auc' objects.")
     }
-    rocs[[i]] <- curves[[i]] <- roc
-    if (smoothed) {
-      curves[[i]] <- roc_utils_resmooth_as(roc, smoothed.roc, reuse.auc = TRUE)
+    rocs[[i]] <- roc
+    if (!smoothed) {
+      curves[[i]] <- roc
     }
   }
   paired <- roc_utils_paired_list(rocs, paired)
