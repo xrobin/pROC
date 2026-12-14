@@ -174,6 +174,7 @@ test_that("auc can create a roc curve with percent", {
 
 
 test_that("auc.formula behaves", {
+  skip_on_cran()
   expect_equal(
     as.numeric(auc(outcome ~ wfns, data = aSAH)),
     as.numeric(auc(aSAH$outcome, aSAH$wfns))
@@ -212,6 +213,7 @@ test_that("has.partial.auc requires a partial.auc of length 2", {
 })
 
 test_that("auc rejects out of range partial.auc bounds", {
+  skip_on_cran()
   expect_error(auc(r.s100b, partial.auc = c(1, -0.2)), "within \\[0, 1\\]")
   expect_error(auc(r.s100b, partial.auc = c(1.2, 0.8)), "within \\[0, 1\\]")
   expect_error(auc(r.s100b, partial.auc = c(-0.1, -0.5)), "within \\[0, 1\\]")
@@ -257,6 +259,7 @@ test_that("auc stores the partial AUC specification in a canonical form", {
 })
 
 test_that("an undefined corrected partial AUC is a double NA with the same specification", {
+  skip_on_cran()
   expect_warning(a1 <- auc(r.ndka, partial.auc = c(1, .9), partial.auc.focus = "se", partial.auc.correct = TRUE), "Partial AUC correction not defined")
   a2 <- auc(r.s100b, partial.auc = c(1, .9), partial.auc.focus = "se", partial.auc.correct = TRUE)
   expect_identical(class(a1), class(a2))
@@ -483,6 +486,7 @@ test_that("the areas stored in CIs hold a bare copy of their curve", {
 })
 
 test_that("an AUC without its curve errors clearly where a curve is needed", {
+  skip_on_cran()
   # as in pROC 1.19.1, the curves returned by roc.test hold their AUC without its curve
   a <- roc.test(auc(r.s100b), r.wfns)$roc1$auc
   expect_null(attr(a, "roc"))

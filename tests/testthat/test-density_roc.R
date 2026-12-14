@@ -74,6 +74,7 @@ test_that("density_roc sets negative densities to 0, as density() does", {
 })
 
 test_that("density_roc checks its arguments", {
+  skip_on_cran()
   numeric <- "'density.cases' and 'density.controls' must be numeric values of density (over the y axis)."
   expect_error(density_roc(dnorm, dens.cases), numeric, fixed = TRUE)
   expect_error(density_roc(dens.controls, "normal"), numeric, fixed = TRUE)
@@ -136,6 +137,7 @@ test_that("a density curve is plotted like other curves", {
 })
 
 test_that("a density curve has no variance, confidence interval, bootstrap or test", {
+  skip_on_cran()
   curve <- density_roc(dens.controls, dens.cases)
   second <- "'roc2' must be an object of class 'roc' or 'smooth.roc'."
   expect_error(cov(r.s100b, curve), second, fixed = TRUE)

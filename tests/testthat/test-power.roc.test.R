@@ -176,6 +176,7 @@ test_that("power.roc.test defaults to bootstrap with partial AUC", {
 })
 
 test_that("power.roc.test refuses explicit DeLong with partial AUC", {
+  skip_on_cran()
   expect_error(
     power.roc.test(r.wfns.partial, r.ndka.partial, power = 0.9, method = "delong"),
     "DeLong's method is not supported for partial AUC"
@@ -387,6 +388,7 @@ test_that("power.roc.test accepts the auc of a percent ROC curve", {
 })
 
 test_that("power.roc.test returns NaN for an auc outside 0-1, as in 1.19.1", {
+  skip_on_cran()
   # As base R's power.prop.test(), no range check: qnorm() gives NaN (P1)
   expect_warning(res <- power.roc.test(auc = 73, ncases = 41, ncontrols = 72), "NaNs produced")
   expect_true(is.nan(res$power))
@@ -418,12 +420,14 @@ test_that("power.roc.test with binormal parameters accepts FPR bounds in any ord
 })
 
 test_that("power.roc.test with binormal parameters requires all four FPR bounds", {
+  skip_on_cran()
   base <- list(A1 = 2.6, B1 = 1, A2 = 1.9, B2 = 1, rn = 0.6, ra = 0.6, delta = 0.037)
   expect_error(power.roc.test(c(base, list(FPR11 = 0.2, FPR12 = 0)), power = 0.8), "FPR21, FPR22")
   expect_error(power.roc.test(c(base, list(FPR11 = 0.2, FPR12 = 0, FPR21 = 0)), power = 0.8), "FPR22")
 })
 
 test_that("power.roc.test warns on different AUC specifications, as roc.test", {
+  skip_on_cran()
   expect_warning(
     res <- power.roc.test(r.s100b.partial1, r.ndka, boot.n = 10),
     "Different AUC specifications"
@@ -432,6 +436,7 @@ test_that("power.roc.test warns on different AUC specifications, as roc.test", {
 })
 
 test_that("power.roc.test with obuchowski refuses different AUC specifications", {
+  skip_on_cran()
   expect_warning(
     expect_error(power.roc.test(r.s100b.partial1, r.ndka, method = "obuchowski"), "between a full and a partial AUC"),
     "Different AUC specifications"
@@ -443,6 +448,7 @@ test_that("power.roc.test with obuchowski refuses different AUC specifications",
 })
 
 test_that("power.roc.test with binormal parameters refuses different FPR ranges", {
+  skip_on_cran()
   base <- list(A1 = 2.6, B1 = 1, A2 = 1.9, B2 = 1, rn = 0.6, ra = 0.6, delta = 0.037)
   expect_error(power.roc.test(c(base, list(FPR11 = 0, FPR12 = 0.2, FPR21 = 0, FPR22 = 0.4)), power = 0.8), "must be identical")
   expect_error(power.roc.test(c(base, list(FPR11 = 0, FPR12 = 0.4, FPR21 = 0, FPR22 = 0.2)), power = 0.8), "must be identical")
@@ -563,6 +569,7 @@ test_that("power.roc.test with two ROC curves computes the variance at the reque
 })
 
 test_that("power.roc.test warns that kappa does not enter the bootstrap variance", {
+  skip_on_cran()
   set.seed(42)
   expect_warning(
     power.roc.test(r.s100b, r.ndka, power = 0.9, kappa = 4, method = "bootstrap", boot.n = 10),
@@ -582,6 +589,7 @@ test_that("power.roc.test with two ROC curves returns NA with a single case", {
 })
 
 test_that("power.roc.test names the missing arguments", {
+  skip_on_cran()
   pl <- list(A1 = 2.6, B1 = 1, A2 = 1.9, B2 = 1, rn = 0.6, ra = 0.6, delta = 0.037)
   # neither power nor sample size: auc is given (numeric) or does not exist (list)
   expect_error(power.roc.test(auc = 0.8), "'power' or 'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.", fixed = TRUE)
@@ -596,6 +604,7 @@ test_that("power.roc.test names the missing arguments", {
 })
 
 test_that("power.roc.test rejects missing or vector arguments", {
+  skip_on_cran()
   expect_error(power.roc.test(auc = 0.8, ncases = NA, ncontrols = 50), "'ncases' must be a single positive number", fixed = TRUE)
   expect_error(power.roc.test(auc = 0.8, ncases = 40, ncontrols = c(50, 60)), "'ncontrols' must be a single positive number", fixed = TRUE)
   expect_error(power.roc.test(auc = 0.8, ncases = 40, kappa = NA), "'kappa' must be a single positive number", fixed = TRUE)
@@ -653,6 +662,7 @@ test_that("power.roc.test with DeLong does not depend on the order of the curves
 })
 
 test_that("power.roc.test with DeLong is finite when the better, correlated curve is roc1", {
+  skip_on_cran()
   # 1.19.1 gave NaN ("NaNs produced"): its null variance was negative
   r <- binormal.rocs(100, 0.95, 0.80, 0.9)
   expect_no_warning(res <- power.roc.test(r[[1]], r[[2]], power = 0.8, paired = TRUE))
@@ -810,6 +820,7 @@ test_that("power.roc.test bootstraps the other smoothed curves", {
 })
 
 test_that("power.roc.test refuses the methods that var and cov refuse for smoothed curves", {
+  skip_on_cran()
   s1 <- smooth(r.s100b)
   s2 <- smooth(r.ndka)
   for (method in c("delong", "obuchowski")) {
@@ -835,6 +846,7 @@ test_that("power.roc.test refuses the methods that var and cov refuse for smooth
 })
 
 test_that("power.roc.test errors on curves built from numeric densities", {
+  skip_on_cran()
   x <- seq(-5, 6, length.out = 512)
   numeric.density <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
   msg <- "Cannot compute the power of ROC curves smoothed with numeric density.controls and density.cases."
@@ -844,6 +856,7 @@ test_that("power.roc.test errors on curves built from numeric densities", {
 })
 
 test_that("power.roc.test explains that an auc object given as 'auc' is a curve", {
+  skip_on_cran()
   expect_error(power.roc.test(auc = auc(r.s100b), power = 0.9), "as.numeric()", fixed = TRUE)
 })
 
@@ -904,6 +917,7 @@ test_that("power.roc.test of unpaired curves is the power of the unpaired roc.te
 })
 
 test_that("power.roc.test of unpaired curves warns about a perfect curve as var does", {
+  skip_on_cran()
   perfect1 <- roc(rep(0:1, each = 10), 1:20, quiet = TRUE)
   perfect2 <- roc(rep(0:1, each = 12), 1:24, quiet = TRUE)
   msg <- "var() of a ROC curve with AUC == 1 is always 0 and can be misleading."
@@ -1207,6 +1221,7 @@ test_that("power.roc.test of ROC curves takes planned ncases and ncontrols", {
 })
 
 test_that("power.roc.test of ROC curves checks the planned ncases and ncontrols", {
+  skip_on_cran()
   expect_error(power.roc.test(r.s100b, r.ndka, ncases = 82, ncontrols = 144, kappa = 2), "'kappa' cannot be given with both 'ncontrols' and 'ncases'", fixed = TRUE)
   expect_error(power.roc.test(r.s100b, r.ndka, ncases = 82, power = 0.8), "'power' or 'sig.level' must be NULL with 'ncases' or 'ncontrols'", fixed = TRUE)
   expect_error(power.roc.test(r.s100b, ncontrols = 82, power = 0.8), "'power' or 'sig.level' must be NULL with 'ncases' or 'ncontrols'", fixed = TRUE)

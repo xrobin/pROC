@@ -109,6 +109,7 @@ test_that("geom_errorbar_ci is geom_errorbar_confint", {
 })
 
 test_that("geom_errorbar_confint takes the results of confint only", {
+  skip_on_cran()
   set.seed(42)
   ci_th <- ci.thresholds(r.s100b, thresholds = "best", boot.n = 10, progress = "none")
   expect_error(

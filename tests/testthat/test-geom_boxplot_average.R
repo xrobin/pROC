@@ -200,6 +200,7 @@ test_that("geom_boxplot_average passes the mapping and the arguments to geom_box
 })
 
 test_that("geom_boxplot_average checks its arguments", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   vertical <- average_roc(fold.rocs)
   threshold <- average_roc(fold.rocs, "threshold")

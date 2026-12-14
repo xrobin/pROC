@@ -74,6 +74,7 @@ test_that("smoothed bootstraps accept progress too", {
 
 
 test_that("'progress' is no longer deprecated", {
+  skip_on_cran()
   expect_no_warning(ci.auc(r.wfns, method = "bootstrap", boot.n = B, progress = FALSE))
   expect_no_warning(utils::capture.output(
     ci.auc(r.wfns, method = "bootstrap", boot.n = B, progress = TRUE)

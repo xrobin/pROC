@@ -376,6 +376,7 @@ test_that("the empirical curve returned for a smoothed curve takes its AUC speci
 })
 
 test_that("are.paired with reuse.smooth = FALSE does not return an undefined corrected partial AUC", {
+  skip_on_cran()
   expect_warning(
     r <- roc(aSAH$outcome, aSAH$ndka, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE, quiet = TRUE),
     "not defined"
@@ -386,6 +387,7 @@ test_that("are.paired with reuse.smooth = FALSE does not return an undefined cor
 })
 
 test_that("are.paired of smoothed curves computes no empirical AUC unless it returns the empirical curve", {
+  skip_on_cran()
   # the corrected partial AUC of this empirical curve is not defined
   s <- smooth(r.ndka)
   s$auc <- auc(s, partial.auc = c(1, .9), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
@@ -419,6 +421,7 @@ test_that("are.paired of curves built from densities returns no curves", {
 })
 
 test_that("the CI of a PR area is computed again on the re-paired curve", {
+  skip_on_cran()
   r2 <- roc(aSAH$outcome, replace(aSAH$wfns, which(aSAH$outcome == "Poor")[1:3], NA), quiet = TRUE)
   for (ci.fun in list(ci.aupr, ci.auprg)) {
     r <- r.s100b

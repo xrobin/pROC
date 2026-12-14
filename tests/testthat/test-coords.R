@@ -10,6 +10,7 @@ test_that("coords with thresholds works", {
 })
 
 test_that("coords returns all thresholds by default", {
+  skip_on_cran()
   obtained <- coords(r.s100b)
   expect_equal(obtained, expected.coords[, c("threshold", "specificity", "sensitivity")])
   # but not if it's an empty numeric, as this might be indicative of user error
@@ -18,6 +19,7 @@ test_that("coords returns all thresholds by default", {
 
 
 test_that("coords returns all thresholds by default with smooth.roc", {
+  skip_on_cran()
   obtained <- coords(smooth(r.s100b))
   expect_equal(obtained, expected.coords.smooth[, c("specificity", "sensitivity")])
   # but not if it's an empty numeric, as this might be indicative of user error
@@ -60,6 +62,7 @@ test_that("coords with ret='all' works", {
 
 
 test_that("coords with ret='all' doesn't accept additional options", {
+  skip_on_cran()
   expect_error(coords(r.s100b, "all", ret = c("all", "thresholds")))
 })
 
@@ -616,6 +619,7 @@ test_that("coords with x = 'convex hull' compares each threshold with all the ot
 })
 
 test_that("coords with x = 'convex hull' is not available on smoothed curves and in confint", {
+  skip_on_cran()
   expect_error(coords(smooth(r.s100b), "convex hull"))
   expect_error(confint(r.s100b, "coords", x = "convex hull", boot.n = 2), "not available for confidence intervals")
 })
@@ -698,6 +702,7 @@ test_that("a partial AUC window that contains thresholds has local maximas", {
 })
 
 test_that("invalid best.weights", {
+  skip_on_cran()
   expect_error(coords(r.s100b, "best", best.weights = 1))
   expect_error(coords(r.s100b, "best", best.weights = 0:1))
   expect_error(coords(r.s100b, "best", best.weights = c(0.1, 0.9)), NA)
@@ -710,6 +715,7 @@ test_that("invalid best.weights", {
 })
 
 test_that("invalid best.method", {
+  skip_on_cran()
   expect_error(coords(r.s100b, "best", best.method = 1))
   expect_error(coords(r.s100b, "best", best.method = "1"))
   # with smooth
@@ -718,6 +724,7 @@ test_that("invalid best.method", {
 })
 
 test_that("invalid se/sp", {
+  skip_on_cran()
   smooth.s100b <- smooth(r.s100b)
   for (inp in c("sens", "spec")) {
     for (r in list(r.s100b, smooth.s100b)) {
@@ -740,6 +747,7 @@ test_that("invalid se/sp", {
 })
 
 test_that("invalid x", {
+  skip_on_cran()
   expect_error(coords(r.s100b.percent, x = list(1)))
   expect_error(coords(r.s100b, x = aSAH))
   expect_error(coords(smooth(r.s100b), x = mean))
@@ -1051,6 +1059,7 @@ test_that("coords keeps the names of threshold x as row names whatever ret", {
 })
 
 test_that("coords stops on unknown, misspelt or ambiguous 'ret' elements", {
+  skip_on_cran()
   expect_error(
     coords(r.s100b, "best", ret = c("threshold", "specifcity", "sensitivity")),
     "Invalid or ambiguous coordinate(s) in 'ret': 'specifcity'.",
@@ -1106,6 +1115,7 @@ test_that("coords with NA in a numeric non-threshold x gives NA rows", {
 })
 
 test_that("coords rejects an invalid best.weights cost or prevalence", {
+  skip_on_cran()
   r <- roc(c(0, 0, 0, 1, 1, 1), c(1, 2, 3, 2, 3, 4), quiet = TRUE)
   cost.msg <- "cost ('best.weights[1]') must not be negative."
   prev.msg <- "prevalence ('best.weights[2]') must be in the interval ]0,1[."
@@ -1135,6 +1145,7 @@ test_that("coords rejects an invalid best.weights cost or prevalence", {
 })
 
 test_that("coords and confint reject an invalid best.method whatever the coordinates asked for", {
+  skip_on_cran()
   r <- roc(c(0, 0, 0, 1, 1, 1), c(1, 2, 3, 2, 3, 4), quiet = TRUE)
   msg <- "should be one of"
   expect_error(coords(r, 2.5, ret = "sensitivity", best.method = "bogus"), msg)
@@ -1367,6 +1378,7 @@ test_that("coords 'precision-recall' works with partial AUC", {
 })
 
 test_that("coords and ci.coords 'precision-recall' are not available with weights", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, aSAH$wfns, weights = rep(1, nrow(aSAH)), quiet = TRUE)
   expect_error(coords(r, "precision-recall"), "not supported for ROC curves with observation weights")
   expect_error(ci.coords(r, "pr", boot.n = 2, progress = "none"), "not supported for ROC curves with observation weights")

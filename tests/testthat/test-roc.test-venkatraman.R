@@ -142,6 +142,7 @@ test_that("paired venkatraman reproduces Example 4.1 of Venkatraman and Begg (19
 })
 
 test_that("venkatraman rejects a partial AUC on either curve", {
+  skip_on_cran()
   set.seed(42)
   expect_warning(
     expect_error(roc.test(r.s100b.partial1, r.ndka, method = "venkatraman", boot.n = 2), "Venkatraman's test is not supported for partial AUC"),

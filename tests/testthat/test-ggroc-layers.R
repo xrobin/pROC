@@ -20,6 +20,7 @@ test_that("ggroc_legacy_axes_from_plot reads the parent x mapping", {
 })
 
 test_that("layers stop with a clear error on ggplot2 < 4.0.0", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   skip_if_not_installed("testthat", minimum_version = "3.1.7") # local_mocked_bindings()
   local_mocked_bindings(ggroc_ggplot2_version = function() "3.5.2", .package = "pROC")

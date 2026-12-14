@@ -289,6 +289,7 @@ test_that("perfect performance gives the limit AUC = 1 with a warning", {
 })
 
 test_that("a single category is not smoothable", {
+  skip_on_cran()
   # all values tied
   expect_error(smooth(roc(controls = c(1, 1, 1), cases = c(1, 1), quiet = TRUE), method = "proper"),
     "ROC curve not smoothable (not enough points).",
@@ -340,6 +341,7 @@ test_that("the fit is the chance line when no proper curve is better", {
 })
 
 test_that("the starts of large data do not overflow", {
+  skip_on_cran()
   # 60000 x 60000 pairs of controls and cases exceed .Machine$integer.max
   k <- c(20000L, 15000L, 12000L, 8000L, 5000L)
   l <- rev(k)

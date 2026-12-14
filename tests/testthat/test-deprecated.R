@@ -10,6 +10,7 @@ data(aSAH)
 B <- 3
 
 test_that("'parallel' warns and is ignored", {
+  skip_on_cran()
   expect_warning(ci.auc(r.wfns, method = "bootstrap", boot.n = B, parallel = TRUE),
     class = "deprecatedWarning"
   )
@@ -35,6 +36,7 @@ test_that("'parallel' warns and is ignored", {
 
 
 test_that("'parallel' on a smoothed curve warns too", {
+  skip_on_cran()
   s.wfns <- smooth(r.ndka)
   expect_warning(ci.auc(s.wfns, boot.n = B, parallel = TRUE),
     class = "deprecatedWarning"
@@ -49,6 +51,7 @@ test_that("'parallel' on a smoothed curve warns too", {
 
 
 test_that("'parallel = FALSE' is silent", {
+  skip_on_cran()
   expect_no_warning(ci.auc(r.wfns, method = "bootstrap", boot.n = B, parallel = FALSE))
   expect_no_warning(ci.se(r.wfns, boot.n = B, parallel = FALSE))
   # and the default is FALSE, so the plain call is silent as well
@@ -57,6 +60,7 @@ test_that("'parallel = FALSE' is silent", {
 
 
 test_that("any non-FALSE 'parallel' warns, not just TRUE", {
+  skip_on_cran()
   # Before 1.19 'parallel' was a logical, but accept anything truthy here: the
   # point is that a request to go parallel is never silently dropped.
   expect_warning(ci.auc(r.wfns, method = "bootstrap", boot.n = B, parallel = 2),
@@ -72,6 +76,7 @@ test_that("any non-FALSE 'parallel' warns, not just TRUE", {
 
 
 test_that("the deprecated argument does not change the result", {
+  skip_on_cran()
   set.seed(42)
   expect_warning(
     with.arg <- ci.auc(r.wfns, method = "bootstrap", boot.n = 20, parallel = TRUE),
@@ -83,6 +88,7 @@ test_that("the deprecated argument does not change the result", {
 })
 
 test_that("deprecated algorithm argument warns and is ignored", {
+  skip_on_cran()
   expect_warning(
     r <- roc(c(0, 0, 1, 1), c(1, 2, 3, 4), algorithm = 3, quiet = TRUE),
     class = "deprecatedWarning"

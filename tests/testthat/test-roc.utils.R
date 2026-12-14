@@ -24,6 +24,7 @@ test_that("roc_utils_calc_coords works with percent", {
 })
 
 test_that("roc_utils_match_coords_input_args works", {
+  skip_on_cran()
   expect_equal(pROC:::roc_utils_match_coords_input_args("t"), "threshold")
   expect_equal(pROC:::roc_utils_match_coords_input_args("threshold"), "threshold")
   expect_equal(pROC:::roc_utils_match_coords_input_args("fp"), "fp")

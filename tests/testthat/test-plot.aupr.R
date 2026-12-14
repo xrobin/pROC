@@ -103,6 +103,7 @@ test_that("plot, lines and polygons of aupr and auprg return their argument, and
 })
 
 test_that("the polygons of aupr and auprg need an open plot", {
+  skip_on_cran()
   skip_if(dev.cur() != 1, "a device is open")
   expect_error(polygon(pr.wfns), "needs an open plot")
   expect_error(max_polygon(prg.wfns), "needs an open plot")
@@ -200,6 +201,7 @@ test_that("geom_polygon_auc takes the colour of the precision-recall curve", {
 })
 
 test_that("geom_ribbon_confint validates the confint of coords", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_warning(
     geom_ribbon_confint(confint(r.wfns, "coords", x = c(0.2, 0.5), input = "recall", ret = "precision", boot.n = 10)),

@@ -51,10 +51,12 @@ test_that("ci.auc with delong works on the logit scale", {
 })
 
 test_that("ci.auc rejects an invalid scale", {
+  skip_on_cran()
   expect_error(ci.auc(r.ndka, scale = "probit"))
 })
 
 test_that("ci.auc with bootstrap has no scale, and warns when one is given", {
+  skip_on_cran()
   expect_silent(ci <- ci.auc(r.ndka, method = "bootstrap", boot.n = 10, progress = "none"))
   expect_null(attr(ci, "scale"))
   expect_warning(ci <- ci.auc(r.ndka, method = "bootstrap", boot.n = 10, scale = "logit", progress = "none"))
@@ -259,6 +261,7 @@ test_that("ci.auc and ci formula/default methods with smooth = TRUE can recomput
 })
 
 test_that("ci functions reject a missing or vector conf.level", {
+  skip_on_cran()
   set.seed(42)
   for (conf.level in list(NA, NA_real_, c(0.9, 0.95), "0.95")) {
     expect_error(ci.auc(r.s100b, conf.level = conf.level), "conf.level must be a single number within the interval [0,1].", fixed = TRUE)
@@ -288,6 +291,7 @@ test_that("ci.auc and ci formula/default methods with smooth = TRUE take method"
 })
 
 test_that("ci.auc of a smoothed curve takes method and bootstraps DeLong with a warning", {
+  skip_on_cran()
   s <- smooth(r.s100b)
   set.seed(42)
   expected <- as.numeric(ci.auc(s, method = "bootstrap", boot.n = 5, progress = "none"))

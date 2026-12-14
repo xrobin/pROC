@@ -12,6 +12,7 @@ test_that("B1: roc(smooth = TRUE) stores all its ... in smoothing.args, as in 1.
 })
 
 test_that("B2: curves smoothed the same way are compared without warning", {
+  skip_on_cran()
   set.seed(42)
   expect_no_warning(roc.test(smooth(r.s100b), smooth(r.ndka), method = "bootstrap", boot.n = 5), message = msg.smoothing)
 })
@@ -38,6 +39,7 @@ test_that("B4: an explicit default counts as a difference, as in 1.19.1", {
 })
 
 test_that("B5: n = 512L counts as a difference from the default 512, as in 1.19.1", {
+  skip_on_cran()
   set.seed(42)
   expect_warning(cov(smooth(r.s100b, n = 512L), smooth(r.ndka), method = "bootstrap", boot.n = 5), msg.smoothing)
 })

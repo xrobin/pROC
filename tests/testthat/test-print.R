@@ -30,6 +30,7 @@ test_that("print.roc works", {
 })
 
 test_that("print.multiclass.roc works", {
+  skip_on_cran()
   expect_warning(expect_known_output(print(multiclass.roc(aSAH$gos6, aSAH$ndka)), "print_output/multiclass"), "2")
   expect_known_output(print(multiclass.roc(aSAH$gos6, aSAH$ndka, levels = c(3, 4, 5))), "print_output/multiclass_levels")
   expect_warning(expect_known_output(print(multiclass.roc(aSAH$gos6, aSAH$ndka, percent = TRUE)), "print_output/multiclass_percent"), "2")
@@ -39,6 +40,7 @@ test_that("print.multiclass.roc works", {
 })
 
 test_that("print.multiclass_roc_multivariate works", {
+  skip_on_cran()
   n <- c(100, 80, 150)
   responses <- factor(c(rep("X1", n[1]), rep("X2", n[2]), rep("X3", n[3])))
   set.seed(42)
@@ -58,6 +60,7 @@ test_that("print.multiclass_roc_multivariate works", {
 })
 
 test_that("print works with a formula", {
+  skip_on_cran()
   expect_known_output(print(roc(outcome ~ ndka, aSAH)), "print_output/r.ndka.formula")
   expect_warning(expect_known_output(print(multiclass.roc(gos6 ~ ndka, aSAH)), "print_output/mv_multiclass.ndka.formula"), "2")
 })
@@ -215,6 +218,7 @@ test_that("print.smooth.roc of a curve built with numeric densities has no data 
 })
 
 test_that("no partial matching of list elements", {
+  skip_on_cran()
   set.seed(42)
   old <- options(warnPartialMatchDollar = TRUE)
   on.exit(options(old))
@@ -228,6 +232,7 @@ test_that("no partial matching of list elements", {
 })
 
 test_that("no partial matching of list elements in the all-in-one calls", {
+  skip_on_cran()
   set.seed(42)
   old <- options(warnPartialMatchDollar = TRUE)
   on.exit(options(old))

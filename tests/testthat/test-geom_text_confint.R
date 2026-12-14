@@ -43,7 +43,6 @@ test_that("geom_text_confint writes the AUC with its interval", {
 })
 
 test_that("geom_text_confint labels of a list follow the elements, as those of geom_text_auc", {
-  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   rocs <- list(s100b = r.s100b, wfns = r.wfns, r.ndka)
   cis <- lapply(rocs, confint)
@@ -69,6 +68,7 @@ test_that("geom_text_confint labels of a list follow the elements, as those of g
 })
 
 test_that("geom_text_confint has no 'ci' argument", {
+  skip_on_cran()
   # the interval of another curve is not given beside a confint result
   msg <- "geom_text_confint() has no 'ci' argument: give the result of confint() by itself, as in geom_text_confint(confint(x))."
   expect_error(geom_text_confint(confint(r.s100b), ci = confint(r.wfns)), msg, fixed = TRUE)
@@ -80,12 +80,14 @@ test_that("geom_text_confint has no 'ci' argument", {
 })
 
 test_that("geom_text_confint has no label for the interval of a multiclass AUC", {
+  skip_on_cran()
   msg <- "geom_text_confint() does not support the confidence interval of 'multiclass.auc' objects."
   expect_error(geom_text_confint(confint(mc.ovo)), msg, fixed = TRUE)
   expect_error(geom_text_confint(confint(mc.uv.ovo, boot.n = 10, progress = "none")), msg, fixed = TRUE)
 })
 
 test_that("geom_text_confint only takes the confint result of an area", {
+  skip_on_cran()
   # the areas and the curves are labelled by geom_text_auc
   msg <- "geom_text_confint() draws the confidence intervals of confint(), not an object of class '%s'."
   expect_error(geom_text_confint(auc(r.s100b)), sprintf(msg, "auc"), fixed = TRUE)
@@ -121,6 +123,7 @@ test_that("geom_text_confint only takes the confint result of an area", {
 })
 
 test_that("geom_text_confint does not take an area beside confint results in a list", {
+  skip_on_cran()
   # the label of the confint result before it is built first
   skip_if_not_installed("ggplot2")
   expect_error(

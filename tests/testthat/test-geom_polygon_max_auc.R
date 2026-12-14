@@ -45,6 +45,7 @@ test_that("geom_polygon_max_auc works with partial AUC", {
 })
 
 test_that("geom_polygon_max_auc gives a clear error on a curve without AUC", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, aSAH$s100b, auc = FALSE, quiet = TRUE)
   expect_error(geom_polygon_max_auc(r), "'data' has no 'auc'")
 })

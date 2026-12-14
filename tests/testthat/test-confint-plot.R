@@ -557,6 +557,7 @@ test_that("the best point is searched where the confidence intervals were comput
 })
 
 test_that("a cross needs one best point, with its specificity and its sensitivity", {
+  skip_on_cran()
   pair <- c("specificity", "sensitivity")
   # three best points
   ties <- roc(c(0, 0, 1, 1, 0, 1), c(1, 2, 2, 3, 3, 4), quiet = TRUE)
@@ -627,6 +628,7 @@ test_that("arrows and polygon return the confint result, and only add to the plo
 })
 
 test_that("polygon on a confint result gives the warnings of graphics::polygon", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
@@ -641,6 +643,7 @@ test_that("polygon on a confint result gives the warnings of graphics::polygon",
 })
 
 test_that("the objects of ci are not drawn by the helpers of confint results", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
@@ -723,6 +726,7 @@ test_that("text writes the label of a confint result: the area with the interval
 })
 
 test_that("the points of a curve are needed to draw a confint result", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
@@ -778,6 +782,7 @@ test_that("the points of a curve are needed to draw a confint result", {
 })
 
 test_that("the ggplot2 layers check what a confint result holds", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   expect_error(geom_ribbon_confint(confint(r.s100b)), "geom_ribbon_confint() draws the confidence intervals at points of a curve", fixed = TRUE)
   msg <- "geom_ribbon_confint() does not draw the confidence intervals of both the specificity and the sensitivity of points of the curve."

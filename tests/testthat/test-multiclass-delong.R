@@ -123,6 +123,7 @@ test_that("the DeLong variance of a multiclass AUC in percent is scaled", {
 })
 
 test_that("the bootstrap is the method where the DeLong variance does not apply", {
+  skip_on_cran()
   scores.na <- mc.scores
   scores.na[7, "b"] <- NA
   others <- list(

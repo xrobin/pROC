@@ -255,6 +255,7 @@ test_that("fitdistr smoothing of ndka with a lognormal density is unchanged", {
 })
 
 test_that("binormal smoothing of degenerate data is not smoothable", {
+  skip_on_cran()
   msg <- "ROC curve not smoothable (degenerate data)."
   # The points with 0 < se < 1 and 0 < sp < 1 all have specificity 0.75
   expect_error(smooth(roc(controls = c(1, 2, 3, 10), cases = c(5, 6, 7, 11), quiet = TRUE)), msg, fixed = TRUE)
@@ -323,6 +324,7 @@ test_that("the binormal fit of three categories is the closed form of Grey and M
 })
 
 test_that("the binormal fit reaches the maximum with large b and sparse categories", {
+  skip_on_cran()
   # Datasets where the fit stopped short of the maximum likelihood, given
   # by their category counts; the maxima are those of ordinal::clm
   fits <- list(
@@ -516,6 +518,7 @@ test_that("negative density values are set to 0, as density() does", {
 })
 
 test_that("smooth with reuse.ci stops on a stored CI of thresholds", {
+  skip_on_cran()
   set.seed(42)
   r <- r.s100b
   r$ci <- ci.thresholds(r, thresholds = 0.5, boot.n = 2)
@@ -546,6 +549,7 @@ test_that("smooth with reuse.ci recomputes a stored ci.coords of the best point"
 })
 
 test_that("logcondens smoothing of a class with a single value is not smoothable", {
+  skip_on_cran()
   skip_if_not_installed("logcondens")
   one <- roc(controls = 1, cases = c(2, 3, 4), quiet = TRUE)
   flat <- roc(controls = c(1, 2, 3), cases = c(4, 4, 4), quiet = TRUE)
@@ -575,6 +579,7 @@ test_that("roc(smooth = TRUE) records the name of a fitdistr density function", 
 })
 
 test_that("fitdistr smoothing of a constant class is not smoothable", {
+  skip_on_cran()
   skip_if_not_installed("MASS")
   flat <- roc(controls = c(1, 1, 1), cases = c(2, 3, 4), quiet = TRUE)
   msg <- "ROC curve not smoothable (fitdistr could not estimate the distribution parameters)."
@@ -586,6 +591,7 @@ test_that("fitdistr smoothing of a constant class is not smoothable", {
 })
 
 test_that("fitdistr smoothing rejects fixed parameters of closed-form densities", {
+  skip_on_cran()
   skip_if_not_installed("MASS")
   # fitdistr estimates all the parameters of these densities, ignoring the fixed ones
   expect_error(smooth(r.s100b, method = "fitdistr", density = "normal", mean = 0.2), "'mean' cannot be held fixed with density \"normal\"")

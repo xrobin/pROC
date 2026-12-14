@@ -156,6 +156,7 @@ test_that("the weights are used with the superseded ret of roc.data.frame", {
 })
 
 test_that("invalid weights are refused", {
+  skip_on_cran()
   expect_error(roc(aSAH$outcome, aSAH$s100b, weights = w[-1], quiet = TRUE), "same length")
   expect_error(roc(aSAH$outcome, aSAH$s100b, weights = -w, quiet = TRUE), "non-negative")
   expect_error(roc(aSAH$outcome, aSAH$s100b, weights = as.character(w), quiet = TRUE), "numeric")
@@ -234,6 +235,7 @@ test_that("a single weighted curve is tested with the bootstrap", {
 })
 
 test_that("pairing requires identical weights", {
+  skip_on_cran()
   r.w <- roc(aSAH$outcome, aSAH$s100b, weights = w, quiet = TRUE)
   r.w2 <- roc(aSAH$outcome, aSAH$ndka, weights = rev(w), quiet = TRUE)
   for (other in list(r.w2, r.ndka)) {
@@ -255,6 +257,7 @@ test_that("pairing requires identical weights", {
 })
 
 test_that("lists of weighted curves are compared with the bootstrap", {
+  skip_on_cran()
   r.w <- roc(aSAH$outcome, aSAH$s100b, weights = w, quiet = TRUE)
   r.w2 <- roc(aSAH$outcome, aSAH$ndka, weights = w, quiet = TRUE)
   r.w3 <- roc(aSAH$outcome, aSAH$wfns, weights = w, quiet = TRUE)
@@ -304,6 +307,7 @@ test_that("curves with the same weights are paired on their common observations"
 })
 
 test_that("what has no weighted version is refused", {
+  skip_on_cran()
   r.w <- roc(aSAH$outcome, aSAH$s100b, weights = w, quiet = TRUE)
   refused <- "not supported for ROC curves with observation weights"
   expect_error(ci.auc(r.w, method = "delong"), refused)

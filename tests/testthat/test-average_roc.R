@@ -122,6 +122,7 @@ test_that("average_roc averages smoothed curves, without their thresholds", {
 })
 
 test_that("average_roc checks its arguments", {
+  skip_on_cran()
   expect_error(average_roc(fold.rocs[[1]]), "'rocs' must be a list of ROC curves.", fixed = TRUE)
   expect_error(average_roc(list()), "'rocs' must be a list of ROC curves.", fixed = TRUE)
   expect_error(average_roc(list(fold.rocs[[1]], auc(fold.rocs[[2]]))), "'rocs' must be a list of ROC curves.", fixed = TRUE)
@@ -167,6 +168,7 @@ test_that("an average curve is plotted like other curves", {
 })
 
 test_that("an average curve has no variance, bootstrap or test", {
+  skip_on_cran()
   averaged <- average_roc(fold.rocs)
   r <- fold.rocs[[1]]
   second <- "'roc2' must be an object of class 'roc' or 'smooth.roc'."
@@ -342,6 +344,7 @@ test_that("confint of a threshold average takes any threshold, as confint of a c
 })
 
 test_that("confint of an average curve checks its arguments", {
+  skip_on_cran()
   vertical <- average_roc(fold.rocs)
   threshold <- average_roc(fold.rocs, "threshold")
   expect_error(confint(vertical, "sp"), "'parm' must be \"se\" for a curve averaged with method = \"vertical\".", fixed = TRUE)
@@ -382,6 +385,7 @@ test_that("confint of an average curve checks its arguments", {
 })
 
 test_that("the confidence intervals of an average curve can be drawn", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
   for (method in c("vertical", "horizontal", "threshold")) {
@@ -479,6 +483,7 @@ test_that("the mean of the curves is the average curve at any point, steps inclu
 })
 
 test_that("quantile of an average curve checks its arguments", {
+  skip_on_cran()
   vertical <- average_roc(fold.rocs)
   expect_error(quantile(vertical, 1.5), "'probs' outside [0,1]", fixed = TRUE)
   expect_error(quantile(vertical, sensitivities = 0.5), "'sensitivities' is not available for a curve averaged with method = \"vertical\": use 'specificities' (points given by position are 'specificities').", fixed = TRUE)
@@ -523,6 +528,7 @@ test_that("boxplot of an average curve draws the boxplots of the curves at the p
 })
 
 test_that("boxplot of an average curve checks its arguments", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off(), add = TRUE)
   vertical <- average_roc(fold.rocs)

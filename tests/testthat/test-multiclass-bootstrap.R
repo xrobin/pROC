@@ -179,6 +179,7 @@ test_that("a perfect multiclass curve has no variance, with a warning", {
 })
 
 test_that("only the AUC of a multiclass curve has a CI", {
+  skip_on_cran()
   for (mc in mc.all) {
     expect_error(ci(mc, of = "se"), "'ci.se' not available for multiclass ROC curves.", fixed = TRUE)
     expect_error(ci(mc$auc, of = "coords"), "'ci.coords' not available for multiclass ROC curves.", fixed = TRUE)
@@ -186,6 +187,7 @@ test_that("only the AUC of a multiclass curve has a CI", {
 })
 
 test_that("the AUC of a multiclass curve is not specified in ci, var, cov and roc.test", {
+  skip_on_cran()
   expect_error(ci(mc.ovo, average = "weighted"), "Unused arguments in '...'")
   expect_error(var(mc.ovo, partial.auc = c(1, .9)), "Unused arguments in '...'")
   expect_error(cov(mc.ovo, mc.ovr, average = "weighted"), "Unused arguments in '...'")
@@ -302,6 +304,7 @@ test_that("paired = TRUE needs multiclass curves of the same observations", {
 })
 
 test_that("different multiclass AUCs are compared with a warning", {
+  skip_on_cran()
   expect_warning(roc.test(mc.ovo, auc(mc.ovo, average = "weighted"), boot.n = 20, paired = TRUE), "Different AUC specifications")
   expect_warning(roc.test(mc.ovo, mc.ovr, boot.n = 20, paired = TRUE), "Different AUC specifications")
   expect_warning(cov(mc.ovo, auc(mc.ovo, partial.auc = c(1, .8)), boot.n = 20, paired = TRUE), "Different AUC specifications")

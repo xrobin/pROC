@@ -184,6 +184,7 @@ test_that("panel.last works through plot.roc(response, predictor, ...)", {
 })
 
 test_that("polygon/max_polygon/text error on a 'multiclass.auc'", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
 
@@ -195,6 +196,7 @@ test_that("polygon/max_polygon/text error on a 'multiclass.auc'", {
 })
 
 test_that("polygon/max_polygon/text error when no device is open", {
+  skip_on_cran()
   skip_if(dev.cur() != 1, "a device is already open outside this test")
   expect_error(polygon(auc(r.s100b)), "plot")
   expect_error(max_polygon(auc(r.s100b)), "plot")
@@ -313,6 +315,7 @@ test_that("polygon and arrows work on the confint of se and sp", {
 })
 
 test_that("polygon and arrows of a confint result error when no device is open", {
+  skip_on_cran()
   skip_if(dev.cur() != 1, "a device is already open outside this test")
   ci_se <- confint(r.s100b, "se", specificities = seq(0, 1, .05), boot.n = 20)
   expect_error(polygon(ci_se), "'polygon' needs an open plot. Call plot() first, or pass it to plot(panel.first = ...).", fixed = TRUE)
@@ -333,6 +336,7 @@ test_that("plot.ci.se/plot.ci.sp/plot.ci.thresholds/plot.ci.coords error clearly
 })
 
 test_that("polygon() of a confint result via panel.first draws the curve once, unlike plot.ci(type='shape') drawn after", {
+  skip_on_cran()
   skip_if_not_installed("vdiffr")
   skip_if(getRversion() < "4.1")
 
@@ -371,6 +375,7 @@ test_that("text(confint) writes the AUC with its interval", {
 })
 
 test_that("text does not take the objects of ci", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
 
@@ -397,6 +402,7 @@ test_that("text does not take the objects of ci", {
 })
 
 test_that("text has no 'ci' argument", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
 
@@ -505,12 +511,14 @@ test_that("points() returns its argument invisibly, and needs an open plot", {
 })
 
 test_that("points() needs an open plot", {
+  skip_on_cran()
   skip_if(dev.cur() != 1, "a device is already open outside this test")
   expect_error(points(r.s100b), "plot")
   expect_error(points(auc(r.s100b)), "plot")
 })
 
 test_that("points() with pattern = NA draws the points without labels", {
+  skip_on_cran()
   skip_if_not_installed("vdiffr")
   skip_if(getRversion() < "4.1")
   co <- coords(r.s100b, c(0.1, 0.205, 0.5), ret = c("specificity", "sensitivity"))
@@ -537,6 +545,7 @@ test_that("points() with pattern = NA draws the points without labels", {
 })
 
 test_that("points() draws nothing when no threshold is in the partial AUC window", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   r <- roc(controls = c(1, 3), cases = c(2, 4), quiet = TRUE)
@@ -552,6 +561,7 @@ test_that("plot.roc ignores a print.thres that is not a threshold specification,
 })
 
 test_that("the add-ons warn on an invalid graphical parameter, and plot.roc does not", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)

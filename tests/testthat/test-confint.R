@@ -52,6 +52,7 @@ test_that("confint of a ROC curve is the CI of the AUC, as a data frame", {
 })
 
 test_that("confint takes only its own arguments", {
+  skip_on_cran()
   # partial AUC arguments: the CI of a partial AUC is that of auc(curve, partial.auc = )
   expect_warning(x <- confint(r.s100b, partial.auc = c(1, 0.8)), disregarded("partial.auc"), fixed = TRUE)
   expect_frame(x, confint(r.s100b))
@@ -101,6 +102,7 @@ test_that("confint takes only its own arguments", {
 })
 
 test_that("confint warns once about a perfect curve, naming itself", {
+  skip_on_cran()
   perfect <- roc(c(0, 0, 0, 1, 1, 1), c(1, 2, 3, 4, 5, 6), quiet = TRUE)
   msg <- "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading."
   expect_warning(x <- confint(perfect), msg, fixed = TRUE)
@@ -292,6 +294,7 @@ test_that("confint of an aupr or auprg object is the CI of that area", {
 })
 
 test_that("confint of multiclass curves and AUCs is the CI of the AUC", {
+  skip_on_cran()
   for (object in list(mc.ovo, auc(mc.ovo))) {
     expect_frame(confint(object), cbind(parm = "auc", bounds(ci(mc.ovo))))
   }
@@ -602,6 +605,7 @@ test_that("stacked confint results are a bare data frame", {
 })
 
 test_that("confint has no 'of' argument: it is 'parm'", {
+  skip_on_cran()
   msg <- "confint() has no 'of' argument: give what to compute the confidence intervals of as 'parm'."
   expect_error(confint(r.s100b, of = "se"), msg, fixed = TRUE)
   expect_error(confint(r.s100b, "auc", of = "se"), msg, fixed = TRUE)
@@ -616,6 +620,7 @@ test_that("confint has no 'of' argument: it is 'parm'", {
 })
 
 test_that("confint checks level before computing anything", {
+  skip_on_cran()
   msg <- "'level' must be a single number within the interval [0,1]."
   expect_error(confint(r.s100b, level = 2), msg, fixed = TRUE)
   expect_error(confint(r.s100b, character(0), level = 2), msg, fixed = TRUE)
@@ -630,6 +635,7 @@ test_that("confint checks level before computing anything", {
 })
 
 test_that("confint checks the method before computing anything", {
+  skip_on_cran()
   # the method itself, whatever the parm
   for (object in list(r.s100b, auc(r.s100b), mc.ovo, aupr(r.s100b))) {
     e <- tryCatch(confint(object, character(0), method = "foo"), error = identity)

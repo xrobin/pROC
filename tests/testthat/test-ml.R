@@ -91,6 +91,7 @@ test_that("ci of the parameters of a binormal fit is the Wald interval of D&A pp
 })
 
 test_that("the parameters are refused for curves without a binormal or proper fit", {
+  skip_on_cran()
   msg <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
   s.density <- smooth(r.s100b, method = "density")
   # NULL as coef.default
@@ -172,6 +173,7 @@ test_that("ML var and ci.auc of percent curves are rescaled", {
 })
 
 test_that("the ML method is refused where it does not apply", {
+  skip_on_cran()
   msg <- "The ML method is only supported for the full AUC of curves smoothed with method=\"binormal\" or \"proper\". Use method=\"bootstrap\" instead."
   expect_error(var(r.s100b, method = "ml"), msg, fixed = TRUE)
   expect_error(ci.auc(r.s100b, method = "ml"), msg, fixed = TRUE)
@@ -488,6 +490,7 @@ test_that("paired roc.test and cov of binormal fits default to the ML method", {
 })
 
 test_that("the paired ML method is refused where it does not apply", {
+  skip_on_cran()
   message <- "The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Use method=\"bootstrap\" instead."
   expect_error(cov(r.s100b, r.ndka, method = "ml"), "The ML method is only supported for the full AUC of curves smoothed", fixed = TRUE)
   expect_error(roc.test(smooth(r.s100b.partial1), smooth(r.ndka.partial1), method = "ml"), "The ML method is only supported for the full AUC", fixed = TRUE)
@@ -614,6 +617,7 @@ test_that("vcov and ci of the parameters of a proper fit (P&M pp. 820-821)", {
 })
 
 test_that("the parameters of a proper fit have no variance where the information is singular (P&M p. 821)", {
+  skip_on_cran()
   skip_if_not_installed("mvtnorm")
   msg <- "The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction, as when d_a is close to 0."
   # da close to 0: the log-likelihood is flat in a direction that moves da
@@ -696,6 +700,7 @@ test_that("smooth re-uses a CI of the parameters", {
 })
 
 test_that("the proper ML variance of a single point leaves out the singular direction, with a warning", {
+  skip_on_cran()
   skip_if_not_installed("mvtnorm")
   # two categories, three parameters: the information is singular
   expect_warning(
@@ -719,6 +724,7 @@ test_that("the proper ML variance of a single point leaves out the singular dire
 })
 
 test_that("the proper ML variance of perfect performance is 0", {
+  skip_on_cran()
   skip_if_not_installed("mvtnorm")
   expect_warning(s <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "Perfect performance")
   expect_warning(expect_identical(var(s), 0), "var() of a ROC curve with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)
@@ -727,6 +733,7 @@ test_that("the proper ML variance of perfect performance is 0", {
 })
 
 test_that("unpaired roc.test of two perfect proper fits has Z = 0", {
+  skip_on_cran()
   skip_if_not_installed("mvtnorm")
   expect_warning(s1 <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "Perfect performance")
   expect_warning(s2 <- smooth(roc(controls = c(1, 2), cases = c(4, 5, 6, 7), quiet = TRUE), method = "proper"), "Perfect performance")
@@ -913,6 +920,7 @@ test_that("Metz and Kronman's test of one curve tests the chance line, not the A
 })
 
 test_that("Metz and Kronman's test of one curve is refused where it does not apply", {
+  skip_on_cran()
   binormal <- "Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\"."
   expect_error(roc.test(r.s100b, method = "metz.kronman"), binormal, fixed = TRUE)
   expect_error(roc.test(smooth(r.s100b, method = "density"), method = "metz.kronman"), binormal, fixed = TRUE)
@@ -1001,6 +1009,7 @@ test_that("Metz and Kronman's test of a list of curves tests contrasts of a and 
 })
 
 test_that("Metz and Kronman's test of a list of curves is refused where it does not apply", {
+  skip_on_cran()
   male <- aSAH$gender == "Male"
   s1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE))
   s2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE))

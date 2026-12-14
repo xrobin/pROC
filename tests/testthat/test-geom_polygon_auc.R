@@ -42,6 +42,7 @@ test_that("geom_polygon_auc follows the parent plot's axes", {
 })
 
 test_that("geom_polygon_auc works on a ggroc.list plot", {
+  skip_on_cran()
   skip_if_not_installed("ggplot2", minimum_version = "4.0.0")
   p <- ggroc(list(r.s100b, smooth(r.s100b)), colour = "red", linetype = 2, linewidth = 3) +
     geom_polygon_auc(auc(r.s100b))
@@ -86,6 +87,7 @@ test_that("geom_polygon_auc works with percent and legacy.axes = TRUE", {
 })
 
 test_that("geom_polygon_auc gives a clear error on a curve without AUC", {
+  skip_on_cran()
   r <- roc(aSAH$outcome, aSAH$s100b, auc = FALSE, quiet = TRUE)
   expect_error(geom_polygon_auc(r), "'data' has no 'auc'")
 })

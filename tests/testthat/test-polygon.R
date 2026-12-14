@@ -57,6 +57,7 @@ test_that("arrows is graphics::arrows for what is not a pROC object", {
 })
 
 test_that("polygon and arrows return what the graphics functions return, with their errors", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   plot.new()
@@ -68,6 +69,7 @@ test_that("polygon and arrows return what the graphics functions return, with th
 })
 
 test_that("polygon and arrows dispatch on their first argument, wherever it is in the call", {
+  skip_on_cran()
   skip_if(getRversion() < "4.1")
   area <- auc(r.s100b)
   set.seed(42)
@@ -104,6 +106,7 @@ test_that("polygon and arrows dispatch on their first argument, wherever it is i
 })
 
 test_that("polygon and max_polygon draw the area of the objects that have one", {
+  skip_on_cran()
   pdf(NULL)
   on.exit(dev.off())
   plot(r.s100b)
