@@ -242,19 +242,33 @@ roc_utils_pair <- function(rocs, na.action, reuse.auc = TRUE, reuse.ci = FALSE, 
   lost <- any(vapply(seq_along(curves), function(i) {
     sum(!is.na(positions[, i])) < length(curves[[i]]$controls) + length(curves[[i]]$cases)
   }, logical(1)))
+  if (lost) {
+    # The rows of the original response that each curve keeps. The curves
+    # that share the response of the first one are built again on the rows
+    # any of them keeps, each without those it does not keep (missing
+    # predictor), so that their responses stay identical.
+    keep <- lapply(seq_along(curves), function(i) {
+      rows <- roc_utils_observation_rows(curves[[i]])
+      sort(c(rows$controls[stats::na.omit(positions[!case, i])], rows$cases[stats::na.omit(positions[case, i])]))
+    })
+    shared <- vapply(curves, function(curve) {
+      identical(unname(curve$original.response), unname(curves[[1]]$original.response))
+    }, logical(1))
+    shared.rows <- sort(unique(unlist(keep[shared])))
+  }
   paired <- lapply(seq_along(rocs), function(i) {
     input <- if (inherits(rocs[[i]], c("auc", "aupr", "auprg"))) roc_utils_curve_of_area(rocs[[i]]) else rocs[[i]]
     smoothed <- if (inherits(input, "smooth.roc")) input
     curve <- curves[[i]]
-    kept <- list(controls = stats::na.omit(positions[!case, i]), cases = stats::na.omit(positions[case, i]))
     if (!lost) {
       return(take.auc(if (is.null(smoothed)) curve else if (reuse.smooth) smoothed else with.ci(with.auc(curve, smoothed), smoothed), rocs[[i]]))
     }
-    rows <- roc_utils_observation_rows(curve)
-    keep <- sort(c(rows$controls[kept$controls], rows$cases[kept$cases]))
-    rebuilt <- roc(curve$original.response[keep], curve$original.predictor[keep],
-      levels = curve$levels, percent = curve$percent, na.rm = FALSE, direction = curve$direction,
-      weights = curve$original.weights[keep]
+    rows <- if (shared[i]) shared.rows else keep[[i]]
+    predictor <- curve$original.predictor
+    predictor[setdiff(rows, keep[[i]])] <- NA
+    rebuilt <- roc(curve$original.response[rows], predictor[rows],
+      levels = curve$levels, percent = curve$percent, na.rm = TRUE, direction = curve$direction,
+      weights = curve$original.weights[rows]
     )
     # Print the data as the input curve, not as the expressions above
     for (field in c("call", "predictor.name", "response.name", "response.given")) {

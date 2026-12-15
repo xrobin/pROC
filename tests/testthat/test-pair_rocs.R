@@ -139,3 +139,18 @@ test_that("paired.na.action in every paired function", {
   expect_error(power.roc.test(r.s100b.na, r.ndka.na, paired.na.action = NULL), msg, fixed = TRUE)
   expect_error(roc.test(list(r.s100b.na, r.ndka.na), paired.na.action = NA), msg, fixed = TRUE)
 })
+
+test_that("curves built again by a paired.na.action that keeps some missing values can be paired again", {
+  skip_on_cran()
+  # drops the first patient only: the curves stay partially paired
+  drop1 <- function(d) d[-1, , drop = FALSE]
+  pair <- pair_rocs(r.s100b.na, r.ndka.na, na.action = drop1)
+  expect_true(are.paired(pair$rocs[[1]], pair$rocs[[2]]))
+  expect_identical(pair_rocs(pair$rocs[[1]], pair$rocs[[2]])[c("cases", "controls")], pair[c("cases", "controls")])
+  without1 <- function(x) roc(aSAH$outcome[-1], x[-1], quiet = TRUE)
+  numbers <- function(res) unlist(res[c("ncases", "ncontrols", "power")])
+  expect_equal(
+    numbers(power.roc.test(r.s100b.na, r.ndka.na, paired.na.action = drop1, power = 0.9)),
+    numbers(power.roc.test(without1(s100b.na), without1(ndka.na), power = 0.9))
+  )
+})
