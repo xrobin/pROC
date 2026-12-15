@@ -1890,7 +1890,7 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
   if (method == "ml") {
     if (x$paired) {
       # Two paired curves: the AUCs and the covariance matrix of their paired fit
-      fit <- binormal_paired_fit(x$rocs[[1]], x$rocs[[2]], x$curves[[1]]$binormal, x$curves[[2]]$binormal)
+      fit <- binormal_paired_fit(x$rocs[[1]], x$rocs[[2]], x$curves[[1]]$binormal, x$curves[[2]]$binormal, x$pairing)
       theta <- fit$auc * scale
       S <- fit$vcov * tcrossprod(scale)
       W <- chol(S)

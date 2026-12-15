@@ -363,6 +363,18 @@ roc_utils_resample_idx <- function(roc, stratified) {
 # Curves that hold the same patients get the indices of
 # roc_utils_resample_idx().
 roc_utils_resample_paired_idx <- function(pairing, stratified) {
+  if (pairing$complete) {
+    # every patient in every curve, at the same position in each
+    idx <- if (stratified) {
+      list(
+        controls = sample.int(nrow(pairing$controls), replace = TRUE),
+        cases = sample.int(nrow(pairing$cases), replace = TRUE)
+      )
+    } else {
+      list(observations = sample.int(nrow(pairing$controls) + nrow(pairing$cases), replace = TRUE))
+    }
+    return(rep(list(idx), ncol(pairing$cases)))
+  }
   held <- function(positions, rows, k) {
     idx <- positions[rows, k]
     idx[!is.na(idx)]
@@ -382,11 +394,13 @@ roc_utils_resample_paired_idx <- function(pairing, stratified) {
 }
 
 # 'pairing' (roc_utils_pair) of the curves 'rocs' with, for a resample that is
-# not stratified, 'observations': the positions of the observations of each
+# not stratified (and some patients missing from some curves), 'observations': the positions of the observations of each
 # patient in the predictor of each curve, in the order of the predictor of
 # the first curve
+# 'complete': every patient in every curve, at the same position in each.
 roc_utils_pairing_for_resampling <- function(rocs, pairing, stratified) {
-  if (stratified) {
+  pairing$complete <- !anyNA(unlist(pairing))
+  if (stratified || pairing$complete) {
     return(pairing)
   }
   positions <- vapply(seq_along(rocs), function(k) {

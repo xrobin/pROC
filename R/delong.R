@@ -94,13 +94,15 @@ delong.paired.calculations <- function(roc1, roc2, pairing) {
 # With 'pairing' (the positions of the observations of each patient in the
 # curves, roc_utils_pair), the curves can lack some patients (partially
 # paired): S is that of Zhou and Gatsonis (1996), p. 1690 (delong_partial),
-# the same as above if the curves hold the same patients. No factor W, but
+# the same as above if the curves hold the same patients (computed as
+# above: every patient in every curve holds the same position). No factor
+# W, but
 # absS, S computed from the placements before centring and in absolute
 # value: the size of the terms that S is the difference of.
 delong.cov <- function(rocs, factor = TRUE, pairing = NULL) {
   V <- lapply(rocs, delongPlacements)
   theta <- vapply(V, `[[`, numeric(1), "theta")
-  if (!is.null(pairing)) {
+  if (!is.null(pairing) && anyNA(unlist(pairing))) {
     terms <- delong_partial(V, pairing)
     S <- terms$cases$xi * terms$cases$scale / terms$cases$n + terms$controls$xi * terms$controls$scale / terms$controls$n
     absS <- terms$cases$abs.xi * terms$cases$scale / terms$cases$n + terms$controls$abs.xi * terms$controls$scale / terms$controls$n

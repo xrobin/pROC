@@ -687,7 +687,7 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, pairing, ..
     # roc.test compares the AUCs of the paired fit to all the observations,
     # with the covariance matrix that cov12 comes from: cov fitted the same
     # observations, and warned
-    fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, warn = FALSE)
+    fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing, warn = FALSE)
     auc <- fit$auc
     # n * var is that of a study with the same proportions of paired and
     # unpaired controls and cases: the expected information is a sum of
@@ -742,7 +742,13 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, pairing, ..
 # cases, and M n_kl / (n_k n_l) = q_kl / (q_k q_l kappa) with those q of the
 # controls.
 delong_cov_per_case <- function(roc1, roc2, pairing, kappa) {
-  terms <- delong_partial(lapply(list(roc1, roc2), delongPlacements), pairing)
+  V <- lapply(list(roc1, roc2), delongPlacements)
+  if (!anyNA(unlist(pairing))) {
+    # every patient in both curves: the structural components
+    covariance <- stats::cov(V[[1]]$X, V[[2]]$X) + stats::cov(V[[1]]$Y, V[[2]]$Y) / kappa
+    return(matrix(c(var_per_case_delong(roc1, kappa), covariance, covariance, var_per_case_delong(roc2, kappa)), 2))
+  }
+  terms <- delong_partial(V, pairing)
   terms$cases$xi * terms$cases$scale + terms$controls$xi * terms$controls$scale / kappa
 }
 

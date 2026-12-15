@@ -268,10 +268,12 @@ roc_utils_pair <- function(rocs, na.action, reuse.auc = TRUE, reuse.ci = FALSE, 
     take.auc(with.ci(with.auc(rebuilt, source), source), rocs[[i]])
   })
   # The positions in the curves built again: their rank among those kept
-  for (i in seq_along(rocs)) {
-    for (class in list(!case, case)) {
-      kept <- positions[class, i]
-      positions[class, i] <- match(kept, sort(kept))
+  if (lost) {
+    for (i in seq_along(rocs)) {
+      for (class in list(!case, case)) {
+        kept <- positions[class, i]
+        positions[class, i] <- match(kept, sort(kept))
+      }
     }
   }
   list(rocs = paired, cases = positions[case, , drop = FALSE], controls = positions[!case, , drop = FALSE])

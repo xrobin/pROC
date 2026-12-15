@@ -218,7 +218,9 @@ cov.roc <- function(roc1, roc2,
     cov <- cov_roc_obuchowski(roc_utils_unpercent(roc1), roc_utils_unpercent(roc2)) / length(roc1$cases) * scale
   } else if (method == "ml") {
     # the fit to all the observations of the curves, paired or not
-    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)$vcov[1, 2] * scale
+    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal,
+      attr(rocs.are.paired, "pairing")
+    )$vcov[1, 2] * scale
   } else { # method == "bootstrap"
     cov <- bootstrap.cov(roc1, roc2, attr(rocs.are.paired, "pairing"), boot.n, boot.stratified, boot.return, smoothing.args,
       progress = progress, cl = cl
