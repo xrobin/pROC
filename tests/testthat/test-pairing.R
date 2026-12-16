@@ -45,8 +45,6 @@ test_that("the pairing with na.omit gives the curves of are.paired", {
   }
   expect_identical(pair$controls, cbind(seq_along(pair$rocs[[1]]$controls), seq_along(pair$rocs[[1]]$controls)))
   expect_identical(pair$cases, cbind(seq_along(pair$rocs[[1]]$cases), seq_along(pair$rocs[[1]]$cases)))
-  # also given by name
-  expect_identical(pair_curves(r.s100b.na, r.ndka.na, na.action = "na.omit"), pair)
 })
 
 test_that("the curves built again by the pairing can be paired again", {

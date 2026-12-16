@@ -113,7 +113,7 @@ are.paired(roc1, roc3) # FALSE
 complete <- complete.cases(aSAH.copy[c("outcome", "s100b", "ndka")])
 paired.roc1 <- smooth(roc(aSAH.copy$outcome[complete], aSAH.copy$s100b[complete]))
 paired.roc2 <- roc(aSAH.copy$outcome[complete], aSAH.copy$ndka[complete])
-# Compare them on the observations of both curves
+# Or compare roc1 and roc2 on the observations of both curves
 roc.test(roc1, roc2, paired.na.action = na.omit)
 }
 

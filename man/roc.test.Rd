@@ -144,7 +144,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     partially paired curves (with different missing values),
     \code{\link{na.omit}} only those of the patients in every curve, and
     \code{\link{na.fail}} stops if a curve lacks a patient that another
-    curve has. Curves that lose patients are built again without them.
+    curve has. If a curve loses patients, every curve is built again on
+    those left.
     Ignored for unpaired curves.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
