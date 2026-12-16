@@ -50,12 +50,12 @@
 \S3method{cov}{multiclass.roc}(roc1, roc2, method = c("delong", "bootstrap"),
   boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, ...)
+  cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{multiclass.roc}(roc1, roc2, method = c("delong", "bootstrap"),
   alternative = c("two.sided", "less", "greater"), paired = NULL,
   boot.n = 2000, boot.stratified = TRUE,
   progress = getOption("pROCProgress", interactive()), conf.level = 0.95,
-  cl = NULL, ...)
+  cl = NULL, paired.na.action = na.pass, ...)
 \S3method{are.paired}{multiclass.roc}(roc1, roc2, ...)
 }
 
@@ -93,6 +93,11 @@
     \sQuote{Details}). With \code{NULL} (default) it is detected with
     \code{are.paired}.
   }
+  \item{paired.na.action}{for paired curves, the patients compared:
+    those of either curve with \code{\link{na.pass}} (default), those of
+    both curves with \code{\link{na.omit}}, as in \code{\link{roc.test}}
+    (see \sQuote{Paired curves}).
+  }
   \item{progress, cl}{the progress bar and the cluster of the
     bootstrap, as in \code{\link[=confint.roc]{confint}}.
   }
@@ -112,6 +117,13 @@
   \eqn{1/(n_i n_j)}{1/(n_i n_j)}, with \eqn{n_i} the number of
   observations of a class. With two classes and complementary columns,
   such as probabilities, it is the variance of DeLong.
+  With patients missing in one of two paired curves, the covariance of
+  each class is computed from the placements of the observations in both
+  curves, as Zhou and Gatsonis (1996, p. 1690) do for two ROC curves:
+  \eqn{n_{12}/(n_1 n_2)}{n12 / (n1 n2)} times the sum of the products of
+  their centred placements divided by \eqn{n_{12}-1}{n12 - 1}, with
+  \eqn{n_{12}}{n12} the observations of the class in both curves and
+  \eqn{n_1}{n1}, \eqn{n_2}{n2} those in each curve.
 
   \code{confint} returns the normal confidence interval of \eqn{M} with
   this variance, on the \code{scale} described in
@@ -152,13 +164,14 @@
 
   \subsection{Paired curves}{
   Two multiclass curves are paired if they were built on the same
-  response with the same levels and the same weights. As for two ROC
-  curves, they are then
-  compared on the observations they share: if one has observations
-  that are missing in the other, both are built again without them,
-  with the same directions. Curves without a shared observation in one
-  of the classes are not paired.
-  Paired curves are resampled together. The covariance of unpaired
+  response with the same levels and the same weights, and share
+  observations of every class. As for two ROC curves, they are then
+  compared on all their observations: paired curves are resampled
+  together, on the patients of either curve, each curve with those it
+  holds. With \code{paired.na.action = na.omit}, they are compared on
+  the observations they share: if one has observations that are missing
+  in the other, both are built again without them, with the same
+  directions. The covariance of unpaired
   curves is 0. A multiclass curve is never paired with a ROC curve.
   }
 }
@@ -187,6 +200,11 @@
   multi-class ROC analysis: A nonparametric approach''.
   \emph{Neurocomputing} \bold{583}, 127520. DOI:
   \doi{10.1016/j.neucom.2024.127520}.
+
+  Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
+  comparing correlated ROC curves using incomplete data''.
+  \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
+  \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
 }
 
 \seealso{

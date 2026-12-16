@@ -128,11 +128,12 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
                                             alternative = c("two.sided", "less", "greater"),
                                             paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                                             progress = getOption("pROCProgress", interactive()),
-                                            conf.level = 0.95, cl = NULL, ...) {
+                                            conf.level = 0.95, cl = NULL, paired.na.action = na.pass, ...) {
   chkDots(...)
   roc_utils_pr_method(method)
   alternative <- match.arg(alternative)
   paired <- roc_utils_check_paired(paired)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   roc_test_check_conf_level(conf.level)
   boot.n <- roc_utils_check_boot_n(boot.n)
   progress <- roc_utils_normalise_progress(progress)
@@ -156,14 +157,14 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     htest$statistic <- c(D = roc_test_normal_stat(d - unname(htest$null.value), sig))
     htest$roc1 <- roc
   } else {
-    x <- roc_utils_pr_pair(roc1, roc2, paired, "roc.test")
+    x <- roc_utils_pr_pair(roc1, roc2, paired, "roc.test", paired.na.action)
     if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
       warning("roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
     }
     # Test on fractions, as roc.test.roc: the estimates on the scale of their
     # curve, the CI on the scale of roc1
     scale <- ifelse(c(x$roc1$percent, x$roc2$percent), 100, 1)
-    boot <- bootstrap.test(roc_test_unpercent(x$roc1), roc_test_unpercent(x$roc2), x$type, NULL, x$paired,
+    boot <- bootstrap.test(roc_test_unpercent(x$roc1), roc_test_unpercent(x$roc2), x$type, NULL, x$pairing,
       boot.n, boot.stratified, list(),
       progress = progress, cl = cl
     )
@@ -198,15 +199,16 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
                           alternative = c("two.sided", "less", "greater"),
                           paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                           progress = getOption("pROCProgress", interactive()),
-                          conf.level = 0.95, cl = NULL, ...) {
+                          conf.level = 0.95, cl = NULL, paired.na.action = na.pass, ...) {
   chkDots(...)
   alternative <- match.arg(alternative)
   roc_test_check_conf_level(conf.level)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   data.name <- deparse1(substitute(rocs))
   if (length(rocs) == 1) {
     stop("At least 2 ROC curves are required. Use roc.test(roc) to test a single curve.")
   }
-  x <- roc_utils_list_rocs(rocs, paired, "the statistic on")
+  x <- roc_utils_list_rocs(rocs, paired, "the statistic on", paired.na.action)
   rocs <- x$curves
   estimate <- roc_utils_list_theta(x)
   # Test on fractions: the curves can have different scales (percent). The
@@ -273,7 +275,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     if (method == "ml" && x$paired) {
       htest$estimate[] <- calcs$theta * scale # those of the paired fit
     }
-    tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW)
+    tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW, calcs$S, calcs$absS)
   }
 
   if (nrow(contrast) == 1 && method != "metz.kronman") {
@@ -298,7 +300,8 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
       stop("Only two-sided tests are available with several contrasts.")
     }
     if (anyNA(tested$sd)) {
-      # A single case or control: the variance is undefined
+      # A single case or control, or (partially paired curves) a variance
+      # below zero: the statistic is undefined
       stat <- df <- NA_real_
     } else {
       # Contrasts without variance: no degree of freedom, and as for two
@@ -334,7 +337,11 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
 # rounding error of their computation: 'tol' times the value their terms
 # would give without cancellation (absW: W before centring), plus the error
 # of the decomposition, relative to the largest sd or d.
-roc_test_contrasts <- function(L, theta, W, absW) {
+# Without a factor W (DeLong with partially paired curves, delong.cov), S
+# and absS, the bound of the size of its terms: the eigenvectors of L S L'
+# give the combinations, and those whose variance is negative beyond its
+# rounding error have NaN as sd.
+roc_test_contrasts <- function(L, theta, W, absW, S = NULL, absS = NULL) {
   # Only the curves that a contrast uses: the others cannot make it NA
   used <- colSums(L != 0) > 0
   if (!any(used)) {
@@ -342,9 +349,14 @@ roc_test_contrasts <- function(L, theta, W, absW) {
   }
   L <- L[, used, drop = FALSE]
   theta <- theta[used]
-  W <- W[, used, drop = FALSE]
-  absW <- absW[, used, drop = FALSE]
-  if (anyNA(W)) {
+  if (is.null(W)) {
+    S <- S[used, used, drop = FALSE]
+    absS <- absS[used, used, drop = FALSE]
+  } else {
+    W <- W[, used, drop = FALSE]
+    absW <- absW[, used, drop = FALSE]
+  }
+  if (anyNA(if (is.null(W)) S else W)) {
     return(list(d = as.vector(L %*% theta), sd = rep(NA_real_, nrow(L))))
   }
   # Rows on a common scale, by an exact power of 2 (in two steps, which
@@ -353,10 +365,27 @@ roc_test_contrasts <- function(L, theta, W, absW) {
   exponent <- -ceiling(log2(ifelse(scale == 0, 1, scale)))
   half <- exponent %/% 2
   L <- L * 2^half * 2^(exponent - half)
-  A <- W %*% t(L)
-  absA <- absW %*% t(abs(L))
   absd <- drop(abs(L) %*% abs(theta))
   tol <- sum(dim(L)) * tolerance_contrasts
+  if (is.null(W)) {
+    V <- L %*% S %*% t(L)
+    absV <- abs(L) %*% absS %*% t(abs(L))
+    decomposition <- eigen(V, symmetric = TRUE)
+    U <- decomposition$vectors
+    variance <- decomposition$values
+    variance[abs(variance) <= tol * (colSums(abs(U) * (absV %*% abs(U))) + max(abs(variance)))] <- 0
+    sd <- sqrt(pmax(variance, 0))
+    sd[variance < 0] <- NaN
+    d <- drop(crossprod(U, L %*% theta))
+    d[abs(d) <= tol * (drop(crossprod(abs(U), absd)) + max(absd))] <- 0
+    # on the scale of the contrasts (a single one: U is +-1)
+    if (nrow(L) == 1) {
+      return(list(d = d * U[1, 1] / 2^half / 2^(exponent - half), sd = sd / 2^half / 2^(exponent - half)))
+    }
+    return(list(d = d, sd = sd))
+  }
+  A <- W %*% t(L)
+  absA <- absW %*% t(abs(L))
   if (nrow(L) == 1) {
     d <- as.vector(L %*% theta)
     sd <- sqrt(sum(A^2))
@@ -403,10 +432,12 @@ roc.test.roc <- function(roc1, roc2,
                          parallel = FALSE,
                          conf.level = 0.95,
                          cl = NULL,
+                         paired.na.action = na.pass,
                          ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   alternative <- match.arg(alternative)
   paired <- roc_utils_check_paired(paired)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
   if (!missing(roc2) && is_multiclass(roc2)) {
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)
@@ -482,11 +513,14 @@ roc.test.roc <- function(roc1, roc2,
     smoothing.args$roc2 <- roc2$smoothing.args
   }
 
-  rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
+  rocs.are.paired <- roc_utils_paired(roc1, roc2, paired, paired.na.action)
   paired <- isTRUE(rocs.are.paired)
+  # the positions of the observations of each patient in paired curves
+  pairing <- attr(rocs.are.paired, "pairing")
   if (paired) {
-    roc1 <- attr(rocs.are.paired, "roc1")
-    roc2 <- attr(rocs.are.paired, "roc2")
+    # the curves as paired: also those of the ML fit
+    input1 <- roc1 <- attr(rocs.are.paired, "roc1")
+    input2 <- roc2 <- attr(rocs.are.paired, "roc2")
   }
   # The AUCs of the curves as paired, before they are unsmoothed
   roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
@@ -577,8 +611,18 @@ roc.test.roc <- function(roc1, roc2,
     }
   }
 
+  # Venkatraman's test compares the patients of both curves only (it
+  # refuses smoothed curves)
+  if (paired && method == "venkatraman") {
+    rocs <- roc_utils_complete_pair(attr(rocs.are.paired, "roc1"), attr(rocs.are.paired, "roc2"))
+    reported1 <- roc_utils_with_auc(rocs[[1]], reuse.auc, ...)
+    reported2 <- roc_utils_with_auc(rocs[[2]], reuse.auc, ...)
+    roc1 <- roc_test_unpercent(reported1)
+    roc2 <- roc_test_unpercent(reported2)
+  }
+
   # The curves as tested, with the AUC specification of the test: the smoothed
-  # ones as paired (the pairing fitted them again to the paired observations),
+  # ones as paired (the pairing fitted them again if it removed observations),
   # without their CI. Those on fractions for the test (a percent curve fitted
   # again on fractions), and those on the scale of the input curves for the
   # estimates and the returned curves.
@@ -611,7 +655,7 @@ roc.test.roc <- function(roc1, roc2,
   if (method == "delong") {
     roc_test_check_conf_level(conf.level)
     if (paired) {
-      delong.calcs <- delong.paired.calculations(roc1, roc2)
+      delong.calcs <- delong.paired.calculations(roc1, roc2, pairing)
       stat <- c("Z" = roc_test_normal_stat(delong.calcs$d, delong.calcs$sig))
       htest$method <- "DeLong's test for two correlated ROC curves"
     } else {
@@ -627,7 +671,7 @@ roc.test.roc <- function(roc1, roc2,
     if (paired) {
       # The AUCs of the bivariate binormal fit to all the observations:
       # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120)
-      fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal)
+      fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing)
       theta <- fit$auc
       htest$estimate[] <- fit$auc * scale
       variance <- sum(fit$vcov * tcrossprod(c(1, -1)))
@@ -690,7 +734,7 @@ roc.test.roc <- function(roc1, roc2,
       if (!is.numeric(specificity) || length(specificity) != 1 || is.na(specificity)) {
         stop("Argument 'specificity' must be numeric of length 1 for a specificity test.")
       }
-      boot <- bootstrap.test(roc1, roc2, "sp", specificity / scale[1], paired, boot.n, boot.stratified, smoothing.args,
+      boot <- bootstrap.test(roc1, roc2, "sp", specificity / scale[1], pairing, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl
       )
       if (paired) {
@@ -708,7 +752,7 @@ roc.test.roc <- function(roc1, roc2,
       if (!is.numeric(sensitivity) || length(sensitivity) != 1 || is.na(sensitivity)) {
         stop("Argument 'sensitivity' must be numeric of length 1 for a sensitivity test.")
       }
-      boot <- bootstrap.test(roc1, roc2, "se", sensitivity / scale[1], paired, boot.n, boot.stratified, smoothing.args,
+      boot <- bootstrap.test(roc1, roc2, "se", sensitivity / scale[1], pairing, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl
       )
       if (paired) {
@@ -724,7 +768,7 @@ roc.test.roc <- function(roc1, roc2,
       htest$estimate <- boot$estimate * scale
       names(htest$estimate) <- sprintf("specificity of roc%d at %s sensitivity", 1:2, sensitivity)
     } else {
-      boot <- bootstrap.test(roc1, roc2, "boot", NULL, paired, boot.n, boot.stratified, smoothing.args,
+      boot <- bootstrap.test(roc1, roc2, "boot", NULL, pairing, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl
       )
       if (paired) {

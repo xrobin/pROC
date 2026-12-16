@@ -35,22 +35,22 @@ sensitivity = NULL,
 specificity = NULL, alternative = c("two.sided", "less", "greater"),
 paired=NULL, reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE,
 ties.method="random", progress = getOption("pROCProgress", interactive()),
-parallel=FALSE, conf.level=0.95, cl = NULL, ...)
+parallel=FALSE, conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{auc}(roc1, roc2, ...)
 \S3method{roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{roc.test}{aupr}(roc1, roc2, method="bootstrap",
 alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
-conf.level=0.95, cl = NULL, ...)
+conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{auprg}(roc1, roc2, method="bootstrap",
 alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
-conf.level=0.95, cl = NULL, ...)
+conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{list}(rocs, contrast=NULL, method=c("delong", "bootstrap", "ml",
 "metz.kronman"),
 alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
-conf.level=0.95, cl = NULL, ...)
+conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{formula}(formula, data, ..., subset, na.action)
 \S3method{roc.test}{default}(response, predictor1, predictor2=NULL,
 na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
@@ -71,7 +71,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \dQuote{\link{roc}}, \dQuote{\link{auc}} or
     \dQuote{\link{smooth.roc}} objects, or as \dQuote{\link{aupr}}
     objects only or \dQuote{\link{auprg}} objects only. Paired curves
-    must be built on the same observations.
+    must share their response.
   }
   \item{contrast}{the contrasts of the AUCs (with
     \code{method="metz.kronman"}, of the binormal parameters) to test
@@ -134,6 +134,19 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \code{FALSE} treats the curves as unpaired. The curves of a list are
     paired if they all are; if only some are, they are all tested as
     unpaired. Does not apply to the test of one curve.
+  }
+  \item{paired.na.action}{for paired curves, a function (or its name)
+    that chooses the patients compared (see \code{\link{na.action}}). It
+    is applied to a data frame with a row per patient of any of the
+    curves, the class of the patient in its first column, and a column
+    per curve, \code{NA} where the curve lacks the patient.
+    \code{\link{na.pass}} (default) compares all the observations of
+    partially paired curves (with different missing values),
+    \code{\link{na.omit}} only those of the patients in every curve, and
+    \code{\link{na.fail}} stops if a curve lacks a patient that another
+    curve has. If a curve loses patients, every curve is built again on
+    those left.
+    Ignored for unpaired curves.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the
@@ -249,15 +262,19 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   by the superseded \code{roc.test.default} and \code{roc.test.formula} share their
   response and are paired.
 
-  Two paired curves with different missing values are re-paired as in
-  \code{\link{are.paired}}; the test and the \code{estimate} refer to
-  the re-paired curves, returned as \code{roc1} and \code{roc2},
-  except with \code{method="ml"}, which also uses the observations of
-  only one curve (see the \dQuote{Computation details} section). The
-  curves of a list are not re-paired.
+  Paired curves with different missing values (partially paired)
+  are compared on all their observations (see the \dQuote{Computation
+  details} section), except with \code{method="venkatraman"}, which
+  compares the observations of the patients in both curves only
+  (as with \code{paired.na.action = na.omit}): the test
+  and the \code{estimate} then refer to these curves, returned as
+  \code{roc1} and \code{roc2}.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.
+  For paired curves, the bootstrap resamples the patients, with their
+  observations in each curve: those of partially paired curves are
+  resampled with the patients they lack in one curve.
   If a density smoothing was performed with numeric
   \code{density.cases} or \code{density.controls} the bootstrap cannot
   be performed and an error is issued.
@@ -385,6 +402,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     D=(\theta^r - \theta^s) / sqrt(S^r + S^s)
   }
   is compared to the normal distribution (Hanley and McNeil, 1983).
+  With different missing values in paired curves, the AUC and the
+  variance of each curve are those of all its observations, and the
+  covariance of two curves is computed from the placements of the
+  patients in both (Zhou and Gatsonis, 1996, p. 1690).
 
   With \code{method="ml"}, the variances \eqn{V^r}{V^r} and
   \eqn{V^s}{V^s} of the AUC of the two curves are computed as described in
@@ -653,6 +674,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   binormal model for robust fitting of proper ROC curves to a pair of
   correlated, possibly degenerate, ROC datasets''. \emph{Medical
   Physics} \bold{44}, 2207--2222. DOI: \doi{10.1002/mp.12263}.
+
+  Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
+  comparing correlated ROC curves using incomplete data''.
+  \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
+  \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
 }
 
 \seealso{

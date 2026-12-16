@@ -44,38 +44,25 @@ are.paired.roc <- function(roc1, roc2,
       stop(sprintf("'%s' must be an object of class 'roc', 'smooth.roc', 'auc', 'aupr' or 'auprg'.", arg), call. = FALSE)
     }
   }
-  paired <- roc_utils_can_pair(roc1, roc2, return.paired.rocs, reuse.auc, reuse.ci, reuse.smooth, given.only = TRUE)
-  attr(paired, "different.weights") <- NULL
-  paired
-}
-
-# Whether two curves can be paired: same levels, same response and same case
-# weights. Curves that differ only by their weights give FALSE with an
-# attribute "different.weights", for the warning of roc_utils_paired(). With
-# given.only (are.paired), the response must have been given: curves built
-# from 'controls' and 'cases' of the same sizes can be paired, but nothing
-# tells that they hold the same patients.
-roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.ci, reuse.smooth, given.only) {
   if (!is.logical(return.paired.rocs) || length(return.paired.rocs) != 1) {
     stop("'return.paired.rocs' must be either TRUE or FALSE.")
   }
-  # An auc given as input is the AUC of its paired curve (reuse.auc), as in
-  # ci.auc.auc: re-computed only if the curve is not the one it holds.
-  auc1 <- roc1
-  auc2 <- roc2
-  take.auc <- function(roc, auc) {
-    if (inherits(auc, "auc") && reuse.auc && !is.null(roc)) {
-      roc$auc <- if (identical(roc, attr(auc, "roc"))) auc else roc_utils_reuse_auc(roc, auc)
-    }
-    roc
+  paired <- roc_utils_can_pair(roc1, roc2, given.only = TRUE)
+  attr(paired, "different.weights") <- NULL
+  if (paired && return.paired.rocs) {
+    rocs <- are_paired_rocs(list(roc1, roc2), reuse.auc, reuse.ci, reuse.smooth)
+    attr(paired, "roc1") <- rocs[[1]]
+    attr(paired, "roc2") <- rocs[[2]]
   }
-  if (inherits(roc1, c("auc", "aupr", "auprg"))) {
-    roc1 <- roc_utils_curve_of_area(roc1)
-  }
-  if (inherits(roc2, c("auc", "aupr", "auprg"))) {
-    roc2 <- roc_utils_curve_of_area(roc2)
-  }
-  oroc1 <- oroc2 <- NULL # the original smoothed curves, if any
+  paired
+}
+
+# The curves of the superseded are.paired(return.paired.rocs = TRUE): paired
+# on the patients of both (roc_utils_pair), with the smoothing of the input
+# curves (reuse.smooth), the specification of their AUC (reuse.auc) and the
+# arguments of their CI (reuse.ci). Without reuse.smooth, the empirical curve
+# of a smoothed curve, with its AUC specification and CI arguments.
+are_paired_rocs <- function(rocs, reuse.auc, reuse.ci, reuse.smooth) {
   # 'roc' with the AUC specification (reuse.auc) and the CI computed again
   # with the arguments (reuse.ci) of 'source': the input curve, or the
   # smoothed curve for its empirical curve (whose AUC and CI are not stored).
@@ -100,14 +87,34 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
     }
     roc
   }
-  if ("smooth.roc" %in% class(roc1)) {
-    oroc1 <- roc1
-    roc1 <- attr(roc1, "roc")
-  }
-  if ("smooth.roc" %in% class(roc2)) {
-    oroc2 <- roc2
-    roc2 <- attr(roc2, "roc")
-  }
+  inputs <- lapply(rocs, function(x) if (inherits(x, c("auc", "aupr", "auprg"))) roc_utils_curve_of_area(x) else x)
+  pair <- roc_utils_pair(lapply(inputs, roc_utils_empirical_curve), stats::na.omit)
+  lapply(seq_along(rocs), function(i) {
+    smoothed <- if (inherits(inputs[[i]], "smooth.roc")) inputs[[i]]
+    curve <- pair$rocs[[i]]
+    # the curve of the AUC and CI to reuse: the input curve
+    source <- if (is.null(smoothed)) roc_utils_empirical_curve(inputs[[i]]) else smoothed
+    if (!pair$rebuilt) {
+      curve <- if (is.null(smoothed)) curve else if (reuse.smooth) smoothed else with.ci(with.auc(curve, smoothed), smoothed)
+    } else {
+      if (!is.null(smoothed) && reuse.smooth) {
+        curve <- roc_utils_resmooth_as(curve, smoothed)
+      }
+      curve <- with.ci(with.auc(curve, source), source)
+    }
+    if (reuse.auc) roc_utils_take_auc(curve, rocs[[i]]) else curve
+  })
+}
+
+# Whether two curves can be paired: same levels, same response and same case
+# weights. Curves that differ only by their weights give FALSE with an
+# attribute "different.weights", for the warning of roc_utils_paired(). With
+# given.only (are.paired), the response must have been given: curves built
+# from 'controls' and 'cases' of the same sizes can be paired, but nothing
+# tells that they hold the same patients.
+roc_utils_can_pair <- function(roc1, roc2, given.only) {
+  roc1 <- roc_utils_empirical_curve(roc1)
+  roc2 <- roc_utils_empirical_curve(roc2)
   if (given.only && (isFALSE(roc1$response.given) || isFALSE(roc2$response.given))) {
     return(FALSE)
   }
@@ -116,61 +123,176 @@ roc_utils_can_pair <- function(roc1, roc2, return.paired.rocs, reuse.auc, reuse.
   if (!identical(as.character(roc1$levels), as.character(roc2$levels))) {
     return(FALSE)
   }
-  # check if responses of roc 1 and 2 are identical. Ignore the names (of a
-  # named response), but not the na.action attribute: two curves that lost
-  # different observations must be paired on the observations they share, below.
-  different.weights <- !identical(as.numeric(roc1$original.weights), as.numeric(roc2$original.weights))
-  if (roc_utils_same_observations(roc1, roc2)) {
-    if (different.weights) {
-      return(structure(FALSE, different.weights = TRUE))
-    }
-    retval <- TRUE
-    if (return.paired.rocs) {
-      attr(retval, "roc1") <- take.auc(if (is.null(oroc1)) roc1 else if (reuse.smooth) oroc1 else with.ci(with.auc(roc1, oroc1), oroc1), auc1)
-      attr(retval, "roc2") <- take.auc(if (is.null(oroc2)) roc2 else if (reuse.smooth) oroc2 else with.ci(with.auc(roc2, oroc2), oroc2), auc2)
-    }
-    return(retval)
-  } else {
-    # Make sure the difference is not only due to missing values
-    # compare original response (with NAs and response not in levels)
-    if (identical(unname(roc1$original.response), unname(roc2$original.response))) {
-      if (different.weights) {
-        return(structure(FALSE, different.weights = TRUE))
-      }
-      retval <- TRUE
-      if (!return.paired.rocs) {
-        return(retval)
-      }
-      idx.exclude <- is.na(roc1$original.predictor) | is.na(roc2$original.predictor) | is.na(roc1$original.response) | !roc1$original.response %in% roc1$levels
-      # (a missing or null observation weight leaves the observation out of both curves)
-      idx.exclude[is.na(roc1$original.weights) | roc1$original.weights == 0] <- TRUE
-      roc1.paired <- roc(roc1$original.response[!idx.exclude], roc1$original.predictor[!idx.exclude], levels = roc1$levels, percent = roc1$percent, na.rm = FALSE, direction = roc1$direction, weights = roc1$original.weights[!idx.exclude])
-      roc2.paired <- roc(roc2$original.response[!idx.exclude], roc2$original.predictor[!idx.exclude], levels = roc2$levels, percent = roc2$percent, na.rm = FALSE, direction = roc2$direction, weights = roc2$original.weights[!idx.exclude])
-      # Print the data as the input curves, not as the expressions above
-      for (field in c("call", "predictor.name", "response.name", "response.given")) {
-        roc1.paired[[field]] <- roc1[[field]]
-        roc2.paired[[field]] <- roc2[[field]]
-      }
-      # Re-use auc/ci/smooth for roc1: those of the input curve
-      source.roc1 <- if (is.null(oroc1)) roc1 else oroc1
-      if (!is.null(oroc1) && reuse.smooth) {
-        roc1.paired <- roc_utils_resmooth_as(roc1.paired, oroc1)
-      }
-      roc1.paired <- with.ci(with.auc(roc1.paired, source.roc1), source.roc1)
-      # Re-use auc/ci/smooth for roc2: those of the input curve
-      source.roc2 <- if (is.null(oroc2)) roc2 else oroc2
-      if (!is.null(oroc2) && reuse.smooth) {
-        roc2.paired <- roc_utils_resmooth_as(roc2.paired, oroc2)
-      }
-      roc2.paired <- with.ci(with.auc(roc2.paired, source.roc2), source.roc2)
+  # The same observations, or the same original response (with NAs and
+  # response not in levels): curves that lost different observations to
+  # missing values are paired on the rows of the response (roc_utils_pair).
+  # Ignore the names (of a named response).
+  if (!roc_utils_same_observations(roc1, roc2) &&
+    !identical(unname(roc1$original.response), unname(roc2$original.response))) {
+    return(FALSE)
+  }
+  if (!identical(as.numeric(roc1$original.weights), as.numeric(roc2$original.weights))) {
+    return(structure(FALSE, different.weights = TRUE))
+  }
+  TRUE
+}
 
-      attr(retval, "roc1") <- take.auc(roc1.paired, auc1)
-      attr(retval, "roc2") <- take.auc(roc2.paired, auc2)
-      return(retval)
-    } else {
-      return(FALSE)
+# The empirical curve of a curve, smoothed curve or area (NULL for a curve
+# built from densities)
+roc_utils_empirical_curve <- function(x) {
+  if (inherits(x, c("auc", "aupr", "auprg"))) {
+    x <- roc_utils_curve_of_area(x)
+  }
+  if (inherits(x, "smooth.roc")) attr(x, "roc") else x
+}
+
+# The rows of the original response of the controls and of the cases of
+# 'roc', in the order of roc$controls and roc$cases (as roc.default selects
+# them)
+roc_utils_observation_rows <- function(roc) {
+  response <- roc$original.response
+  in.curve <- !is.na(response) & !is.na(roc$original.predictor)
+  if (!is.null(roc$original.weights)) {
+    in.curve <- in.curve & !is.na(roc$original.weights) & roc$original.weights > 0
+  }
+  rows <- list(
+    controls = which(in.curve & response %in% roc$levels[1]),
+    cases = which(in.curve & response %in% roc$levels[2])
+  )
+  if (length(rows$controls) != length(roc$controls) || length(rows$cases) != length(roc$cases)) {
+    roc_utils_bug("the observations of the curve do not match its data", roc = roc)
+  }
+  rows
+}
+
+# The observations of the empirical curves 'curves', which can be paired:
+# for each patient (row), whether it is a case, and its position in the
+# controls or cases of each curve (NA if the curve lacks it). Curves with the
+# same observations as the first one have its positions; the others are
+# matched on the rows of their original response, identical to that of the
+# first one (roc_utils_can_pair).
+roc_utils_match_observations <- function(curves) {
+  same <- vapply(curves, roc_utils_same_observations, logical(1), roc1 = curves[[1]])
+  if (all(same)) {
+    n <- c(length(curves[[1]]$controls), length(curves[[1]]$cases))
+    case <- rep(c(FALSE, TRUE), n)
+    positions <- rep(list(c(seq_len(n[1]), seq_len(n[2]))), length(curves))
+  } else {
+    positions.of <- function(curve) {
+      rows <- roc_utils_observation_rows(curve)
+      position <- rep(NA_integer_, length(curve$original.response))
+      position[rows$controls] <- seq_along(rows$controls)
+      position[rows$cases] <- seq_along(rows$cases)
+      position
+    }
+    first <- positions.of(curves[[1]])
+    positions <- lapply(seq_along(curves), function(i) {
+      if (i == 1 || (same[i] && !identical(unname(curves[[i]]$original.response), unname(curves[[1]]$original.response)))) {
+        first
+      } else {
+        positions.of(curves[[i]])
+      }
+    })
+    case <- curves[[1]]$original.response %in% curves[[1]]$levels[2]
+    present <- Reduce(`|`, lapply(positions, Negate(is.na)))
+    positions <- lapply(positions, `[`, present)
+    case <- case[present]
+  }
+  names(positions) <- seq_along(curves)
+  data.frame(.case = case, positions, check.names = FALSE)
+}
+
+# The empirical curves 'curves' (which can be paired) paired on the
+# observations that 'na.action' keeps: stats::na.pass keeps them all,
+# stats::na.omit those of the patients in every curve. If a curve lost
+# observations, every curve is built again on those left (rebuilt = TRUE), as
+# a plain curve with the data of the input curve. Returns the curves, and for
+# the cases and the controls a matrix of their positions in the cases or
+# controls of each curve (a row per patient, NA where the curve lacks it).
+roc_utils_pair <- function(curves, na.action) {
+  observations <- na.action(roc_utils_match_observations(curves))
+  case <- observations$.case
+  positions <- unname(as.matrix(observations[-1]))
+  storage.mode(positions) <- "integer"
+  # If a curve lost observations, all the curves are built again, so that
+  # they can be paired again
+  lost <- any(vapply(seq_along(curves), function(i) {
+    sum(!is.na(positions[, i])) < length(curves[[i]]$controls) + length(curves[[i]]$cases)
+  }, logical(1)))
+  if (lost) {
+    # The rows of the original response that each curve keeps. The curves
+    # that share the response of the first one are built again on the rows
+    # any of them keeps, each without those it does not keep (missing
+    # predictor), so that their responses stay identical.
+    keep <- lapply(seq_along(curves), function(i) {
+      rows <- roc_utils_observation_rows(curves[[i]])
+      sort(c(rows$controls[stats::na.omit(positions[!case, i])], rows$cases[stats::na.omit(positions[case, i])]))
+    })
+    shared <- vapply(curves, function(curve) {
+      identical(unname(curve$original.response), unname(curves[[1]]$original.response))
+    }, logical(1))
+    shared.rows <- sort(unique(unlist(keep[shared])))
+  }
+  paired <- if (!lost) {
+    curves
+  } else {
+    lapply(seq_along(curves), function(i) {
+      curve <- curves[[i]]
+      rows <- if (shared[i]) shared.rows else keep[[i]]
+      predictor <- curve$original.predictor
+      predictor[setdiff(rows, keep[[i]])] <- NA
+      rebuilt <- roc(curve$original.response[rows], predictor[rows],
+        levels = curve$levels, percent = curve$percent, na.rm = TRUE, direction = curve$direction,
+        weights = curve$original.weights[rows]
+      )
+      # Print the data as the input curve, not as the expressions above
+      for (field in c("call", "predictor.name", "response.name", "response.given")) {
+        rebuilt[[field]] <- curve[[field]]
+      }
+      rebuilt
+    })
+  }
+  # The positions in the curves built again: their rank among those kept
+  if (lost) {
+    for (i in seq_along(curves)) {
+      for (class in list(!case, case)) {
+        kept <- positions[class, i]
+        positions[class, i] <- match(kept, sort(kept))
+      }
     }
   }
+  list(rocs = paired, cases = positions[case, , drop = FALSE], controls = positions[!case, , drop = FALSE], rebuilt = lost)
+}
+
+# The curves 'rocs' of roc.test, cov and power.roc.test (curves, smoothed
+# curves or areas, which can be paired) paired with 'na.action'
+# (roc_utils_pair). Curves built again are smoothed again as their input
+# curve, with the specification of its AUC, and the curve of an auc holds
+# this auc.
+roc_utils_pair_inputs <- function(rocs, na.action) {
+  inputs <- lapply(rocs, function(x) if (inherits(x, c("auc", "aupr", "auprg"))) roc_utils_curve_of_area(x) else x)
+  pair <- roc_utils_pair(lapply(inputs, roc_utils_empirical_curve), na.action)
+  if (pair$rebuilt) {
+    inputs <- lapply(seq_along(inputs), function(i) {
+      curve <- pair$rocs[[i]]
+      if (inherits(inputs[[i]], "smooth.roc")) {
+        curve <- roc_utils_resmooth_as(curve, inputs[[i]])
+      }
+      curve$auc <- if (!is.null(inputs[[i]]$auc)) roc_utils_reuse_auc(curve, inputs[[i]]$auc)
+      curve
+    })
+  }
+  pair$rocs <- mapply(roc_utils_take_auc, inputs, rocs, SIMPLIFY = FALSE)
+  pair
+}
+
+# The curve of an auc given as input holds this auc, computed again if the
+# curve is not the one it holds, as in ci.auc.auc
+roc_utils_take_auc <- function(roc, auc) {
+  if (inherits(auc, "auc") && !is.null(roc)) {
+    roc$auc <- if (identical(roc, attr(auc, "roc"))) auc else roc_utils_reuse_auc(roc, auc)
+  }
+  roc
 }
 
 # The AUC of 'roc' with the specification of 'auc'
@@ -210,22 +332,33 @@ roc_utils_not_paired_automatically <- paste(
   "Use 'paired = TRUE' if they hold the same patients in the same order, or 'paired = FALSE' if they do not."
 )
 
+# The curves paired on the patients they both hold (stats::na.omit), as a
+# list: for the methods that need both observations of every patient
+roc_utils_complete_pair <- function(roc1, roc2) {
+  roc_utils_pair_inputs(list(roc1, roc2), stats::na.omit)$rocs
+}
+
 # The pairing decision of roc.test, cov and power.roc.test:
 # - paired = TRUE requires curves that can be paired (roc_utils_can_pair);
 # - paired = FALSE treats the curves as unpaired;
 # - paired = NULL detects it with are.paired() and tells the decision, with a
 #   warning for the curves that can be paired but have no given response.
-# Returns TRUE with the re-paired curves in attributes "roc1" and "roc2", or
-# FALSE.
-roc_utils_paired <- function(roc1, roc2, paired) {
+# Returns TRUE with the curves in attributes "roc1" and "roc2" (the curve of
+# an auc with its AUC), paired with 'na.action' (roc_utils_pair: built again
+# if it removes patients), and the positions of the observations of each
+# patient in them in "pairing", or FALSE.
+roc_utils_paired <- function(roc1, roc2, paired, na.action = stats::na.pass) {
   paired <- roc_utils_check_paired(paired)
   if (!is.null(paired) && !paired) {
     return(FALSE)
   }
-  can.pair <- roc_utils_can_pair(roc1, roc2,
-    return.paired.rocs = TRUE, reuse.auc = TRUE, reuse.ci = FALSE, reuse.smooth = TRUE,
-    given.only = FALSE
-  )
+  can.pair <- roc_utils_can_pair(roc1, roc2, given.only = FALSE)
+  # TRUE with the curves, and the positions of the observations of each
+  # patient in them (partially paired)
+  with.curves <- function() {
+    pair <- roc_utils_pair_inputs(list(roc1, roc2), na.action)
+    structure(TRUE, roc1 = pair$rocs[[1]], roc2 = pair$rocs[[2]], pairing = pair[c("cases", "controls")])
+  }
   if (!is.null(paired)) {
     if (isTRUE(attr(can.pair, "different.weights"))) {
       stop(simpleError(roc_utils_paired_different_weights, sys.call(-1)))
@@ -233,7 +366,7 @@ roc_utils_paired <- function(roc1, roc2, paired) {
     if (!can.pair) {
       stop(simpleError("'paired = TRUE' cannot be applied to unpaired ROC curves.", sys.call(-1)))
     }
-    return(can.pair)
+    return(with.curves())
   }
   if (isTRUE(attr(can.pair, "different.weights"))) {
     warning(simpleWarning(roc_utils_different_weights, sys.call(-1)))
@@ -244,7 +377,14 @@ roc_utils_paired <- function(roc1, roc2, paired) {
     return(FALSE)
   }
   message(sprintf("Setting paired: %s", isTRUE(can.pair)))
-  can.pair
+  if (can.pair) with.curves() else can.pair
+}
+
+# 'paired.na.action' as a function
+roc_utils_check_paired_na_action <- function(paired.na.action) {
+  tryCatch(match.fun(paired.na.action), error = function(e) {
+    stop("'paired.na.action' must be a function, or the name of a function, such as na.pass or na.omit.", call. = FALSE)
+  })
 }
 
 # 'paired' as TRUE, FALSE or NULL
@@ -266,10 +406,7 @@ roc_utils_paired_list <- function(rocs, paired) {
   every.pair <- function(given.only) {
     unlist(lapply(seq_along(rocs)[-1], function(j) {
       vapply(seq_len(j - 1), function(i) {
-        can.pair <- roc_utils_can_pair(rocs[[i]], rocs[[j]],
-          return.paired.rocs = FALSE, reuse.auc = TRUE, reuse.ci = FALSE, reuse.smooth = TRUE,
-          given.only = given.only
-        )
+        can.pair <- roc_utils_can_pair(rocs[[i]], rocs[[j]], given.only = given.only)
         # 1 if they can be paired, NA if only their observation weights differ
         if (isTRUE(attr(can.pair, "different.weights"))) NA_integer_ else as.integer(isTRUE(can.pair))
       }, integer(1))

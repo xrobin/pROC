@@ -129,9 +129,14 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
     add-on functions below.}
   \item{\code{reuse.auc}}{pass an \code{auc} object, to the add-on
     functions for \code{plot.roc}.}
-  \item{\code{reuse.auc} and \code{reuse.ci} of \code{smooth} and
-    \code{are.paired}}{call \code{auc} and \code{confint} on the smoothed or
-    paired curves.}
+  \item{\code{reuse.auc} and \code{reuse.ci} of \code{smooth}}{call
+    \code{auc} and \code{confint} on the smoothed curve.}
+  \item{\code{return.paired.rocs}, \code{reuse.auc}, \code{reuse.ci} and
+    \code{reuse.smooth} of \code{are.paired}}{build the curves with
+    \code{\link{roc}} on the observations complete in both predictors,
+    then call \code{smooth}, \code{auc} and \code{confint} on them; or
+    pass \code{paired.na.action = na.omit} to \code{\link{roc.test}},
+    \code{\link{cov}} and \code{\link{power.roc.test}}.}
   \item{The default and formula methods of \code{auc}, \code{ci},
     \code{ci.*}, \code{roc.test}, \code{plot.roc} and
     \code{lines.roc}}{build the curve with \code{\link{roc}} first.}

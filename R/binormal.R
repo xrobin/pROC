@@ -622,27 +622,24 @@ binormal_paired_scoring <- function(theta, data) {
   list(theta = theta, logLik = ll, converged = is.finite(ll) && !is.null(st) && st$gain <= tolerance)
 }
 
-# The observations of two paired curves roc1 and roc2 in the same order
-# (are.paired), and for each curve its predictor and its categories
-# (binormal_categories), NA for the observations it lacks. Curves with
-# different missing values are paired on the positions of their original
-# predictors.
-binormal_paired_observations <- function(roc1, roc2) {
-  if (roc_utils_same_observations(roc1, roc2)) {
-    observations <- function(roc) {
-      category <- binormal_categories(roc)$category
-      list(x = c(as.numeric(roc$controls), as.numeric(roc$cases)), category = c(category$controls, category$cases))
-    }
-    case <- rep(c(FALSE, TRUE), c(length(roc1$controls), length(roc1$cases)))
-  } else {
-    observations <- function(roc) {
-      x <- roc$original.predictor
-      x[!roc$original.response %in% roc$levels] <- NA
-      list(x = as.numeric(x), category = binormal_categories(roc)$of(x))
-    }
-    case <- roc1$original.response %in% roc1$levels[2]
+# The observations of two paired curves roc1 and roc2, a row per patient
+# (the controls, then the cases of 'pairing', roc_utils_pair), and for each
+# curve its predictor and its categories (binormal_categories), NA for the
+# observations it lacks.
+binormal_paired_observations <- function(roc1, roc2, pairing) {
+  observations <- function(roc, k) {
+    category <- binormal_categories(roc)$category
+    controls <- pairing$controls[, k]
+    cases <- pairing$cases[, k]
+    list(
+      x = c(as.numeric(roc$controls)[controls], as.numeric(roc$cases)[cases]),
+      category = c(category$controls[controls], category$cases[cases])
+    )
   }
-  list(roc1 = observations(roc1), roc2 = observations(roc2), case = case)
+  list(
+    roc1 = observations(roc1, 1), roc2 = observations(roc2, 2),
+    case = rep(c(FALSE, TRUE), c(nrow(pairing$controls), nrow(pairing$cases)))
+  )
 }
 
 # Fit of the paired curves roc1 and roc2 (empirical), started as MHR
@@ -653,9 +650,11 @@ binormal_paired_observations <- function(roc1, roc2) {
 # the AUCs (binormal_var_auc) and their covariance matrix by the delta
 # method, from the inverse of the expected information (MHR p. 120), as
 # fractions, and the numbers n of controls and cases in either curve.
+# pairing: the positions of the observations of each patient in the curves
+# (roc_utils_pair).
 # warn: FALSE to fit again what a caller already fitted, and warned about.
-binormal_paired_fit <- function(roc1, roc2, fit1, fit2, warn = TRUE) {
-  observations <- binormal_paired_observations(roc1, roc2)
+binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
+  observations <- binormal_paired_observations(roc1, roc2, pairing)
   category1 <- observations$roc1$category
   category2 <- observations$roc2$category
   I <- length(fit1$cutpoints) + 1

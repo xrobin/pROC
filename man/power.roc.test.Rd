@@ -19,7 +19,8 @@ power.roc.test(...)
 \S3method{power.roc.test}{roc}(roc1, roc2, sig.level = 0.05, 
 power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided"),
 reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
-paired = NULL, ncontrols = NULL, ncases = NULL, ...)
+paired = NULL, ncontrols = NULL, ncases = NULL,
+paired.na.action = na.pass, ...)
 \S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{power.roc.test}{auc}(roc1, roc2, ...)
 # One ROC curve with a given AUC:
@@ -105,6 +106,11 @@ alternative = c("two.sided", "one.sided"), ...)
     paired, \code{FALSE} to treat the curves as unpaired, as in
     \code{\link{roc.test}}.
   }
+  \item{paired.na.action}{for paired curves, the patients compared, as
+    in \code{\link{roc.test}}: all the observations of partially paired
+    curves with \code{\link{na.pass}} (default), those of the patients in
+    both curves with \code{\link{na.omit}}.
+  }
   \item{\dots}{further arguments passed to or from other methods,
     especially \code{\link{cov}} and \code{\link{var}} (especially
     arguments \code{method}, \code{boot.n} and \code{boot.stratified}).
@@ -164,14 +170,14 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{roc1} for both curves (\code{roc1} is the reference), as in
   Obuchowski and McClish (1997), Example 2.
 
-  Paired curves with different missing values are re-paired as in
-  \code{\link{are.paired}}; the AUCs, variances, covariance and numbers
-  of cases and controls are those of the re-paired curves. With
-  \code{method="ml"} they are not re-paired, as in
-  \code{\link{roc.test}}: the bivariate fit uses all the observations,
+  Paired curves with different missing values (partially paired) are
+  compared on all their observations, as in \code{\link{roc.test}}:
   the numbers of cases and controls are those of the observations in
   either curve, and the sample size is for the same proportions of
-  observations missing in one curve.
+  observations missing in one curve. With \code{method="obuchowski"},
+  the AUCs, variances, covariance and numbers of cases and controls are
+  those of the patients in both curves (as with
+  \code{paired.na.action = na.omit}).
 
   For the sample size, \code{ncases} is computed directly from formula 2
   and ncontrols is deduced with \code{kappa} (defaults to the
@@ -276,6 +282,11 @@ alternative = c("two.sided", "one.sided"), ...)
   the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
   Processing Letters}, \bold{21}, 1389--1393. 
   DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
+  comparing correlated ROC curves using incomplete data''.
+  \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
+  \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
 }
 
 \seealso{

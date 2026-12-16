@@ -153,7 +153,7 @@ test_that("formula and default interfaces give paired curves", {
   expect_false(are.paired(roc(factor(d$y), d$a, quiet = TRUE), rb))
 })
 
-test_that("curves that lost different observations to NA are paired on the common ones", {
+test_that("curves that lost different observations to NA are paired", {
   # The responses left after removing the NAs are identical, but not the
   # observations: the na.action attribute tells them apart
   y <- c(0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 1)
@@ -165,8 +165,8 @@ test_that("curves that lost different observations to NA are paired on the commo
   pair <- are.paired(ra, rb, return.paired.rocs = TRUE)
   expect_true(pair)
   expect_length(attr(pair, "roc1")$response, 10)
-  expected <- roc.test(roc(y[-(1:2)], a[-(1:2)], quiet = TRUE), roc(y[-(1:2)], b[-(1:2)], quiet = TRUE))$p.value
-  expect_equal(roc.test(ra, rb)$p.value, expected)
+  # DeLong's test uses all the observations
+  expect_equal(roc.test(ra, rb)$p.value, zhou_gatsonis_p(zhou_gatsonis(a, b, y == 1)))
 })
 
 test_that("are.paired doesn't use objects named oroc1/oroc2 from the user's workspace", {
@@ -189,7 +189,7 @@ test_that("are.paired doesn't use objects named oroc1/oroc2 from the user's work
   expect_false(inherits(attr(pair, "roc2"), "smooth.roc"))
   expect_equal(
     roc.test(r1, r.wfns)$p.value,
-    roc.test(roc(aSAH$outcome[-1], aSAH$s100b[-1], quiet = TRUE), roc(aSAH$outcome[-1], aSAH$wfns[-1], quiet = TRUE))$p.value
+    zhou_gatsonis_p(zhou_gatsonis(c(NA, aSAH$s100b[-1]), aSAH$wfns, aSAH$outcome == "Poor"))
   )
 })
 

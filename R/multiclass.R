@@ -454,8 +454,8 @@ multiclass_rows <- function(mc) {
 
 # The rows of one bootstrap resample of the observations of a multiclass
 # curve: drawn within each class (stratified) or among all the observations
-multiclass_resample_idx <- function(mc, stratified) {
-  rows <- multiclass_rows(mc)
+# rows: those that can be drawn (paired curves: the rows of either curve)
+multiclass_resample_idx <- function(mc, stratified, rows = multiclass_rows(mc)) {
   if (!stratified) {
     return(rows[sample.int(length(rows), replace = TRUE)])
   }
@@ -540,12 +540,14 @@ multiclass_resampled_auc <- function(mc, idx) {
 
 # One bootstrap replicate of the AUC of each of the multiclass curves 'mcs'.
 # The whole data is resampled once per curve, or once for all the curves if
-# they are paired.
-bootstrap.multiclass.replicate <- function(n, mcs, stratified, paired) {
+# they are paired: the rows of either curve, of which each curve uses those
+# it holds.
+bootstrap.multiclass.replicate <- function(n, mcs, stratified, paired,
+                                           rows = if (paired) sort(unique(unlist(lapply(mcs, multiclass_rows))))) {
   # Draw every index before building anything, so that the random stream
   # does not depend on which replicates fail
   idx <- if (paired) {
-    rep(list(multiclass_resample_idx(mcs[[1]], stratified)), length(mcs))
+    rep(list(multiclass_resample_idx(mcs[[1]], stratified, rows)), length(mcs))
   } else {
     lapply(mcs, multiclass_resample_idx, stratified)
   }
@@ -557,6 +559,7 @@ bootstrap.multiclass.replicate <- function(n, mcs, stratified, paired) {
 bootstrap.multiclass <- function(mcs, boot.n, boot.stratified, paired = FALSE, progress = FALSE, cl = NULL) {
   aucs <- bootstrap.replicates(boot.n, bootstrap.multiclass.replicate,
     mcs = mcs, stratified = boot.stratified, paired = paired,
+    rows = if (paired) sort(unique(unlist(lapply(mcs, multiclass_rows)))),
     FUN.VALUE = rep(NA_real_, length(mcs)), progress = roc_utils_normalise_progress(progress), cl = cl
   )
   roc_utils_drop_na_replicates(matrix(aucs, nrow = length(mcs)), margin = 2L)
@@ -602,20 +605,40 @@ multiclass_delong_placements <- function(mc) {
   pairs <- utils::combn(seq_along(mc$levels), 2)
   controls <- as.vector(pairs)
   cases <- as.vector(pairs[2:1, , drop = FALSE])
+  rows <- multiclass_rows(mc)
   centred <- lapply(seq_along(mc$levels), function(level) {
-    Reduce(`+`, c(
+    v <- Reduce(`+`, c(
       lapply(placements[controls == level], function(V) V$Y - V$theta),
       lapply(placements[cases == level], function(V) V$X - V$theta)
     )) / length(curves)
+    # named by the row of each observation, in the order of the curves
+    level.rows <- rows[mc$response[rows] %in% mc$levels[level]]
+    if (length(level.rows) != length(v)) {
+      roc_utils_bug("the placements of a multiclass curve do not match its observations", mc = mc)
+    }
+    stats::setNames(v, level.rows)
   })
   names(centred) <- mc$levels
   centred
 }
 
 # Variance of M from its placements, or covariance of the M of two paired
-# curves, in fraction: Xu (2024), equations 29 and 30
+# curves, in fraction: Xu (2024), equations 29 and 30. Curves that lack some
+# patients (partially paired): for each class, the term of Zhou and Gatsonis
+# (1996, p. 1690) of the observations in both curves, n_12 / (n_1 n_2) xi,
+# with xi the sum of the products of their placements (centred on the AUCs)
+# divided by n_12 - 1 (see delong_partial).
 multiclass_delong_cov <- function(V1, V2 = V1) {
-  sum(mapply(function(v1, v2) stats::cov(v1, v2) / length(v1), V1, V2[names(V1)]))
+  sum(mapply(function(v1, v2) {
+    if (identical(names(v1), names(v2))) {
+      return(stats::cov(v1, v2) / length(v1))
+    }
+    shared <- intersect(names(v1), names(v2))
+    m <- length(shared)
+    # A single shared observation: no covariance. None: no term.
+    xi <- if (m == 1) NA_real_ else if (m == 0) 0 else sum(v1[shared] * v2[shared]) / (m - 1)
+    m / (length(v1) * length(v2)) * xi
+  }, V1, V2[names(V1)]))
 }
 
 ##########  Variance  ##########
@@ -654,12 +677,13 @@ multiclass_is_perfect <- function(mc) {
   all(vapply(curves, roc_utils_is_perfect_curve, logical(1)))
 }
 
-# Two multiclass curves on the observations they share, as binary curves are
-# paired (roc_utils_can_pair()), or NULL if they cannot be paired: they need
-# the same response, the same levels and the same observation weights, and
-# observations of every class in both. The curves are built again if one has
-# observations the other lacks.
-multiclass_pair <- function(mc1, mc2) {
+# Two multiclass curves paired as binary curves are (roc_utils_can_pair()), or
+# NULL if they cannot be paired: they need the same response, the same levels
+# and the same observation weights, and observations of every class in both.
+# 'na.action' chooses the patients (roc_utils_pair()): by default those in
+# both curves, which are built again if one has observations the other lacks;
+# stats::na.pass keeps the curves as they are (partially paired).
+multiclass_pair <- function(mc1, mc2, na.action = stats::na.omit) {
   if (!identical(unname(mc1$response), unname(mc2$response)) || !setequal(mc1$levels, mc2$levels) ||
     !identical(mc1$weights, mc2$weights)) {
     return(NULL)
@@ -669,9 +693,32 @@ multiclass_pair <- function(mc1, mc2) {
   if (identical(rows1, rows2)) {
     return(list(mc1, mc2))
   }
-  rows <- intersect(rows1, rows2)
-  paired <- lapply(list(mc1, mc2), function(mc) {
-    shared <- multiclass_resample(mc, rows)
+  # The rows that 'na.action' keeps of those of either curve, as in
+  # roc_utils_pair(): a row per patient, its class and its row in each curve
+  # (NA where the curve lacks it). If a curve loses some, both are built again
+  # on the rows kept, each without those it does not keep, so that the rows of
+  # the two curves stay those of the same patients.
+  all.rows <- sort(union(rows1, rows2))
+  kept <- na.action(data.frame(
+    .class = mc1$response[all.rows],
+    `1` = ifelse(all.rows %in% rows1, all.rows, NA),
+    `2` = ifelse(all.rows %in% rows2, all.rows, NA),
+    check.names = FALSE
+  ))
+  rows <- lapply(kept[-1], function(x) as.integer(x[!is.na(x)]))
+  if (identical(rows[[1]], rows1) && identical(rows[[2]], rows2)) {
+    return(list(mc1, mc2))
+  }
+  kept.rows <- sort(union(rows[[1]], rows[[2]]))
+  paired <- lapply(1:2, function(k) {
+    mc <- list(mc1, mc2)[[k]]
+    dropped <- setdiff(kept.rows, rows[[k]])
+    if (inherits(mc, "mv.multiclass.roc")) {
+      mc$predictor[dropped, ] <- NA
+    } else {
+      mc$predictor[dropped] <- NA
+    }
+    shared <- multiclass_resample(mc, kept.rows)
     if (!is.null(shared)) {
       shared$auc <- do.call(auc, c(list(shared), bootstrap.auc.args(mc$auc), list(average = attr(mc$auc, "average"))))
     }
@@ -689,13 +736,18 @@ are.paired.multiclass.roc <- function(roc1, roc2, ...) {
 # they are compared: on the observations they share if they are paired. The
 # pairing is decided as in roc_utils_paired(): detected and told if 'paired'
 # is NULL. Returns the curves, with paired = TRUE or FALSE.
-multiclass_two_curves <- function(roc1, roc2, paired) {
+multiclass_two_curves <- function(roc1, roc2, paired, na.action = stats::na.pass) {
   paired <- roc_utils_check_paired(paired)
   mcs <- list(multiclass_from_auc(roc1), multiclass_from_auc(roc2))
+  # Paired as are.paired() decides, on the patients both curves hold
   can.pair <- if (isFALSE(paired)) NULL else multiclass_pair(mcs[[1]], mcs[[2]])
   # curves that only their observation weights prevent from pairing
   different.weights <- !isFALSE(paired) && is.null(can.pair) &&
     !is.null(multiclass_pair(mcs[[1]], replace(mcs[[2]], "weights", list(mcs[[1]]$weights))))
+  if (!is.null(can.pair)) {
+    # the curves with the patients that 'na.action' keeps
+    can.pair <- multiclass_pair(mcs[[1]], mcs[[2]], na.action)
+  }
   if (is.null(paired) && different.weights) {
     warning(roc_utils_different_weights, call. = FALSE)
   } else if (is.null(paired)) {
@@ -726,10 +778,12 @@ cov.multiclass.roc <- function(roc1, roc2,
                                progress = getOption("pROCProgress", interactive()),
                                paired = NULL,
                                cl = NULL,
+                               paired.na.action = na.pass,
                                ...) {
   multiclass_stop_if_dots(...)
   roc_utils_stop_if_pr_area(roc2, "cov")
   paired <- roc_utils_check_paired(paired)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   if (!missing(method) && !is.null(method)) {
     method <- match.arg(method)
   }
@@ -737,7 +791,7 @@ cov.multiclass.roc <- function(roc1, roc2,
     # never paired with a ROC curve, as in cov.roc
     return(0)
   }
-  mcs <- multiclass_two_curves(roc1, roc2, paired)
+  mcs <- multiclass_two_curves(roc1, roc2, paired, paired.na.action)
   method <- multiclass_method(if (!missing(method)) method, mcs[1:2])
   if (!mcs$paired) {
     return(0)
@@ -766,13 +820,15 @@ roc.test.multiclass.roc <- function(roc1, roc2,
                                     progress = getOption("pROCProgress", interactive()),
                                     conf.level = 0.95,
                                     cl = NULL,
+                                    paired.na.action = na.pass,
                                     ...) {
   multiclass_stop_if_dots(...)
   data.names <- roc_test_data_names(substitute(roc1), substitute(roc2))
   multiclass_stop_if_not_multiclass(roc2)
   alternative <- match.arg(alternative)
   roc_test_check_conf_level(conf.level)
-  mcs <- multiclass_two_curves(roc1, roc2, paired)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
+  mcs <- multiclass_two_curves(roc1, roc2, paired, paired.na.action)
   method <- multiclass_method(if (!missing(method)) method, mcs[1:2])
   if (multiclass_is_perfect(mcs[[1]]) && multiclass_is_perfect(mcs[[2]])) {
     warning("roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
@@ -789,7 +845,8 @@ roc.test.multiclass.roc <- function(roc1, roc2,
     V2 <- multiclass_delong_placements(mcs[[2]])
     variance <- multiclass_delong_cov(V1) * scales[1]^2 + multiclass_delong_cov(V2) * scales[2]^2 -
       if (mcs$paired) 2 * multiclass_delong_cov(V1, V2) * prod(scales) else 0
-    sig <- sqrt(variance)
+    # (the covariance of partially paired curves can exceed the variances)
+    sig <- if (is.na(variance) || variance >= 0) sqrt(variance) else NaN
   } else {
     boot.n <- roc_utils_check_boot_n(boot.n)
     aucs <- bootstrap.multiclass(mcs[1:2], boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)

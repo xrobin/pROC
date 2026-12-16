@@ -31,7 +31,11 @@ are.paired(...)
   }
   \item{return.paired.rocs}{if \code{TRUE} and the ROC curves can be
     paired, the two paired ROC curves with \code{NA}s removed will be
-    returned.
+    returned. Superseded by building the curves on the observations
+    complete in both predictors, or by
+    \code{paired.na.action = na.omit} in \code{\link{roc.test}},
+    \code{\link{cov}} and \code{\link{power.roc.test}} (see
+    \link{all_in_one_calls}).
   }
   \item{reuse.auc, reuse.ci, reuse.smooth}{
     if \code{return.paired.rocs=TRUE}, determines if \code{\link{auc}},
@@ -41,9 +45,9 @@ are.paired(...)
     smoothed curve takes the AUC specification of the smoothed curve, and
     its CI is computed again with the arguments of the CI of the smoothed
     curve.
-    \code{reuse.auc} and \code{reuse.ci} are superseded by calling
-    \code{\link{auc}} and \code{\link[=confint.roc]{confint}} on the paired curves (see
-    \link{all_in_one_calls}).
+    Superseded by calling \code{\link{auc}},
+    \code{\link[=confint.roc]{confint}} and \code{\link[=smooth.roc]{smooth}}
+    on the paired curves (see \link{all_in_one_calls}).
   }
   \item{\dots}{additional arguments for \code{are.paired.roc}. Ignored
     in \code{are.paired.roc}
@@ -104,10 +108,13 @@ nas <- is.na(aSAH.copy$outcome) | is.na(aSAH.copy$ndka)
 roc3 <- roc(aSAH.copy$outcome[!nas], aSAH.copy$ndka[!nas])
 are.paired(roc1, roc3) # FALSE
 
-# Getting the two paired ROC curves, also for a smoothed curve
-paired <- are.paired(smooth(roc1), roc2, return.paired.rocs = TRUE)
-paired.roc1 <- attr(paired, "roc1")
-paired.roc2 <- attr(paired, "roc2")
+# The two ROC curves on the observations complete in both predictors,
+# and the first one smoothed
+complete <- complete.cases(aSAH.copy[c("outcome", "s100b", "ndka")])
+paired.roc1 <- smooth(roc(aSAH.copy$outcome[complete], aSAH.copy$s100b[complete]))
+paired.roc2 <- roc(aSAH.copy$outcome[complete], aSAH.copy$ndka[complete])
+# Or compare roc1 and roc2 on the observations of both curves
+roc.test(roc1, roc2, paired.na.action = na.omit)
 }
 
 \keyword{programming}

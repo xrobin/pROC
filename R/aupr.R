@@ -143,18 +143,19 @@ roc_utils_pr_warn_percent <- function(rocs) {
 
 # The curves of two areas under the PR or PRG curve of the same class (the
 # 'type' of the value), as roc.test and cov compare them: paired ('paired'
-# of the value) on their common observations, as ROC curves are.
-roc_utils_pr_pair <- function(area1, area2, paired, fun) {
+# of the value) as ROC curves are, with 'na.action', and the positions of the
+# observations of each patient in them ('pairing', roc_utils_pair).
+roc_utils_pr_pair <- function(area1, area2, paired, fun, na.action = stats::na.pass) {
   type <- class(area1)
   if (!inherits(area2, type)) {
     stop(sprintf("'%s' compares an '%s' object with another '%s' object.", fun, type, type), call. = FALSE)
   }
   roc1 <- attr(area1, "roc")
   roc2 <- attr(area2, "roc")
-  rocs.are.paired <- roc_utils_paired(roc1, roc2, paired)
+  rocs.are.paired <- roc_utils_paired(roc1, roc2, paired, na.action)
   if (rocs.are.paired) {
     roc1 <- attr(rocs.are.paired, "roc1")
     roc2 <- attr(rocs.are.paired, "roc2")
   }
-  list(roc1 = roc1, roc2 = roc2, paired = isTRUE(rocs.are.paired), type = type)
+  list(roc1 = roc1, roc2 = roc2, paired = isTRUE(rocs.are.paired), pairing = attr(rocs.are.paired, "pairing"), type = type)
 }

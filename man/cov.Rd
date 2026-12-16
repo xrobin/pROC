@@ -27,15 +27,15 @@ cov(...)
 \S3method{cov}{roc}(roc1, roc2, method=c("delong", "bootstrap", "obuchowski", "ml"),
   reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), parallel=FALSE,
-  paired = NULL, cl = NULL, ...)
+  paired = NULL, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{cov}{aupr}(roc1, roc2, method="bootstrap", boot.n=2000,
   boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, ...)
+  cl = NULL, paired.na.action = na.pass, ...)
 \S3method{cov}{auprg}(roc1, roc2, method="bootstrap", boot.n=2000,
   boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, ...)
+  cl = NULL, paired.na.action = na.pass, ...)
 \S3method{cov}{list}(x, ...)
 }
 
@@ -52,9 +52,9 @@ cov(...)
     \dQuote{\link{roc}}, \dQuote{\link{auc}} or
     \dQuote{\link{smooth.roc}} objects, or as \dQuote{\link{aupr}}
     objects only or \dQuote{\link{auprg}} objects only. Paired curves
-    must be built on the same observations. \code{method="obuchowski"} is
+    must share their response. \code{method="obuchowski"} is
     not available (only \code{"bootstrap"} is for \dQuote{aupr} and
-    \dQuote{auprg} objects); \code{paired}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
+    \dQuote{auprg} objects); \code{paired}, \code{paired.na.action}, \code{boot.n}, \code{boot.stratified}, \code{boot.return},
     \code{progress} and \code{cl} apply as for two curves. A list without
     any ROC curve or area is passed to
     \code{\link[stats:cor]{cov}} in the \pkg{stats} package.
@@ -108,6 +108,11 @@ cov(...)
     \code{\link{roc.test}}. The curves of a list are paired if they all
     are.
   }
+  \item{paired.na.action}{for paired curves, the patients compared, as
+    in \code{\link{roc.test}}: all the observations of partially paired
+    curves with \code{\link{na.pass}} (default), those of the patients in
+    every curve with \code{\link{na.omit}}.
+  }
   \item{\dots}{further arguments passed to or from other methods,
     especially arguments for \code{cov.roc} when calling \code{cov},
     \code{cov.auc} or \code{cov.smooth.roc}. Superseded: arguments
@@ -125,11 +130,11 @@ cov(...)
   \dQuote{bootstrap}, \dQuote{obuchowski} and \dQuote{ml} (see \dQuote{Computational
   details} section below).
 
-  Two paired curves with different missing values are re-paired as in
-  \code{\link{are.paired}}; the covariance refers to the re-paired
-  curves, except with \code{method="ml"}, which also uses the
-  observations of only one curve, as described in \code{\link{roc.test}}.
-  The curves of a list are not re-paired.
+  Paired curves with different missing values (partially paired)
+  are compared on all their observations, as described in
+  \code{\link{roc.test}}, except with \code{method="obuchowski"}, which
+  uses the observations of the patients in both curves only
+  (as with \code{paired.na.action = na.omit}).
 
   The default is to use \dQuote{delong} method except with
   partial AUC, smoothed curves and curves with observation weights where
@@ -298,6 +303,11 @@ cov(...)
   determination for diagnostic accuracy studies involving binormal ROC
   curve indices''. \emph{Statistics in Medicine}, \bold{16}(13),
   1529--1542. DOI: \doi{10.1002/(SICI)1097-0258(19970715)16:13<1529::AID-SIM565>3.0.CO;2-H}.
+
+  Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
+  comparing correlated ROC curves using incomplete data''.
+  \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
+  \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
   
   Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLongs Algorithm for Comparing
   the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
