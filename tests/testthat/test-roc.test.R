@@ -1745,4 +1745,8 @@ test_that("roc.test does not fit smoothed curves again when it cannot change the
   # A percent curve is fitted again on fractions
   s100b.percent <- smooth(r.s100b.percent)
   expect_identical(count(roc.test(s100b.percent, ndka, paired = FALSE, method = "ml")), 1L)
+  # Partially paired curves: not fitted again with all their observations
+  s1 <- smooth(roc(aSAH$outcome, replace(aSAH$s100b, c(3, 50), NA), quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome, replace(aSAH$ndka, c(10, 90), NA), quiet = TRUE))
+  expect_identical(count(roc.test(s1, s2, paired = TRUE, method = "ml")), 0L)
 })

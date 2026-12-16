@@ -622,7 +622,7 @@ roc.test.roc <- function(roc1, roc2,
   }
 
   # The curves as tested, with the AUC specification of the test: the smoothed
-  # ones as paired (the pairing fitted them again to the paired observations),
+  # ones as paired (the pairing fitted them again if it removed observations),
   # without their CI. Those on fractions for the test (a percent curve fitted
   # again on fractions), and those on the scale of the input curves for the
   # estimates and the returned curves.
