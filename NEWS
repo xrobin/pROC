@@ -34,7 +34,6 @@
     - Added 'confint', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
   * Smoothing:
     - 'smooth(method = "binormal")' fits by maximum likelihood
-    - The ML method of paired binormal curves uses partially paired data (issue #189)
     - Added Metz and Kronman's tests of binormal smoothed curves with 'roc.test(method = "metz.kronman")': one curve against the chance line, and two or more unpaired curves (issues #191 and #218)
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
     - Added 'coef', 'vcov' and 'confint' methods for binormal and proper smoothed curves (issue #190)
@@ -48,7 +47,7 @@
     - 'roc.test' tests a single ROC curve (issue #39)
     - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, takes 'ncases' and 'ncontrols' with ROC curves, and names the test in its title
     - 'confint' computes one-sided CIs with the 'sides' argument (issue #107)
-    - DeLong and bootstrap 'roc.test', 'cov' (also of multiclass curves) and 'power.roc.test' use all the observations of partially paired ROC curves ('paired.na.action = na.omit' for those of the patients in every curve)
+    - DeLong, bootstrap and ML 'roc.test', 'cov' and 'power.roc.test' use all the observations of partially paired ROC curves (added 'paired.na.action' to control)
     - Added 'confint' methods, returning confidence intervals as data frames (issue #192), superseding 'ci' and the 'ci.*' functions, as described in the new '?ci_to_confint' help page (issue #203)
   * Ordered predictors are no longer converted to numeric (issue #63, https://xavier.robin.info/en/blog/2026/10/06/breaking-changes-for-ordered-predictors-in-upcoming-proc-1.20.0).
   * All-in-one calls are superseded by modular calls, described in the new '?all_in_one_calls' help page (issues #70 and #149):
