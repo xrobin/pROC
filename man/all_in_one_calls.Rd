@@ -132,6 +132,8 @@ confint(auc(r1, partial.auc = c(1, 0.8)))
   \item{\code{reuse.auc} and \code{reuse.ci} of \code{smooth} and
     \code{are.paired}}{call \code{auc} and \code{confint} on the smoothed or
     paired curves.}
+  \item{\code{return.paired.rocs} of \code{are.paired}}{\code{\link{pair_rocs}(roc1,
+    roc2, na.action = na.omit)$rocs}.}
   \item{The default and formula methods of \code{auc}, \code{ci},
     \code{ci.*}, \code{roc.test}, \code{plot.roc} and
     \code{lines.roc}}{build the curve with \code{\link{roc}} first.}
