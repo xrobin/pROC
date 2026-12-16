@@ -59,11 +59,11 @@ roc_convex_hull(x, ...)
 
 \references{
   Tom Fawcett (2006) ``An introduction to ROC analysis''.
-  \emph{Pattern Recognition Letters} \bold{27}(8), 861--874. DOI:
+  \emph{Pattern Recognition Letters} \bold{27}, 861--874. DOI:
   \doi{10.1016/j.patrec.2005.10.010}.
 
   Foster Provost and Tom Fawcett (2001) ``Robust Classification for
-  Imprecise Environments''. \emph{Machine Learning} \bold{42}(3),
+  Imprecise Environments''. \emph{Machine Learning} \bold{42},
   203--231. DOI: \doi{10.1023/A:1007601015854}.
 }
 

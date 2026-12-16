@@ -167,10 +167,10 @@ geom_pr_identity(data, ...)
 }
 
 \references{
-  Peter A. Flach and Meelis Kull (2015) ``Precision-Recall-Gain Curves:
-  PR Analysis Done Right''. \emph{Advances in Neural Information
-  Processing Systems} \bold{28}.
-  \url{https://proceedings.neurips.cc/paper/2015/hash/33e8075e9970de0cfea955afd4644bb2-Abstract.html}
+  Peter A. Flach and Meelis Kull (2015) ``Precision-Recall-Gain Curves: PR
+  Analysis Done Right''. \emph{Advances in Neural Information Processing
+  Systems} \bold{28}.
+  \url{https://proceedings.neurips.cc/paper/2015/hash/33e8075e9970de0cfea955afd4644bb2-Abstract.html}.
 }
 
 \seealso{

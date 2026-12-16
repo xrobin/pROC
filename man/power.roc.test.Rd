@@ -259,29 +259,30 @@ alternative = c("two.sided", "one.sided"), ...)
 }
 
 \references{
-  Elisabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson
-  (1988) ``Comparing the areas under two or more correlated receiver
-  operating characteristic curves: a nonparametric
-  approach''. \emph{Biometrics} \bold{44}, 837--845.
+  Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
+  ``Comparing the areas under two or more correlated receiver operating
+  characteristic curves: a nonparametric approach''. \emph{Biometrics}
+  \bold{44}, 837--845. DOI: \doi{10.2307/2531595}.
 
-  Sin-Ho Jung (2024). ``Sample size calculation for comparing two ROC
-  curves''. \emph{Pharmaceutical Statistics}, \bold{23}, 557--569. DOI:
+  Sin-Ho Jung (2024) ``Sample size calculation for comparing two ROC
+  curves''. \emph{Pharmaceutical Statistics} \bold{23}, 557--569. DOI:
   \doi{10.1002/pst.2371}.
 
-  Nancy A. Obuchowski, Donna K. McClish (1997). ``Sample size
+  Nancy A. Obuchowski and Donna K. McClish (1997) ``Sample size
   determination for diagnostic accuracy studies involving binormal ROC
-  curve indices''. \emph{Statistics in Medicine}, \bold{16},
-  1529--1542. DOI: \doi{10.1002/(SICI)1097-0258(19970715)16:13<1529::AID-SIM565>3.0.CO;2-H}.
+  curve indices''. \emph{Statistics in Medicine} \bold{16}, 1529--1542.
+  DOI:
+  \doi{10.1002/(SICI)1097-0258(19970715)16:13<1529::AID-SIM565>3.0.CO;2-H}.
 
-  Nancy A. Obuchowski, Michael L. Lieber, Frank H. Wians
-  Jr. (2004). ``ROC Curves in Clinical Chemistry: Uses, Misuses, and
-  Possible Solutions''. \emph{Clinical Chemistry}, \bold{50}, 1118--1125. DOI:
+  Nancy A. Obuchowski, Michael L. Lieber and Frank H. Wians, Jr. (2004)
+  ``ROC Curves in Clinical Chemistry: Uses, Misuses, and Possible
+  Solutions''. \emph{Clinical Chemistry} \bold{50}, 1118--1125. DOI:
   \doi{10.1373/clinchem.2004.031823}.
-  
-  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLongs Algorithm for Comparing
-  the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
-  Processing Letters}, \bold{21}, 1389--1393. 
-  DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
+  for Comparing the Areas Under Correlated Receiver Operating
+  Characteristic Curves''. \emph{IEEE Signal Processing Letters}
+  \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
 
   Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
   comparing correlated ROC curves using incomplete data''.

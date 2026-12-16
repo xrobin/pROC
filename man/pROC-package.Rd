@@ -55,10 +55,10 @@
   If you use pROC in published research, please cite the following paper:
 
   Xavier Robin, Natacha Turck, Alexandre Hainard, Natalia Tiberti,
-  Frédérique Lisacek, Jean-Charles Sanchez and Markus Müller (2011).
+  Frédérique Lisacek, Jean-Charles Sanchez and Markus Müller (2011)
   ``pROC: an open-source package for R and S+ to analyze and compare ROC
-  curves''. \emph{BMC Bioinformatics}, \bold{12}, p. 77. DOI: 
-  \doi{10.1186/1471-2105-12-77}
+  curves''. \emph{BMC Bioinformatics} \bold{12}, 77. DOI: 
+  \doi{10.1186/1471-2105-12-77}.
 
   Type \code{citation("pROC")} for a BibTeX entry.
 }
@@ -250,10 +250,10 @@ Maintainer: Xavier Robin <pROC-cran@xavamail.net>
   \emph{Statistics in Medicine} \bold{19}, 1141--1164.
   DOI: \doi{10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F}.
 
-  Elisabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson
-  (1988) ``Comparing the areas under two or more correlated receiver
-  operating characteristic curves: a nonparametric
-  approach''. \emph{Biometrics} \bold{44}, 837--845.
+  Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
+  ``Comparing the areas under two or more correlated receiver operating
+  characteristic curves: a nonparametric approach''. \emph{Biometrics}
+  \bold{44}, 837--845. DOI: \doi{10.2307/2531595}.
 
   Bradley Efron and Robert J. Tibshirani (1993) \emph{An Introduction to
   the Bootstrap}. Chapman & Hall, New York.
@@ -264,17 +264,17 @@ Maintainer: Xavier Robin <pROC-cran@xavamail.net>
 
   Margaret Pepe, Gary Longton and Holly Janes (2009) ``Estimation and
   Comparison of Receiver Operating Characteristic Curves''. \emph{The
-  Stata journal} \bold{9}, 1--16. DOI: \doi{10.1177/1536867X0900900101}.
-  
+  Stata Journal} \bold{9}, 1--16. DOI: \doi{10.1177/1536867X0900900101}.
+
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
-  compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
+  compare ROC curves''. \emph{BMC Bioinformatics} \bold{12}, 77.
   DOI: \doi{10.1186/1471-2105-12-77}.
-  
-  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLongs Algorithm for Comparing
-  the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
-  Processing Letters}, \bold{21}, 1389--1393. 
-  DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
+  for Comparing the Areas Under Correlated Receiver Operating
+  Characteristic Curves''. \emph{IEEE Signal Processing Letters}
+  \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
 }
 
 \seealso{

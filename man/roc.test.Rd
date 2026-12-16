@@ -604,28 +604,30 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 }
 
 \references{
-  Elisabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson
-  (1988) ``Comparing the areas under two or more correlated receiver
-  operating characteristic curves: a nonparametric
-  approach''. \emph{Biometrics} \bold{44}, 837--845.
+  Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
+  ``Comparing the areas under two or more correlated receiver operating
+  characteristic curves: a nonparametric approach''. \emph{Biometrics}
+  \bold{44}, 837--845. DOI: \doi{10.2307/2531595}.
 
-  Donald D. Dorfman, Edward Alf, Jr. (1969) ``Maximum-likelihood
-  estimation of parameters of signal-detection theory and determination
-  of confidence intervals---rating-method data''. \emph{Journal of
-  Mathematical Psychology} \bold{6}, 487--496.
-  DOI: \doi{10.1016/0022-2496(69)90019-4}.
-  
+  Donald D. Dorfman and Edward Alf, Jr. (1969) ``Maximum-likelihood
+  estimation of parameters of signal-detection theory and determination of
+  confidence intervals---rating-method data''. \emph{Journal of
+  Mathematical Psychology} \bold{6}, 487--496. DOI:
+  \doi{10.1016/0022-2496(69)90019-4}.
+
   James A. Hanley and Barbara J. McNeil (1982) ``The meaning and use of
-  the area under a receiver operating characteristic (ROC)
-  curve''. \emph{Radiology} \bold{143}, 29--36.
+  the area under a receiver operating characteristic (ROC) curve''.
+  \emph{Radiology} \bold{143}, 29--36. DOI:
+  \doi{10.1148/radiology.143.1.7063747}.
 
-  James A. Hanley and Barbara J. McNeil (1983) ``A method of comparing
-  the areas under receiver operating characteristic curves derived from
-  the same cases''. \emph{Radiology} \bold{148}, 839--843.
+  James A. Hanley and Barbara J. McNeil (1983) ``A method of comparing the
+  areas under receiver operating characteristic curves derived from the
+  same cases''. \emph{Radiology} \bold{148}, 839--843. DOI:
+  \doi{10.1148/radiology.148.3.6878708}.
 
   Jens Keilwagen, Ivo Grosse and Jan Grau (2014) ``Area under
   Precision-Recall Curves for Weighted and Unweighted Data''.
-  \emph{PLoS ONE} \bold{9}(3), e92209.
+  \emph{PLoS ONE} \bold{9}, e92209.
   DOI: \doi{10.1371/journal.pone.0092209}.
 
   Charles E. Metz and Helen B. Kronman (1980) ``Statistical significance
@@ -640,26 +642,26 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 
   Margaret Pepe, Gary Longton and Holly Janes (2009) ``Estimation and
   Comparison of Receiver Operating Characteristic Curves''. \emph{The
-  Stata journal} \bold{9}(1), 1--16. DOI: \doi{10.1177/1536867X0900900101}.
+  Stata Journal} \bold{9}, 1--16. DOI: \doi{10.1177/1536867X0900900101}.
 
-  Lorenzo L. Pesce, Charles E. Metz (2007) ``Reliable and computationally
-  efficient maximum-likelihood estimation of "proper" binormal ROC
-  curves''. \emph{Academic Radiology} \bold{14}, 814--829.
+  Lorenzo L. Pesce and Charles E. Metz (2007) ``Reliable and
+  computationally efficient maximum-likelihood estimation of "proper"
+  binormal ROC curves''. \emph{Academic Radiology} \bold{14}, 814--829.
   DOI: \doi{10.1016/j.acra.2007.03.012}.
-  
+
   Xavier Robin, Natacha Turck, Jean-Charles Sanchez and Markus Müller
   (2009) ``Combination of protein biomarkers''. \emph{useR! 2009}, Rennes.
-  \url{https://www.r-project.org/nosvn/conferences/useR-2009/abstracts/user_author.html}
-  
+  \url{https://www.r-project.org/nosvn/conferences/useR-2009/abstracts/user_author.html}.
+
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
-  compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
+  compare ROC curves''. \emph{BMC Bioinformatics} \bold{12}, 77.
   DOI: \doi{10.1186/1471-2105-12-77}.
-  
-  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLongs Algorithm for Comparing
-  the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
-  Processing Letters}, \bold{21}, 1389--1393. 
-  DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
+  for Comparing the Areas Under Correlated Receiver Operating
+  Characteristic Curves''. \emph{IEEE Signal Processing Letters}
+  \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
 
   E. S. Venkatraman and Colin B. Begg (1996) ``A distribution-free
   procedure for comparing receiver operating characteristic curves from

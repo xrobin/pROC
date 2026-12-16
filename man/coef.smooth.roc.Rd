@@ -63,20 +63,20 @@
 }
 
 \references{
-  Donald D. Dorfman, Edward Alf, Jr. (1969) ``Maximum-likelihood
-  estimation of parameters of signal-detection theory and determination
-  of confidence intervals---rating-method data''. \emph{Journal of
-  Mathematical Psychology} \bold{6}, 487--496.
-  DOI: \doi{10.1016/0022-2496(69)90019-4}.
+  Donald D. Dorfman and Edward Alf, Jr. (1969) ``Maximum-likelihood
+  estimation of parameters of signal-detection theory and determination of
+  confidence intervals---rating-method data''. \emph{Journal of
+  Mathematical Psychology} \bold{6}, 487--496. DOI:
+  \doi{10.1016/0022-2496(69)90019-4}.
 
-  Charles E. Metz, Xiaochuan Pan (1999) ``"Proper" binormal ROC curves:
+  Charles E. Metz and Xiaochuan Pan (1999) ``"Proper" binormal ROC curves:
   theory and maximum-likelihood estimation''. \emph{Journal of
-  Mathematical Psychology} \bold{43}, 1--33.
-  DOI: \doi{10.1006/jmps.1998.1218}.
+  Mathematical Psychology} \bold{43}, 1--33. DOI:
+  \doi{10.1006/jmps.1998.1218}.
 
-  Lorenzo L. Pesce, Charles E. Metz (2007) ``Reliable and computationally
-  efficient maximum-likelihood estimation of "proper" binormal ROC
-  curves''. \emph{Academic Radiology} \bold{14}, 814--829.
+  Lorenzo L. Pesce and Charles E. Metz (2007) ``Reliable and
+  computationally efficient maximum-likelihood estimation of "proper"
+  binormal ROC curves''. \emph{Academic Radiology} \bold{14}, 814--829.
   DOI: \doi{10.1016/j.acra.2007.03.012}.
 }
 

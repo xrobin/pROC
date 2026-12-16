@@ -81,14 +81,14 @@ auprg(roc)
   International Conference on Machine Learning}, 233--240.
   DOI: \doi{10.1145/1143844.1143874}.
 
-  Peter A. Flach and Meelis Kull (2015) ``Precision-Recall-Gain Curves:
-  PR Analysis Done Right''. \emph{Advances in Neural Information
-  Processing Systems} \bold{28}.
-  \url{https://proceedings.neurips.cc/paper/2015/hash/33e8075e9970de0cfea955afd4644bb2-Abstract.html}
+  Peter A. Flach and Meelis Kull (2015) ``Precision-Recall-Gain Curves: PR
+  Analysis Done Right''. \emph{Advances in Neural Information Processing
+  Systems} \bold{28}.
+  \url{https://proceedings.neurips.cc/paper/2015/hash/33e8075e9970de0cfea955afd4644bb2-Abstract.html}.
 
   Jens Keilwagen, Ivo Grosse and Jan Grau (2014) ``Area under
   Precision-Recall Curves for Weighted and Unweighted Data''.
-  \emph{PLoS ONE} \bold{9}(3), e92209.
+  \emph{PLoS ONE} \bold{9}, e92209.
   DOI: \doi{10.1371/journal.pone.0092209}.
 }
 

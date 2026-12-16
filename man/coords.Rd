@@ -400,7 +400,7 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   \doi{10.1145/1143844.1143874}.
 
   Tom Fawcett (2006) ``An introduction to ROC analysis''.
-  \emph{Pattern Recognition Letters} \bold{27}(8), 861--874. DOI:
+  \emph{Pattern Recognition Letters} \bold{27}, 861--874. DOI:
   \doi{10.1016/j.patrec.2005.10.010}.
 
   Peter A. Flach and Meelis Kull (2015) ``Precision-Recall-Gain Curves:
@@ -408,22 +408,22 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   Processing Systems} \bold{28}.
   \url{https://proceedings.neurips.cc/paper/2015/hash/33e8075e9970de0cfea955afd4644bb2-Abstract.html}.
 
-  Neil J. Perkins, Enrique F. Schisterman (2006) ``The Inconsistency of "Optimal" Cutpoints
-  Obtained using Two Criteria based on the Receiver Operating
-  Characteristic Curve''. \emph{American Journal of Epidemiology}
-  \bold{163}(7), 670--675. DOI: \doi{10.1093/aje/kwj063}.
+  Neil J. Perkins and Enrique F. Schisterman (2006) ``The Inconsistency of
+  "Optimal" Cutpoints Obtained using Two Criteria based on the Receiver
+  Operating Characteristic Curve''. \emph{American Journal of
+  Epidemiology} \bold{163}, 670--675. DOI: \doi{10.1093/aje/kwj063}.
 
   Foster Provost and Tom Fawcett (2001) ``Robust Classification for
-  Imprecise Environments''. \emph{Machine Learning} \bold{42}(3),
+  Imprecise Environments''. \emph{Machine Learning} \bold{42},
   203--231. DOI: \doi{10.1023/A:1007601015854}.
-  
+
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
-  compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
+  compare ROC curves''. \emph{BMC Bioinformatics} \bold{12}, 77.
   DOI: \doi{10.1186/1471-2105-12-77}.
 
-  W. J. Youden (1950) ``Index for rating diagnostic tests''. \emph{Cancer}, 
-  \bold{3}, 32--35. DOI: 
+  W. J. Youden (1950) ``Index for rating diagnostic tests''. \emph{Cancer}
+  \bold{3}, 32--35. DOI:
   \doi{10.1002/1097-0142(1950)3:1<32::AID-CNCR2820030106>3.0.CO;2-3}.
 }
 

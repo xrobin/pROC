@@ -197,30 +197,30 @@ allow.invalid.partial.auc.correct = FALSE, ...)
     Recognition Letters} \bold{27}, 861--874. DOI:
   \doi{10.1016/j.patrec.2005.10.010}.
 
-  David J. Hand and Robert J. Till (2001). A Simple Generalisation of
-  the Area Under the ROC Curve for Multiple Class Classification
-  Problems. \emph{Machine Learning} \bold{45}(2), p. 171--186. DOI:
+  David J. Hand and Robert J. Till (2001) ``A Simple Generalisation of the
+  Area Under the ROC Curve for Multiple Class Classification Problems''.
+  \emph{Machine Learning} \bold{45}, 171--186. DOI:
   \doi{10.1023/A:1010920819831}.
 
-  Foster Provost and Pedro Domingos (2000). Well-trained PETs: Improving
-  probability estimation trees. CeDER Working Paper IS-00-04, Stern
+  Foster Provost and Pedro Domingos (2000) ``Well-trained PETs: Improving
+  probability estimation trees''. CeDER Working Paper IS-00-04, Stern
   School of Business, New York University.
 
   scikit-learn 1.9.1, \code{sklearn.metrics.roc_auc_score}.
-  \url{https://scikit-learn.org/stable/modules/model_evaluation.html#roc-metrics}
+  \url{https://scikit-learn.org/stable/modules/model_evaluation.html#roc-metrics}.
 
   Donna Katzman McClish (1989) ``Analyzing a Portion of the ROC
-  Curve''. \emph{Medical Decision Making} \bold{9}(3), 190--195. DOI:
+  Curve''. \emph{Medical Decision Making} \bold{9}, 190--195. DOI:
   \doi{10.1177/0272989X8900900307}.
-  
+
   Hua Ma, Andriy I. Bandos, Howard E. Rockette and David Gur (2013)
   ``On use of partial area under the ROC curve for evaluation of
-  diagnostic performance''. \emph{Statistics in Medicine} \bold{32}(20),
+  diagnostic performance''. \emph{Statistics in Medicine} \bold{32},
   3449--3458. DOI: \doi{10.1002/sim.5777}.
 
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
-  compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
+  compare ROC curves''. \emph{BMC Bioinformatics} \bold{12}, 77.
   DOI: \doi{10.1186/1471-2105-12-77}.
 }
 

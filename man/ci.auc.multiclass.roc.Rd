@@ -186,15 +186,15 @@
 }
 
 \references{
-  David J. Hand and Robert J. Till (2001). A Simple Generalisation of
-  the Area Under the ROC Curve for Multiple Class Classification
-  Problems. \emph{Machine Learning} \bold{45}(2), p. 171--186. DOI:
+  David J. Hand and Robert J. Till (2001) ``A Simple Generalisation of the
+  Area Under the ROC Curve for Multiple Class Classification Problems''.
+  \emph{Machine Learning} \bold{45}, 171--186. DOI:
   \doi{10.1023/A:1010920819831}.
 
-  Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson
-  (1988) ``Comparing the areas under two or more correlated receiver
-  operating characteristic curves: a nonparametric
-  approach''. \emph{Biometrics} \bold{44}, 837--845.
+  Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
+  ``Comparing the areas under two or more correlated receiver operating
+  characteristic curves: a nonparametric approach''. \emph{Biometrics}
+  \bold{44}, 837--845. DOI: \doi{10.2307/2531595}.
 
   Jingyan Xu (2024) ``Comparing multi-class classifier performance by
   multi-class ROC analysis: A nonparametric approach''.

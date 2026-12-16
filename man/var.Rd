@@ -217,16 +217,16 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
 }
 
 \references{
-  Elisabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson
-  (1988) ``Comparing the areas under two or more correlated receiver
-  operating characteristic curves: a nonparametric
-  approach''. \emph{Biometrics} \bold{44}, 837--845.
+  Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
+  ``Comparing the areas under two or more correlated receiver operating
+  characteristic curves: a nonparametric approach''. \emph{Biometrics}
+  \bold{44}, 837--845. DOI: \doi{10.2307/2531595}.
 
-  Donald D. Dorfman, Edward Alf, Jr. (1969) ``Maximum-likelihood
-  estimation of parameters of signal-detection theory and determination
-  of confidence intervals---rating-method data''. \emph{Journal of
-  Mathematical Psychology} \bold{6}, 487--496.
-  DOI: \doi{10.1016/0022-2496(69)90019-4}.
+  Donald D. Dorfman and Edward Alf, Jr. (1969) ``Maximum-likelihood
+  estimation of parameters of signal-detection theory and determination of
+  confidence intervals---rating-method data''. \emph{Journal of
+  Mathematical Psychology} \bold{6}, 487--496. DOI:
+  \doi{10.1016/0022-2496(69)90019-4}.
 
   James A. Hanley and Karim O. Hajian-Tilaki (1997) ``Sampling
   variability of nonparametric estimates of the areas under receiver
@@ -234,20 +234,21 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   Radiology} \bold{4}, 49--58. DOI:
   \doi{10.1016/S1076-6332(97)80161-4}.
 
-  Nancy A. Obuchowski, Donna K. McClish (1997). ``Sample size
+  Nancy A. Obuchowski and Donna K. McClish (1997) ``Sample size
   determination for diagnostic accuracy studies involving binormal ROC
-  curve indices''. \emph{Statistics in Medicine}, \bold{16}(13),
-  1529--1542. DOI: \doi{10.1002/(SICI)1097-0258(19970715)16:13<1529::AID-SIM565>3.0.CO;2-H}.
+  curve indices''. \emph{Statistics in Medicine} \bold{16}, 1529--1542.
+  DOI:
+  \doi{10.1002/(SICI)1097-0258(19970715)16:13<1529::AID-SIM565>3.0.CO;2-H}.
 
-  Lorenzo L. Pesce, Charles E. Metz (2007) ``Reliable and computationally
-  efficient maximum-likelihood estimation of "proper" binormal ROC
-  curves''. \emph{Academic Radiology} \bold{14}, 814--829.
+  Lorenzo L. Pesce and Charles E. Metz (2007) ``Reliable and
+  computationally efficient maximum-likelihood estimation of "proper"
+  binormal ROC curves''. \emph{Academic Radiology} \bold{14}, 814--829.
   DOI: \doi{10.1016/j.acra.2007.03.012}.
-  
-  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLongs Algorithm for Comparing
-  the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
-  Processing Letters}, \bold{21}, 1389--1393. 
-  DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
+  for Comparing the Areas Under Correlated Receiver Operating
+  Characteristic Curves''. \emph{IEEE Signal Processing Letters}
+  \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
 }
 
 \seealso{

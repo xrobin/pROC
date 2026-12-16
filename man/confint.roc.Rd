@@ -424,29 +424,30 @@
 
 \references{
   Yoshua Bengio and Yves Grandvalet (2004) ``No unbiased estimator of the
-  variance of K-fold cross-validation''. \emph{Journal of Machine
-  Learning Research} \bold{5}, 1089--1105.
+  variance of K-fold cross-validation''. \emph{Journal of Machine Learning
+  Research} \bold{5}, 1089--1105.
+  \url{https://www.jmlr.org/papers/v5/grandvalet04a.html}.
 
   Kendrick Boyd, Kevin H. Eng and C. David Page (2013) ``Area Under the
   Precision-Recall Curve: Point Estimates and Confidence Intervals''.
-  \emph{ECML PKDD 2013}, LNAI 8190, 451--466.
-  DOI: \doi{10.1007/978-3-642-40994-3_29}.
+  \emph{ECML PKDD 2013}, Lecture Notes in Artificial Intelligence
+  \bold{8190}, 451--466. DOI: \doi{10.1007/978-3-642-40994-3_29}.
 
   James Carpenter and John Bithell (2000) ``Bootstrap confidence intervals:
   when, which, what? A practical guide for medical statisticians''.
   \emph{Statistics in Medicine} \bold{19}, 1141--1164.
   DOI: \doi{10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F}.
 
-  Elisabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson
-  (1988) ``Comparing the areas under two or more correlated receiver
-  operating characteristic curves: a nonparametric
-  approach''. \emph{Biometrics} \bold{44}, 837--845.
+  Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
+  ``Comparing the areas under two or more correlated receiver operating
+  characteristic curves: a nonparametric approach''. \emph{Biometrics}
+  \bold{44}, 837--845. DOI: \doi{10.2307/2531595}.
 
-  Donald D. Dorfman, Edward Alf, Jr. (1969) ``Maximum-likelihood
-  estimation of parameters of signal-detection theory and determination
-  of confidence intervals---rating-method data''. \emph{Journal of
-  Mathematical Psychology} \bold{6}, 487--496.
-  DOI: \doi{10.1016/0022-2496(69)90019-4}.
+  Donald D. Dorfman and Edward Alf, Jr. (1969) ``Maximum-likelihood
+  estimation of parameters of signal-detection theory and determination of
+  confidence intervals---rating-method data''. \emph{Journal of
+  Mathematical Psychology} \bold{6}, 487--496. DOI:
+  \doi{10.1016/0022-2496(69)90019-4}.
 
   Bradley Efron and Robert J. Tibshirani (1993) \emph{An Introduction to
   the Bootstrap}. Chapman & Hall, New York.
@@ -459,17 +460,18 @@
   curves: methods and an empirical study''. \emph{Proceedings of the
   First Workshop on ROC Analysis in AI (ROCAI-2004)}.
 
-  Margaret Sullivan Pepe (2003) \emph{The Statistical Evaluation of Medical
-  Tests for Classification and Prediction}. Oxford University Press.
+  Margaret Sullivan Pepe (2003) \emph{The Statistical Evaluation of
+  Medical Tests for Classification and Prediction}. Oxford University
+  Press, Oxford. DOI: \doi{10.1093/oso/9780198509844.001.0001}.
 
-  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLongs Algorithm for Comparing
-  the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
-  Processing Letters}, \bold{21}, 1389--1393.
-  DOI: \doi{10.1109/LSP.2014.2337313}.
+  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
+  for Comparing the Areas Under Correlated Receiver Operating
+  Characteristic Curves''. \emph{IEEE Signal Processing Letters}
+  \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
 
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
-  compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
+  compare ROC curves''. \emph{BMC Bioinformatics} \bold{12}, 77.
   DOI: \doi{10.1186/1471-2105-12-77}.
 }
 

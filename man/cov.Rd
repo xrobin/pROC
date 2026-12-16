@@ -283,10 +283,10 @@ cov(...)
 }
 
 \references{
-  Elisabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson
-  (1988) ``Comparing the areas under two or more correlated receiver
-  operating characteristic curves: a nonparametric
-  approach''. \emph{Biometrics} \bold{44}, 837--845.
+  Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
+  ``Comparing the areas under two or more correlated receiver operating
+  characteristic curves: a nonparametric approach''. \emph{Biometrics}
+  \bold{44}, 837--845. DOI: \doi{10.2307/2531595}.
 
   James A. Hanley and Karim O. Hajian-Tilaki (1997) ``Sampling
   variability of nonparametric estimates of the areas under receiver
@@ -299,20 +299,21 @@ cov(...)
   partially-paired datasets''. \emph{Medical Decision Making}
   \bold{18}, 110--121. DOI: \doi{10.1177/0272989X9801800118}.
 
-  Nancy A. Obuchowski, Donna K. McClish (1997). ``Sample size
+  Nancy A. Obuchowski and Donna K. McClish (1997) ``Sample size
   determination for diagnostic accuracy studies involving binormal ROC
-  curve indices''. \emph{Statistics in Medicine}, \bold{16}(13),
-  1529--1542. DOI: \doi{10.1002/(SICI)1097-0258(19970715)16:13<1529::AID-SIM565>3.0.CO;2-H}.
+  curve indices''. \emph{Statistics in Medicine} \bold{16}, 1529--1542.
+  DOI:
+  \doi{10.1002/(SICI)1097-0258(19970715)16:13<1529::AID-SIM565>3.0.CO;2-H}.
 
   Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
   comparing correlated ROC curves using incomplete data''.
   \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
   \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
-  
-  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLongs Algorithm for Comparing
-  the Areas Under Correlated Receiver Operating Characteristic Curves''. \emph{IEEE Signal
-  Processing Letters}, \bold{21}, 1389--1393. 
-  DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
+  for Comparing the Areas Under Correlated Receiver Operating
+  Characteristic Curves''. \emph{IEEE Signal Processing Letters}
+  \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
 }
 
 \seealso{

@@ -329,14 +329,15 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
 }
 
 \references{
-  Donald D. Dorfman, Edward Alf, Jr. (1969) ``Maximum-likelihood
-  estimation of parameters of signal-detection theory and determination
-  of confidence intervals---rating-method data''. \emph{Journal of
-  Mathematical Psychology} \bold{6}, 487--496.
-  DOI: \doi{10.1016/0022-2496(69)90019-4}.
+  Donald D. Dorfman and Edward Alf, Jr. (1969) ``Maximum-likelihood
+  estimation of parameters of signal-detection theory and determination of
+  confidence intervals---rating-method data''. \emph{Journal of
+  Mathematical Psychology} \bold{6}, 487--496. DOI:
+  \doi{10.1016/0022-2496(69)90019-4}.
 
-  James E. Hanley (1988) ``The robustness of the ``binormal'' assumptions
-  used in fitting ROC curves''. \emph{Medical Decision Making} \bold{8}, 197--203.
+  James A. Hanley (1988) ``The robustness of the "binormal" assumptions
+  used in fitting ROC curves''. \emph{Medical Decision Making} \bold{8},
+  197--203. DOI: \doi{10.1177/0272989X8800800308}.
 
   Charles E. Metz, Benjamin A. Herman and Jong-Her Shen (1998) ``Maximum
   likelihood estimation of receiver operating characteristic (ROC) curves
@@ -344,38 +345,39 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   \bold{17}, 1033--1053.
   DOI: \doi{10.1002/(SICI)1097-0258(19980515)17:9<1033::AID-SIM784>3.0.CO;2-Z}.
 
-  Charles E. Metz, Xiaochuan Pan (1999) ``"Proper" binormal ROC curves:
+  Charles E. Metz and Xiaochuan Pan (1999) ``"Proper" binormal ROC curves:
   theory and maximum-likelihood estimation''. \emph{Journal of
-  Mathematical Psychology} \bold{43}, 1--33.
-  DOI: \doi{10.1006/jmps.1998.1218}.
+  Mathematical Psychology} \bold{43}, 1--33. DOI:
+  \doi{10.1006/jmps.1998.1218}.
 
-  Lorenzo L. Pesce, Charles E. Metz (2007) ``Reliable and computationally
-  efficient maximum-likelihood estimation of "proper" binormal ROC
-  curves''. \emph{Academic Radiology} \bold{14}, 814--829.
+  Lorenzo L. Pesce and Charles E. Metz (2007) ``Reliable and
+  computationally efficient maximum-likelihood estimation of "proper"
+  binormal ROC curves''. \emph{Academic Radiology} \bold{14}, 814--829.
   DOI: \doi{10.1016/j.acra.2007.03.012}.
 
-  Lutz Duembgen, Kaspar Rufibach (2011) ``logcondens: Computations Related
-  to Univariate Log-Concave Density Estimation''. \emph{Journal of Statistical
-  Software}, \bold{39}, 1--28. URL: \doi{10.18637/jss.v039.i06}.
-  
+  Lutz Duembgen and Kaspar Rufibach (2011) ``logcondens: Computations
+  Related to Univariate Log-Concave Density Estimation''. \emph{Journal of
+  Statistical Software} \bold{39}, 1--28. DOI:
+  \doi{10.18637/jss.v039.i06}.
+
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
-  compare ROC curves''. \emph{BMC Bioinformatics}, \bold{12}, 77.
+  compare ROC curves''. \emph{BMC Bioinformatics} \bold{12}, 77.
   DOI: \doi{10.1186/1471-2105-12-77}.
 
   Kaspar Rufibach (2012) ``A Smooth ROC Curve Estimator Based on Log-Concave Density Estimates''.
-  \emph{The International Journal of Biostatistics}, \bold{8}(1), 1--29. DOI: 
+  \emph{The International Journal of Biostatistics} \bold{8}, 1--29. DOI: 
   \doi{10.1515/1557-4679.1378}. arXiv:
   \href{https://arxiv.org/abs/1103.1787}{arXiv:1103.1787}.
 
+  William N. Venables and Brian D. Ripley (2002) \emph{Modern Applied
+  Statistics with S}. Springer, New York. DOI:
+  \doi{10.1007/978-0-387-21706-2}.
 
-  William N. Venables, Brian D. Ripley (2002). ``Modern Applied Statistics with S''. New York, Springer.
-  \href{http://books.google.ch/books?id=974c4vKurNkC}{Google books}.
-  
   Kelly H. Zou, W. J. Hall and David E. Shapiro (1997) ``Smooth
   non-parametric receiver operating characteristic (ROC) curves for
   continuous diagnostic tests''. \emph{Statistics in Medicine}
-  \bold{16}(19), 2143--2156. DOI: 
+  \bold{16}, 2143--2156. DOI: 
   \doi{10.1002/(SICI)1097-0258(19971015)16:19<2143::AID-SIM655>3.0.CO;2-3}.
 }
 
