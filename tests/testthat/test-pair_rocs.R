@@ -33,7 +33,11 @@ test_that("pair_rocs of curves with the same observations", {
 test_that("pair_rocs with na.omit gives the curves of are.paired", {
   pair <- pair_rocs(r.s100b.na, r.ndka.na, na.action = na.omit)
   paired <- are.paired(r.s100b.na, r.ndka.na, return.paired.rocs = TRUE)
-  expect_identical(pair$rocs, list(attr(paired, "roc1"), attr(paired, "roc2")))
+  fields <- c("cases", "controls", "thresholds", "sensitivities", "specificities", "response", "original.response")
+  for (i in 1:2) {
+    expect_identical(pair$rocs[[i]][fields], attr(paired, paste0("roc", i))[fields])
+    expect_identical(as.numeric(pair$rocs[[i]]$auc), as.numeric(attr(paired, paste0("roc", i))$auc))
+  }
   expect_identical(pair$controls, cbind(seq_along(pair$rocs[[1]]$controls), seq_along(pair$rocs[[1]]$controls)))
   expect_identical(pair$cases, cbind(seq_along(pair$rocs[[1]]$cases), seq_along(pair$rocs[[1]]$cases)))
   # also given by name
@@ -54,11 +58,14 @@ test_that("pair_rocs names the curves as given", {
   expect_identical(colnames(pair$controls), c("a", "b"))
 })
 
-test_that("pair_rocs pairs smoothed curves and areas", {
-  pair <- pair_rocs(smooth(r.s100b.na), auc(r.ndka.na, partial.auc = c(1, 0.8)), na.action = na.omit)
-  expect_s3_class(pair$rocs[[1]], "smooth.roc")
-  expect_identical(attr(pair$rocs[[2]]$auc, "partial.auc"), c(1, 0.8))
-  expect_length(pair$rocs[[2]]$cases, nrow(pair$cases))
+test_that("pair_rocs builds plain curves again", {
+  r <- roc(aSAH$outcome, s100b.na, partial.auc = c(1, 0.8), ci = TRUE, quiet = TRUE)
+  pair <- pair_rocs(r, r.ndka.na, na.action = na.omit)
+  ok <- !is.na(s100b.na) & !is.na(ndka.na)
+  # the full AUC of roc(), no CI
+  expect_equal(as.numeric(pair$rocs[[1]]$auc), as.numeric(auc(roc(aSAH$outcome[ok], s100b.na[ok], quiet = TRUE))))
+  expect_identical(attr(pair$rocs[[1]]$auc, "partial.auc"), FALSE)
+  expect_null(pair$rocs[[1]]$ci)
 })
 
 test_that("pair_rocs pairs curves built from controls and cases", {
@@ -72,11 +79,13 @@ test_that("pair_rocs pairs curves built from controls and cases", {
 test_that("pair_rocs refuses what it cannot pair", {
   skip_on_cran()
   expect_error(pair_rocs(r.s100b), "at least two ROC curves", fixed = TRUE)
-  expect_error(pair_rocs(r.s100b, a = 1), "'a' must be an object of class", fixed = TRUE)
+  expect_error(pair_rocs(r.s100b, a = 1), "'a' must be a ROC curve (class 'roc')", fixed = TRUE)
+  expect_error(pair_rocs(smooth(r.s100b), r.ndka), "curve 1 must be a ROC curve (class 'roc')", fixed = TRUE)
+  expect_error(pair_rocs(r.s100b, auc(r.ndka)), "curve 2 must be a ROC curve (class 'roc')", fixed = TRUE)
   expect_error(pair_rocs(r.s100b, roc(aSAH$outcome[-1], aSAH$ndka[-1], quiet = TRUE)), "curve 1 and curve 2 do not hold the same observations", fixed = TRUE)
   expect_error(pair_rocs(r.s100b, roc(aSAH$outcome, aSAH$ndka, weights = rep(1:2, length.out = 113), quiet = TRUE)), "different observation weights", fixed = TRUE)
   x <- seq(-3, 3, length.out = 10)
-  expect_error(pair_rocs(r.s100b, roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))), "curve 2 has no observations", fixed = TRUE)
+  expect_error(pair_rocs(r.s100b, roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))), "curve 2 must be a ROC curve (class 'roc')", fixed = TRUE)
   expect_error(pair_rocs(r.s100b.na, r.ndka.na, na.action = na.fail), "missing values")
   expect_no_error(pair_rocs(r.s100b, r.ndka, na.action = na.fail))
 })

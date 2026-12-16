@@ -14,10 +14,8 @@ pair_rocs(..., na.action = na.pass)
 }
 
 \arguments{
-  \item{\dots}{two or more ROC curves built on the same patients: \dQuote{\link{roc}},
-    \dQuote{\link{smooth.roc}}, \dQuote{\link{auc}},
-    \dQuote{\link{aupr}} or \dQuote{\link{auprg}} objects (types can be
-    mixed). Names are kept in the value.
+  \item{\dots}{two or more \dQuote{\link{roc}} curves built on the
+    same patients. Names are kept in the value.
   }
   \item{na.action}{a function (or its name) applied to a data frame with
     a row per patient and a column per curve, \code{NA} where a curve
@@ -40,16 +38,15 @@ pair_rocs(..., na.action = na.pass)
   \code{controls} and \code{cases}.
 
   If a curve loses observations to \code{na.action}, every curve is
-  built again on those left, with the smoothing of a smoothed curve and
-  the specification of the area of its AUC or of the
-  \dQuote{\link{auc}} given.
+  built again on those left, with the full AUC. Smooth the paired
+  curves with \code{\link[=smooth.roc]{smooth}} or compute their area
+  with \code{\link{auc}}.
 }
 
 \value{
   A list with the following elements:
   \item{rocs}{the curves, as given, or built again if a curve lost
-    observations. An area given in \code{\dots} gives its curve, with
-    the area in its \code{auc} element.
+    observations.
   }
   \item{controls, cases}{integer matrices with a row per control or
     case patient and a column per curve: the position of the patient in
@@ -74,9 +71,12 @@ roc3 <- roc(aSAH$outcome, aSAH$wfns)
 pair <- pair_rocs(s100b = roc1, ndka = roc2, wfns = roc3)
 head(pair$cases)
 
-# The curves built again on the patients they share
+# The curves built again on the patients they share, and their
+# smoothed curves and partial AUCs
 pair <- pair_rocs(roc1, roc2, na.action = na.omit)
 pair$rocs
+smoothed <- lapply(pair$rocs, smooth)
+lapply(pair$rocs, auc, partial.auc = c(1, 0.8))
 }
 
 \keyword{programming}

@@ -1771,7 +1771,7 @@ roc_utils_list_rocs <- function(rocs, paired, what, na.action = stats::na.pass) 
   # the positions of the observations of each patient in them
   pairing <- NULL
   if (paired) {
-    pair <- roc_utils_pair(rocs, na.action)
+    pair <- roc_utils_pair_inputs(rocs, na.action)
     rocs[] <- pair$rocs
     pairing <- pair[c("cases", "controls")]
   }
