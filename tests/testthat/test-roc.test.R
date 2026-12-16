@@ -1720,3 +1720,29 @@ test_that("partially paired curves with a variance of the difference below zero 
   expect_true(is.nan(roc.test(list(r1, r2))$statistic))
   expect_true(is.nan(roc.test(r1, r2)$statistic))
 })
+
+test_that("roc.test does not fit smoothed curves again when it cannot change them", {
+  skip_on_cran()
+  # The tracer runs in the frame of smooth.roc: it counts in 'counter'
+  counter <- new.env()
+  counter$n <- 0L
+  trace(pROC:::smooth.roc,
+    tracer = bquote(assign("n", get("n", envir = .(counter)) + 1L, envir = .(counter))),
+    print = FALSE
+  )
+  on.exit(suppressMessages(untrace(pROC:::smooth.roc)))
+  count <- function(expr) {
+    counter$n <- 0L
+    force(expr)
+    counter$n
+  }
+  s100b <- smooth(r.s100b)
+  ndka <- smooth(r.ndka)
+  expect_identical(count(roc.test(s100b, ndka, paired = FALSE, method = "ml")), 0L)
+  expect_identical(count(roc.test(s100b, ndka, paired = TRUE, method = "ml")), 0L)
+  expect_identical(count(roc.test(list(s100b, ndka), paired = FALSE, method = "ml")), 0L)
+  expect_identical(count(cov(list(s100b, ndka), paired = FALSE, method = "ml")), 0L)
+  # A percent curve is fitted again on fractions
+  s100b.percent <- smooth(r.s100b.percent)
+  expect_identical(count(roc.test(s100b.percent, ndka, paired = FALSE, method = "ml")), 1L)
+})
