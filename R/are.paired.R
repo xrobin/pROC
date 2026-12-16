@@ -106,37 +106,6 @@ are_paired_rocs <- function(rocs, reuse.auc, reuse.ci, reuse.smooth) {
   })
 }
 
-pair_rocs <- function(..., na.action = na.pass) {
-  rocs <- list(...)
-  if (length(rocs) < 2) {
-    stop("'pair_rocs' needs at least two ROC curves.", call. = FALSE)
-  }
-  labels <- if (is.null(names(rocs))) rep("", length(rocs)) else names(rocs)
-  labels <- ifelse(labels == "", sprintf("curve %d", seq_along(rocs)), sprintf("'%s'", labels))
-  for (i in seq_along(rocs)) {
-    if (!inherits(rocs[[i]], "roc")) {
-      stop(sprintf(
-        "%s must be a ROC curve (class 'roc'): pair the empirical curves, then smooth them or compute their area.",
-        labels[i]
-      ), call. = FALSE)
-    }
-  }
-  na.action <- match.fun(na.action)
-  for (i in seq_along(rocs)[-1]) {
-    can.pair <- roc_utils_can_pair(rocs[[1]], rocs[[i]], given.only = FALSE)
-    if (isTRUE(attr(can.pair, "different.weights"))) {
-      stop(sprintf("%s and %s have different observation weights and cannot be paired.", labels[1], labels[i]), call. = FALSE)
-    }
-    if (!can.pair) {
-      stop(sprintf("%s and %s do not hold the same observations and cannot be paired.", labels[1], labels[i]), call. = FALSE)
-    }
-  }
-  pair <- roc_utils_pair(rocs, na.action)
-  names(pair$rocs) <- names(rocs)
-  colnames(pair$cases) <- colnames(pair$controls) <- names(rocs)
-  pair[c("rocs", "cases", "controls")]
-}
-
 # Whether two curves can be paired: same levels, same response and same case
 # weights. Curves that differ only by their weights give FALSE with an
 # attribute "different.weights", for the warning of roc_utils_paired(). With

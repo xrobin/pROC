@@ -1,5 +1,4 @@
 export(are.paired)
-export(pair_rocs)
 S3method("are.paired", "auc")
 S3method("are.paired", "aupr")
 S3method("are.paired", "auprg")

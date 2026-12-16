@@ -136,12 +136,16 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     unpaired. Does not apply to the test of one curve.
   }
   \item{paired.na.action}{for paired curves, a function (or its name)
-    that chooses the patients compared, as \code{na.action} in
-    \code{\link{pair_rocs}}: \code{\link{na.pass}} (default) compares
-    all the observations of partially paired curves (with different
-    missing values), \code{\link{na.omit}} only those of the patients in
-    every curve, and \code{\link{na.fail}} stops if a curve lacks a
-    patient that another curve has. Ignored for unpaired curves.
+    that chooses the patients compared (see \code{\link{na.action}}). It
+    is applied to a data frame with a row per patient of any of the
+    curves, the class of the patient in its first column, and a column
+    per curve, \code{NA} where the curve lacks the patient.
+    \code{\link{na.pass}} (default) compares all the observations of
+    partially paired curves (with different missing values),
+    \code{\link{na.omit}} only those of the patients in every curve, and
+    \code{\link{na.fail}} stops if a curve lacks a patient that another
+    curve has. Curves that lose patients are built again without them.
+    Ignored for unpaired curves.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the
@@ -261,7 +265,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   are compared on all their observations (see the \dQuote{Computation
   details} section), except with \code{method="venkatraman"}, which
   compares the observations of the patients in both curves only
-  (\code{\link{pair_rocs}} with \code{na.action = na.omit}): the test
+  (as with \code{paired.na.action = na.omit}): the test
   and the \code{estimate} then refer to these curves, returned as
   \code{roc1} and \code{roc2}.
 

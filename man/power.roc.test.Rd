@@ -176,8 +176,8 @@ alternative = c("two.sided", "one.sided"), ...)
   either curve, and the sample size is for the same proportions of
   observations missing in one curve. With \code{method="obuchowski"},
   the AUCs, variances, covariance and numbers of cases and controls are
-  those of the patients in both curves (\code{\link{pair_rocs}} with
-  \code{na.action = na.omit}).
+  those of the patients in both curves (as with
+  \code{paired.na.action = na.omit}).
 
   For the sample size, \code{ncases} is computed directly from formula 2
   and ncontrols is deduced with \code{kappa} (defaults to the

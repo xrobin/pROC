@@ -7,8 +7,13 @@ ndka.na <- replace(aSAH$ndka, c(2, 5, 9), NA)
 r.s100b.na <- roc(aSAH$outcome, s100b.na, quiet = TRUE)
 r.ndka.na <- roc(aSAH$outcome, ndka.na, quiet = TRUE)
 
-test_that("pair_rocs keeps every observation with na.pass", {
-  pair <- pair_rocs(r.s100b.na, r.ndka.na, r.wfns)
+# The internal pairing of ROC curves (roc_utils_pair)
+pair_curves <- function(..., na.action = stats::na.pass) {
+  pROC:::roc_utils_pair(list(...), match.fun(na.action))
+}
+
+test_that("the pairing keeps every observation with na.pass", {
+  pair <- pair_curves(r.s100b.na, r.ndka.na, r.wfns)
   expect_identical(pair$rocs, list(r.s100b.na, r.ndka.na, r.wfns))
   # one row per patient in at least one curve
   expect_identical(nrow(pair$controls) + nrow(pair$cases), nrow(aSAH))
@@ -23,15 +28,15 @@ test_that("pair_rocs keeps every observation with na.pass", {
   }
 })
 
-test_that("pair_rocs of curves with the same observations", {
-  pair <- pair_rocs(r.s100b, r.ndka)
+test_that("the pairing of curves with the same observations", {
+  pair <- pair_curves(r.s100b, r.ndka)
   expect_identical(pair$rocs, list(r.s100b, r.ndka))
   expect_identical(pair$controls, cbind(seq_along(r.s100b$controls), seq_along(r.s100b$controls)))
   expect_identical(pair$cases, cbind(seq_along(r.s100b$cases), seq_along(r.s100b$cases)))
 })
 
-test_that("pair_rocs with na.omit gives the curves of are.paired", {
-  pair <- pair_rocs(r.s100b.na, r.ndka.na, na.action = na.omit)
+test_that("the pairing with na.omit gives the curves of are.paired", {
+  pair <- pair_curves(r.s100b.na, r.ndka.na, na.action = na.omit)
   paired <- are.paired(r.s100b.na, r.ndka.na, return.paired.rocs = TRUE)
   fields <- c("cases", "controls", "thresholds", "sensitivities", "specificities", "response", "original.response")
   for (i in 1:2) {
@@ -41,26 +46,19 @@ test_that("pair_rocs with na.omit gives the curves of are.paired", {
   expect_identical(pair$controls, cbind(seq_along(pair$rocs[[1]]$controls), seq_along(pair$rocs[[1]]$controls)))
   expect_identical(pair$cases, cbind(seq_along(pair$rocs[[1]]$cases), seq_along(pair$rocs[[1]]$cases)))
   # also given by name
-  expect_identical(pair_rocs(r.s100b.na, r.ndka.na, na.action = "na.omit"), pair)
+  expect_identical(pair_curves(r.s100b.na, r.ndka.na, na.action = "na.omit"), pair)
 })
 
-test_that("the curves built again by pair_rocs can be paired again", {
+test_that("the curves built again by the pairing can be paired again", {
   # only the first curve loses observations: both are built again
-  pair <- pair_rocs(r.s100b, r.ndka.na, na.action = na.omit)
+  pair <- pair_curves(r.s100b, r.ndka.na, na.action = na.omit)
   expect_true(are.paired(pair$rocs[[1]], pair$rocs[[2]]))
-  expect_identical(pair_rocs(pair$rocs[[1]], pair$rocs[[2]])$rocs, pair$rocs)
+  expect_identical(pair_curves(pair$rocs[[1]], pair$rocs[[2]])$rocs, pair$rocs)
 })
 
-test_that("pair_rocs names the curves as given", {
-  pair <- pair_rocs(a = r.s100b.na, b = r.ndka.na)
-  expect_named(pair$rocs, c("a", "b"))
-  expect_identical(colnames(pair$cases), c("a", "b"))
-  expect_identical(colnames(pair$controls), c("a", "b"))
-})
-
-test_that("pair_rocs builds plain curves again", {
+test_that("the pairing builds plain curves again", {
   r <- roc(aSAH$outcome, s100b.na, partial.auc = c(1, 0.8), ci = TRUE, quiet = TRUE)
-  pair <- pair_rocs(r, r.ndka.na, na.action = na.omit)
+  pair <- pair_curves(r, r.ndka.na, na.action = na.omit)
   ok <- !is.na(s100b.na) & !is.na(ndka.na)
   # the full AUC of roc(), no CI
   expect_equal(as.numeric(pair$rocs[[1]]$auc), as.numeric(auc(roc(aSAH$outcome[ok], s100b.na[ok], quiet = TRUE))))
@@ -68,26 +66,12 @@ test_that("pair_rocs builds plain curves again", {
   expect_null(pair$rocs[[1]]$ci)
 })
 
-test_that("pair_rocs pairs curves built from controls and cases", {
+test_that("the pairing of curves built from controls and cases", {
   r1 <- roc(controls = c(1, 2, NA, 4), cases = c(3, 5, 6), quiet = TRUE)
   r2 <- roc(controls = c(2, 1, 3, 2), cases = c(NA, 4, 5), quiet = TRUE)
-  pair <- pair_rocs(r1, r2)
+  pair <- pair_curves(r1, r2)
   expect_identical(pair$controls, cbind(c(1L, 2L, NA, 3L), 1:4))
   expect_identical(pair$cases, cbind(1:3, c(NA, 1L, 2L)))
-})
-
-test_that("pair_rocs refuses what it cannot pair", {
-  skip_on_cran()
-  expect_error(pair_rocs(r.s100b), "at least two ROC curves", fixed = TRUE)
-  expect_error(pair_rocs(r.s100b, a = 1), "'a' must be a ROC curve (class 'roc')", fixed = TRUE)
-  expect_error(pair_rocs(smooth(r.s100b), r.ndka), "curve 1 must be a ROC curve (class 'roc')", fixed = TRUE)
-  expect_error(pair_rocs(r.s100b, auc(r.ndka)), "curve 2 must be a ROC curve (class 'roc')", fixed = TRUE)
-  expect_error(pair_rocs(r.s100b, roc(aSAH$outcome[-1], aSAH$ndka[-1], quiet = TRUE)), "curve 1 and curve 2 do not hold the same observations", fixed = TRUE)
-  expect_error(pair_rocs(r.s100b, roc(aSAH$outcome, aSAH$ndka, weights = rep(1:2, length.out = 113), quiet = TRUE)), "different observation weights", fixed = TRUE)
-  x <- seq(-3, 3, length.out = 10)
-  expect_error(pair_rocs(r.s100b, roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))), "curve 2 must be a ROC curve (class 'roc')", fixed = TRUE)
-  expect_error(pair_rocs(r.s100b.na, r.ndka.na, na.action = na.fail), "missing values")
-  expect_no_error(pair_rocs(r.s100b, r.ndka, na.action = na.fail))
 })
 
 test_that("paired.na.action = na.omit gives the results of the patients in both curves", {
@@ -153,9 +137,9 @@ test_that("curves built again by a paired.na.action that keeps some missing valu
   skip_on_cran()
   # drops the first patient only: the curves stay partially paired
   drop1 <- function(d) d[-1, , drop = FALSE]
-  pair <- pair_rocs(r.s100b.na, r.ndka.na, na.action = drop1)
+  pair <- pair_curves(r.s100b.na, r.ndka.na, na.action = drop1)
   expect_true(are.paired(pair$rocs[[1]], pair$rocs[[2]]))
-  expect_identical(pair_rocs(pair$rocs[[1]], pair$rocs[[2]])[c("cases", "controls")], pair[c("cases", "controls")])
+  expect_identical(pair_curves(pair$rocs[[1]], pair$rocs[[2]])[c("cases", "controls")], pair[c("cases", "controls")])
   without1 <- function(x) roc(aSAH$outcome[-1], x[-1], quiet = TRUE)
   numbers <- function(res) unlist(res[c("ncases", "ncontrols", "power")])
   expect_equal(
