@@ -23,6 +23,10 @@ on:
         description: 'Unique ID. You can leave this empty now.'
         type: string
 
+# Not in the R-hub template: keep it when updating this file
+permissions:
+  contents: read
+
 jobs:
 
   setup:
