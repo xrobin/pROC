@@ -32,23 +32,26 @@
 \S3method{roc.test}{roc}(roc1, roc2, method=c("delong", "bootstrap",
 "venkatraman", "sensitivity", "specificity", "ml", "metz.kronman"),
 sensitivity = NULL,
-specificity = NULL, alternative = c("two.sided", "less", "greater"),
-paired=NULL, reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE,
+specificity = NULL, alternative = c("two.sided", "less", "greater",
+"equivalence"), mu = NULL, paired=NULL, reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE,
 ties.method="random", progress = getOption("pROCProgress", interactive()),
 parallel=FALSE, conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{auc}(roc1, roc2, ...)
 \S3method{roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{roc.test}{aupr}(roc1, roc2, method="bootstrap",
-alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
+alternative = c("two.sided", "less", "greater", "equivalence"), mu = NULL,
+paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
 conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{auprg}(roc1, roc2, method="bootstrap",
-alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
+alternative = c("two.sided", "less", "greater", "equivalence"), mu = NULL,
+paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
 conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{list}(rocs, contrast=NULL, method=c("delong", "bootstrap", "ml",
 "metz.kronman"),
-alternative = c("two.sided", "less", "greater"), paired=NULL, boot.n=2000,
+alternative = c("two.sided", "less", "greater", "equivalence"), mu = NULL,
+paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
 conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{formula}(formula, data, ..., subset, na.action)
@@ -75,7 +78,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   }
   \item{contrast}{the contrasts of the AUCs (with
     \code{method="metz.kronman"}, of the binormal parameters) to test
-    against 0: a numeric
+    against 0 (or \code{mu}): a numeric
     vector with one coefficient per curve in \code{rocs}, or a matrix
     with one such row per contrast. If \code{NULL} (default), the
     equality of all the AUCs (or binormal parameters) is tested.
@@ -124,9 +127,22 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \code{method="specificity"}, the respective level where the test
     must be assessed as a numeric of length 1. }
   \item{alternative}{specifies the alternative hypothesis. Either of
-    \dQuote{two.sided}, \dQuote{less} or \dQuote{greater}. The first letter is
+    \dQuote{two.sided}, \dQuote{less}, \dQuote{greater} or
+    \dQuote{equivalence} (see the \dQuote{Non-inferiority and
+    equivalence} section). The first letter is
     sufficient. Default: \dQuote{two.sided}. Only \dQuote{two.sided} is available
     with \code{method="venkatraman"} and \code{"metz.kronman"}, and with several contrasts.
+  }
+  \item{mu}{the value under the null hypothesis of the difference
+    between the AUCs of \code{roc1} and \code{roc2}, of the
+    \code{contrast}, or of the AUC of a single curve, on the scale of
+    \code{roc1} (or of the first curve of a list). If \code{NULL}
+    (default), 0, or for a single curve its value without discrimination.
+    With \code{alternative="equivalence"}, the lower and upper
+    equivalence bounds, or a single value \eqn{\delta}{delta} for the bounds
+    \eqn{-|\delta|}{-|delta|} and \eqn{|\delta|}{|delta|}. Not available with
+    \code{method="venkatraman"} and \code{"metz.kronman"}, and with
+    several contrasts.
   }
   \item{paired}{a logical indicating whether you want a paired roc.test.
     If \code{NULL}, the paired status will be auto-detected by \code{\link{are.paired}}.
@@ -249,6 +265,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   with \code{alternative="less"}, that the AUC of the single curve is
   smaller than without discrimination, that the AUC of roc1 is smaller
   than the AUC of roc2, or that the \code{contrast} is smaller than 0.
+  \code{mu} replaces these null values of 0 and without discrimination.
 
   If the \code{paired} argument is not provided, the
   \code{\link{are.paired}} function is employed to detect the paired
@@ -294,7 +311,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \dQuote{ml}). It is named \var{D} with \code{method="bootstrap"}.
   \eqn{\theta_0}{\theta0} is 0.5 (50 with \code{percent=TRUE}), or for a
   partial AUC the area under the diagonal in the same region (0.5 if
-  \code{partial.auc.correct=TRUE}). The contrasts of a list of curves
+  \code{partial.auc.correct=TRUE}), unless \code{mu} is given. The contrasts of a list of curves
   are tested against 0 instead: a contrast on one curve of a list is not
   this test.
 
@@ -352,6 +369,37 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   precision-recall curve is about the prevalence: for unpaired curves
   with different prevalences, the difference of these areas also
   reflects the difference of prevalence.
+}
+
+\section{Non-inferiority and equivalence}{
+  With \code{mu}, the difference \eqn{d}{d} between the AUCs (or the
+  contrast, or the AUC of one curve) is tested against \code{mu}
+  instead of 0: the statistic is \eqn{(d - \mu) / s}{(d - mu) / s}, with
+  \eqn{s}{s} the standard error of \eqn{d}{d} of the method (Liu
+  \emph{et al.}, 2006, p. 1222; Chen \emph{et al.}, 2012, Eq. 1).
+  The non-inferiority of \code{roc1} to \code{roc2} by a margin
+  \eqn{\delta > 0}{delta > 0} (\eqn{H_0: d \le -\delta}{H0: d <= -delta})
+  is tested with \code{alternative="greater"} and
+  \code{mu = -delta}.
+
+  With \code{alternative="equivalence"}, \code{mu} holds the
+  equivalence bounds \eqn{\delta_L < \delta_U}{deltaL < deltaU}, and the
+  two one-sided tests (TOST) of \eqn{H_0: d \le \delta_L}{H0: d <= deltaL}
+  and of \eqn{H_0: d \ge \delta_U}{H0: d >= deltaU} are performed:
+  equivalence is concluded if both are rejected (Liu \emph{et al.}, 2006,
+  p. 1222). The p-value is the larger of the two, and the statistic is
+  that of the same test. \code{conf.int} is the two-sided interval at
+  \code{conf.level}: it lies within the bounds when the p-value is below
+  \eqn{(1 - }{(1 - }\code{conf.level}\eqn{) / 2}{) / 2}. The interval
+  that matches a test at level \eqn{\alpha}{alpha} is the
+  \eqn{1 - 2\alpha}{1 - 2 alpha} one (\code{conf.level = 0.9} for
+  \eqn{\alpha = 0.05}{alpha = 0.05}; Liu \emph{et al.}, 2006, p. 1226).
+
+  The margin must be set before the data are seen (Chen \emph{et al.},
+  2012, p. 1163). Liu \emph{et al.} (2006, pp. 1227 and 1234) report a
+  type I error rate above the nominal level for DeLong's
+  test with highly correlated predictors and for ordinal data. See
+  \code{\link{power.roc.test}} for the sample size.
 }
 
 \section{AUC specification}{
@@ -558,10 +606,13 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     (\code{method="metz.kronman"}) statistics.
     For a list of curves, Z or D as above with one contrast, and
     X-squared with several or with \code{method="metz.kronman"}.
+    With \code{alternative="equivalence"}, that of the one-sided test
+    with the larger p-value.
   }
   \item{conf.int}{the confidence interval of the difference or contrast tested,
     or of the AUC of one curve
-    (not returned with \code{method="venkatraman"} or \code{"metz.kronman"}, or with several contrasts). Has an attribute \code{conf.level} specifying the level of the test.}
+    (not returned with \code{method="venkatraman"} or \code{"metz.kronman"}, or with several contrasts). Has an attribute \code{conf.level} specifying the level of the test.
+    Two-sided with \code{alternative="equivalence"}.}
   \item{alternative}{the alternative hypothesis.}
   \item{method}{a character string describing the test, such as
     \dQuote{DeLong's test for one ROC curve},
@@ -571,9 +622,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \code{method="bootstrap"} with unpaired curves).
   }
   \item{null.value}{the expected value of the statistic under the null
-    hypothesis: 0 for a difference or a contrast, and the AUC without
+    hypothesis: \code{mu}, or 0 for a difference or a contrast and the AUC without
     discrimination for one curve (see the \dQuote{Test of one ROC
-    curve} section). With \code{method="metz.kronman"} and one curve,
+    curve} section). The two bounds with \code{alternative="equivalence"}. With \code{method="metz.kronman"} and one curve,
     the parameters \var{a} and \var{b} of the chance line. Not returned
     with several contrasts, or for a list of curves with
     \code{method="metz.kronman"}.}
@@ -604,6 +655,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 }
 
 \references{
+  Weijie Chen, Nicholas A. Petrick and Berkman Sahiner (2012)
+  ``Hypothesis testing in noninferiority and equivalence MRMC ROC
+  studies''. \emph{Academic Radiology} \bold{19}, 1158--1165. DOI:
+  \doi{10.1016/j.acra.2012.04.011}.
+
   Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
   ``Comparing the areas under two or more correlated receiver operating
   characteristic curves: a nonparametric approach''. \emph{Biometrics}
@@ -629,6 +685,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   Precision-Recall Curves for Weighted and Unweighted Data''.
   \emph{PLoS ONE} \bold{9}, e92209.
   DOI: \doi{10.1371/journal.pone.0092209}.
+
+  Jen-Pei Liu, Mi-Chia Ma, Chin-yu Wu and Jia-Yen Tai (2006) ``Tests of
+  equivalence and non-inferiority for diagnostic accuracy based on the
+  paired areas under ROC curves''. \emph{Statistics in Medicine}
+  \bold{25}, 1219--1238. DOI: \doi{10.1002/sim.2358}.
 
   Charles E. Metz and Helen B. Kronman (1980) ``Statistical significance
   tests for binormal ROC curves''. \emph{Journal of Mathematical
@@ -701,6 +762,13 @@ roc.test(roc1, roc2)
 
 # One-sided: AUC of roc1 is lower than AUC of roc2
 roc.test(roc1, roc2, alternative = "less")
+
+# Non-inferiority: the AUC of roc2 is not lower than that of roc1 by more
+# than 0.05
+roc.test(roc2, roc1, alternative = "greater", mu = -0.05)
+
+# Equivalence: the difference is between -0.1 and 0.1
+roc.test(roc1, roc2, alternative = "equivalence", mu = 0.1)
 
 # From an AUC, without smoothing
 roc.test(auc(roc1), roc2)

@@ -814,8 +814,8 @@ cov.multiclass.roc <- function(roc1, roc2,
 
 roc.test.multiclass.roc <- function(roc1, roc2,
                                     method = c("delong", "bootstrap"),
-                                    alternative = c("two.sided", "less", "greater"),
-                                    paired = NULL,
+                                    alternative = c("two.sided", "less", "greater", "equivalence"),
+                                    mu = NULL, paired = NULL,
                                     boot.n = 2000, boot.stratified = TRUE,
                                     progress = getOption("pROCProgress", interactive()),
                                     conf.level = 0.95,
@@ -826,6 +826,7 @@ roc.test.multiclass.roc <- function(roc1, roc2,
   data.names <- roc_test_data_names(substitute(roc1), substitute(roc2))
   multiclass_stop_if_not_multiclass(roc2)
   alternative <- match.arg(alternative)
+  mu <- roc_test_check_mu(mu, alternative)
   roc_test_check_conf_level(conf.level)
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   mcs <- multiclass_two_curves(roc1, roc2, paired, paired.na.action)
@@ -852,16 +853,10 @@ roc.test.multiclass.roc <- function(roc1, roc2,
     aucs <- bootstrap.multiclass(mcs[1:2], boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)
     sig <- sd(aucs[1, ] - aucs[2, ])
   }
-  stat <- roc_test_normal_stat(d, sig)
-
   htest <- list(
-    # named as in the tests of two ROC curves
-    statistic = stats::setNames(stat, if (method == "delong" && mcs$paired) "Z" else "D"),
     parameter = if (method == "bootstrap") c(boot.n = boot.n, boot.stratified = boot.stratified),
-    p.value = roc_test_normal_pvalue(stat, alternative),
-    conf.int = roc_test_ci_normal(d, sig, conf.level, alternative),
     estimate = estimate,
-    null.value = c("difference in AUC" = 0),
+    null.value = roc_test_null_value(mu, 0, "difference in AUC"),
     alternative = alternative,
     method = paste(
       if (method == "delong") "DeLong's" else "Bootstrap", "test for two",
@@ -872,6 +867,8 @@ roc.test.multiclass.roc <- function(roc1, roc2,
     roc1 = mcs[[1]],
     roc2 = mcs[[2]]
   )
+  # named as in the tests of two ROC curves
+  htest <- roc_test_normal(htest, if (method == "delong" && mcs$paired) "Z" else "D", d, sig, mu, conf.level)
   class(htest) <- "htest"
   htest
 }

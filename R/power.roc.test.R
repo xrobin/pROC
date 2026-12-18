@@ -52,7 +52,7 @@ power_roc_test_warn_kappa <- function(method) {
 }
 
 power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa = NULL,
-                               alternative = c("two.sided", "one.sided"),
+                               alternative = c("two.sided", "one.sided", "equivalence"), mu = NULL,
                                reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
                                paired = NULL, ncontrols = NULL, ncases = NULL,
                                paired.na.action = na.pass,
@@ -77,6 +77,8 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   if (!is.null(ncontrols) && (!roc_utils_is_single_number(ncontrols) || ncontrols <= 0)) {
     stop("'ncontrols' must be a single positive number")
   }
+  alternative <- match.arg(alternative)
+  mu <- roc_test_check_mu(mu, alternative)
   # A planned study with 'ncases' and 'ncontrols' for each curve
   planned <- !is.null(ncases) || !is.null(ncontrols)
   if (planned && !is.null(power) && !is.null(sig.level)) {
@@ -94,19 +96,22 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   } else {
     method <- match.arg(method)
   }
+  if (identical(method, "obuchowski")) {
+    # its variance under the null hypothesis is that of no difference
+    roc_test_stop_if_mu(mu, "method = \"obuchowski\"")
+  }
 
   roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
   if (!is.null(attr(roc1$auc, "partial.auc.correct")) && attr(roc1$auc, "partial.auc.correct")) {
     stop("Cannot compute power with corrected partial AUCs")
   }
+  # 'mu' is on the scale of roc1, as in roc.test
+  if (!is.null(mu) && roc1$percent) {
+    mu <- mu / 100
+  }
   roc1 <- roc_utils_unpercent(roc1)
 
   if (!missing(roc2) && !is.null(roc2)) {
-    alternative <- match.arg(alternative)
-    if (!is.null(sig.level) && alternative == "two.sided") {
-      sig.level <- sig.level / 2
-    }
-
     if (inherits(roc2, "auc")) {
       roc2 <- roc_utils_with_auc(roc2, keep.curve = TRUE)
     }
@@ -156,25 +161,20 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       } else if (is.null(ncontrols)) {
         ncontrols <- kappa * ncases
       }
-      v0 <- var0.delta.covvar(covvar)
-      va <- var_delta_covvar(covvar)
-      delta <- covvar$auc[1] - covvar$auc[2]
-      if (is.null(power)) {
-        power <- pnorm(solve_zbeta(nd = ncases[1], zalpha = qnorm(1 - sig.level), v0 = v0, va = va, delta = delta))
-      } else if (is.null(sig.level)) {
-        sig.level <- 1 - pnorm(solve_zalpha(nd = ncases[1], zbeta = qnorm(power), v0 = v0, va = va, delta = delta))
-      } else {
-        ncases <- solve_nd(zalpha = qnorm(1 - sig.level), zbeta = qnorm(power), v0 = v0, va = va, delta = delta)
+      solved <- power_roc_test_solve(ncases[1], sig.level, power,
+        v0 = var0.delta.covvar(covvar), va = var_delta_covvar(covvar),
+        d = covvar$auc[1] - covvar$auc[2], null = if (is.null(mu)) 0 else mu, alternative = alternative
+      )
+      sig.level <- solved$sig.level
+      power <- solved$power
+      if (!is.null(solved$nd)) {
+        ncases <- solved$nd
         ncontrols <- kappa * ncases
-      }
-
-      if (alternative == "two.sided") {
-        sig.level <- sig.level * 2
       }
       # The AUCs that were compared
       roc1$auc[] <- covvar$auc[1]
       roc2$auc[] <- covvar$auc[2]
-      return(structure(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc, sig.level = sig.level, power = power, alternative = alternative, method = power_roc_test_title(covvar$method, two = TRUE, paired = rocs.are.paired)), class = "power.htest"))
+      return(structure(c(list(ncases = ncases, ncontrols = ncontrols, auc1 = roc1$auc, auc2 = roc2$auc), if (!is.null(mu)) list(mu = mu), list(sig.level = sig.level, power = power, alternative = alternative, method = power_roc_test_title(covvar$method, two = TRUE, paired = rocs.are.paired))), class = "power.htest"))
     } else {
       roc_utils_stop_if_not_curve(roc2, "roc2")
     }
@@ -211,32 +211,27 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     # absence of discrimination by its standard error estimated from the
     # data: the variance of the AUC is used in both terms, as with two
     # curves (Jung, 2024, Eqs. 4-5)
-    alternative <- match.arg(alternative)
-    if (!is.null(sig.level) && alternative == "two.sided") {
-      sig.level <- sig.level / 2
-    }
     if (is.null(kappa)) {
       kappa <- ncontrols / ncases
     }
-    delta <- as.numeric(roc1$auc) - roc_utils_min_partial_auc(attr(roc1$auc, "partial.auc"), FALSE)
-    if (is.null(power)) {
-      if (is.null(sig.level)) {
-        stop("'sig.level' or 'power' must be provided.")
-      }
-      variance <- var_per_case(roc1, method, kappa = if (planned) kappa, ...)
-      power <- pnorm(solve_zbeta(nd = ncases, zalpha = qnorm(1 - sig.level), v0 = variance$v, va = variance$v, delta = delta))
-    } else if (is.null(sig.level)) {
-      variance <- var_per_case(roc1, method, kappa = if (planned) kappa, ...)
-      sig.level <- 1 - pnorm(solve_zalpha(nd = ncases, zbeta = qnorm(power), v0 = variance$v, va = variance$v, delta = delta))
-    } else {
-      variance <- var_per_case(roc1, method, kappa = kappa, ...)
-      ncases <- solve_nd(zalpha = qnorm(1 - sig.level), zbeta = qnorm(power), v0 = variance$v, va = variance$v, delta = delta)
+    if (is.null(power) && is.null(sig.level)) {
+      stop("'sig.level' or 'power' must be provided.")
+    }
+    # 'kappa' applies to the sample size only, and to planned numbers
+    size <- !is.null(power) && !is.null(sig.level)
+    variance <- var_per_case(roc1, method, kappa = if (planned || size) kappa, ...)
+    solved <- power_roc_test_solve(ncases, sig.level, power,
+      v0 = variance$v, va = variance$v, d = as.numeric(roc1$auc),
+      null = if (is.null(mu)) roc_utils_min_partial_auc(attr(roc1$auc, "partial.auc"), FALSE) else mu,
+      alternative = alternative
+    )
+    sig.level <- solved$sig.level
+    power <- solved$power
+    if (!is.null(solved$nd)) {
+      ncases <- solved$nd
       ncontrols <- kappa * ncases
     }
-    if (alternative == "two.sided") {
-      sig.level <- sig.level * 2
-    }
-    return(structure(list(ncases = ncases, ncontrols = ncontrols, auc = roc1$auc, sig.level = sig.level, power = power, method = power_roc_test_title(variance$method, two = FALSE)), class = "power.htest"))
+    return(structure(c(list(ncases = ncases, ncontrols = ncontrols, auc = roc1$auc), if (!is.null(mu)) list(mu = mu), list(sig.level = sig.level, power = power, method = power_roc_test_title(variance$method, two = FALSE))), class = "power.htest"))
   }
 }
 
@@ -601,6 +596,69 @@ zbeta.obuchowski.params <- function(parslist, zalpha, ncases, kappa) {
     delta = parslist$delta
   )
   return(zbeta)
+}
+
+# Solves the power of roc.test for the one of nd (the number of cases),
+# sig.level and power that is NULL (nd is then returned, NULL otherwise),
+# with the expected difference (or AUC of one curve) d, its variance per
+# case under the null (v0) and alternative (va) hypotheses, and its value
+# 'null' under the null hypothesis, or the equivalence bounds.
+# Without equivalence, Formula 2 of Obuchowski and McClish (1997), with
+# d - null in place of the difference (Chen et al., 2012, Eq. 5).
+power_roc_test_solve <- function(nd, sig.level, power, v0, va, d, null, alternative) {
+  if (alternative == "equivalence") {
+    return(power_roc_test_tost(nd, sig.level, power, va, d, null))
+  }
+  delta <- d - null
+  if (!is.null(sig.level) && alternative == "two.sided") {
+    sig.level <- sig.level / 2
+  }
+  solved <- list(nd = NULL)
+  if (is.null(power)) {
+    power <- pnorm(solve_zbeta(nd = nd, zalpha = qnorm(1 - sig.level), v0 = v0, va = va, delta = delta))
+  } else if (is.null(sig.level)) {
+    sig.level <- 1 - pnorm(solve_zalpha(nd = nd, zbeta = qnorm(power), v0 = v0, va = va, delta = delta))
+  } else {
+    solved$nd <- solve_nd(zalpha = qnorm(1 - sig.level), zbeta = qnorm(power), v0 = v0, va = va, delta = delta)
+  }
+  if (alternative == "two.sided") {
+    sig.level <- sig.level * 2
+  }
+  c(solved, list(sig.level = sig.level, power = power))
+}
+
+# The power of the two one-sided tests of equivalence of roc.test, with the
+# equivalence bounds 'bounds' and the variance va of d per case, for the one
+# of nd, sig.level and power that is NULL, as power_roc_test_solve. The
+# power is P(T_L >= t and T_U <= -t), with T_L and T_U the statistics of
+# the two tests (Phillips, 1990, Eqs. 3-5, p. 138). roc.test compares them
+# to the normal distribution: they are then the same standard normal
+# variable shifted by (d - bounds) / se, which gives
+#   Phi((upper - d) / se - z) - Phi((lower - d) / se + z), or 0 if negative,
+# with z the quantile 1 - sig.level of the normal distribution. Each test is
+# at sig.level. The sample size and the level are found by solving this
+# power (p. 141); a sample size exists only for d within the bounds.
+power_roc_test_tost <- function(nd, sig.level, power, va, d, bounds) {
+  tost <- function(nd, sig.level) {
+    se <- sqrt(va / nd)
+    z <- qnorm(1 - sig.level)
+    max(0, pnorm((bounds[2] - d) / se - z) - pnorm((bounds[1] - d) / se + z))
+  }
+  solved <- list(nd = NULL)
+  if (is.null(power)) {
+    power <- tost(nd, sig.level)
+  } else if (is.null(sig.level)) {
+    # the power increases from 0 at sig.level = 0 to 1 at sig.level = 1
+    sig.level <- stats::uniroot(function(alpha) tost(nd, alpha) - power, c(0, 1), tol = 1e-12)$root
+  } else if (!(d > bounds[1] && d < bounds[2])) {
+    solved$nd <- NaN
+  } else if (power == 1) {
+    solved$nd <- Inf
+  } else {
+    # the power increases from 0 to 1 with the sample size
+    solved$nd <- stats::uniroot(function(n) tost(n, sig.level) - power, c(1e-6, 1), extendInt = "upX", tol = 1e-10)$root
+  }
+  c(solved, list(sig.level = sig.level, power = power))
 }
 
 solve_zbeta <- function(nd, zalpha, v0, va, delta) {

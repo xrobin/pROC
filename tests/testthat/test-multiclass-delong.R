@@ -240,3 +240,16 @@ test_that("partially paired multiclass curves with a variance of the difference 
   expect_no_warning(res <- roc.test(m1, m2))
   expect_true(is.nan(res$statistic))
 })
+
+test_that("roc.test of multiclass curves tests against mu", {
+  # each observation rescaled: another ranking of the observations
+  mc.ovo2 <- multiclass.roc(mc.response, mc.scores * (1 + abs(sin(seq_len(60)))))
+  test0 <- roc.test(mc.ovo, mc.ovo2, method = "delong", paired = TRUE)
+  test <- roc.test(mc.ovo, mc.ovo2, method = "delong", paired = TRUE, alternative = "equivalence", mu = 0.1)
+  d <- unname(test$estimate[1] - test$estimate[2])
+  se <- d / unname(test0$statistic)
+  p <- c(pnorm(-(d + 0.1) / se), pnorm((d - 0.1) / se))
+  expect_equal(test$p.value, max(p))
+  expect_identical(test$null.value, c("difference in AUC" = -0.1, "difference in AUC" = 0.1))
+  expect_identical(test$conf.int, test0$conf.int)
+})
