@@ -110,8 +110,11 @@
   \item{method}{the method of the interval of the AUC: \dQuote{delong},
     \dQuote{bootstrap} or \dQuote{ml}, partially matched. By default,
     as described in \sQuote{Areas under the ROC curve}. The parameters
-    only have \dQuote{ml}, and the intervals at points of the curve and
-    of the areas under the PR and PRG curves only \dQuote{bootstrap}.
+    only have \dQuote{ml}, and the areas under the PR and PRG curves and
+    the intervals at points of the curve only \dQuote{bootstrap}, the
+    default, except \dQuote{thresholds} and \dQuote{coords}, which also
+    have the binomial \dQuote{clopper.pearson} and \dQuote{wilson} (see
+    \sQuote{Points of the curve}).
   }
   \item{boot.n}{the number of bootstrap replicates.}
   \item{boot.stratified}{should the bootstrap be stratified (same number
@@ -265,6 +268,21 @@
   The coordinates are computed on \code{boot.n} bootstrap replicates of
   the curve, and the intervals are given by their percentiles (see
   \sQuote{Bootstrap}).
+
+  With \code{method="clopper.pearson"} or \code{"wilson"}, the intervals
+  of \dQuote{thresholds}, and of \dQuote{coords} at thresholds
+  (\code{input="threshold"}), are binomial: at a fixed threshold, the
+  sensitivity and the specificity, and their complements (\code{ret}
+  \dQuote{tpr}, \dQuote{fnr}, \dQuote{tnr}, \dQuote{fpr} and their
+  aliases), are proportions of the cases or of the controls.
+  \dQuote{clopper.pearson} is the exact interval of Clopper and Pearson
+  (1934), whose bounds leave a binomial tail probability of
+  \code{(1 - level) / 2} each, as in \code{\link{binom.test}};
+  \dQuote{wilson} is the score interval of Wilson (Newcombe, 1998, method
+  3), as in \code{\link{prop.test}} with \code{correct=FALSE}. They are
+  not available for smoothed curves, curves with observation weights and
+  the other coordinates. The interval of a \code{threshold} is the
+  threshold itself.
 
   The \code{thresholds} of \dQuote{thresholds} are determined on the
   curve once, and not in each replicate: the sensitivities and
@@ -438,6 +456,10 @@
   \emph{Statistics in Medicine} \bold{19}, 1141--1164.
   DOI: \doi{10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F}.
 
+  C. J. Clopper and E. S. Pearson (1934) ``The use of confidence or
+  fiducial limits illustrated in the case of the binomial''.
+  \emph{Biometrika} \bold{26}, 404--413. DOI: \doi{10.1093/biomet/26.4.404}.
+
   Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
   ``Comparing the areas under two or more correlated receiver operating
   characteristic curves: a nonparametric approach''. \emph{Biometrics}
@@ -459,6 +481,11 @@
   Sofus A. Macskassy and Foster Provost (2004) ``Confidence bands for ROC
   curves: methods and an empirical study''. \emph{Proceedings of the
   First Workshop on ROC Analysis in AI (ROCAI-2004)}.
+
+  Robert G. Newcombe (1998) ``Two-sided confidence intervals for the
+  single proportion: comparison of seven methods''. \emph{Statistics in
+  Medicine} \bold{17}, 857--872.
+  DOI: \doi{10.1002/(SICI)1097-0258(19980430)17:8<857::AID-SIM777>3.0.CO;2-E}.
 
   Margaret Sullivan Pepe (2003) \emph{The Statistical Evaluation of
   Medical Tests for Classification and Prediction}. Oxford University

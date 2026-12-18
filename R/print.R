@@ -244,6 +244,10 @@ print_ci_method <- function(x) {
     paste0("DeLong", logit)
   } else if (identical(attr(x, "method"), "ml")) {
     paste0("maximum likelihood", logit)
+  } else if (identical(attr(x, "method"), "clopper.pearson")) {
+    "Clopper-Pearson"
+  } else if (identical(attr(x, "method"), "wilson")) {
+    "Wilson"
   } else if (identical(attr(x, "method"), "binomial")) {
     paste0("binomial, k = ", attr(x, "k"))
   } else {
