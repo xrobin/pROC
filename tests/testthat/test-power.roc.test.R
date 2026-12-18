@@ -1325,7 +1325,8 @@ test_that("power.roc.test checks mu and refuses it with Obuchowski's method", {
   expect_error(power.roc.test(r.s100b, r.ndka, mu = NA), "'mu' must be a single number")
   expect_error(power.roc.test(r.s100b, r.ndka, method = "obuchowski", mu = -0.05), "'mu' is not supported with method = \"obuchowski\"")
   expect_error(power.roc.test(r.s100b, method = "obuchowski", mu = 0.6), "'mu' is not supported with method = \"obuchowski\"")
-  expect_error(power.roc.test(auc = 0.73, power = 0.9, mu = 0.6), "'mu' is not supported with 'auc'")
+  expect_error(power.roc.test(auc = 0.73, power = 0.9, mu = 0.6), "'mu' is not supported with power.roc.test without a ROC curve")
+  expect_error(power.roc.test(ncases = 41, ncontrols = 72, power = 0.95, mu = 0.6), "'mu' is not supported with power.roc.test without a ROC curve")
 })
 
 test_that("power.roc.test gives the power of the two one-sided tests of equivalence", {
@@ -1380,5 +1381,11 @@ test_that("power.roc.test of equivalence solves degenerate levels and variances 
     expect_identical(res$ncases, 0)
     expect_warning(res <- do.call(power.roc.test, c(list(perfect, power = 0.8, sig.level = NULL), args)), msg, fixed = TRUE)
     expect_identical(res$sig.level, 0)
+  }
+  # Without a variance (a single case), NA
+  one <- roc(c(1, rep(0, 10)), c(2, 1:10 / 3), quiet = TRUE)
+  for (args in list(list(alternative = "one.sided", mu = 0.6), list(alternative = "equivalence", mu = c(0.5, 0.95)), list(alternative = "equivalence", mu = c(0.6, 0.95)))) {
+    expect_identical(do.call(power.roc.test, c(list(one, power = 0.8), args))$ncases, NA_real_)
+    expect_identical(do.call(power.roc.test, c(list(one, power = 0.8, sig.level = NULL), args))$sig.level, NA_real_)
   }
 })

@@ -96,7 +96,7 @@ alternative = c("two.sided", "one.sided"), ...)
     curve its value without discrimination. With
     \code{alternative="equivalence"}, the equivalence bounds, as in
     \code{\link{roc.test}}. Not available with
-    \code{method="obuchowski"} or with \code{auc}. See the
+    \code{method="obuchowski"} or without a ROC curve. See the
     \dQuote{Non-inferiority and equivalence} section.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects

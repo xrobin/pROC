@@ -283,7 +283,7 @@ var_per_case_delong <- function(roc, kappa) {
 }
 
 power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL, ...) {
-  roc_test_stop_if_mu(mu, "'auc'")
+  roc_test_stop_if_mu(mu, "power.roc.test without a ROC curve")
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
   }
@@ -649,13 +649,15 @@ power_roc_test_tost <- function(nd, sig.level, power, va, d, bounds) {
   inside <- d > bounds[1] && d < bounds[2]
   if (is.null(power)) {
     power <- tost(nd, sig.level)
-  } else if (va == 0) {
+  } else if (is.na(va) || va == 0) {
     # Without variance, the test rejects at any level and sample size
-    # inside the bounds, and never outside
+    # inside the bounds, and never outside. NA as the other alternatives
+    # without a variance.
+    value <- if (is.na(va)) NA_real_ else if (inside) 0 else NaN
     if (is.null(sig.level)) {
-      sig.level <- if (inside) 0 else NaN
+      sig.level <- value
     } else {
-      solved$nd <- if (inside) 0 else NaN
+      solved$nd <- value
     }
   } else if (is.null(sig.level)) {
     # the power increases from 0 at sig.level = 0 to 1 at sig.level = 1
