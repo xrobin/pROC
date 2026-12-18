@@ -271,7 +271,7 @@
 
   With \code{method="clopper.pearson"} or \code{"wilson"}, the intervals
   of \dQuote{thresholds}, and of \dQuote{coords} at thresholds
-  (\code{input="threshold"}), are binomial: at a fixed threshold, the
+  (\code{input="threshold"}, not \code{x="best"}), are binomial: at a fixed threshold, the
   sensitivity and the specificity, and their complements (\code{ret}
   \dQuote{tpr}, \dQuote{fnr}, \dQuote{tnr}, \dQuote{fpr} and their
   aliases), are proportions of the cases or of the controls.

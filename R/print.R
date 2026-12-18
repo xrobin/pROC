@@ -235,8 +235,8 @@ print.ci.auc <- print.ci.aupr <- print.ci.auprg <- function(x, digits = max(3, g
   invisible(x)
 }
 
-# How a CI was computed, from its attributes. Only the CIs of areas and
-# parameters record a method: the others are bootstrapped.
+# How a CI was computed, from its attributes. The bootstrapped CIs at
+# points of a curve record no method, only the bootstrap.
 print_ci_method <- function(x) {
   # The logit scale is shown; the AUC scale, the default, is not
   logit <- ifelse(identical(attr(x, "scale"), "logit"), ", logit scale", "")

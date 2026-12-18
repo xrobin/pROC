@@ -84,7 +84,7 @@ test_that("confint takes only its own arguments", {
   expect_identical(x$x, seq(0, 100, 10) / 100)
   # the warning names the call
   expect_warning(confint(r.s100b, foo = 1), "In confint.roc(r.s100b, foo = 1)", fixed = TRUE)
-  # the CIs at points of a curve are only bootstrapped
+  # the CIs of se and sp, and at points of smoothed curves, are only bootstrapped
   expect_error(
     confint(r.s100b, "se", method = "delong"),
     "Only method = \"bootstrap\" is available for the confidence intervals of 'se'.",
