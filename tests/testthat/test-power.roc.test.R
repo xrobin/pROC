@@ -1321,10 +1321,11 @@ test_that("power.roc.test takes mu on the scale of roc1", {
 
 test_that("power.roc.test checks mu and refuses it with Obuchowski's method", {
   skip_on_cran()
-  expect_error(power.roc.test(r.s100b, r.ndka, mu = c(-0.1, 0.1)), "'mu' must be a single finite number")
-  expect_error(power.roc.test(r.s100b, r.ndka, mu = NA), "'mu' must be a single finite number")
+  expect_error(power.roc.test(r.s100b, r.ndka, mu = c(-0.1, 0.1)), "'mu' must be a single number")
+  expect_error(power.roc.test(r.s100b, r.ndka, mu = NA), "'mu' must be a single number")
   expect_error(power.roc.test(r.s100b, r.ndka, method = "obuchowski", mu = -0.05), "'mu' is not supported with method = \"obuchowski\"")
   expect_error(power.roc.test(r.s100b, method = "obuchowski", mu = 0.6), "'mu' is not supported with method = \"obuchowski\"")
+  expect_error(power.roc.test(auc = 0.73, power = 0.9, mu = 0.6), "'mu' is not supported with 'auc'")
 })
 
 test_that("power.roc.test gives the power of the two one-sided tests of equivalence", {
@@ -1358,4 +1359,26 @@ test_that("power.roc.test of equivalence handles differences outside the bounds"
   expect_identical(power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.25, ncases = 1e-4, ncontrols = 1e-4)$power, 0)
   expect_error(power.roc.test(r.s100b, r.ndka, alternative = "equivalence"), "'mu' must give the equivalence bounds")
   expect_error(power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.2, method = "obuchowski"), "'mu' is not supported with method = \"obuchowski\"")
+})
+
+test_that("power.roc.test of equivalence solves degenerate levels and variances as the other alternatives", {
+  skip_on_cran()
+  for (alternative in c("one.sided", "equivalence")) {
+    size <- function(...) power.roc.test(r.s100b, r.ndka, alternative = alternative, mu = 0.25, ...)$ncases
+    # A level of 0 never rejects
+    expect_identical(size(power = 0.8, sig.level = 0), Inf)
+    # Any sample size has a higher power: no sample size
+    expect_identical(size(power = 0, sig.level = 0.05), NaN)
+    expect_identical(size(power = 0.1, sig.level = 0.6), NaN)
+    expect_identical(size(power = 0.8, sig.level = 1), NaN)
+  }
+  # Without variance, any sample size or level rejects (with a warning of var)
+  perfect <- roc(rep(0:1, each = 20), c(1:20, 31:50), quiet = TRUE)
+  msg <- "var() of a ROC curve with AUC == 1 is always 0 and can be misleading."
+  for (args in list(list(alternative = "one.sided", mu = 0.9), list(alternative = "equivalence", mu = c(0.9, 1.1)))) {
+    expect_warning(res <- do.call(power.roc.test, c(list(perfect, power = 0.8), args)), msg, fixed = TRUE)
+    expect_identical(res$ncases, 0)
+    expect_warning(res <- do.call(power.roc.test, c(list(perfect, power = 0.8, sig.level = NULL), args)), msg, fixed = TRUE)
+    expect_identical(res$sig.level, 0)
+  }
 })

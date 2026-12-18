@@ -26,7 +26,7 @@ paired.na.action = na.pass, ...)
 # One ROC curve with a given AUC:
 \S3method{power.roc.test}{numeric}(auc = NULL, ncontrols = NULL, 
 ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, 
-alternative = c("two.sided", "one.sided"), ...)
+alternative = c("two.sided", "one.sided"), mu = NULL, ...)
 # Two ROC curves with the given parameters:
 \S3method{power.roc.test}{list}(parslist, ncontrols = NULL, 
 ncases = NULL, sig.level = 0.05, power = NULL,  kappa = 1, 
@@ -96,8 +96,8 @@ alternative = c("two.sided", "one.sided"), ...)
     curve its value without discrimination. With
     \code{alternative="equivalence"}, the equivalence bounds, as in
     \code{\link{roc.test}}. Not available with
-    \code{method="obuchowski"}. See the \dQuote{Non-inferiority and
-    equivalence} section.
+    \code{method="obuchowski"} or with \code{auc}. See the
+    \dQuote{Non-inferiority and equivalence} section.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the

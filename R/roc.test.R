@@ -804,16 +804,16 @@ roc_test_normal_stat <- function(d, sig) {
 # TOSTER)
 roc_test_check_mu <- function(mu, alternative, call = sys.call(-1)) {
   if (alternative != "equivalence") {
-    if (!is.null(mu) && (!is.numeric(mu) || length(mu) != 1 || !is.finite(mu))) {
-      stop(simpleError("'mu' must be a single finite number.", call))
+    if (!is.null(mu) && !roc_utils_is_single_number(mu)) {
+      stop(simpleError("'mu' must be a single number.", call))
     }
     return(mu)
   }
   if (is.null(mu)) {
     stop(simpleError("'mu' must give the equivalence bounds with alternative = \"equivalence\".", call))
   }
-  if (!is.numeric(mu) || !length(mu) %in% 1:2 || !all(is.finite(mu))) {
-    stop(simpleError("'mu' must be one or two finite numbers with alternative = \"equivalence\".", call))
+  if (!(is.numeric(mu) || is.logical(mu)) || !length(mu) %in% 1:2 || anyNA(mu)) {
+    stop(simpleError("'mu' must be one or two numbers with alternative = \"equivalence\".", call))
   }
   bounds <- if (length(mu) == 1) c(-abs(mu), abs(mu)) else sort(unname(mu))
   if (bounds[1] == bounds[2]) {

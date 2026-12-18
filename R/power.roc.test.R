@@ -282,7 +282,8 @@ var_per_case_delong <- function(roc, kappa) {
   var(V$X) + var(V$Y) / kappa
 }
 
-power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), ...) {
+power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL, ...) {
+  roc_test_stop_if_mu(mu, "'auc'")
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
   }
@@ -645,17 +646,28 @@ power_roc_test_tost <- function(nd, sig.level, power, va, d, bounds) {
     max(0, pnorm((bounds[2] - d) / se - z) - pnorm((bounds[1] - d) / se + z))
   }
   solved <- list(nd = NULL)
+  inside <- d > bounds[1] && d < bounds[2]
   if (is.null(power)) {
     power <- tost(nd, sig.level)
+  } else if (va == 0) {
+    # Without variance, the test rejects at any level and sample size
+    # inside the bounds, and never outside
+    if (is.null(sig.level)) {
+      sig.level <- if (inside) 0 else NaN
+    } else {
+      solved$nd <- if (inside) 0 else NaN
+    }
   } else if (is.null(sig.level)) {
     # the power increases from 0 at sig.level = 0 to 1 at sig.level = 1
     sig.level <- stats::uniroot(function(alpha) tost(nd, alpha) - power, c(0, 1), tol = 1e-12)$root
-  } else if (!(d > bounds[1] && d < bounds[2])) {
+  } else if (!inside || power <= max(0, 2 * sig.level - 1)) {
+    # Inside the bounds, the power increases with the sample size from
+    # max(0, 2 * sig.level - 1) to 1: a power at or below that has no
+    # sample size, as with the other alternatives
     solved$nd <- NaN
-  } else if (power == 1) {
+  } else if (power == 1 || sig.level == 0) {
     solved$nd <- Inf
   } else {
-    # the power increases from 0 to 1 with the sample size
     solved$nd <- stats::uniroot(function(n) tost(n, sig.level) - power, c(1e-6, 1), extendInt = "upX", tol = 1e-10)$root
   }
   c(solved, list(sig.level = sig.level, power = power))

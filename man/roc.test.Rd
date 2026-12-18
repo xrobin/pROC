@@ -396,10 +396,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \eqn{\alpha = 0.05}{alpha = 0.05}; Liu \emph{et al.}, 2006, p. 1226).
 
   The margin must be set before the data are seen (Chen \emph{et al.},
-  2012, p. 1163). Liu \emph{et al.} (2006, pp. 1227 and 1234) report a
-  type I error rate above the nominal level for DeLong's
-  test with highly correlated predictors and for ordinal data. See
-  \code{\link{power.roc.test}} for the sample size.
+  2012, p. 1163). Liu \emph{et al.} (2006, pp. 1227, 1230 and
+  1233--1234) report a type I error rate above the nominal level for
+  DeLong's test and its bootstrap with correlated predictors (0.5 or
+  more) and a large AUC, with ordinal data, and most with skewed data.
+  See \code{\link{power.roc.test}} for the sample size.
 }
 
 \section{AUC specification}{
