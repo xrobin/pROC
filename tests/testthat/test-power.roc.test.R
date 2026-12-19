@@ -1388,4 +1388,12 @@ test_that("power.roc.test of equivalence solves degenerate levels and variances 
     expect_identical(do.call(power.roc.test, c(list(one, power = 0.8), args))$ncases, NA_real_)
     expect_identical(do.call(power.roc.test, c(list(one, power = 0.8, sig.level = NULL), args))$sig.level, NA_real_)
   }
+  # A negative variance of the difference (partially paired curves): NaN
+  response <- rep(0:1, each = 8)
+  x1 <- c(2.287, -1.197, -0.694, -0.412, -0.971, -0.947, 0.748, NA, 1.153, NA, 1.357, 3.717, NA, NA, NA, NA)
+  x2 <- c(2.019, NA, NA, -0.116, NA, NA, NA, -0.533, 1.535, 3.245, NA, 3.894, 2.987, 1.241, 2.635, 1.683)
+  r1 <- roc(response, x1, quiet = TRUE)
+  r2 <- roc(response, x2, quiet = TRUE)
+  expect_identical(power.roc.test(r1, r2, paired = TRUE, alternative = "equivalence", mu = 0.3, power = 0.8)$ncases, NaN)
+  expect_identical(power.roc.test(r1, r2, paired = TRUE, alternative = "equivalence", mu = 0.3, power = 0.8, sig.level = NULL)$sig.level, NaN)
 })

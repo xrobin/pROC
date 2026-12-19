@@ -649,11 +649,11 @@ power_roc_test_tost <- function(nd, sig.level, power, va, d, bounds) {
   inside <- d > bounds[1] && d < bounds[2]
   if (is.null(power)) {
     power <- tost(nd, sig.level)
-  } else if (is.na(va) || va == 0) {
+  } else if (is.na(va) || va <= 0) {
     # Without variance, the test rejects at any level and sample size
-    # inside the bounds, and never outside. NA as the other alternatives
-    # without a variance.
-    value <- if (is.na(va)) NA_real_ else if (inside) 0 else NaN
+    # inside the bounds, and never outside. NA without a variance and NaN
+    # with a negative one, as the other alternatives.
+    value <- if (is.na(va)) NA_real_ else if (va < 0 || !inside) NaN else 0
     if (is.null(sig.level)) {
       sig.level <- value
     } else {

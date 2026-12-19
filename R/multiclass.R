@@ -531,31 +531,17 @@ multiclass_resampled_auc <- function(mc, idx) {
   if (is.null(resampled)) {
     return(NA_real_)
   }
-  as.numeric(do.call(auc, c(
-    list(resampled),
-    bootstrap.auc.args(mc$auc),
-    list(average = attr(mc$auc, "average"), allow.invalid.partial.auc.correct = TRUE)
-  )))
+  as.numeric(multiclass_auc_as(resampled, mc$auc))
 }
 
-# The multiclass curve 'mc' with its AUC on fractions, rebuilt from its
-# observations as roc_utils_unpercent.roc does for a curve: the percent AUC
-# divided by 100 is not always exact
-multiclass_unpercent <- function(mc) {
-  if (!mc$percent) {
-    return(mc)
-  }
-  args <- bootstrap.auc.args(mc$auc)
-  if (is.numeric(args$partial.auc)) {
-    args$partial.auc <- args$partial.auc / 100
-  }
-  mc$percent <- FALSE
-  fraction <- multiclass_resample(mc, seq_along(mc$response))
-  fraction$auc <- do.call(auc, c(
-    list(fraction), args,
-    list(average = attr(mc$auc, "average"), allow.invalid.partial.auc.correct = TRUE)
+# The AUC of the multiclass curve 'mc' with the specification of the
+# multiclass AUC 'spec'
+multiclass_auc_as <- function(mc, spec) {
+  do.call(auc, c(
+    list(mc),
+    bootstrap.auc.args(spec),
+    list(average = attr(spec, "average"), allow.invalid.partial.auc.correct = TRUE)
   ))
-  fraction
 }
 
 # One bootstrap replicate of the AUC of each of the multiclass curves 'mcs'.
@@ -860,7 +846,8 @@ roc.test.multiclass.roc <- function(roc1, roc2,
   # Test on fractions, as roc.test.roc: the estimates on the scale of their
   # curve, the CI and 'mu' on the scale of roc1
   scale <- ifelse(c(mcs[[1]]$percent, mcs[[2]]$percent), 100, 1)
-  fractions <- lapply(mcs[1:2], multiclass_unpercent)
+  # (called from here: the methods of roc_utils_unpercent are not registered)
+  fractions <- lapply(mcs[1:2], function(mc) roc_utils_unpercent(mc))
   multiclass_warn_different_auc(fractions[[1]], fractions[[2]])
   d <- as.numeric(fractions[[1]]$auc) - as.numeric(fractions[[2]]$auc)
   if (method == "delong") {
