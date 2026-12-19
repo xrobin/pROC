@@ -107,14 +107,19 @@
   \item{\dots}{unused: other arguments give a warning
     (\code{\link{chkDots}}).
   }
-  \item{method}{the method of the interval of the AUC: \dQuote{delong},
-    \dQuote{bootstrap} or \dQuote{ml}, partially matched. By default,
-    as described in \sQuote{Areas under the ROC curve}. The parameters
-    only have \dQuote{ml}, and the areas under the PR and PRG curves and
-    the intervals at points of the curve only \dQuote{bootstrap}, the
-    default, except \dQuote{thresholds} and \dQuote{coords}, which also
-    have the binomial \dQuote{clopper.pearson} and \dQuote{wilson} (see
-    \sQuote{Points of the curve}).
+  \item{method}{the method of the intervals, partially matched. The
+    methods depend on the interval:
+    \describe{
+      \item{\dQuote{auc}}{\dQuote{delong}, \dQuote{bootstrap} or
+        \dQuote{ml}. By default, as described in \sQuote{Areas under the
+        ROC curve}.}
+      \item{the parameters}{\dQuote{ml} only.}
+      \item{\dQuote{thresholds} and \dQuote{coords}}{\dQuote{bootstrap},
+        the default, or the binomial \dQuote{clopper.pearson} and
+        \dQuote{wilson} (see \sQuote{Points of the curve}).}
+      \item{\dQuote{se}, \dQuote{sp} and the areas under the PR and PRG
+        curves}{\dQuote{bootstrap} only.}
+    }
   }
   \item{boot.n}{the number of bootstrap replicates.}
   \item{boot.stratified}{should the bootstrap be stratified (same number
