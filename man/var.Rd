@@ -166,11 +166,15 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
     nearly flat in one direction (the smallest eigenvalue of the inverse
     of the variance-covariance matrix of \eqn{a} and \eqn{b} is not more
     than \eqn{10^{-6}}{1e-6} times the other one), the variance is
-    undefined: \code{NA}, with a warning;
+    undefined: \code{NA}, with a warning. Up to \eqn{10^{-4}}{1e-4}
+    times, it is unreliable: it is returned with a warning;
     \item for \code{method="proper"}, as described by Pesce and Metz
     (2007, pp. 820--821): when the smallest eigenvalue of the information
     matrix is less than \eqn{10^{-6}}{1e-6} times the next one, its
     eigenvector is left out of the inverse (Moore-Penrose pseudo-inverse).
+    When it is kept but that eigenvalue is less than
+    \eqn{10^{-4}}{1e-4} times the next one, the variance is unreliable
+    (it can be several times too large): a warning is issued.
     At the chance line (an AUC of 0.5), the variance is unstable (Pesce
     and Metz, 2007, p. 828), and with a single point above the chance
     line it does not include the arbitrary AUC of the curve (see

@@ -1312,7 +1312,8 @@ binormal_var_auc <- function(fit) {
 # block of A^-1, the inverse of the expected information at the maximum
 # (D&A p. 490, with the elements of G&M Eq. 4: binormal_derivatives),
 # which is the inverse of the Schur complement of its block of cut-points.
-# NA where that complement is singular (binormal_singular), with a warning
+# NA where that complement is singular (binormal_singular), and unreliable
+# where it is nearly singular (tolerance_nearly_singular): with a warning
 # unless 'warn' is FALSE.
 binormal_vcov <- function(fit, warn = TRUE) {
   d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
@@ -1320,6 +1321,9 @@ binormal_vcov <- function(fit, warn = TRUE) {
   vcov <- matrix(NA_real_, 2, 2, dimnames = list(c("a", "b"), c("a", "b")))
   if (!binormal_singular(info)) {
     vcov[] <- solve(info)
+    if (warn && binormal_singular(info, tolerance_nearly_singular)) {
+      warning("The ML variance of the binormal fit is unreliable: the log-likelihood is nearly flat in one direction.", call. = FALSE)
+    }
   } else if (warn) {
     warning("The ML variance of the binormal fit is undefined: the log-likelihood is flat in one direction.", call. = FALSE)
   }
@@ -1332,12 +1336,12 @@ binormal_vcov <- function(fit, warn = TRUE) {
 # (p. 821) for the proper fit (proper_binormal_eigen). The log-likelihood
 # is then nearly flat in one direction: the fit can stop anywhere along
 # it, and the inverse of the information is not a usable variance.
-binormal_singular <- function(info) {
+binormal_singular <- function(info, tolerance = tolerance_singular) {
   if (!all(is.finite(info))) {
     return(TRUE)
   }
   values <- eigen(info, symmetric = TRUE, only.values = TRUE)$values
-  values[2] <= tolerance_singular * values[1]
+  values[2] <= tolerance * values[1]
 }
 
 roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
@@ -1428,12 +1432,16 @@ proper_binormal_var_auc <- function(fit) {
   if (is.na(fit$logLik)) {
     return(0)
   }
-  if (!proper_binormal_warn_chance(fit) && nrow(fit$categories) == 2) {
+  chance <- proper_binormal_warn_chance(fit)
+  if (!chance && nrow(fit$categories) == 2) {
     # A single point (smooth_roc_proper): the direction left out below is
     # the one along which the curves through the point change their AUC
     warning("The ML variance of a proper curve through a single point is unreliable and can be misleading.", call. = FALSE)
   }
   e <- proper_binormal_eigen(fit)
+  if (!chance) {
+    proper_binormal_warn_nearly_singular(e)
+  }
   n <- length(e$values)
   keep <- seq_len(n - e$singular)
   h <- tolerance_difference_step
@@ -1458,13 +1466,23 @@ proper_binormal_warn_chance <- function(fit) {
 
 # Eigen-decomposition of the expected information of the proper fit (P&M
 # p. 819), decreasing eigenvalues, and whether it is singular: its smallest
-# eigenvalue is less than 1e-6 times the next one (P&M p. 821)
+# eigenvalue is less than 1e-6 times the next one (P&M p. 821); or nearly
+# singular: not singular, and less than tolerance_nearly_singular times
 proper_binormal_eigen <- function(fit) {
   info <- proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases)
   e <- eigen(info, symmetric = TRUE)
   n <- length(e$values)
   e$singular <- e$values[n] < tolerance_singular * e$values[n - 1]
+  e$nearly.singular <- !e$singular && e$values[n] < tolerance_nearly_singular * e$values[n - 1]
   e
+}
+
+# Where the information is nearly singular (proper_binormal_eigen), the
+# nearly flat direction is kept and can dominate the inverse: warn
+proper_binormal_warn_nearly_singular <- function(e) {
+  if (e$nearly.singular) {
+    warning("The ML variance of the proper binormal fit is unreliable: the log-likelihood is nearly flat in one direction.", call. = FALSE)
+  }
 }
 
 # Variance-covariance matrix of da and c: the (da, c) block of the inverse
@@ -1490,7 +1508,9 @@ proper_binormal_vcov <- function(fit) {
       # essentially redundant" (P&M p. 820)
       warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction, as when d_a is close to 0.", call. = FALSE)
     } else {
-      proper_binormal_warn_chance(fit)
+      if (!proper_binormal_warn_chance(fit)) {
+        proper_binormal_warn_nearly_singular(e)
+      }
       vcov <- (e$vectors %*% (t(e$vectors) / e$values))[1:2, 1:2]
     }
   }

@@ -38,6 +38,7 @@
   of the inverse of this matrix is not more than
   \eqn{10^{-6}}{1e-6} times the other one), the variance of the
   parameters is undefined: \code{vcov} returns \code{NA} with a warning.
+  Up to \eqn{10^{-4}}{1e-4} times, it is unreliable: \code{vcov} warns.
 
   For the proper binormal model of Metz and Pan (1999), it is the
   \eqn{(d_a, c)}{(d_a, c)} block of the inverse of the expected
@@ -46,8 +47,10 @@
   flat in one direction (the smallest eigenvalue of the information is
   less than \eqn{10^{-6}}{1e-6} times the next one, as when \eqn{d_a}{d_a}
   is close to 0), the variance of the parameters is undefined (Pesce and
-  Metz, 2007, p. 821): \code{vcov} returns \code{NA} with a warning. The
-  limit of perfect performance has no variance either. At the chance
+  Metz, 2007, p. 821): \code{vcov} returns \code{NA} with a warning.
+  The limit of perfect performance has no variance either.
+  When that eigenvalue is less than \eqn{10^{-4}}{1e-4} times the next
+  one, the variance is unreliable: \code{vcov} warns. At the chance
   line (\eqn{d_a = c = 0}{d_a = c = 0}), the variance is unstable (Pesce
   and Metz, 2007, p. 828) and \code{vcov} warns. Pesce and Metz
   (2007, p. 821) found the estimated variances of the parameters less
