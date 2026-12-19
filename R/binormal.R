@@ -217,8 +217,8 @@ binormal_derivatives <- function(theta, k, l, observed = FALSE) {
       w <- ifelse(g$r > 0, g$r / g$p^2, 0)
       info <- function(x, y, xy) w * g$d[[x]] * g$d[[y]] - s * if (is.null(xy)) 0 else g$dd[[xy]]
     } else {
-      w <- ifelse(g$p > 0, g$n / g$p, 0)
-      info <- function(x, y, xy) w * g$d[[x]] * g$d[[y]]
+      # d / p first: n / p overflows for a tiny p
+      info <- function(x, y, xy) g$n * ifelse(g$p > 0, g$d[[x]] / g$p, 0) * g$d[[y]]
     }
     t.diag <- t.diag + info("hi", "hi", "hihi")[-I] + info("lo", "lo", "lolo")[-1]
     t.off <- t.off + info("lo", "hi", NULL)[-c(1, I)]
@@ -679,6 +679,9 @@ binormal_paired_observations <- function(roc1, roc2, pairing) {
 # fractions, and the numbers n of controls and cases in either curve.
 # pairing: the positions of the observations of each patient in the curves
 # (roc_utils_pair).
+# Where the variance of fit1 or fit2 is undefined (binormal_vcov), the pair
+# is not fitted: a, b and the AUCs are those of fit1 and fit2, and the
+# covariance matrix is NA.
 # warn: FALSE to fit again what a caller already fitted, and warned about.
 binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   observations <- binormal_paired_observations(roc1, roc2, pairing)
@@ -706,7 +709,8 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
     binormal_cor(observations$roc1$x[group], observations$roc2$x[group]) * ifelse(roc1$direction == roc2$direction, 1, -1)
   }, numeric(1))
   start <- unname(c(fit1$a, fit1$b, fit2$a, fit2$b, rho, fit1$cutpoints, fit2$cutpoints))
-  fit <- binormal_paired_scoring(start, data)
+  undefined <- anyNA(binormal_vcov(fit1, warn)) || anyNA(binormal_vcov(fit2, warn))
+  fit <- if (undefined) list(theta = start, logLik = NA_real_, converged = TRUE) else binormal_paired_scoring(start, data)
   if (!fit$converged) {
     stop("The paired binormal fit did not converge. Use method=\"bootstrap\" instead.", call. = FALSE)
   }
@@ -721,13 +725,18 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   if (warn && ((max(rho) > 0.9 && n <= 50) || (max(rho) > 0.85 && n <= 40))) {
     warning("The ML method can be misleading with highly correlated ROC curves and few controls or cases.", call. = FALSE)
   }
-  vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
-  gradient <- cbind(
-    c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
-    c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
-  )
+  if (undefined) {
+    vcov.auc <- matrix(NA_real_, 2, 2)
+  } else {
+    vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
+    gradient <- cbind(
+      c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
+      c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
+    )
+    vcov.auc <- crossprod(gradient, vcov %*% gradient)
+  }
   list(
-    a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = crossprod(gradient, vcov %*% gradient), logLik = fit$logLik,
+    a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = vcov.auc, logLik = fit$logLik,
     n = c(
       controls = sum(data$controls, data$unpaired[[1]]$controls, data$unpaired[[2]]$controls),
       cases = sum(data$cases, data$unpaired[[1]]$cases, data$unpaired[[2]]$cases)
@@ -1303,11 +1312,32 @@ binormal_var_auc <- function(fit) {
 # block of A^-1, the inverse of the expected information at the maximum
 # (D&A p. 490, with the elements of G&M Eq. 4: binormal_derivatives),
 # which is the inverse of the Schur complement of its block of cut-points.
-binormal_vcov <- function(fit) {
+# NA where that complement is singular (binormal_singular), with a warning
+# unless 'warn' is FALSE.
+binormal_vcov <- function(fit, warn = TRUE) {
   d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
-  vcov <- solve(binormal_schur(d)$complement)
-  dimnames(vcov) <- list(c("a", "b"), c("a", "b"))
+  info <- binormal_schur(d)$complement
+  vcov <- matrix(NA_real_, 2, 2, dimnames = list(c("a", "b"), c("a", "b")))
+  if (!binormal_singular(info)) {
+    vcov[] <- solve(info)
+  } else if (warn) {
+    warning("The ML variance of the binormal fit is undefined: the log-likelihood is flat in one direction.", call. = FALSE)
+  }
   vcov
+}
+
+# Whether the information of a and b (the inverse of their
+# variance-covariance matrix) is singular: not finite, or its smallest
+# eigenvalue is not more than 1e-6 times the other one, the rule of P&M
+# (p. 821) for the proper fit (proper_binormal_eigen). The log-likelihood
+# is then nearly flat in one direction: the fit can stop anywhere along
+# it, and the inverse of the information is not a usable variance.
+binormal_singular <- function(info) {
+  if (!all(is.finite(info))) {
+    return(TRUE)
+  }
+  values <- eigen(info, symmetric = TRUE, only.values = TRUE)$values
+  values[2] <= tolerance_singular * values[1]
 }
 
 roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."

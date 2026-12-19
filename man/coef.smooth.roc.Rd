@@ -33,7 +33,11 @@
   (see \code{\link[=smooth.roc]{smooth}}). The variance-covariance
   matrix is the \eqn{(a, b)} block of the inverse of the expected
   information at the maximum of the likelihood over \eqn{a}, \eqn{b} and
-  the category boundaries (Dorfman and Alf, 1969, p. 490).
+  the category boundaries (Dorfman and Alf, 1969, p. 490). When the
+  log-likelihood is nearly flat in one direction (the smallest eigenvalue
+  of the inverse of this matrix is not more than
+  \eqn{10^{-6}}{1e-6} times the other one), the variance of the
+  parameters is undefined: \code{vcov} returns \code{NA} with a warning.
 
   For the proper binormal model of Metz and Pan (1999), it is the
   \eqn{(d_a, c)}{(d_a, c)} block of the inverse of the expected

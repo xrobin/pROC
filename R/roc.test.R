@@ -684,10 +684,7 @@ roc.test.roc <- function(roc1, roc2,
       htest$method <- "Wald test for two binormal ROC curves"
     }
     d <- theta[[1]] - theta[[2]]
-    stat <- c(Z = d / sqrt(variance))
-    if (d == 0 && variance == 0) {
-      stat[] <- 0 # no difference with zero variance (perfect curves), as in roc_test_normal_stat
-    }
+    stat <- c(Z = roc_test_normal_stat(d, sqrt(variance)))
     htest$statistic <- stat
     htest$conf.int <- roc_test_ci_normal(d, sqrt(variance), conf.level, alternative)
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
@@ -699,7 +696,7 @@ roc.test.roc <- function(roc1, roc2,
     fits <- list(curve1$binormal, curve2$binormal)
     d <- c(fits[[1]]$a - fits[[2]]$a, fits[[1]]$b - fits[[2]]$b)
     W <- binormal_vcov(fits[[1]]) + binormal_vcov(fits[[2]])
-    htest$statistic <- c("X-squared" = sum(d * solve(W, d)))
+    htest$statistic <- c("X-squared" = roc_test_metz_kronman_stat(d, W))
     htest$parameter <- c("df" = 2)
     htest$p.value <- pchisq(htest$statistic, 2, lower.tail = FALSE)
     htest$method <- "Metz and Kronman's test for two binormal ROC curves"
@@ -928,7 +925,7 @@ roc_test_metz_kronman_one_curve <- function(roc1, data.names) {
   null.value <- c(a = 0, b = 1)
   estimate <- c(a = fit$a, b = fit$b)
   d <- estimate - null.value
-  stat <- sum(d * solve(binormal_vcov(fit), d))
+  stat <- roc_test_metz_kronman_stat(d, binormal_vcov(fit))
   htest <- list(
     statistic = c("X-squared" = stat),
     parameter = c(df = 2),
@@ -945,14 +942,22 @@ roc_test_metz_kronman_one_curve <- function(roc1, data.names) {
   htest
 }
 
+# The statistic d' S^-1 d of Metz and Kronman, NA where the variance S of
+# the parameters is undefined (binormal_vcov)
+roc_test_metz_kronman_stat <- function(d, S) {
+  if (anyNA(S)) NA_real_ else sum(d * solve(S, d))
+}
+
 # The binormal parameters (theta: a and b of each curve in turn) of unpaired
 # curves, and a factor W of their covariance matrix S (S = W'W), which has
-# one block per curve: the curves are independent
+# one block per curve: the curves are independent. NA where the variance of
+# a curve is undefined (binormal_vcov).
 roc_test_metz_kronman_calcs <- function(curves) {
   fits <- lapply(curves, `[[`, "binormal")
   W <- matrix(0, 2 * length(fits), 2 * length(fits))
   for (i in seq_along(fits)) {
-    W[2 * i - 1:0, 2 * i - 1:0] <- chol(binormal_vcov(fits[[i]]))
+    vcov <- binormal_vcov(fits[[i]])
+    W[2 * i - 1:0, 2 * i - 1:0] <- if (anyNA(vcov)) NA else chol(vcov)
   }
   list(theta = unlist(lapply(fits, function(fit) c(fit$a, fit$b))), W = W, absW = abs(W))
 }

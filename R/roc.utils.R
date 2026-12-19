@@ -1657,6 +1657,10 @@ roc_utils_normal_ci <- function(auc, sd, conf.level, sides) {
 # interval on the logit scale, which stays within (0, 1) (Pepe 2003, p. 107).
 # A one-sided interval extends to 0 or 1.
 roc_utils_logit_ci <- function(auc, sd, conf.level, sides) {
+  if (is.na(sd)) {
+    # undefined variance (binormal_vcov): no bound, as roc_utils_normal_ci
+    return(c(if (sides == "upper") 0 else NA_real_, auc, if (sides == "lower") 1 else NA_real_))
+  }
   # sd == 0 (AUC of 0 or 1, or all values tied): no interval; the logit interval would be NaN.
   # conf.level == 0: no two-sided interval either, and plogis(qlogis(auc)) can be 1 ulp off auc
   if (sd == 0 || (conf.level == 0 && sides == "two.sided")) {
@@ -1894,7 +1898,7 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
       fit <- binormal_paired_fit(x$rocs[[1]], x$rocs[[2]], x$curves[[1]]$binormal, x$curves[[2]]$binormal, x$pairing)
       theta <- fit$auc * scale
       S <- fit$vcov * tcrossprod(scale)
-      W <- chol(S)
+      W <- if (anyNA(S)) S else chol(S) # NA: an undefined variance (binormal_vcov)
     } else {
       # Unpaired curves are independent: only their variances
       theta <- vapply(x$curves, function(curve) as.numeric(curve$auc), numeric(1))
