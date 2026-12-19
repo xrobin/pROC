@@ -51,6 +51,26 @@ roc_utils_unpercent.roc <- function(x) {
   return(x)
 }
 
+# A multiclass curve, rebuilt from its observations as a curve
+roc_utils_unpercent.multiclass.roc <- function(x) {
+  if (x$percent) {
+    spec <- x$auc
+    if (is.numeric(attr(spec, "partial.auc"))) {
+      attr(spec, "partial.auc") <- attr(spec, "partial.auc") / 100
+    }
+    undefined <- is.na(x$auc)
+    x$percent <- FALSE
+    x <- multiclass_resample(x, seq_along(x$response))
+    x$auc <- multiclass_auc_as(x, spec)
+    if (undefined) {
+      # An undefined (NA) corrected partial AUC stays NA
+      x$auc[] <- NA_real_
+    }
+  }
+  x
+}
+roc_utils_unpercent.mv.multiclass.roc <- roc_utils_unpercent.multiclass.roc
+
 roc_utils_unpercent.smooth.roc <- function(x) {
   if (x$percent) {
     if (!is.null(x$auc)) {

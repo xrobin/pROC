@@ -52,7 +52,8 @@
   progress = getOption("pROCProgress", interactive()), paired = NULL,
   cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{multiclass.roc}(roc1, roc2, method = c("delong", "bootstrap"),
-  alternative = c("two.sided", "less", "greater"), paired = NULL,
+  alternative = c("two.sided", "less", "greater", "equivalence"), mu = NULL,
+  paired = NULL,
   boot.n = 2000, boot.stratified = TRUE,
   progress = getOption("pROCProgress", interactive()), conf.level = 0.95,
   cl = NULL, paired.na.action = na.pass, ...)
@@ -86,7 +87,8 @@
     AUCs are returned in the \dQuote{resampled.values} attribute of the
     covariance.
   }
-  \item{alternative}{the alternative hypothesis, as in
+  \item{alternative, mu}{the alternative hypothesis and the null value
+    of the difference between the AUCs, as in
     \code{\link{roc.test}}.
   }
   \item{paired}{whether the two curves are paired (see

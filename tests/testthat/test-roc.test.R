@@ -1750,3 +1750,136 @@ test_that("roc.test does not fit smoothed curves again when it cannot change the
   s2 <- smooth(roc(aSAH$outcome, replace(aSAH$ndka, c(10, 90), NA), quiet = TRUE))
   expect_identical(count(roc.test(s1, s2, paired = TRUE, method = "ml")), 0L)
 })
+
+test_that("roc.test tests a difference against mu", {
+  test <- roc.test(r.s100b, r.ndka, alternative = "greater", mu = -0.05)
+  d <- unname(test$estimate[1] - test$estimate[2])
+  se <- sqrt(var(r.s100b) + var(r.ndka) - 2 * cov(r.s100b, r.ndka))
+  expect_equal(test$statistic, c(Z = (d + 0.05) / se))
+  expect_equal(test$p.value, pnorm(-(d + 0.05) / se))
+  expect_identical(test$null.value, c("difference in AUC" = -0.05))
+  # mu does not change the CI
+  expect_identical(test$conf.int, roc.test(r.s100b, r.ndka, alternative = "greater")$conf.int)
+})
+
+test_that("roc.test performs two one-sided tests with alternative = 'equivalence'", {
+  test <- roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = c(-0.15, 0.2))
+  d <- unname(test$estimate[1] - test$estimate[2])
+  se <- sqrt(var(r.s100b) + var(r.ndka) - 2 * cov(r.s100b, r.ndka))
+  p <- c(pnorm(-(d + 0.15) / se), pnorm((d - 0.2) / se))
+  expect_equal(test$p.value, max(p))
+  expect_equal(test$statistic, c(Z = c((d + 0.15) / se, (d - 0.2) / se)[which.max(p)]))
+  expect_identical(test$null.value, c("difference in AUC" = -0.15, "difference in AUC" = 0.2))
+  expect_identical(test$alternative, "equivalence")
+  # the two-sided CI at conf.level
+  expect_identical(test$conf.int, roc.test(r.s100b, r.ndka)$conf.int)
+  # A single value gives symmetric bounds, and the bounds can be in any order
+  expect_identical(
+    roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.15),
+    roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = c(0.15, -0.15))
+  )
+})
+
+test_that("roc.test of equivalence agrees with its CI", {
+  skip_on_cran()
+  # The CI at conf.level lies within the bounds when the p-value is below
+  # (1 - conf.level) / 2
+  for (mu in c(0.1, 0.15, 0.2, 0.3)) {
+    test <- roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = mu, conf.level = 0.9)
+    expect_identical(test$p.value < 0.05, test$conf.int[1] > -mu && test$conf.int[2] < mu)
+  }
+})
+
+test_that("roc.test tests one curve and a contrast against mu", {
+  test <- roc.test(r.s100b, alternative = "greater", mu = 0.6)
+  expect_equal(test$statistic, c(Z = (as.numeric(auc(r.s100b)) - 0.6) / sqrt(var(r.s100b))))
+  expect_identical(test$null.value, c(AUC = 0.6))
+  # A contrast of two curves is the test of the two curves
+  list.test <- roc.test(list(r.s100b, r.ndka), contrast = c(1, -1), alternative = "equivalence", mu = 0.2)
+  test <- roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.2)
+  expect_equal(list.test$statistic, test$statistic)
+  expect_equal(list.test$p.value, test$p.value)
+  expect_equal(list.test$conf.int, test$conf.int)
+  expect_identical(list.test$null.value, c("contrast of AUCs" = -0.2, "contrast of AUCs" = 0.2))
+})
+
+test_that("roc.test takes mu on the scale of roc1", {
+  skip_on_cran()
+  test <- roc.test(r.s100b.percent, r.ndka, alternative = "equivalence", mu = 15)
+  expected <- roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.15)
+  expect_equal(test$p.value, expected$p.value)
+  expect_equal(test$statistic, expected$statistic)
+  expect_identical(test$null.value, c("difference in AUC" = -15, "difference in AUC" = 15))
+  expect_equal(as.vector(test$conf.int), as.vector(expected$conf.int) * 100)
+  expect_equal(
+    roc.test(r.s100b.percent, alternative = "less", mu = 80)$p.value,
+    roc.test(r.s100b, alternative = "less", mu = 0.8)$p.value
+  )
+})
+
+test_that("roc.test with mu works with the bootstrap and ML", {
+  skip_on_cran()
+  # The same replicates: the statistic is (d - mu) / sd
+  set.seed(42)
+  test0 <- roc.test(r.s100b, r.ndka, method = "bootstrap", boot.n = 100, alternative = "less")
+  set.seed(42)
+  test <- roc.test(r.s100b, r.ndka, method = "bootstrap", boot.n = 100, alternative = "less", mu = 0.2)
+  d <- unname(test$estimate[1] - test$estimate[2])
+  expect_equal(test$statistic, c(D = (d - 0.2) * unname(test0$statistic) / d))
+  expect_identical(test$conf.int[2], test0$conf.int[2])
+  set.seed(42)
+  test <- roc.test(r.s100b, r.ndka, method = "specificity", specificity = 0.9, boot.n = 100, alternative = "equivalence", mu = 0.3)
+  expect_identical(names(test$null.value), rep("difference in sensitivity at 0.9 specificity", 2))
+  expect_identical(unname(test$null.value), c(-0.3, 0.3))
+  # One area under the PR curve: mu replaces the prevalence
+  set.seed(42)
+  test <- roc.test(aupr(r.s100b), alternative = "greater", mu = 0.5, boot.n = 100)
+  expect_identical(test$null.value, c(AUPR = 0.5))
+  area <- as.numeric(aupr(r.s100b))
+  sig <- (area - test$conf.int[1]) / qnorm(0.95) # the one-sided CI
+  expect_equal(test$statistic, c(D = (area - 0.5) / sig))
+
+  # ML: the Wald statistic of the difference against mu
+  s1 <- smooth(r.s100b)
+  s2 <- smooth(r.ndka)
+  test0 <- roc.test(s1, s2, paired = FALSE, method = "ml")
+  test <- roc.test(s1, s2, paired = FALSE, method = "ml", alternative = "greater", mu = -0.1)
+  d <- unname(test$estimate[1] - test$estimate[2])
+  expect_equal(test$statistic, c(Z = (d + 0.1) * unname(test0$statistic) / d))
+})
+
+test_that("roc.test passes mu through the default and formula methods", {
+  skip_on_cran()
+  expected <- roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.2)
+  expect_equal(roc.test(aSAH$outcome, aSAH$s100b, aSAH$ndka, alternative = "equivalence", mu = 0.2, quiet = TRUE)$p.value, expected$p.value)
+  expect_equal(roc.test(outcome ~ s100b + ndka, aSAH, alternative = "equivalence", mu = 0.2, quiet = TRUE)$p.value, expected$p.value)
+})
+
+test_that("roc.test checks mu", {
+  skip_on_cran()
+  expect_error(roc.test(r.s100b, r.ndka, alternative = "equivalence"), "'mu' must give the equivalence bounds")
+  expect_error(roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0), "must differ")
+  expect_error(roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = c(0.1, 0.1)), "must differ")
+  expect_error(roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 1:3 / 10), "one or two finite numbers")
+  expect_error(roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = c(-0.1, NA)), "one or two finite numbers")
+  expect_error(roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = c(-Inf, 0.1)), "one or two finite numbers")
+  expect_error(roc.test(r.s100b, r.ndka, mu = c(-0.1, 0.1)), "'mu' must be a single number")
+  expect_error(roc.test(r.s100b, r.ndka, mu = "0.1"), "'mu' must be a single number")
+  expect_error(roc.test(r.s100b, r.ndka, mu = NA), "'mu' must be a single number")
+  expect_error(roc.test(aupr(r.s100b), mu = c(0.1, 0.2)), "'mu' must be a single number")
+  # The error names the user's call
+  expect_identical(
+    conditionCall(tryCatch(roc.test(r.s100b, r.ndka, mu = "a"), error = identity))[[1]],
+    quote(roc.test.roc)
+  )
+})
+
+test_that("roc.test refuses mu where it has no null value to set", {
+  skip_on_cran()
+  expect_error(roc.test(r.s100b, r.ndka, method = "venkatraman", mu = 0.1), "'mu' is not supported with Venkatraman's test")
+  expect_error(roc.test(r.s100b, r.ndka, method = "metz.kronman", mu = 0.1), "'mu' is not supported with Metz and Kronman's test")
+  expect_error(roc.test(r.s100b, method = "metz.kronman", mu = 0.1), "'mu' is not supported with Metz and Kronman's test")
+  expect_error(roc.test(list(r.s100b, r.ndka, r.wfns), mu = 0.1), "'mu' is not supported with several contrasts")
+  expect_error(roc.test(list(r.s100b, r.ndka, r.wfns), alternative = "equivalence", mu = 0.1), "Only two-sided tests are available with several contrasts")
+  expect_error(roc.test(r.s100b, r.ndka, method = "venkatraman", alternative = "equivalence", mu = 0.1), "'mu' is not supported with Venkatraman's test")
+})
