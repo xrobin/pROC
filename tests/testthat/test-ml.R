@@ -857,10 +857,14 @@ test_that("the proper ML variance warns at the chance line", {
 test_that("the ML variance of a proper fit warns where the information is nearly singular", {
   skip_on_cran()
   skip_if_not_installed("mvtnorm")
-  # The smallest eigenvalue of the information is 1.6e-5 times the next
-  # one: its direction is kept, and doubles the standard error
+  # The likelihood of this table is nearly flat along a ridge, and where
+  # the fit stops on it depends on the platform: take the fit of x86_64
+  # Linux. There, the smallest eigenvalue of the information is 1.6e-5
+  # times the next one: its direction is kept, and doubles the standard
+  # error
   r <- roc(controls = rep(1:3, c(22, 8, 0)), cases = rep(1:3, c(4, 15, 21)), direction = "<", quiet = TRUE)
   s <- smooth(r, method = "proper")
+  s$proper[c("da", "c", "cutpoints")] <- list(1.20133, -0.716167, c(0.138369, 2.700797))
   e <- pROC:::proper_binormal_eigen(s$proper)
   expect_false(e$singular)
   expect_true(e$nearly.singular)
