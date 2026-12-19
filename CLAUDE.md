@@ -39,7 +39,11 @@ After changing `src/*.cpp` exports, regenerate bindings with `Rcpp::compileAttri
 
 The papers behind pROC's methods are in the private repository `xrobin/pROC-references`: those cited in pROC in its root folder, others in `extras/`, more material in `code/`, `data/`, `manuals/` and `pepe/`. Its `INDEX.md` lists every paper with its DOI, file and the pages that cite it, and gives rules for reading the PDFs (scanned text layers garble numbers and formulas).
 - **Search `INDEX.md` before saying you don't have a paper.** If the repository isn't in your session, attach it (in a cloud session: `add_repo`) and clone it.
-- **The PDFs are in Git LFS.** A clone without LFS holds pointer files of about 130 bytes, not the papers: fetch what you need with `git lfs pull --include="<path>"`.
+- **The PDFs are in Git LFS: fetch each file before opening it.** A clone holds only ~130-byte pointer files (text starting `version https://git-lfs`), and every PDF tool fails on them (`pdftotext`: "May not be a PDF file"; Read: unreadable). Don't fetch everything (~370 MB): find the path in `INDEX.md`, then, from the clone's root,
+  ```sh
+  git lfs pull --include="extras/Grey Morgan 1972.pdf"   # several: comma-separated, quoted
+  ```
+  `git lfs ls-files` marks fetched files with `*` and pointers with `-`. If `git lfs` is missing, install `git-lfs`, run `git lfs install --local`, and pull.
 - Only if a paper is in neither folder, ask the maintainer for it (P7).
 
 ## Architecture
