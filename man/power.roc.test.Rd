@@ -18,7 +18,8 @@ power.roc.test(...)
 # One or Two ROC curves test with roc objects:
 \S3method{power.roc.test}{roc}(roc1, roc2, sig.level = 0.05, 
 power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided",
-"equivalence"), mu = NULL, reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
+"equivalence"), mu = NULL, reuse.auc=TRUE,
+method = c("delong", "bootstrap", "obuchowski", "ml"),
 paired = NULL, ncontrols = NULL, ncases = NULL,
 paired.na.action = na.pass, ...)
 \S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)

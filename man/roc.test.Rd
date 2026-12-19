@@ -33,8 +33,9 @@
 "venkatraman", "sensitivity", "specificity", "ml", "metz.kronman"),
 sensitivity = NULL,
 specificity = NULL, alternative = c("two.sided", "less", "greater",
-"equivalence"), mu = NULL, paired=NULL, reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE,
-ties.method="random", progress = getOption("pROCProgress", interactive()),
+"equivalence"), mu = NULL, paired=NULL, reuse.auc=TRUE, boot.n=2000,
+boot.stratified=TRUE, ties.method="random",
+progress = getOption("pROCProgress", interactive()),
 parallel=FALSE, conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{auc}(roc1, roc2, ...)
 \S3method{roc.test}{smooth.roc}(roc1, roc2, ...)
