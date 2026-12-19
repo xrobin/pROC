@@ -339,3 +339,19 @@ test_that("the bootstrap of a multiclass curve runs on a cluster", {
   set.seed(42)
   expect_identical(ci(mc.ovr, boot.n = 20, cl = 2), ci.mc)
 })
+
+test_that("roc.test of a multiclass curve against itself on the other scale finds no difference", {
+  skip_on_cran()
+  # The percent AUC of mc.uv.ovo divided by 100 is not its AUC in fraction:
+  # the test converts the curve from its observations
+  percent <- multiclass.roc(mc.response, mc.marker, percent = TRUE, quiet = TRUE)
+  for (rocs in list(list(mc.uv.ovo, percent), list(percent, mc.uv.ovo))) {
+    for (ht in list(
+      roc.test(rocs[[1]], rocs[[2]], boot.n = 20, paired = TRUE),
+      roc.test(auc(rocs[[1]], partial.auc = c(1, 0.8) * if (rocs[[1]]$percent) 100 else 1), auc(rocs[[2]], partial.auc = c(1, 0.8) * if (rocs[[2]]$percent) 100 else 1), boot.n = 20, paired = TRUE)
+    )) {
+      expect_identical(unname(ht$statistic), 0)
+      expect_identical(ht$p.value, 1)
+    }
+  }
+})

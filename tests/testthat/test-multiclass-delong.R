@@ -122,6 +122,22 @@ test_that("the DeLong variance of a multiclass AUC in percent is scaled", {
   expect_equal(as.numeric(ht$conf.int), as.numeric(ht.fraction$conf.int) * 100)
 })
 
+test_that("roc.test of multiclass curves on different scales tests on fractions", {
+  skip_on_cran()
+  # The estimates on the scale of their curve, the CI and mu on the scale of roc1
+  percent <- multiclass.roc(mc.response, mc.scores, percent = TRUE)
+  ht <- roc.test(percent, mc.ovo2, paired = TRUE, alternative = "equivalence", mu = 10)
+  ht.fraction <- roc.test(mc.ovo, mc.ovo2, paired = TRUE, alternative = "equivalence", mu = 0.1)
+  expect_equal(ht$statistic, ht.fraction$statistic)
+  expect_equal(ht$p.value, ht.fraction$p.value)
+  expect_equal(ht$estimate, ht.fraction$estimate * c(100, 1))
+  expect_equal(as.numeric(ht$conf.int), as.numeric(ht.fraction$conf.int) * 100)
+  expect_equal(ht$null.value, ht.fraction$null.value * 100)
+  ht <- roc.test(mc.ovo, multiclass.roc(mc.response, mc.scores2, percent = TRUE), paired = TRUE)
+  expect_equal(ht$statistic, roc.test(mc.ovo, mc.ovo2, paired = TRUE)$statistic)
+  expect_equal(ht$conf.int, roc.test(mc.ovo, mc.ovo2, paired = TRUE)$conf.int)
+})
+
 test_that("the bootstrap is the method where the DeLong variance does not apply", {
   skip_on_cran()
   scores.na <- mc.scores

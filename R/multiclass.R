@@ -538,6 +538,26 @@ multiclass_resampled_auc <- function(mc, idx) {
   )))
 }
 
+# The multiclass curve 'mc' with its AUC on fractions, rebuilt from its
+# observations as roc_utils_unpercent.roc does for a curve: the percent AUC
+# divided by 100 is not always exact
+multiclass_unpercent <- function(mc) {
+  if (!mc$percent) {
+    return(mc)
+  }
+  args <- bootstrap.auc.args(mc$auc)
+  if (is.numeric(args$partial.auc)) {
+    args$partial.auc <- args$partial.auc / 100
+  }
+  mc$percent <- FALSE
+  fraction <- multiclass_resample(mc, seq_along(mc$response))
+  fraction$auc <- do.call(auc, c(
+    list(fraction), args,
+    list(average = attr(mc$auc, "average"), allow.invalid.partial.auc.correct = TRUE)
+  ))
+  fraction
+}
+
 # One bootstrap replicate of the AUC of each of the multiclass curves 'mcs'.
 # The whole data is resampled once per curve, or once for all the curves if
 # they are paired: the rows of either curve, of which each curve uses those
@@ -834,23 +854,25 @@ roc.test.multiclass.roc <- function(roc1, roc2,
   if (multiclass_is_perfect(mcs[[1]]) && multiclass_is_perfect(mcs[[2]])) {
     warning("roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
   }
-  multiclass_warn_different_auc(mcs[[1]], mcs[[2]])
 
   estimate <- c(as.numeric(mcs[[1]]$auc), as.numeric(mcs[[2]]$auc))
   names(estimate) <- c(roc_test_auc_name(mcs[[1]]$auc, "roc1"), roc_test_auc_name(mcs[[2]]$auc, "roc2"))
-  d <- unname(estimate[1] - estimate[2])
+  # Test on fractions, as roc.test.roc: the estimates on the scale of their
+  # curve, the CI and 'mu' on the scale of roc1
+  scale <- ifelse(c(mcs[[1]]$percent, mcs[[2]]$percent), 100, 1)
+  fractions <- lapply(mcs[1:2], multiclass_unpercent)
+  multiclass_warn_different_auc(fractions[[1]], fractions[[2]])
+  d <- as.numeric(fractions[[1]]$auc) - as.numeric(fractions[[2]]$auc)
   if (method == "delong") {
-    # in fraction, as the placements
-    scales <- ifelse(c(mcs[[1]]$percent, mcs[[2]]$percent), 100, 1)
-    V1 <- multiclass_delong_placements(mcs[[1]])
-    V2 <- multiclass_delong_placements(mcs[[2]])
-    variance <- multiclass_delong_cov(V1) * scales[1]^2 + multiclass_delong_cov(V2) * scales[2]^2 -
-      if (mcs$paired) 2 * multiclass_delong_cov(V1, V2) * prod(scales) else 0
+    V1 <- multiclass_delong_placements(fractions[[1]])
+    V2 <- multiclass_delong_placements(fractions[[2]])
+    variance <- multiclass_delong_cov(V1) + multiclass_delong_cov(V2) -
+      if (mcs$paired) 2 * multiclass_delong_cov(V1, V2) else 0
     # (the covariance of partially paired curves can exceed the variances)
     sig <- if (is.na(variance) || variance >= 0) sqrt(variance) else NaN
   } else {
     boot.n <- roc_utils_check_boot_n(boot.n)
-    aucs <- bootstrap.multiclass(mcs[1:2], boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)
+    aucs <- bootstrap.multiclass(fractions, boot.n, boot.stratified, paired = mcs$paired, progress = progress, cl = cl)
     sig <- sd(aucs[1, ] - aucs[2, ])
   }
   htest <- list(
@@ -868,7 +890,8 @@ roc.test.multiclass.roc <- function(roc1, roc2,
     roc2 = mcs[[2]]
   )
   # named as in the tests of two ROC curves
-  htest <- roc_test_normal(htest, if (method == "delong" && mcs$paired) "Z" else "D", d, sig, mu, conf.level)
+  htest <- roc_test_normal(htest, if (method == "delong" && mcs$paired) "Z" else "D", d, sig, if (!is.null(mu)) mu / scale[1], conf.level)
+  htest$conf.int <- htest$conf.int * scale[1]
   class(htest) <- "htest"
   htest
 }
