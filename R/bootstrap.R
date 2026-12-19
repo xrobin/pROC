@@ -96,16 +96,10 @@ bootstrap.test <- function(roc1, roc2, test, x, pairing, boot.n, boot.stratified
     coord1 <- as.numeric(roc1$auc)
     coord2 <- as.numeric(roc2$auc)
   }
-  d <- coord1 - coord2
-  sig <- sd(diffs)
-  D <- d / sig
-  if (is.nan(D) && all(diffs == 0) && d == 0) {
-    D <- 0
-  } # special case: no difference between the tested values produces a NaN
-
   # the tested values, reported as estimates by roc.test, and the difference
-  # with its bootstrap standard error, for the confidence interval
-  return(list(statistic = D, estimate = c(coord1, coord2), d = d, sig = sig))
+  # with its bootstrap standard error, for the statistic and the confidence
+  # interval
+  return(list(estimate = c(coord1, coord2), d = coord1 - coord2, sig = sd(diffs)))
 }
 
 ##########  Running the replicates  ##########

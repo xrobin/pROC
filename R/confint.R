@@ -55,7 +55,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   roc_utils_match_best_method(best.method)
   roc_utils_check_best_weights(best.weights)
   if (!is.null(method)) {
-    method <- match.arg(method, c("delong", "bootstrap", "ml"))
+    method <- match.arg(method, c("delong", "bootstrap", "ml", "clopper.pearson", "wilson"))
   }
   area <- if (inherits(object, "auc")) object else auc(object)
   curve <- roc_utils_curve_of_area(area)
@@ -68,9 +68,21 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   if ("parameters" %in% parm$of && is.null(parameters)) {
     stop(roc_utils_no_parameters)
   }
-  # The methods of the intervals requested, checked before computing any
-  if (parm$points && !is.null(method) && method != "bootstrap") {
-    stop(sprintf("Only method = \"bootstrap\" is available for the confidence intervals of '%s'.", parm$of))
+  # The methods of the intervals requested, checked before computing any.
+  # The binomial intervals are those of rates at fixed thresholds.
+  binomial <- if (isTRUE(method %in% c("clopper.pearson", "wilson"))) method
+  fixed <- parm$points && parm$of %in% c("thresholds", "coords") && !inherits(curve, "smooth.roc")
+  if (!is.null(binomial)) {
+    if (!fixed) {
+      stop(sprintf("method = \"%s\" is only available for the confidence intervals of \"thresholds\" and \"coords\" of curves that are not smoothed.", method))
+    }
+    roc_utils_stop_if_weighted(curve, sprintf("method = \"%s\"", method))
+  }
+  if (parm$points && !is.null(method) && is.null(binomial) && method != "bootstrap") {
+    stop(sprintf(
+      "Only method = %s available for the confidence intervals of '%s'.",
+      if (fixed) "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are" else "\"bootstrap\" is", parm$of
+    ))
   }
   if ("parameters" %in% parm$of) {
     ci_parameters_method(method, sys.call())
@@ -79,7 +91,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     method.auc <- ci_auc_method(area, method, !is.null(scale), sys.call())
     scale.auc <- if (method.auc != "bootstrap") scale
   }
-  if (!identical(parm$of, "parameters") && length(parm$of) && roc_utils_is_perfect_curve(curve)) {
+  if (!identical(parm$of, "parameters") && length(parm$of) && is.null(binomial) && roc_utils_is_perfect_curve(curve)) {
     warning(roc_utils_confint_perfect)
   }
   cis <- list()
@@ -90,11 +102,12 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
       se = ci_rates(curve, "se", roc_utils_confint_rates_at(area, "se", specificities), level, boot.n, boot.stratified, sides, progress, cl),
       sp = ci_rates(curve, "sp", roc_utils_confint_rates_at(area, "sp", sensitivities), level, boot.n, boot.stratified, sides, progress, cl),
       thresholds = ci_thresholds_curve(curve, area, thresholds, level, boot.n, boot.stratified, sides, progress, cl,
-        best.method = best.method, best.weights = best.weights
+        best.method = best.method, best.weights = best.weights, binomial = binomial
       ),
       coords = ci_coords_curve(
         curve, area, x, input, if (!missing(ret)) ret, !missing(ret), best.method, best.weights, best.policy,
-        interpolate, level, boot.n, boot.stratified, sides, progress, cl
+        interpolate, level, boot.n, boot.stratified, sides, progress, cl,
+        binomial = binomial
       )
     )
   }

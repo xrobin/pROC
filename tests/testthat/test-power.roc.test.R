@@ -1288,3 +1288,112 @@ test_that("a power too low for any sample size gives NaN", {
   # the lowest powers that have one are unchanged
   expect_equal(power.roc.test(auc = 0.75, ncases = power.roc.test(auc = 0.75, power = 0.03)$ncases, kappa = 1)$power, 0.03)
 })
+
+test_that("power.roc.test gives the power of roc.test against mu", {
+  # DeLong: the variance of the difference in both terms
+  d <- as.numeric(auc(r.s100b)) - as.numeric(auc(r.ndka))
+  se <- sqrt(var(r.s100b) + var(r.ndka) - 2 * cov(r.s100b, r.ndka))
+  test <- power.roc.test(r.s100b, r.ndka, alternative = "one.sided", mu = -0.05)
+  expect_equal(test$power, pnorm((d + 0.05) / se - qnorm(0.95)))
+  expect_identical(test$mu, -0.05)
+  # The sample size gives back the power
+  size <- power.roc.test(r.s100b, r.ndka, alternative = "one.sided", mu = -0.05, power = 0.9)
+  expect_equal(power.roc.test(r.s100b, r.ndka, alternative = "one.sided", mu = -0.05, ncases = size$ncases)$power, 0.9)
+  # mu = 0 is the test of no difference, which has no 'mu' in the result
+  expect_equal(power.roc.test(r.s100b, r.ndka, mu = 0)$power, power.roc.test(r.s100b, r.ndka)$power)
+  expect_null(power.roc.test(r.s100b, r.ndka)$mu)
+  # One curve
+  test <- power.roc.test(r.s100b, alternative = "one.sided", mu = 0.6)
+  expect_equal(test$power, pnorm((as.numeric(auc(r.s100b)) - 0.6) / sqrt(var(r.s100b)) - qnorm(0.95)))
+})
+
+test_that("power.roc.test takes mu on the scale of roc1", {
+  skip_on_cran()
+  expect_equal(
+    power.roc.test(r.s100b.percent, r.ndka, alternative = "one.sided", mu = -5)$power,
+    power.roc.test(r.s100b, r.ndka, alternative = "one.sided", mu = -0.05)$power
+  )
+  expect_equal(
+    power.roc.test(r.s100b.percent, mu = 60)$power,
+    power.roc.test(r.s100b, mu = 0.6)$power
+  )
+})
+
+test_that("power.roc.test checks mu and refuses it with Obuchowski's method", {
+  skip_on_cran()
+  expect_error(power.roc.test(r.s100b, r.ndka, mu = c(-0.1, 0.1)), "'mu' must be a single number")
+  expect_error(power.roc.test(r.s100b, r.ndka, mu = NA), "'mu' must be a single number")
+  expect_error(power.roc.test(r.s100b, r.ndka, method = "obuchowski", mu = -0.05), "'mu' is not supported with method = \"obuchowski\"")
+  expect_error(power.roc.test(r.s100b, method = "obuchowski", mu = 0.6), "'mu' is not supported with method = \"obuchowski\"")
+  expect_error(power.roc.test(auc = 0.73, power = 0.9, mu = 0.6), "'mu' is not supported with power.roc.test without a ROC curve")
+  expect_error(power.roc.test(ncases = 41, ncontrols = 72, power = 0.95, mu = 0.6), "'mu' is not supported with power.roc.test without a ROC curve")
+})
+
+test_that("power.roc.test gives the power of the two one-sided tests of equivalence", {
+  d <- as.numeric(auc(r.s100b)) - as.numeric(auc(r.ndka))
+  se <- sqrt(var(r.s100b) + var(r.ndka) - 2 * cov(r.s100b, r.ndka))
+  test <- power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = c(-0.2, 0.25))
+  z <- qnorm(0.95)
+  expect_equal(test$power, pnorm((0.25 - d) / se - z) - pnorm((-0.2 - d) / se + z))
+  expect_identical(test$mu, c(-0.2, 0.25))
+  expect_identical(test$sig.level, 0.05)
+  # The sample size and the level give back the power
+  size <- power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.25, power = 0.8)
+  expect_equal(power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.25, ncases = size$ncases)$power, 0.8)
+  expect_equal(size$ncontrols, size$ncases * 72 / 41)
+  level <- power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.25, power = 0.8, sig.level = NULL)
+  expect_equal(power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.25, sig.level = level$sig.level)$power, 0.8)
+  # One curve: its AUC within the bounds
+  test <- power.roc.test(r.s100b, alternative = "equivalence", mu = c(0.6, 0.9))
+  auc <- as.numeric(auc(r.s100b))
+  se <- sqrt(var(r.s100b))
+  expect_equal(test$power, pnorm((0.9 - auc) / se - z) - pnorm((0.6 - auc) / se + z))
+})
+
+test_that("power.roc.test of equivalence handles differences outside the bounds", {
+  skip_on_cran()
+  # d is about 0.12: no sample size outside the bounds, and a power below the level
+  expect_identical(power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.1, power = 0.8)$ncases, NaN)
+  expect_lt(power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.1)$power, 0.05)
+  expect_identical(power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.25, power = 1)$ncases, Inf)
+  # Very wide bounds with few cases: the power is 0, not negative
+  expect_identical(power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.25, ncases = 1e-4, ncontrols = 1e-4)$power, 0)
+  expect_error(power.roc.test(r.s100b, r.ndka, alternative = "equivalence"), "'mu' must give the equivalence bounds")
+  expect_error(power.roc.test(r.s100b, r.ndka, alternative = "equivalence", mu = 0.2, method = "obuchowski"), "'mu' is not supported with method = \"obuchowski\"")
+})
+
+test_that("power.roc.test of equivalence solves degenerate levels and variances as the other alternatives", {
+  skip_on_cran()
+  for (alternative in c("one.sided", "equivalence")) {
+    size <- function(...) power.roc.test(r.s100b, r.ndka, alternative = alternative, mu = 0.25, ...)$ncases
+    # A level of 0 never rejects
+    expect_identical(size(power = 0.8, sig.level = 0), Inf)
+    # Any sample size has a higher power: no sample size
+    expect_identical(size(power = 0, sig.level = 0.05), NaN)
+    expect_identical(size(power = 0.1, sig.level = 0.6), NaN)
+    expect_identical(size(power = 0.8, sig.level = 1), NaN)
+  }
+  # Without variance, any sample size or level rejects (with a warning of var)
+  perfect <- roc(rep(0:1, each = 20), c(1:20, 31:50), quiet = TRUE)
+  msg <- "var() of a ROC curve with AUC == 1 is always 0 and can be misleading."
+  for (args in list(list(alternative = "one.sided", mu = 0.9), list(alternative = "equivalence", mu = c(0.9, 1.1)))) {
+    expect_warning(res <- do.call(power.roc.test, c(list(perfect, power = 0.8), args)), msg, fixed = TRUE)
+    expect_identical(res$ncases, 0)
+    expect_warning(res <- do.call(power.roc.test, c(list(perfect, power = 0.8, sig.level = NULL), args)), msg, fixed = TRUE)
+    expect_identical(res$sig.level, 0)
+  }
+  # Without a variance (a single case), NA
+  one <- roc(c(1, rep(0, 10)), c(2, 1:10 / 3), quiet = TRUE)
+  for (args in list(list(alternative = "one.sided", mu = 0.6), list(alternative = "equivalence", mu = c(0.5, 0.95)), list(alternative = "equivalence", mu = c(0.6, 0.95)))) {
+    expect_identical(do.call(power.roc.test, c(list(one, power = 0.8), args))$ncases, NA_real_)
+    expect_identical(do.call(power.roc.test, c(list(one, power = 0.8, sig.level = NULL), args))$sig.level, NA_real_)
+  }
+  # A negative variance of the difference (partially paired curves): NaN
+  response <- rep(0:1, each = 8)
+  x1 <- c(2.287, -1.197, -0.694, -0.412, -0.971, -0.947, 0.748, NA, 1.153, NA, 1.357, 3.717, NA, NA, NA, NA)
+  x2 <- c(2.019, NA, NA, -0.116, NA, NA, NA, -0.533, 1.535, 3.245, NA, 3.894, 2.987, 1.241, 2.635, 1.683)
+  r1 <- roc(response, x1, quiet = TRUE)
+  r2 <- roc(response, x2, quiet = TRUE)
+  expect_identical(power.roc.test(r1, r2, paired = TRUE, alternative = "equivalence", mu = 0.3, power = 0.8)$ncases, NaN)
+  expect_identical(power.roc.test(r1, r2, paired = TRUE, alternative = "equivalence", mu = 0.3, power = 0.8, sig.level = NULL)$sig.level, NaN)
+})
