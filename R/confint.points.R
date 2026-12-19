@@ -69,10 +69,12 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
 # empirical curve, for ci.thresholds and confint. 'auc' is the AUC whose
 # partial range the special thresholds ("best", ...) are searched in, or NULL
 # for the whole curve, and '...' further arguments of coords() to find them.
-# Errors name 'call', the call of the caller. 'conf.level' and 'sides' are
-# checked by the callers.
+# 'binomial' is NULL for the bootstrap, or a binomial interval (ci_binomial)
+# on a curve without observation weights: not 'method', which ci.thresholds
+# passes in '...'. Errors name 'call', the call of the caller. 'conf.level' and 'sides' are checked by the
+# callers.
 ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.stratified, sides, progress, cl, ...,
-                                call = sys.call(-1)) {
+                                binomial = NULL, call = sys.call(-1)) {
   force(call)
   progress <- roc_utils_normalise_progress(progress)
   # The range of the special thresholds (coords)
@@ -117,26 +119,34 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
     stop(simpleError("'thresholds' is not character, logical, ordered or numeric.", call))
   }
 
-  # One 2 x length(thresholds) matrix per replicate, stacked into a
-  # 2 x length(thresholds) x boot.n array.
-  na <- matrix(NA_real_, 2, length(thresholds.num))
-  boot.n <- roc_utils_check_boot_n(boot.n)
-  perfs <- bootstrap.replicates(boot.n, bootstrap.replicate,
-    roc = roc, stratified = boot.stratified, curve = FALSE,
-    statistic = bootstrap.thresholds, thresholds = thresholds.num, direction = roc$direction, na = na,
-    FUN.VALUE = na, progress = progress, cl = cl
-  )
-  # Drop the replicates with NA (a class can vanish from a non-stratified
-  # resample): one column per replicate, then back to the array
-  perfs.dim <- dim(perfs)
-  perfs <- roc_utils_drop_na_replicates(matrix(perfs, ncol = perfs.dim[3]), margin = 2L, ignore = rep(is.na(thresholds.num), each = perfs.dim[1]))
-  perfs <- array(perfs, dim = c(perfs.dim[1:2], ncol(perfs)))
+  if (is.null(binomial)) {
+    # One 2 x length(thresholds) matrix per replicate, stacked into a
+    # 2 x length(thresholds) x boot.n array.
+    na <- matrix(NA_real_, 2, length(thresholds.num))
+    boot.n <- roc_utils_check_boot_n(boot.n)
+    perfs <- bootstrap.replicates(boot.n, bootstrap.replicate,
+      roc = roc, stratified = boot.stratified, curve = FALSE,
+      statistic = bootstrap.thresholds, thresholds = thresholds.num, direction = roc$direction, na = na,
+      FUN.VALUE = na, progress = progress, cl = cl
+    )
+    # Drop the replicates with NA (a class can vanish from a non-stratified
+    # resample): one column per replicate, then back to the array
+    perfs.dim <- dim(perfs)
+    perfs <- roc_utils_drop_na_replicates(matrix(perfs, ncol = perfs.dim[3]), margin = 2L, ignore = rep(is.na(thresholds.num), each = perfs.dim[1]))
+    perfs <- array(perfs, dim = c(perfs.dim[1:2], ncol(perfs)))
 
-  # output is 3 x 2 x length(thresholds.num)
-  perf_quantiles <- apply(perfs, 1:2, roc_utils_ci_quantile, conf.level = conf.level, sides = sides, range = c(0, 1))
+    # output is 3 x 2 x length(thresholds.num)
+    perf_quantiles <- apply(perfs, 1:2, roc_utils_ci_quantile, conf.level = conf.level, sides = sides, range = c(0, 1))
 
-  sp <- t(perf_quantiles[, 1L, ])
-  se <- t(perf_quantiles[, 2L, ])
+    sp <- t(perf_quantiles[, 1L, ])
+    se <- t(perf_quantiles[, 2L, ])
+  } else {
+    # The rates of the curve itself, from its counts
+    perfs <- bootstrap.thresholds(roc, thresholds.num, roc$direction)
+    sizes <- roc_utils_class_sizes(roc)
+    sp <- ci_binomial(round(perfs[1L, ] * sizes[["controls"]]), sizes[["controls"]], conf.level, sides, binomial)
+    se <- ci_binomial(round(perfs[2L, ] * sizes[["cases"]]), sizes[["cases"]], conf.level, sides, binomial)
+  }
 
   rownames(se) <- rownames(sp) <- as.character(thresholds.num)
 
@@ -148,8 +158,7 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
   ci <- list(specificity = sp, sensitivity = se)
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
-  attr(ci, "boot.n") <- boot.n
-  attr(ci, "boot.stratified") <- boot.stratified
+  ci <- ci_points_method(ci, binomial, boot.n, boot.stratified)
   attr(ci, "thresholds") <- thresholds.num
   attr(ci, "roc") <- roc_utils_bare_curve(roc)
   return(ci)
@@ -159,12 +168,13 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
 # the AUC whose partial range "best" is searched in, or NULL for the whole
 # curve. 'input' is the threshold by default on an empirical curve, and is
 # required for a numeric 'x' on a smoothed curve. 'ret' is only read if
-# 'ret.given': the default coordinates otherwise. Errors and warnings name
-# 'call', the call of the caller. 'conf.level' and 'sides' are checked by the
-# callers.
+# 'ret.given': the default coordinates otherwise. 'binomial' is NULL for the
+# bootstrap, or a binomial interval on an empirical curve without
+# observation weights (ci_coords_binomial). Errors and warnings name 'call', the
+# call of the caller. 'conf.level' and 'sides' are checked by the callers.
 ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, best.weights, best.policy,
                             interpolate, conf.level, boot.n, boot.stratified, sides, progress, cl,
-                            call = sys.call(-1)) {
+                            binomial = NULL, call = sys.call(-1)) {
   force(call)
   interpolate <- match.arg(interpolate, c("linear", "conservative", "nearest"))
   best.policy <- match.arg(best.policy, c("unique.stop", "stop", "omit", "random"))
@@ -249,33 +259,37 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
     }
   }
 
-  ci_coords_check_count_input(curve, x, input)
+  if (is.null(binomial)) {
+    ci_coords_check_count_input(curve, x, input)
 
-  na <- bootstrap.coords.na(x, ret)
-  boot.n <- roc_utils_check_boot_n(boot.n)
-  perfs <- bootstrap.replicates(boot.n, bootstrap.replicate,
-    roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
-    statistic = bootstrap.coords, x = x, input = input, ret = ret,
-    best.method = best.method, best.weights = best.weights,
-    best.policy = best.policy, interpolate = interpolate, window = window,
-    precision.recall = precision.recall, na = na,
-    smoothing.args = smoothing.args,
-    FUN.VALUE = as.matrix(na), progress = progress, cl = cl
-  )
-  # An array of length(x) x length(ret) x boot.n suited for summary (each
-  # replicate has the length of na: checked by bootstrap.replicates)
-  perfs_array <- array(perfs, dim = c(length(x), length(ret), length(perfs) / length(x) / length(ret)), dimnames = list(x, ret, NULL))
+    na <- bootstrap.coords.na(x, ret)
+    boot.n <- roc_utils_check_boot_n(boot.n)
+    perfs <- bootstrap.replicates(boot.n, bootstrap.replicate,
+      roc = roc_utils_sort_for_resampling(roc, boot.stratified), stratified = boot.stratified,
+      statistic = bootstrap.coords, x = x, input = input, ret = ret,
+      best.method = best.method, best.weights = best.weights,
+      best.policy = best.policy, interpolate = interpolate, window = window,
+      precision.recall = precision.recall, na = na,
+      smoothing.args = smoothing.args,
+      FUN.VALUE = as.matrix(na), progress = progress, cl = cl
+    )
+    # An array of length(x) x length(ret) x boot.n suited for summary (each
+    # replicate has the length of na: checked by bootstrap.replicates)
+    perfs_array <- array(perfs, dim = c(length(x), length(ret), length(perfs) / length(x) / length(ret)), dimnames = list(x, ret, NULL))
 
-  if (any(which.ones <- apply(perfs_array, 3, function(x) all(is.na(x))))) {
-    if (all(which.ones)) {
-      warning(simpleWarning("All bootstrap iterations produced NA values only.", call))
-    } else {
-      how.many <- sum(which.ones)
-      warning(simpleWarning(sprintf("%s NA value(s) produced during bootstrap were ignored.", how.many), call))
+    if (any(which.ones <- apply(perfs_array, 3, function(x) all(is.na(x))))) {
+      if (all(which.ones)) {
+        warning(simpleWarning("All bootstrap iterations produced NA values only.", call))
+      } else {
+        how.many <- sum(which.ones)
+        warning(simpleWarning(sprintf("%s NA value(s) produced during bootstrap were ignored.", how.many), call))
+      }
     }
-  }
 
-  ci <- ci_coords_quantiles(perfs_array, conf.level, sides, roc_utils_coords_range(ret, roc, best.weights, boot.stratified))
+    ci <- ci_coords_quantiles(perfs_array, conf.level, sides, roc_utils_coords_range(ret, roc, best.weights, boot.stratified))
+  } else {
+    ci <- ci_coords_binomial(curve, x, input, ret, conf.level, sides, binomial, call)
+  }
 
   attr(ci, "input") <- input
   attr(ci, "x") <- x
@@ -286,10 +300,95 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
   attr(ci, "interpolate") <- interpolate
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
-  attr(ci, "boot.n") <- boot.n
-  attr(ci, "boot.stratified") <- boot.stratified
+  ci <- ci_points_method(ci, binomial, boot.n, boot.stratified)
   attr(ci, "roc") <- roc_utils_bare_curve(curve)
   return(ci)
+}
+
+# The binomial CI of the coordinates 'ret' of an empirical curve without
+# observation weights at the thresholds 'x' (ci_coords_curve), as
+# ci_coords_quantiles: the rates of the cases or of the controls at a fixed
+# threshold are binomial proportions (ci_binomial). A threshold is fixed: its
+# interval is itself. Errors name 'call'.
+ci_coords_binomial <- function(roc, x, input, ret, conf.level, sides, method, call) {
+  if (identical(x, "best") || input != "threshold") {
+    stop(simpleError(sprintf("method = \"%s\" needs fixed thresholds: 'x' must be thresholds, with input = \"threshold\".", method), call))
+  }
+  binomial <- ret == "threshold" | coord.upper.limit[ret] == "rate" & coord.class[ret] %in% c("cases", "controls")
+  if (!all(binomial)) {
+    stop(simpleError(sprintf(
+      "No binomial confidence interval of %s: method = \"%s\" is available for the rates of the cases or of the controls (sensitivity, specificity and their complements).",
+      paste0("'", unique(ret[!binomial]), "'", collapse = ", "), method
+    ), call))
+  }
+  coords <- ci_coords_numeric_columns(coords(roc, x = x, input = "threshold", ret = ret))
+  sizes <- roc_utils_class_sizes(roc)
+  scale <- if (roc$percent) 100 else 1
+  ci <- lapply(ret, function(what) {
+    values <- coords[[what]]
+    ci <- if (what == "threshold") {
+      cbind(values, values, values, deparse.level = 0)
+    } else {
+      n <- sizes[[coord.class[[what]]]]
+      ci_binomial(round(values * n / scale), n, conf.level, sides, method) * scale
+    }
+    # (row names as ci_coords_quantiles)
+    if (length(x) > 1) {
+      rownames(ci) <- as.character(x)
+    }
+    ci
+  })
+  names(ci) <- ret
+  ci
+}
+
+# The record of the method of a CI at points: the bootstrap, or the binomial
+# interval 'binomial'
+ci_points_method <- function(ci, binomial, boot.n, boot.stratified) {
+  if (is.null(binomial)) {
+    attr(ci, "boot.n") <- boot.n
+    attr(ci, "boot.stratified") <- boot.stratified
+  } else {
+    attr(ci, "method") <- binomial
+  }
+  ci
+}
+
+# The binomial CIs of the proportions of k successes out of n, as
+# (lower, k / n, upper) in columns. Each bound leaves out the tail
+# roc_utils_ci_tail() on its side; a one-sided interval extends to 0 or 1.
+# - "clopper.pearson": the limits where the binomial tail of k (and more for
+#   the lower limit, and fewer for the upper) is exactly the tail (Clopper &
+#   Pearson 1934, p. 407): the quantiles of beta(k, n - k + 1) and
+#   beta(k + 1, n - k) (Newcombe 1998, p. 858). qbeta() gives 0 at k = 0 and
+#   1 at k = n.
+# - "wilson": the score interval (Newcombe 1998, p. 859, method 3),
+#   (2np + z^2 -+ z sqrt(z^2 + 4npq)) / 2(n + z^2) with p = k / n and
+#   4npq = 4k(n - k) / n. Its lower bound is 0 at k = 0 and its upper bound
+#   1 at k = n, set exactly: the formula leaves rounding errors. It is [0, 1]
+#   for z = Inf (level = 1).
+ci_binomial <- function(k, n, conf.level, sides, method) {
+  tail <- roc_utils_ci_tail(conf.level, sides)
+  if (method == "clopper.pearson") {
+    lower <- qbeta(tail, k, n - k + 1)
+    upper <- qbeta(1 - tail, k + 1, n - k)
+  } else {
+    z <- qnorm(1 - tail)
+    if (is.finite(z)) {
+      half <- z * sqrt(z^2 + 4 * k * (n - k) / n)
+      lower <- ifelse(k == 0, 0, (2 * k + z^2 - half) / (2 * (n + z^2)))
+      upper <- ifelse(k == n, 1, (2 * k + z^2 + half) / (2 * (n + z^2)))
+    } else {
+      lower <- ifelse(is.na(k), NA, 0)
+      upper <- ifelse(is.na(k), NA, 1)
+    }
+  }
+  if (sides == "upper") {
+    lower[!is.na(k)] <- 0
+  } else if (sides == "lower") {
+    upper[!is.na(k)] <- 1
+  }
+  cbind(lower, k / n, upper, deparse.level = 0)
 }
 
 enforce.best.policy <- function(res, best.policy) {
