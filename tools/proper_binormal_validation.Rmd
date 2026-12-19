@@ -60,7 +60,7 @@ ls.auc <- function(r) {
   df <- data.frame(sp = qnorm(r$specificities), se = qnorm(r$sensitivities))
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
   df <- df[c(TRUE, diff(df$sp) != 0 | diff(df$se) != 0), ]
-  if (nrow(df) <= 1 || pROC:::smooth_roc_binormal_degenerate(df)) {
+  if (pROC:::binormal_no_ls(df)) {
     return(NA_real_)
   }
   co <- coefficients(lm(sp ~ se, df))
@@ -252,8 +252,8 @@ The area under the proper fits averages
 area of `r round(true.area, 4)` (M&P Table 3, p. 23: 0.879, RMSE 0.0437);
 `r sum(categorical[, 10])` of `r B` datasets had perfect performance (AUC = 1),
 and `r sum(!fitted)` could not be fitted. The least-squares fit
-refuses `r sum(is.na(categorical[, 9]))` of them (degenerate data, or fewer than
-two points), with an area of `r round(mean(categorical[, 9], na.rm = TRUE), 4)`
+refuses `r sum(is.na(categorical[, 9]))` of them (fewer than two points inside
+the unit square, or points with one sensitivity or one specificity), with an area of `r round(mean(categorical[, 9], na.rm = TRUE), 4)`
 (RMSE `r round(sqrt(mean((categorical[, 9] - true.area)^2, na.rm = TRUE)), 4)`)
 on the others.
 

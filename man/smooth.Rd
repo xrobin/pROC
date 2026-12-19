@@ -96,7 +96,8 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   values form one category (Metz, Herman and Shen, 1998; Pesce and
   Metz, 2007). The fit starts from
   the least-squares line through the points of the curve on normal
-  deviate axes, and maximizes the likelihood over \eqn{a}, \eqn{b} and
+  deviate axes (from \eqn{a = b = 1} if they have none), and maximizes
+  the likelihood over \eqn{a}, \eqn{b} and
   the category boundaries by the method of scoring (Dorfman and Alf,
   1969), finished with Newton steps.
   Smoothed sensitivities and specificities are then generated from this
@@ -288,12 +289,16 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   will be displayed if the returned value differ in length.
 
   Binormal smoothing cannot smooth a ROC curve defined by only one
-  point, nor degenerate data (Metz and Pan, 1999): a curve whose points
-  with sensitivity and specificity strictly between 0 and 1 all have the
-  same sensitivity, or all have the same specificity. Any such attempt
-  fails with an error. With \code{method="proper"}, degenerate data can
-  be smoothed. A fit of either method that does not converge fails with
-  an error.
+  point, nor degenerate data, which a binormal curve made of horizontal
+  and vertical segments fits exactly (Pan and Metz, 1997): for some
+  sensitivity \eqn{s}, the points of the curve with a specificity
+  strictly between 0 and 1 all have the sensitivity \eqn{s}, those with
+  a specificity of 1 a sensitivity of at most \eqn{s}, and those with a
+  specificity of 0 a sensitivity of at least \eqn{s}; or the same with
+  sensitivity and specificity exchanged.
+  Any such attempt fails with an error. With \code{method="proper"},
+  degenerate data can be smoothed. A fit of either method that does not
+  converge fails with an error.
 
   If \code{method="fitdistr"} and \code{\link[MASS]{fitdistr}} fails to
   estimate the parameters of the distribution because the controls or
@@ -349,6 +354,11 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   theory and maximum-likelihood estimation''. \emph{Journal of
   Mathematical Psychology} \bold{43}, 1--33. DOI:
   \doi{10.1006/jmps.1998.1218}.
+
+  Xiaochuan Pan and Charles E. Metz (1997) ``The "proper" binormal
+  model: parametric receiver operating characteristic curve estimation
+  with degenerate data''. \emph{Academic Radiology} \bold{4}, 380--389.
+  DOI: \doi{10.1016/S1076-6332(97)80121-3}.
 
   Lorenzo L. Pesce and Charles E. Metz (2007) ``Reliable and
   computationally efficient maximum-likelihood estimation of "proper"

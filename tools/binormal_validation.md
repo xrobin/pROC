@@ -85,9 +85,9 @@ for comparison.
 ROCFIT gives an exact fit with infinite parameters for degenerate
 datasets and “does not compute diagnostic accuracy in such situations”
 (D&B p. 907); D&B report its means on the non-degenerate datasets only.
-pROC refuses the same data with an error (fewer than two points inside
-the square, or points all on one horizontal or vertical line), so its
-means are taken over the datasets it fits.
+pROC refuses the same data with an error (a single point, or points all
+on one horizontal or vertical binormal curve), so its means are taken
+over the datasets it fits.
 
 ``` r
 a <- 1.5
@@ -115,7 +115,8 @@ one <- function(n.controls, n.cases) {
   ml <- s$binormal
   df <- data.frame(sp = qnorm(r$specificities), se = qnorm(r$sensitivities))
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
-  ls <- pROC:::binormal_ls(df)
+  # NA where the points inside the unit square have no least-squares line
+  ls <- if (pROC:::binormal_no_ls(df)) c(a = NA_real_, b = NA_real_) else pROC:::binormal_ls(df)
   c(
     a = ml$a, b = ml$b, auc = as.numeric(auc(s)),
     tpf = pnorm(ml$a + ml$b * qnorm(fpf.at)), pa = partial.areas(ml$a, ml$b),
@@ -141,10 +142,10 @@ small <- do.call(rbind, mclapply(seq_len(B), function(i) one(30, 40), mc.cores =
 refused <- is.na(small[, 1])
 c(refused = mean(refused), rocfit.degenerate = 419 / 1000)
 #>           refused rocfit.degenerate 
-#>             0.403             0.419
+#>            0.4025            0.4190
 ```
 
-pROC refuses 40.3% of the datasets; ROCFIT classified 419 of 1000 as
+pROC refuses 40.2% of the datasets; ROCFIT classified 419 of 1000 as
 degenerate (D&B Table 1, p. 911).
 
 The parameters and the area (D&B Table 3, p. 911, “Metz nondegenerate
@@ -162,18 +163,18 @@ knitr::kable(summarize(small[, 1:10],
 
 |      |   true |   mean | published |   rmse | published.rmse |
 |:-----|-------:|-------:|----------:|-------:|---------------:|
-| a    | 1.5000 | 1.6276 |     1.631 | 0.5323 |         0.5474 |
-| b    | 0.8000 | 0.9362 |     0.948 | 0.3447 |         0.3505 |
-| auc  | 0.8793 | 0.8703 |     0.869 | 0.0468 |         0.0500 |
-| tpf1 | 0.5730 | 0.5343 |     0.528 | 0.1124 |         0.1171 |
-| tpf2 | 0.6825 | 0.6602 |     0.656 | 0.0966 |         0.1020 |
-| tpf3 | 0.7958 | 0.7880 |     0.785 | 0.0827 |         0.0868 |
+| a    | 1.5000 | 1.6317 |     1.631 | 0.5512 |         0.5474 |
+| b    | 0.8000 | 0.9380 |     0.948 | 0.3511 |         0.3505 |
+| auc  | 0.8793 | 0.8704 |     0.869 | 0.0468 |         0.0500 |
+| tpf1 | 0.5730 | 0.5346 |     0.528 | 0.1127 |         0.1171 |
+| tpf2 | 0.6825 | 0.6605 |     0.656 | 0.0969 |         0.1020 |
+| tpf3 | 0.7958 | 0.7882 |     0.785 | 0.0828 |         0.0868 |
 | pa1  | 0.1692 | 0.1637 |     0.163 | 0.0216 |         0.0226 |
-| pa2  | 0.2225 | 0.2215 |     0.221 | 0.0161 |         0.0170 |
+| pa2  | 0.2225 | 0.2216 |     0.221 | 0.0161 |         0.0170 |
 | pa3  | 0.2398 | 0.2384 |     0.238 | 0.0103 |         0.0111 |
 | pa4  | 0.2479 | 0.2466 |     0.246 | 0.0049 |         0.0053 |
 
-The least-squares line on the same datasets:
+The least-squares line on the datasets that have one:
 
 ``` r
 knitr::kable(summarize(small[, 11:12], true = true[1:2], published = c(NA, NA), published.rmse = c(NA, NA))[, c("true", "mean", "rmse")], digits = 4)
@@ -225,10 +226,10 @@ se.table <- function(x) {
 knitr::kable(rbind(small = se.table(small), large = se.table(large)), digits = 4)
 ```
 
-|       | datasets |     sd | mean.se | median.se | coverage |
-|:------|---------:|-------:|--------:|----------:|---------:|
-| small |     1194 | 0.0459 |  0.0472 |    0.0471 |   0.9606 |
-| large |     2000 | 0.0060 |  0.0062 |    0.0062 |   0.9540 |
+|       | datasets |    sd | mean.se | median.se | coverage |
+|:------|---------:|------:|--------:|----------:|---------:|
+| small |     1195 | 0.046 |  0.0472 |    0.0471 |   0.9607 |
+| large |     2000 | 0.006 |  0.0062 |    0.0062 |   0.9540 |
 
 ## Categories of continuous data (MH&S Tables I and II)
 
@@ -315,7 +316,7 @@ Table II, 90% of cases
 ## Discussion
 
 **Degenerate data.** pROC refuses about as many datasets as ROCFIT
-classifies as degenerate (40.3% against 41.9%, 0.8 SE apart). ROCFIT’s
+classifies as degenerate (40.2% against 41.9%, 0.9 SE apart). ROCFIT’s
 classes of degeneracy are only given in its code (D&B p. 907), and D&B
 may have generated the counts at the published operating points rather
 than at the cut-points of the curve.
@@ -325,7 +326,7 @@ the area, the TPFs and the partial areas agree with ROCFIT’s on its
 non-degenerate datasets within 1.6 SE (counting the simulation error of
 both, and the rounding of the published means). With so few cases both
 overestimate $a$ and $b$ and slightly underestimate the area. The RMSEs
-of $a$, $b$ and the area are 2% to 6% lower than ROCFIT’s.
+of $a$, $b$ and the area are within 6% of ROCFIT’s.
 
 **Large datasets.** The means and RMSEs agree with ROCFIT’s.
 
@@ -340,7 +341,7 @@ here). Table II only matches 90% of cases, where the means are within
 the caption says. So the 1:9 data of MH&S appear to have 9 cases per
 control.
 
-**Standard error.** The mean SE of the delta method is within 2.8% of
+**Standard error.** The mean SE of the delta method is within 2.6% of
 the empirical SD of the AUC estimates, and the coverage of the 95% CI is
 0.961 on the small datasets and 0.954 on the large ones.
 

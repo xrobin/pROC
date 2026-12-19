@@ -60,7 +60,7 @@ ls.auc <- function(r) {
   df <- data.frame(sp = qnorm(r$specificities), se = qnorm(r$sensitivities))
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
   df <- df[c(TRUE, diff(df$sp) != 0 | diff(df$se) != 0), ]
-  if (nrow(df) <= 1 || pROC:::smooth_roc_binormal_degenerate(df)) {
+  if (pROC:::binormal_no_ls(df)) {
     return(NA_real_)
   }
   co <- coefficients(lm(sp ~ se, df))
@@ -315,8 +315,9 @@ knitr::kable(data.frame(
 The area under the proper fits averages 0.8804 (RMSE 0.0441), for a true
 area of 0.8793 (M&P Table 3, p. 23: 0.879, RMSE 0.0437); 3 of 2000
 datasets had perfect performance (AUC = 1), and 0 could not be fitted.
-The least-squares fit refuses 768 of them (degenerate data, or fewer
-than two points), with an area of 0.8676 (RMSE 0.0453) on the others.
+The least-squares fit refuses 768 of them (fewer than two points inside
+the unit square, or points with one sensitivity or one specificity),
+with an area of 0.8676 (RMSE 0.0453) on the others.
 
 ## Perfect performance
 

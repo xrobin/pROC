@@ -25,25 +25,26 @@
 #   the expected information of D&A (p. 132);
 # - MH&S: Metz CE, Herman BA, Shen J-H (1998) Stat Med 17:1033-1053.
 smooth_roc_binormal <- function(roc, n) {
+  categories <- binormal_categories(roc)
+  # A single point (two categories) gives two rates for three parameters
+  # (a, b and its cut-point): a family of binormal curves passes through
+  # it. Degenerate data have no finite a and b (binormal_degenerate).
+  if (length(categories$controls) < 3) {
+    stop("ROC curve not smoothable (not enough points).")
+  }
+  if (binormal_degenerate(categories$controls, categories$cases)) {
+    stop("ROC curve not smoothable (degenerate data).")
+  }
   df <- data.frame(sp = qnorm(roc$specificities * ifelse(roc$percent, 1 / 100, 1)), se = qnorm(roc$sensitivities * ifelse(roc$percent, 1 / 100, 1)))
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
   # Empty levels of ordered predictors give the same ROC point several times,
   # next to each other in curve order: count each point once in the fit
   df <- df[c(TRUE, diff(df$sp) != 0 | diff(df$se) != 0), ]
-  # Curves with less than two points and degenerate data are refused.
-  # Degenerate data are fitted exactly at infinite parameters by horizontal
-  # and vertical segments (Pan & Metz 1997, Acad Radiol 4:380-389, p. 381):
-  # no finite a and b. The least-squares smoothing of pROC 1.19 refused a
-  # single sensitivity only. For a single specificity it drew a vertical line
-  # when the slope was zero up to rounding, and failed when it was exactly 0.
-  if (dim(df)[1] <= 1) {
-    stop("ROC curve not smoothable (not enough points).")
-  }
-  if (smooth_roc_binormal_degenerate(df)) {
-    stop("ROC curve not smoothable (degenerate data).")
-  }
-  categories <- binormal_categories(roc)
-  fit <- binormal_fit(categories$controls, categories$cases, binormal_ls(df))
+  # The points inside the unit square can have no least-squares line while
+  # those on its borders make the data non-degenerate: the fit then starts
+  # from a = b = 1 (not from a source)
+  start <- if (binormal_no_ls(df)) c(a = 1, b = 1) else binormal_ls(df)
+  fit <- binormal_fit(categories$controls, categories$cases, start)
   if (!fit$converged) {
     stop("ROC curve not smoothable (the binormal fit did not converge).")
   }
@@ -64,7 +65,8 @@ smooth_roc_binormal <- function(roc, n) {
 # The least-squares line through the points on normal-deviate axes,
 # qnorm(sp) = c0 + c1 * qnorm(se): as qnorm(FPF) = -qnorm(sp), its a and b
 # in qnorm(TPF) = a + b * qnorm(FPF) are a = -c0 / c1 and b = -1 / c1.
-# The points of a ROC curve go down, so b > 0 unless they are degenerate.
+# The points of a ROC curve go down, so b > 0 if they have such a line
+# (binormal_no_ls).
 # tol = 0: the slope of sensitivities that differ by less than the rank
 # tolerance of lm() is estimated, not dropped (NA).
 binormal_ls <- function(df) {
@@ -324,11 +326,36 @@ binormal_scoring <- function(theta, k, l) {
   list(a = theta[1], b = theta[2], cutpoints = theta[-(1:2)], logLik = ll, converged = FALSE)
 }
 
-# Degenerate data (Metz and Pan 1999, p. 20): the points share one
-# sensitivity or one specificity, so the fitted line would be horizontal
-# or vertical. The rates are exact, so unique() is an exact test.
-smooth_roc_binormal_degenerate <- function(df) {
-  length(unique(df$se)) == 1 || length(unique(df$sp)) == 1
+# Degenerate data "can be fit exactly by a conventional binormal ROC curve
+# that consists of only horizontal and vertical line segments", and "the
+# maximum-likelihood solution then involves one or more infinite parameter
+# values" (Pan & Metz 1997, Acad Radiol 4:380-389, p. 381). These curves
+# are the limits of the binormal curve (D&B: Dorfman DD, Berbaum KS (1995)
+# Acad Radiol 2:907-915, p. 913):
+# - b = 0, "horizontal at some true-positive probability": up the left
+#   border, across at that TPF, and up the right border;
+# - b = Inf, "vertical at some false-positive probability": along the
+#   bottom border, up at that FPF, and along the top border.
+# Perfect performance is the horizontal curve at TPF = 1. The data are
+# degenerate if all their operating points, those on the borders
+# included, are on one such curve. k and l are the controls and the cases
+# of the categories (binormal_categories): the test is exact, on the counts.
+binormal_degenerate <- function(k, l) {
+  # the operating points: the controls and the cases above each cut-point
+  x <- rev(cumsum(rev(k)))[-1]
+  y <- rev(cumsum(rev(l)))[-1]
+  # all the points are on the curve that crosses at a 'v' of one of them
+  on_curve <- function(u, v, n) {
+    any(vapply(unique(v), function(h) all((u == 0 & v <= h) | v == h | (u == n & v >= h)), logical(1)))
+  }
+  on_curve(x, y, sum(k)) || on_curve(y, x, sum(l))
+}
+
+# The points inside the unit square have no least-squares line with
+# 0 < b < Inf: there are less than two, or they share one sensitivity or
+# one specificity
+binormal_no_ls <- function(df) {
+  length(unique(df$se)) < 2 || length(unique(df$sp)) < 2
 }
 
 # Maximum-likelihood fit of the bivariate binormal model to two paired
@@ -967,10 +994,10 @@ proper_binormal_start <- function(k, l) {
     return(NULL)
   }
   df <- data.frame(sp = qnorm(fpf, lower.tail = FALSE), se = qnorm(tpf))
-  # The sign of c: from the least-squares fit; for degenerate data, from its
-  # limit: a vertical line (one specificity) has b = Inf, so c = 1, and a
-  # horizontal line (one sensitivity) b = 0, so c = -1. A single point has
-  # no line: both signs are tried.
+  # The sign of c: from the least-squares fit; for points without such a
+  # line, from its limit: a vertical line (one specificity) has b = Inf,
+  # so c = 1, and a horizontal line (one sensitivity) b = 0, so c = -1. A
+  # single point has no line: both signs are tried.
   signs <- c(-1, 1)
   if (length(unique(df$sp)) == 1 && length(unique(df$se)) > 1) {
     signs <- 1

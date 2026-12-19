@@ -257,19 +257,83 @@ test_that("fitdistr smoothing of ndka with a lognormal density is unchanged", {
 test_that("binormal smoothing of degenerate data is not smoothable", {
   skip_on_cran()
   msg <- "ROC curve not smoothable (degenerate data)."
-  # The points with 0 < se < 1 and 0 < sp < 1 all have specificity 0.75
-  expect_error(smooth(roc(controls = c(1, 2, 3, 10), cases = c(5, 6, 7, 11), quiet = TRUE)), msg, fixed = TRUE)
-  expect_error(smooth(roc(controls = c(1, 2, 3, 10), cases = c(5, 6, 7, 11), quiet = TRUE, percent = TRUE)), msg, fixed = TRUE)
   # lm() returns a slope of exactly 0 here: this failed with "missing value
   # where TRUE/FALSE needed"
   expect_error(smooth(roc(controls = c(1, 1, 1, 3, 3, 3), cases = c(1, 2, 3, 3, 3, 3), quiet = TRUE)), msg, fixed = TRUE)
-  m <- glm(am ~ wt + hp, data = mtcars, family = "binomial")
-  expect_error(smooth(roc(mtcars$am, predict(m, type = "response"), quiet = TRUE)), msg, fixed = TRUE)
-  # All have sensitivity 0.75
+  # The points with 0 < se < 1 and 0 < sp < 1 all have sensitivity 0.75
   expect_error(smooth(roc(controls = c(1, 2, 3, 4), cases = c(0, 10, 11, 12), quiet = TRUE)), msg, fixed = TRUE)
+  # A single point inside the unit square, the others on the left border
+  # only, or on the top border only
+  expect_error(smooth(roc(controls = rep(1:4, c(10, 5, 0, 0)), cases = rep(1:4, c(3, 6, 4, 7)), direction = "<", quiet = TRUE)), msg, fixed = TRUE)
+  expect_error(smooth(roc(controls = rep(1:4, c(3, 6, 4, 7)), cases = rep(1:4, c(0, 0, 5, 10)), direction = "<", quiet = TRUE)), msg, fixed = TRUE)
+  # A single point (two categories)
+  expect_error(
+    smooth(roc(controls = rep(1:2, c(10, 5)), cases = rep(1:2, c(4, 12)), direction = "<", quiet = TRUE)),
+    "ROC curve not smoothable (not enough points).",
+    fixed = TRUE
+  )
   # Curves with more than one specificity and sensitivity are smoothed
   expect_equal(as.numeric(smooth(r.s100b)$auc), 0.73326529350349867, tolerance = 1e-10)
   expect_equal(as.numeric(smooth(r.wfns)$auc), 0.84524540402164394, tolerance = 1e-10)
+})
+
+test_that("degenerate data are those with all their points on one horizontal or vertical binormal curve", {
+  skip_on_cran()
+  degenerate <- function(k, l) pROC:::binormal_degenerate(k, l)
+  # horizontal at TPF 0.85: (1/3, 0.85), with (0, 0.55) and (0, 0.35) on the
+  # left border below it; and with (1, 0.9) on the right border above it
+  expect_true(degenerate(c(10, 5, 0, 0), c(3, 6, 4, 7)))
+  expect_true(degenerate(c(0, 10, 5, 0, 0), c(2, 1, 6, 4, 7)))
+  # vertical at FPF 0.85 (the same counts, controls and cases exchanged)
+  expect_true(degenerate(c(3, 6, 4, 7), c(10, 5, 0, 0)))
+  # horizontal between the TPF of the points of the left and right borders
+  expect_true(degenerate(c(0, 5, 0), c(2, 3, 4)))
+  # perfect and perverse performance
+  expect_true(degenerate(c(5, 3, 0), c(0, 2, 6)))
+  expect_true(degenerate(c(0, 2, 6), c(5, 3, 0)))
+  # a point of the top border off the horizontal curve of the others
+  expect_false(degenerate(c(6, 56, 7, 0), c(0, 8, 4, 33)))
+  # points inside the unit square with one sensitivity, 0.7, and (0.8, 1)
+  expect_false(degenerate(c(2, 3, 3, 2), c(0, 3, 0, 7)))
+  expect_false(degenerate(c(30, 10, 15), c(9, 7, 35)))
+})
+
+test_that("binormal smoothing fits points inside the unit square without a least-squares line", {
+  # A single one, (0.101, 0.822), with (0.913, 1) on the top border and
+  # (0, 0.733) on the left one
+  r <- roc(controls = rep(1:5, c(6, 56, 7, 0, 0)), cases = rep(1:5, c(0, 8, 4, 6, 27)), direction = "<", quiet = TRUE)
+  s <- smooth(r)
+  expect_equal(s$binormal[c("a", "b", "logLik")], list(a = 1.655191939532812, b = 0.447319233484128, logLik = -78.028745585759324), tolerance = 1e-8)
+  # Two with one sensitivity, (0.2, 0.7) and (0.5, 0.7), with (0.8, 1) on
+  # the top border
+  r <- roc(controls = rep(1:4, c(2, 3, 3, 2)), cases = rep(1:4, c(0, 3, 0, 7)), direction = "<", quiet = TRUE)
+  s2 <- smooth(r)
+  expect_equal(s2$binormal[c("a", "b", "logLik")], list(a = 1.0291433863335866, b = 0.7989038333679384, logLik = -22.4909001908779018), tolerance = 1e-8)
+  # no other start reaches a higher likelihood
+  for (fit in list(s$binormal, s2$binormal)) {
+    for (start in list(c(a = 0, b = 1), c(a = 2, b = 0.5), c(a = 1, b = 2))) {
+      expect_lte(pROC:::binormal_fit(fit$categories$controls, fit$categories$cases, start)$logLik, fit$logLik + 1e-8)
+    }
+  }
+})
+
+test_that("binormal smoothing fits a point inside the unit square with one on each of two borders", {
+  skip_on_cran()
+  # (0.25, 0.25), with (0.25, 1) on the top border and (0, 0.25) on the
+  # left one: no horizontal or vertical curve has the three
+  expected <- list(a = 3.7877845083681687, b = 3.2635196216529314, logLik = -7.7784352331494739)
+  s <- smooth(roc(controls = c(1, 2, 3, 10), cases = c(5, 6, 7, 11), quiet = TRUE))
+  expect_equal(s$binormal[c("a", "b", "logLik")], expected, tolerance = 1e-6)
+  expect_equal(as.numeric(s$auc), 0.86643929212892257, tolerance = 1e-6)
+  s <- smooth(roc(controls = c(1, 2, 3, 10), cases = c(5, 6, 7, 11), quiet = TRUE, percent = TRUE))
+  expect_equal(s$binormal[c("a", "b", "logLik")], expected, tolerance = 1e-6)
+  expect_equal(as.numeric(s$auc), 86.643929212892257, tolerance = 1e-6)
+  # the data of issue #152
+  m <- glm(am ~ wt + hp, data = mtcars, family = "binomial")
+  s <- smooth(roc(mtcars$am, predict(m, type = "response"), quiet = TRUE))
+  expect_equal(s$binormal$categories, data.frame(controls = c(18L, 0L, 1L, 0L), cases = c(0L, 4L, 0L, 9L)))
+  expect_equal(s$binormal[c("a", "b", "logLik")], list(a = 7.5956323366084924, b = 3.3688874286319179, logLik = -16.1377015537686432), tolerance = 1e-6)
+  expect_equal(as.numeric(s$auc), 0.98466888964718668, tolerance = 1e-6)
 })
 
 test_that("binormal smoothing fits sensitivities closer than the rank tolerance of lm()", {
