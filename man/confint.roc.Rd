@@ -86,22 +86,32 @@
     \code{\link{multiclass.roc}}, or an average curve from
     \code{\link{average_roc}}.
   }
-  \item{parm}{what to compute the confidence interval of, partially
-    matched: \dQuote{auc}, the sensitivities at given specificities
-    (\dQuote{se}), the specificities at given sensitivities
-    (\dQuote{sp}), coordinates of the curve (\dQuote{coords}), the
-    specificities and sensitivities at thresholds (\dQuote{thresholds},
-    not for smoothed curves), the parameters of a curve smoothed by
-    maximum likelihood (\dQuote{parameters}), or a single one of them
-    (\dQuote{a} or \dQuote{b} with \code{method="binormal"}, \dQuote{da}
-    or \dQuote{c} with \code{method="proper"}, see
-    \code{\link{coef.smooth.roc}}). \dQuote{auc}, \dQuote{parameters}
-    and the single parameters can be combined; the others must be alone.
-    By default, \dQuote{auc} and the parameters of the curve, and
-    \dQuote{auc} only for an \dQuote{auc} object. An \dQuote{aupr} or
-    \dQuote{auprg} object only has the interval of that area,
-    multiclass curves and AUCs only that of the AUC, and average curves
-    only those of what was averaged (see \sQuote{Average curves}).
+  \item{parm}{what to compute the confidence intervals of, partially
+    matched:
+    \describe{
+      \item{\dQuote{auc}}{the AUC of a curve, of an \dQuote{auc} object,
+        or of a multiclass curve or AUC.}
+      \item{\dQuote{aupr} and \dQuote{auprg}}{the area of an
+        \dQuote{aupr} or \dQuote{auprg} object.}
+      \item{\dQuote{parameters}}{the parameters of a curve smoothed by
+        maximum likelihood, or a single one of them: \dQuote{a} or
+        \dQuote{b} with \code{method="binormal"}, \dQuote{da} or
+        \dQuote{c} with \code{method="proper"} (see
+        \code{\link{coef.smooth.roc}}).}
+      \item{\dQuote{se}}{the sensitivities at given specificities.}
+      \item{\dQuote{sp}}{the specificities at given sensitivities.}
+      \item{\dQuote{thresholds}}{the specificities and sensitivities at
+        thresholds (not for smoothed curves).}
+      \item{\dQuote{coords}}{coordinates of the curve.}
+    }
+    \dQuote{auc}, \dQuote{parameters} and the single parameters can be
+    combined; the others must be alone. By default, \dQuote{auc} and the
+    parameters of the curve, \dQuote{auc} only for an \dQuote{auc}
+    object or a multiclass curve or AUC, and the area of an
+    \dQuote{aupr} or \dQuote{auprg} object. Multiclass curves and AUCs
+    and \dQuote{aupr} and \dQuote{auprg} objects have no other interval,
+    and average curves only those of what was averaged (see
+    \sQuote{Average curves}).
   }
   \item{level}{the confidence level, as a fraction (never in percent).}
   \item{\dots}{unused: other arguments give a warning
@@ -110,16 +120,19 @@
   \item{method}{the method of the intervals, partially matched. The
     methods depend on the interval:
     \describe{
-      \item{\dQuote{auc}}{\dQuote{delong}, \dQuote{bootstrap} or
-        \dQuote{ml}. By default, as described in \sQuote{Areas under the
-        ROC curve}.}
-      \item{the parameters}{\dQuote{ml} only.}
+      \item{\dQuote{auc}}{\dQuote{delong} or \dQuote{bootstrap}, and
+        \dQuote{ml} except for multiclass curves and AUCs. By default, as
+        described in \sQuote{Areas under the ROC curve}.}
+      \item{\dQuote{aupr} and \dQuote{auprg}}{\dQuote{bootstrap} only.}
+      \item{\dQuote{parameters}}{\dQuote{ml} only.}
+      \item{\dQuote{se} and \dQuote{sp}}{\dQuote{bootstrap} only.}
       \item{\dQuote{thresholds} and \dQuote{coords}}{\dQuote{bootstrap},
         the default, or the binomial \dQuote{clopper.pearson} and
-        \dQuote{wilson} (see \sQuote{Points of the curve}).}
-      \item{\dQuote{se}, \dQuote{sp} and the areas under the PR and PRG
-        curves}{\dQuote{bootstrap} only.}
+        \dQuote{wilson}, not for smoothed curves (see \sQuote{Points of
+        the curve}).}
     }
+    Average curves have no \code{method}: their intervals are binomial
+    (see \sQuote{Average curves}).
   }
   \item{boot.n}{the number of bootstrap replicates.}
   \item{boot.stratified}{should the bootstrap be stratified (same number
