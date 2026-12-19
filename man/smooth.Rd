@@ -94,7 +94,11 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   first grouped into categories: each run of controls or of cases in the
   sorted predictor values is one category, and tied control and case
   values form one category (Metz, Herman and Shen, 1998; Pesce and
-  Metz, 2007). The fit starts from
+  Metz, 2007). As only the ranks of the observations are used, the fit
+  does not depend on the scale of the predictor, which need not be
+  normally distributed: many pairs of non-normal distributions are close
+  to binormal after a monotone transformation (Hanley, 1996).
+  The fit starts from
   the least-squares line through the points of the curve on normal
   deviate axes, and maximizes the likelihood over \eqn{a}, \eqn{b} and
   the category boundaries by the method of scoring (Dorfman and Alf,
@@ -171,6 +175,11 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   \code{start.cases}). \code{density} can be one of the character values
   allowed by \code{\link[MASS]{fitdistr}} or a density function (such
   as \code{\link{dnorm}}, \code{\link{dweibull}}, ...).
+  Unlike binormal smoothing, the fit depends on the scale of the
+  predictor: the distributions are fitted to the observed values, and
+  the curve and its AUC can be badly biased when they do not fit, for
+  example with normal densities on skewed data with unequal variances
+  (Goddard and Hinberg, 1990).
   For the distributions named by a character value, the smoothed curve is
   the exact ROC curve of the fitted distributions, computed from their
   cumulative distribution functions at \code{n} thresholds spread over
@@ -335,9 +344,19 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   Mathematical Psychology} \bold{6}, 487--496. DOI:
   \doi{10.1016/0022-2496(69)90019-4}.
 
+  M. J. Goddard and I. Hinberg (1990) ``Receiver operator
+  characteristic (ROC) curves and non-normal data: an empirical study''.
+  \emph{Statistics in Medicine} \bold{9}, 325--337. DOI:
+  \doi{10.1002/sim.4780090315}.
+
   James A. Hanley (1988) ``The robustness of the "binormal" assumptions
   used in fitting ROC curves''. \emph{Medical Decision Making} \bold{8},
   197--203. DOI: \doi{10.1177/0272989X8800800308}.
+
+  James A. Hanley (1996) ``The use of the "binormal" model for parametric
+  ROC analysis of quantitative diagnostic tests''. \emph{Statistics in
+  Medicine} \bold{15}, 1575--1585. DOI:
+  \doi{10.1002/(SICI)1097-0258(19960730)15:14<1575::AID-SIM283>3.0.CO;2-2}.
 
   Charles E. Metz, Benjamin A. Herman and Jong-Her Shen (1998) ``Maximum
   likelihood estimation of receiver operating characteristic (ROC) curves
