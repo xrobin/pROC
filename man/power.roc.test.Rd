@@ -17,8 +17,8 @@
 power.roc.test(...)
 # One or Two ROC curves test with roc objects:
 \S3method{power.roc.test}{roc}(roc1, roc2, sig.level = 0.05, 
-power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided"),
-reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
+power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided",
+"equivalence"), mu = NULL, reuse.auc=TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
 paired = NULL, ncontrols = NULL, ncases = NULL,
 paired.na.action = na.pass, ...)
 \S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)
@@ -26,7 +26,7 @@ paired.na.action = na.pass, ...)
 # One ROC curve with a given AUC:
 \S3method{power.roc.test}{numeric}(auc = NULL, ncontrols = NULL, 
 ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, 
-alternative = c("two.sided", "one.sided"), ...)
+alternative = c("two.sided", "one.sided"), mu = NULL, ...)
 # Two ROC curves with the given parameters:
 \S3method{power.roc.test}{list}(parslist, ncontrols = NULL, 
 ncases = NULL, sig.level = 0.05, power = NULL,  kappa = 1, 
@@ -86,7 +86,19 @@ alternative = c("two.sided", "one.sided"), ...)
     are those of the balance of the curves, with a warning if
     \code{kappa} differs.
   }
-  \item{alternative}{whether a one or two-sided test is performed.}
+  \item{alternative}{whether a one or two-sided test is performed, or
+    with ROC curves the two one-sided tests of equivalence (see the
+    \dQuote{Non-inferiority and equivalence} section).}
+  \item{mu}{the value under the null hypothesis of the difference
+    between the AUCs of \code{roc1} and \code{roc2}, or of the AUC of a
+    single curve, on the scale of \code{roc1}, as in
+    \code{\link{roc.test}}. If \code{NULL} (default), 0, or for a single
+    curve its value without discrimination. With
+    \code{alternative="equivalence"}, the equivalence bounds, as in
+    \code{\link{roc.test}}. Not available with
+    \code{method="obuchowski"} or without a ROC curve. See the
+    \dQuote{Non-inferiority and equivalence} section.
+  }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the
     test. See the \emph{AUC specification} section for more details.
@@ -231,6 +243,40 @@ alternative = c("two.sided", "one.sided"), ...)
   unpaired curves.
 }
 
+\section{Non-inferiority and equivalence}{
+  With \code{mu}, the power is that of the test of \code{\link{roc.test}}
+  against \code{mu}: the difference between the AUCs (or the AUC of one
+  curve) minus \code{mu} replaces the difference in the formulas above
+  (Chen \emph{et al.}, 2012, Eq. 5). For the non-inferiority of
+  \code{roc1} to \code{roc2} by a margin \eqn{\delta > 0}{delta > 0}, use
+  \code{alternative="one.sided"} and \code{mu = -delta}. As without
+  \code{mu}, the one-sided test is the one in the direction of the
+  expected difference, here from \code{mu}.
+
+  With \code{alternative="equivalence"}, the power is that of the two
+  one-sided tests of equivalence of \code{\link{roc.test}}, each at
+  \code{sig.level}, with the bounds \eqn{\delta_L}{deltaL} and
+  \eqn{\delta_U}{deltaU} in \code{mu}: the probability that both reject
+  (Phillips, 1990, Eq. 4). As \code{roc.test} compares the statistics to
+  the normal distribution,
+  \deqn{
+    power = \Phi\left(\frac{\delta_U - d}{s} - z\right) -
+    \Phi\left(\frac{\delta_L - d}{s} + z\right)
+  }{
+    power = Phi((deltaU - d) / s - z) - Phi((deltaL - d) / s + z)
+  }
+  (or 0 if negative), with \eqn{d}{d} the expected difference between
+  the AUCs (or the AUC of one curve), \eqn{s}{s} its standard error
+  for \code{ncases}, and \eqn{z}{z} the quantile
+  \eqn{1 - }{1 - }\code{sig.level} of the normal distribution.
+  The sample size and the significance level are found by solving it
+  with \code{\link{uniroot}}. There is no sample size (\code{NaN})
+  unless \eqn{d}{d} lies within the bounds.
+
+  \code{method="obuchowski"} is not available: its variance under the
+  null hypothesis is that of curves with the same AUC.
+}
+
 \section{AUC specification}{
   For a partial AUC, pass an \code{auc} object from \code{\link{auc}}
   instead of a curve. With a curve, the \dQuote{auc} field of the curve is
@@ -259,6 +305,11 @@ alternative = c("two.sided", "one.sided"), ...)
 }
 
 \references{
+  Weijie Chen, Nicholas A. Petrick and Berkman Sahiner (2012)
+  ``Hypothesis testing in noninferiority and equivalence MRMC ROC
+  studies''. \emph{Academic Radiology} \bold{19}, 1158--1165. DOI:
+  \doi{10.1016/j.acra.2012.04.011}.
+
   Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
   ``Comparing the areas under two or more correlated receiver operating
   characteristic curves: a nonparametric approach''. \emph{Biometrics}
@@ -278,6 +329,10 @@ alternative = c("two.sided", "one.sided"), ...)
   ``ROC Curves in Clinical Chemistry: Uses, Misuses, and Possible
   Solutions''. \emph{Clinical Chemistry} \bold{50}, 1118--1125. DOI:
   \doi{10.1373/clinchem.2004.031823}.
+
+  Kem F. Phillips (1990) ``Power of the two one-sided tests procedure in
+  bioequivalence''. \emph{Journal of Pharmacokinetics and
+  Biopharmaceutics} \bold{18}, 137--144. DOI: \doi{10.1007/BF01063556}.
 
   Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
   for Comparing the Areas Under Correlated Receiver Operating
@@ -332,6 +387,12 @@ power.roc.test(roc1, roc2, power = 0.9, sig.level = NULL)
 
 # With Obuchowski variance
 power.roc.test(roc1, roc2, method = "obuchowski")
+
+# Sample size to show that roc2 is not worse than roc1 by more than 0.05
+power.roc.test(roc2, roc1, power = 0.9, alternative = "one.sided", mu = -0.05)
+
+# Power to show that the AUCs differ by less than 0.15
+power.roc.test(roc1, roc2, alternative = "equivalence", mu = 0.15)
 
 # Sample size of each test if they are done on different patients
 power.roc.test(roc1, roc2, power = 0.9, paired = FALSE)

@@ -122,6 +122,22 @@ test_that("the DeLong variance of a multiclass AUC in percent is scaled", {
   expect_equal(as.numeric(ht$conf.int), as.numeric(ht.fraction$conf.int) * 100)
 })
 
+test_that("roc.test of multiclass curves on different scales tests on fractions", {
+  skip_on_cran()
+  # The estimates on the scale of their curve, the CI and mu on the scale of roc1
+  percent <- multiclass.roc(mc.response, mc.scores, percent = TRUE)
+  ht <- roc.test(percent, mc.ovo2, paired = TRUE, alternative = "equivalence", mu = 10)
+  ht.fraction <- roc.test(mc.ovo, mc.ovo2, paired = TRUE, alternative = "equivalence", mu = 0.1)
+  expect_equal(ht$statistic, ht.fraction$statistic)
+  expect_equal(ht$p.value, ht.fraction$p.value)
+  expect_equal(ht$estimate, ht.fraction$estimate * c(100, 1))
+  expect_equal(as.numeric(ht$conf.int), as.numeric(ht.fraction$conf.int) * 100)
+  expect_equal(ht$null.value, ht.fraction$null.value * 100)
+  ht <- roc.test(mc.ovo, multiclass.roc(mc.response, mc.scores2, percent = TRUE), paired = TRUE)
+  expect_equal(ht$statistic, roc.test(mc.ovo, mc.ovo2, paired = TRUE)$statistic)
+  expect_equal(ht$conf.int, roc.test(mc.ovo, mc.ovo2, paired = TRUE)$conf.int)
+})
+
 test_that("the bootstrap is the method where the DeLong variance does not apply", {
   skip_on_cran()
   scores.na <- mc.scores
@@ -239,4 +255,17 @@ test_that("partially paired multiclass curves with a variance of the difference 
   expect_lt(var(m1) + var(m2) - 2 * cov(m1, m2), 0)
   expect_no_warning(res <- roc.test(m1, m2))
   expect_true(is.nan(res$statistic))
+})
+
+test_that("roc.test of multiclass curves tests against mu", {
+  # each observation rescaled: another ranking of the observations
+  mc.ovo2 <- multiclass.roc(mc.response, mc.scores * (1 + abs(sin(seq_len(60)))))
+  test0 <- roc.test(mc.ovo, mc.ovo2, method = "delong", paired = TRUE)
+  test <- roc.test(mc.ovo, mc.ovo2, method = "delong", paired = TRUE, alternative = "equivalence", mu = 0.1)
+  d <- unname(test$estimate[1] - test$estimate[2])
+  se <- d / unname(test0$statistic)
+  p <- c(pnorm(-(d + 0.1) / se), pnorm((d - 0.1) / se))
+  expect_equal(test$p.value, max(p))
+  expect_identical(test$null.value, c("difference in AUC" = -0.1, "difference in AUC" = 0.1))
+  expect_identical(test$conf.int, test0$conf.int)
 })

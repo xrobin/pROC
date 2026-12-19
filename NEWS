@@ -45,6 +45,7 @@
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)
     - 'roc.test' and 'cov' take a list of more than two ROC curves (issue #12)
     - 'roc.test' tests a single ROC curve (issue #39)
+    - 'roc.test' and 'power.roc.test' test against a null value 'mu' (non-inferiority) and equivalence with 'alternative = "equivalence"' (issue #240)
     - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, takes 'ncases' and 'ncontrols' with ROC curves, and names the test in its title
     - 'confint' computes one-sided CIs with the 'sides' argument (issue #107)
     - DeLong, bootstrap and ML 'roc.test', 'cov' and 'power.roc.test' use all the observations of partially paired ROC curves (added 'paired.na.action' to control)

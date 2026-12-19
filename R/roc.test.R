@@ -125,13 +125,14 @@ roc.test.auc <- function(roc1, roc2, ...) {
 # same class, as the bootstrap test of roc.test.roc, or of one area against
 # its value without discrimination, the prevalence (aupr) or 0 (auprg)
 roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
-                                            alternative = c("two.sided", "less", "greater"),
-                                            paired = NULL, boot.n = 2000, boot.stratified = TRUE,
+                                            alternative = c("two.sided", "less", "greater", "equivalence"),
+                                            mu = NULL, paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                                             progress = getOption("pROCProgress", interactive()),
                                             conf.level = 0.95, cl = NULL, paired.na.action = na.pass, ...) {
   chkDots(...)
   roc_utils_pr_method(method)
   alternative <- match.arg(alternative)
+  mu <- roc_test_check_mu(mu, alternative)
   paired <- roc_utils_check_paired(paired)
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   roc_test_check_conf_level(conf.level)
@@ -151,10 +152,9 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     roc <- attr(roc1, "roc")
     d <- as.numeric(roc1)
     sig <- sqrt(var(roc1, boot.n = boot.n, boot.stratified = boot.stratified, progress = progress, cl = cl))
-    htest$estimate <- htest$null.value <- stats::setNames(d, labels$area)
-    htest$null.value[] <- if (inherits(roc1, "aupr")) roc_utils_prevalence(roc) else 0
+    htest$estimate <- stats::setNames(d, labels$area)
+    htest$null.value <- roc_test_null_value(mu, if (inherits(roc1, "aupr")) roc_utils_prevalence(roc) else 0, labels$area)
     htest$method <- sprintf("Bootstrap test for one %s curve", labels$curve)
-    htest$statistic <- c(D = roc_test_normal_stat(d - unname(htest$null.value), sig))
     htest$roc1 <- roc
   } else {
     x <- roc_utils_pr_pair(roc1, roc2, paired, "roc.test", paired.na.action)
@@ -171,14 +171,13 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     d <- boot$d * scale[1]
     sig <- boot$sig * scale[1]
     htest$estimate <- stats::setNames(boot$estimate * scale, paste(labels$area, "of", c("roc1", "roc2")))
-    htest$null.value <- stats::setNames(0, paste("difference in", labels$area))
+    htest$null.value <- roc_test_null_value(mu, 0, paste("difference in", labels$area))
     htest$method <- sprintf("Bootstrap test for two %s%s curves", if (x$paired) "correlated " else "", labels$curve)
-    htest$statistic <- c(D = boot$statistic)
     htest$roc1 <- x$roc1
     htest$roc2 <- x$roc2
   }
-  htest$conf.int <- roc_test_ci_normal(d, sig, conf.level, alternative)
-  htest$p.value <- unname(roc_test_normal_pvalue(htest$statistic, alternative))
+  # d, sig and the null value are on the scale of roc1
+  htest <- roc_test_normal(htest, "D", d, sig, unname(htest$null.value), conf.level)
   htest$call <- match.call()
   class(htest) <- "htest"
   htest
@@ -196,12 +195,13 @@ roc.test.smooth.roc <- function(roc1, roc2, ...) {
 # (1988) p. 841, with the DeLong, bootstrap or ML covariance matrix; or of
 # the binormal parameters of k unpaired curves (Metz and Kronman, 1980)
 roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap", "ml", "metz.kronman"),
-                          alternative = c("two.sided", "less", "greater"),
-                          paired = NULL, boot.n = 2000, boot.stratified = TRUE,
+                          alternative = c("two.sided", "less", "greater", "equivalence"),
+                          mu = NULL, paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                           progress = getOption("pROCProgress", interactive()),
                           conf.level = 0.95, cl = NULL, paired.na.action = na.pass, ...) {
   chkDots(...)
   alternative <- match.arg(alternative)
+  mu <- roc_test_check_mu(mu, alternative)
   roc_test_check_conf_level(conf.level)
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   data.name <- deparse1(substitute(rocs))
@@ -219,7 +219,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   x$curves <- lapply(x$curves, roc_test_unpercent)
   method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml", "metz.kronman"))
   if (method == "metz.kronman") {
-    roc_test_stop_if_no_metz_kronman(x$curves, x$paired, any(vapply(x$rocs, function(roc) has.partial.auc(roc$auc), logical(1))), alternative)
+    roc_test_stop_if_no_metz_kronman(x$curves, x$paired, any(vapply(x$rocs, function(roc) has.partial.auc(roc$auc), logical(1))), alternative, mu)
   }
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
     warning("roc.test() of ROC curves with AUC == 1 has always p.value = 1 and can be misleading.")
@@ -234,6 +234,12 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   }
   if (!is.numeric(contrast) || ncol(contrast) != k || nrow(contrast) == 0 || !all(is.finite(contrast))) {
     stop("'contrast' must be a numeric vector with one coefficient per ROC curve, or a matrix with one such row per contrast.")
+  }
+  if (nrow(contrast) > 1) {
+    if (alternative != "two.sided") {
+      stop("Only two-sided tests are available with several contrasts.")
+    }
+    roc_test_stop_if_mu(mu, "several contrasts")
   }
 
   roc.names <- if (is.null(names(rocs))) rep("", k) else names(rocs)
@@ -280,14 +286,13 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
 
   if (nrow(contrast) == 1 && method != "metz.kronman") {
     # One contrast: L theta / sqrt(L S L') is standard normal
-    d <- tested$d
-    sig <- tested$sd
-    stat <- roc_test_normal_stat(d, sig)
-    # named as in roc.test.roc
-    htest$statistic <- if (method == "ml" || (method == "delong" && x$paired)) c("Z" = stat) else c("D" = stat)
-    htest$null.value <- stats::setNames(0, sprintf("contrast of %ss", labels$area))
-    htest$conf.int <- roc_test_ci_normal(d, sig, conf.level, alternative) * scale[1]
-    htest$p.value <- roc_test_normal_pvalue(stat, alternative)
+    # named as in roc.test.roc; 'mu' on the scale of the first curve, as the CI
+    htest$null.value <- roc_test_null_value(mu, 0, sprintf("contrast of %ss", labels$area))
+    htest <- roc_test_normal(
+      htest, if (method == "ml" || (method == "delong" && x$paired)) "Z" else "D",
+      tested$d, tested$sd, if (!is.null(mu)) mu / scale[1], conf.level
+    )
+    htest$conf.int <- htest$conf.int * scale[1]
   } else {
     # Several contrasts, Eq. 5: (L theta)' (L S L')^-1 (L theta) is chi-square
     # with the rank of L S L' as degrees of freedom. 'tested' holds
@@ -296,9 +301,6 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     # differences give Eq. 8 of Metz and Kronman (1980, p. 225), and a single
     # contrast the statistic of their Eq. 10 (p. 225), with the degrees of
     # freedom of the parameters tested instead of those of the overall test.
-    if (alternative != "two.sided") {
-      stop("Only two-sided tests are available with several contrasts.")
-    }
     if (anyNA(tested$sd)) {
       # A single case or control, or (partially paired curves) a variance
       # below zero: the statistic is undefined
@@ -423,7 +425,8 @@ roc_test_auc_name <- function(auc, name, smooth = FALSE) {
 roc.test.roc <- function(roc1, roc2,
                          method = c("delong", "bootstrap", "venkatraman", "sensitivity", "specificity", "ml", "metz.kronman"),
                          sensitivity = NULL, specificity = NULL,
-                         alternative = c("two.sided", "less", "greater"),
+                         alternative = c("two.sided", "less", "greater", "equivalence"),
+                         mu = NULL,
                          paired = NULL,
                          reuse.auc = TRUE,
                          boot.n = 2000, boot.stratified = TRUE,
@@ -436,6 +439,7 @@ roc.test.roc <- function(roc1, roc2,
                          ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   alternative <- match.arg(alternative)
+  mu <- roc_test_check_mu(mu, alternative)
   paired <- roc_utils_check_paired(paired)
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
@@ -476,14 +480,14 @@ roc.test.roc <- function(roc1, roc2,
       } else if (method == "ml") {
         roc_utils_stop_if_no_ml(roc1)
       } else if (method == "metz.kronman") {
-        roc_test_stop_if_no_metz_kronman(list(roc1), FALSE, has.partial.auc(roc1$auc), alternative)
+        roc_test_stop_if_no_metz_kronman(list(roc1), FALSE, has.partial.auc(roc1$auc), alternative, mu)
         roc_utils_warn_deprecated_parallel(parallel)
         return(roc_test_metz_kronman_one_curve(roc1, data.names))
       } else if (method != "bootstrap") {
         stop(sprintf("method=\"%s\" requires two ROC curves.", method))
       }
     }
-    return(roc_test_one_curve(roc1, method, alternative, boot.n, boot.stratified,
+    return(roc_test_one_curve(roc1, method, alternative, mu, boot.n, boot.stratified,
       progress = progress, parallel = parallel, conf.level = conf.level, cl = cl,
       data.names = data.names
     ))
@@ -583,6 +587,7 @@ roc.test.roc <- function(roc1, roc2,
         warning("DeLong's method should not be applied to ROC curves with a different direction.")
       }
     } else if (method == "venkatraman") {
+      roc_test_stop_if_mu(mu, "Venkatraman's test")
       roc_utils_stop_if_weighted(roc1, "Venkatraman's test")
       roc_utils_stop_if_weighted(roc2, "Venkatraman's test")
       if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
@@ -604,7 +609,7 @@ roc.test.roc <- function(roc1, roc2,
         roc_utils_stop_if_no_paired_ml(input1, input2)
       }
     } else if (method == "metz.kronman") {
-      roc_test_stop_if_no_metz_kronman(list(input1, input2), paired, has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc), alternative)
+      roc_test_stop_if_no_metz_kronman(list(input1, input2), paired, has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc), alternative, mu)
     } else if (method %in% c("sensitivity", "specificity") && scale[1] != scale[2]) {
       # 'sensitivity' and 'specificity' are on the scale of the curves
       stop(sprintf("method=\"%s\" requires two ROC curves on the same scale (both with or both without percent = TRUE).", method))
@@ -641,8 +646,9 @@ roc.test.roc <- function(roc1, roc2,
 
   estimate <- c(reported1$auc, reported2$auc)
   names(estimate) <- c(roc_test_auc_name(reported1$auc, "roc1", smooth1), roc_test_auc_name(reported2$auc, "roc2", smooth2))
-  null.value <- 0
-  names(null.value) <- "difference in AUC"
+  # 'mu' is on the scale of roc1, as the CI, and on fractions for the test
+  null.value <- roc_test_null_value(mu, 0, "difference in AUC")
+  mu <- if (!is.null(mu)) mu / scale[1]
   htest <- list(
     alternative = alternative,
     data.names = data.names,
@@ -656,16 +662,12 @@ roc.test.roc <- function(roc1, roc2,
     roc_test_check_conf_level(conf.level)
     if (paired) {
       delong.calcs <- delong.paired.calculations(roc1, roc2, pairing)
-      stat <- c("Z" = roc_test_normal_stat(delong.calcs$d, delong.calcs$sig))
       htest$method <- "DeLong's test for two correlated ROC curves"
     } else {
       delong.calcs <- delong.unpaired.calculations(roc1, roc2)
-      stat <- c("D" = roc_test_normal_stat(delong.calcs$d, delong.calcs$sig))
       htest$method <- "DeLong's test for two ROC curves"
     }
-    htest$statistic <- stat
-    htest$conf.int <- roc_test_ci_normal(delong.calcs$d, delong.calcs$sig, conf.level, alternative)
-    htest$p.value <- roc_test_normal_pvalue(stat, alternative)
+    htest <- roc_test_normal(htest, if (paired) "Z" else "D", delong.calcs$d, delong.calcs$sig, mu, conf.level)
   } else if (method == "ml") {
     roc_test_check_conf_level(conf.level)
     if (paired) {
@@ -683,14 +685,7 @@ roc.test.roc <- function(roc1, roc2,
       variance <- sum(vapply(list(curve1, curve2), var_roc_ml, numeric(1)))
       htest$method <- "Wald test for two binormal ROC curves"
     }
-    d <- theta[[1]] - theta[[2]]
-    stat <- c(Z = d / sqrt(variance))
-    if (d == 0 && variance == 0) {
-      stat[] <- 0 # no difference with zero variance (perfect curves), as in roc_test_normal_stat
-    }
-    htest$statistic <- stat
-    htest$conf.int <- roc_test_ci_normal(d, sqrt(variance), conf.level, alternative)
-    htest$p.value <- roc_test_normal_pvalue(stat, alternative)
+    htest <- roc_test_normal(htest, "Z", theta[[1]] - theta[[2]], sqrt(variance), mu, conf.level)
   } else if (method == "metz.kronman") {
     # Metz CE, Kronman HB (1980) J Math Psychol 22:218-243, Eq. 5 (p. 223):
     # with W = S1 + S2, the sum of the variance-covariance matrices of
@@ -742,7 +737,7 @@ roc.test.roc <- function(roc1, roc2,
       } else {
         htest$method <- "Specificity test for two ROC curves"
       }
-      names(htest$null.value) <- sprintf(
+      names(htest$null.value)[] <- sprintf(
         "difference in sensitivity at %s specificity",
         specificity
       )
@@ -761,7 +756,7 @@ roc.test.roc <- function(roc1, roc2,
         htest$method <- "Sensitivity test for two ROC curves"
       }
 
-      names(htest$null.value) <- sprintf(
+      names(htest$null.value)[] <- sprintf(
         "difference in specificity at %s sensitivity",
         sensitivity
       )
@@ -777,14 +772,10 @@ roc.test.roc <- function(roc1, roc2,
         htest$method <- "Bootstrap test for two ROC curves"
       }
     }
-    stat <- c("D" = boot$statistic)
-    htest$statistic <- stat
-    htest$conf.int <- roc_test_ci_normal(boot$d, boot$sig, conf.level, alternative)
+    htest <- roc_test_normal(htest, "D", boot$d, boot$sig, mu, conf.level)
     parameter <- c(boot.n, boot.stratified)
     names(parameter) <- c("boot.n", "boot.stratified")
     htest$parameter <- parameter
-
-    htest$p.value <- roc_test_normal_pvalue(stat, alternative)
   }
 
   if (!is.null(htest$conf.int)) {
@@ -805,6 +796,72 @@ roc_test_normal_stat <- function(d, sig) {
     stat <- 0
   }
   stat
+}
+
+# The null value(s) 'mu' of roc.test, checked: NULL for the default of the
+# test, or a single number; with alternative = "equivalence", the lower and
+# upper equivalence bounds (a single value gives -|mu| and |mu|, as in
+# TOSTER)
+roc_test_check_mu <- function(mu, alternative, call = sys.call(-1)) {
+  if (alternative != "equivalence") {
+    if (!is.null(mu) && !roc_utils_is_single_number(mu)) {
+      stop(simpleError("'mu' must be a single number.", call))
+    }
+    return(mu)
+  }
+  if (is.null(mu)) {
+    stop(simpleError("'mu' must give the equivalence bounds with alternative = \"equivalence\".", call))
+  }
+  if (!(is.numeric(mu) || is.logical(mu)) || !length(mu) %in% 1:2 || !all(is.finite(mu))) {
+    stop(simpleError("'mu' must be one or two finite numbers with alternative = \"equivalence\".", call))
+  }
+  bounds <- if (length(mu) == 1) c(-abs(mu), abs(mu)) else sort(unname(mu))
+  if (bounds[1] == bounds[2]) {
+    stop(simpleError("The equivalence bounds in 'mu' must differ.", call))
+  }
+  bounds
+}
+
+# Refuses 'mu' for the tests that have no null value to set
+roc_test_stop_if_mu <- function(mu, test) {
+  if (!is.null(mu)) {
+    stop(sprintf("'mu' is not supported with %s.", test), call. = FALSE)
+  }
+}
+
+# The null value of roc.test, named 'name': 'mu' if given, 'default'
+# otherwise (with "equivalence", 'mu' holds the two bounds)
+roc_test_null_value <- function(mu, default, name) {
+  null.value <- if (is.null(mu)) default else mu
+  stats::setNames(null.value, rep(name, length(null.value)))
+}
+
+# Statistic, p-value and CI of the difference d with standard error sig,
+# tested against the null value(s) mu (NULL: 0) for the alternative of
+# htest, with the statistic named 'name'. The CI is on the scale of d.
+# With "equivalence", the two one-sided tests of H0: d <= mu[1] and of
+# H0: d >= mu[2] (Liu et al., 2006, p. 1222): equivalence is concluded at
+# level alpha if both are rejected, so the p-value is the larger of the two,
+# reported with its statistic, as TOSTER does. The CI is the two-sided one
+# at conf.level (Chen et al., 2012, p. 1161).
+roc_test_normal <- function(htest, name, d, sig, mu, conf.level) {
+  alternative <- htest$alternative
+  if (is.null(mu)) {
+    mu <- 0
+  }
+  stat <- vapply(mu, function(m) roc_test_normal_stat(d - m, sig), numeric(1))
+  if (alternative == "equivalence") {
+    p <- c(pnorm(-stat[1]), pnorm(stat[2]))
+    i <- if (anyNA(p)) 1 else which.max(p)
+    htest$p.value <- max(p)
+    alternative <- "two.sided" # for the CI
+  } else {
+    i <- 1
+    htest$p.value <- unname(roc_test_normal_pvalue(stat, alternative))
+  }
+  htest$statistic <- stats::setNames(stat[i], name)
+  htest$conf.int <- roc_test_ci_normal(d, sig, conf.level, alternative)
+  htest
 }
 
 # p-value of a statistic with a standard normal distribution under the null
@@ -859,16 +916,19 @@ roc_test_data_names <- function(expr1, expr2 = NULL) {
 # of the diagonal. Z test on the variance of var(): DeLong (DeLong et al.,
 # 1988, p. 841, with L = (1)), ML (Dorfman and Alf, 1969, p. 493-494) or
 # bootstrap.
-roc_test_one_curve <- function(roc1, method, alternative, boot.n, boot.stratified,
+# 'mu', if given, replaces that null value.
+roc_test_one_curve <- function(roc1, method, alternative, mu, boot.n, boot.stratified,
                                progress, parallel, conf.level, cl, data.names) {
   smooth <- inherits(roc1, "smooth.roc")
   estimate <- as.numeric(roc1$auc)
   # A corrected partial AUC is 0.5 on the diagonal, as the full AUC
   corrected <- isTRUE(attr(roc1$auc, "partial.auc.correct"))
-  null.value <- roc_utils_min_partial_auc(
-    if (corrected) FALSE else attr(roc1$auc, "partial.auc"), roc1$percent
+  null.value <- roc_test_null_value(
+    mu,
+    roc_utils_min_partial_auc(if (corrected) FALSE else attr(roc1$auc, "partial.auc"), roc1$percent),
+    roc_test_auc_name(roc1$auc, NULL, smooth)
   )
-  names(estimate) <- names(null.value) <- roc_test_auc_name(roc1$auc, NULL, smooth)
+  names(estimate) <- names(null.value)[1]
   if (method == "bootstrap") {
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
@@ -876,12 +936,8 @@ roc_test_one_curve <- function(roc1, method, alternative, boot.n, boot.stratifie
     method = method, boot.n = boot.n, boot.stratified = boot.stratified,
     progress = progress, parallel = parallel, cl = cl
   ))
-  stat <- roc_test_normal_stat(estimate - null.value, sig)
 
   htest <- list(
-    statistic = stats::setNames(stat, if (method == "bootstrap") "D" else "Z"),
-    p.value = unname(roc_test_normal_pvalue(stat, alternative)),
-    conf.int = roc_test_ci_normal(unname(estimate), sig, conf.level, alternative),
     estimate = estimate,
     null.value = null.value,
     alternative = alternative,
@@ -894,6 +950,7 @@ roc_test_one_curve <- function(roc1, method, alternative, boot.n, boot.stratifie
     data.name = data.names, # the standard htest element
     roc1 = roc1
   )
+  htest <- roc_test_normal(htest, if (method == "bootstrap") "D" else "Z", estimate[[1]], sig, unname(null.value), conf.level)
   if (method == "bootstrap") {
     htest$parameter <- c(boot.n = boot.n, boot.stratified = boot.stratified)
   }
@@ -905,7 +962,8 @@ roc_test_one_curve <- function(roc1, method, alternative, boot.n, boot.stratifie
 # curves smoothed with method = "binormal" (Metz CE, Kronman HB (1980) J
 # Math Psychol 22:218-243, pp. 220 and 242). 'partial': whether a partial AUC
 # was requested.
-roc_test_stop_if_no_metz_kronman <- function(curves, paired, partial, alternative) {
+roc_test_stop_if_no_metz_kronman <- function(curves, paired, partial, alternative, mu) {
+  roc_test_stop_if_mu(mu, "Metz and Kronman's test")
   if (any(vapply(lapply(curves, `[[`, "binormal"), is.null, logical(1)))) {
     stop("Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\".", call. = FALSE)
   }
