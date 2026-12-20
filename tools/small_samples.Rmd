@@ -49,10 +49,10 @@ The paper's "Hanley variance" is `method = "hanley.mcneil"`, with Q1 and Q2
 counted from the data: `"hanley.mcneil.exp"` (Q1 and Q2 of the exponential
 model) is far from it, e.g. at 50 in the normal panel (see the table below).
 
-The grey band is the 95% Monte Carlo error of the bias (delta method), the
-largest of the methods at each size. Most of it comes from the true variance,
-which all the methods share: their points move up and down together within
-the band. A bias inside the band cannot be told from 0.
+The Monte Carlo error of the bias is computed by the delta method from the
+error of the mean estimate and of the true variance, and printed in the table
+below (`se`, in percent). Most of it comes from the true variance, which all the
+methods share: their points move up and down together.
 
 ```{r simulation, cache = TRUE, cache.extra = params}
 library(pROC)
@@ -115,19 +115,13 @@ styles <- list(
 titles <- c(normal = "Normal", exponential = "Exponential")
 
 draw <- function() {
-  par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2, 0.8), oma = c(1.4, 0, 0, 0), las = 1)
+  par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2, 0.8), las = 1)
   shown <- results[results$method %in% names(styles), ]
-  ylim <- range(shown$bias, 1.96 * shown$se, -1.96 * shown$se)
+  ylim <- range(shown$bias)
   for (distribution in names(titles)) {
     d <- shown[shown$distribution == distribution, ]
     plot(NA, xlim = c(5, 60), ylim = ylim, xlab = "Pooled sample size", ylab = "Bias %",
          main = titles[[distribution]], font.main = 1)
-    # The Monte Carlo error first, in the background
-    error <- 1.96 * tapply(d$se, d$N, max)
-    sizes <- as.numeric(names(error))
-    polygon(c(sizes, rev(sizes)), c(error, -rev(error)), col = "#e3e3e3", border = NA)
-    abline(h = 0, col = "#999999", lty = 2)
-    box()
     for (method in names(styles)) {
       s <- d[d$method == method, ]
       points(s$N, s$bias, pch = styles[[method]]$pch)
@@ -135,9 +129,6 @@ draw <- function() {
     legend("topright", vapply(styles, `[[`, "", "label"), pch = vapply(styles, `[[`, 0, "pch"),
            bg = "white", cex = 0.85)
   }
-  mtext(sprintf("%s simulated datasets per size. Grey band: 95%% Monte Carlo error of the bias.",
-                format(params$datasets, big.mark = ",")), side = 1, outer = TRUE, line = 0.2,
-        cex = 0.75, col = "#666666")
 }
 
 png("../vignettes/small_samples.png", width = 1000, height = 480, res = 110)
@@ -147,7 +138,7 @@ knitr::include_graphics("../vignettes/small_samples.png")
 ```
 
 ```{r table}
-knitr::kable(reshape(results[c("distribution", "N", "method", "bias")], idvar = c("distribution", "N"),
+knitr::kable(reshape(results[c("distribution", "N", "method", "bias", "se")], idvar = c("distribution", "N"),
                      timevar = "method", direction = "wide"), digits = 1, row.names = FALSE)
 ```
 
