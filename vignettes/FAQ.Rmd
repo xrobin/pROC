@@ -362,35 +362,34 @@ confint(roc_b)
 roc.test(roc_a, roc_b)$p.value
 ```
 
-## My sample is small. Which variance should I use?
+## My sample is small. Should I use DeLong's variance?
 
 DeLong's variance, the default of `var`, `confint` and `roc.test`, is slightly
 too large in small samples. The AUC is a two-sample U-statistic, and DeLong's
 estimate exceeds the unbiased one by the residual variance of the case-control
-comparisons divided by their number (Tcheuko et al., 2016, section 6): its
-confidence intervals are slightly too wide and its p-values slightly too large.
-The difference vanishes as the samples grow. `method = "unbiased"` uses the
+comparisons divided by their number (Tcheuko et al., 2016, section 6). The
+difference vanishes as the samples grow. `method = "unbiased"` uses the
 unbiased estimate instead:
 
 ```{r small-sample}
 roc_small <- roc(aSAH$outcome[1:30], aSAH$s100b[1:30])
 var(roc_small)
 var(roc_small, method = "unbiased")
-confint(roc_small, method = "unbiased", scale = "logit")
 ```
 
-It removes the bias only where its assumptions hold:
+An unbiased variance does not make the confidence intervals and tests more
+accurate. Both methods give a standard error, the square root of the variance,
+that is biased low, and normal intervals and tests that remain approximations:
+with very few cases or controls, or an AUC near 1, they can miss more often than
+their level says. Whether
+DeLong's intervals and tests are conservative depends on the AUC, the scale of
+the interval and the design. `scale = "logit"` keeps the interval of the AUC
+within 0 and 1.
 
-* the observations are independent (not several per patient), and the numbers
-  of cases and controls are fixed by the design;
-* the full AUC of an empirical curve without observation weights (not a partial
-  AUC or a smoothed curve), and curves compared with `cov` or `roc.test` hold the
-  same patients (not partially paired).
-
-Only the variance is unbiased. Its square root, the standard error, is still
-slightly too small, and the confidence intervals and tests computed from it
-remain normal approximations, which can be poor with very few cases or controls
-or an AUC near 1. `scale = "logit"` keeps the interval within 0 and 1.
+The unbiased variance also requires independent observations (not several per
+patient), the full AUC of an empirical curve without observation weights (not a
+partial AUC or a smoothed curve), and, for `cov` and `roc.test`, curves that
+hold the same patients (not partially paired).
 
 ## My dataset is huge. Can I use pROC?
 

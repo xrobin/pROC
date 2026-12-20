@@ -98,8 +98,8 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   of curves smoothed with \code{method="binormal"} or \code{"proper"}
   uses \dQuote{ml}; partial AUC, other smoothed curves and curves with
   observation weights use \dQuote{bootstrap}.
-  Using \dQuote{delong} or \dQuote{unbiased} for partial AUC and smoothed
-  ROCs is not supported, nor \dQuote{ml} for anything else than the full AUC of
+  Using \dQuote{delong} or \dQuote{unbiased} for partial AUC, smoothed
+  ROCs or curves with observation weights is not supported, nor \dQuote{ml} for anything else than the full AUC of
   binormal and proper smoothed curves.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
@@ -150,11 +150,12 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   (interaction) variance of the case-control comparisons divided by the
   product of the numbers of cases and controls (section 6, p. 92), which
   this estimate subtracts; the difference is noticeable in small samples
-  only. The estimate is unbiased for independent observations with numbers
-  of cases and controls fixed by the design. Only the variance is unbiased: its square root, the standard error, is
-  biased low, and the confidence intervals and tests computed from it
-  remain normal approximations. Its computation time grows with the
-  product of the numbers of cases and controls.
+  only. The estimate is unbiased, conditionally on the numbers of cases
+  and controls, for independent observations. Only the variance is
+  unbiased: its square root, the standard error, is biased low, and the
+  confidence intervals and tests computed from it are not necessarily
+  more accurate than those of \dQuote{delong}. Its computation time grows
+  with the product of the numbers of cases and controls.
 
   With \code{method="obuchowski"}, the processing is done as described
   in Obuchowski and McClish (1997), Table 1 and Equation 4, p. 1530--1531. The
