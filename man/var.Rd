@@ -99,8 +99,9 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   uses \dQuote{ml}; partial AUC, other smoothed curves and curves with
   observation weights use \dQuote{bootstrap}.
   Using \dQuote{delong} or \dQuote{unbiased} for partial AUC, smoothed
-  ROCs or curves with observation weights is not supported, nor \dQuote{ml} for anything else than the full AUC of
-  binormal and proper smoothed curves.
+  ROCs or curves with observation weights is not supported, nor
+  \dQuote{ml} for anything else than the full AUC of binormal and proper
+  smoothed curves.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.

@@ -364,8 +364,8 @@ roc.test(roc_a, roc_b)$p.value
 
 ## My sample is small. Should I use DeLong's variance?
 
-DeLong's variance, the default of `var`, `confint` and `roc.test`, is slightly
-too large in small samples. The AUC is a two-sample U-statistic, and DeLong's
+DeLong's variance, the default of `var`, `confint` and `roc.test`, is too large
+on average in small samples. The AUC is a two-sample U-statistic, and DeLong's
 estimate exceeds the unbiased one by the residual variance of the case-control
 comparisons divided by their number (Tcheuko et al., 2016, section 6). The
 difference vanishes as the samples grow. `method = "unbiased"` uses the
@@ -377,14 +377,14 @@ var(roc_small)
 var(roc_small, method = "unbiased")
 ```
 
-An unbiased variance does not make the confidence intervals and tests more
-accurate. Both methods give a standard error, the square root of the variance,
-that is biased low, and normal intervals and tests that remain approximations:
-with very few cases or controls, or an AUC near 1, they can miss more often than
-their level says. Whether
-DeLong's intervals and tests are conservative depends on the AUC, the scale of
-the interval and the design. `scale = "logit"` keeps the interval of the AUC
-within 0 and 1.
+An unbiased variance does not necessarily make the confidence intervals and
+tests more accurate. The standard error, the square root of the unbiased
+variance, is biased low; DeLong's can be biased either way. With both methods,
+the normal intervals and tests remain approximations: with very few cases or
+controls, or an AUC near 1, they can miss more often than their level says.
+Whether DeLong's intervals and tests are conservative depends on the AUC, the
+scale of the interval and the design. `scale = "logit"` keeps the interval of
+the AUC within 0 and 1.
 
 The unbiased variance also requires independent observations (not several per
 patient), the full AUC of an empirical curve without observation weights (not a
