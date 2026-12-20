@@ -93,12 +93,12 @@
     \code{\link[=confint.roc]{confint}} \tab Confidence intervals of the AUC, sensitivity, specificity, thresholds or coordinates \cr
     \code{\link{coords}} \tab Coordinates of the ROC curve \cr
     \code{\link[=cov.roc]{cov}} \tab Covariance between AUCs\cr
+    \code{\link{delong_placements}} \tab DeLong's placements of the observations \cr
     \code{\link{density_roc}} \tab Build a ROC curve from densities \cr
     \code{\link{ggroc}} \tab Plot a ROC curve with \pkg{ggplot2}\cr
     \code{\link{has.partial.auc}} \tab Determine if an AUC is partial\cr
     \code{\link{lines.roc}} \tab Add a ROC line to a ROC plot \cr
     \code{\link{multiclass.roc}} \tab Build a multi-class ROC / AUC \cr
-    \code{\link{delong_placements}} \tab DeLong's placements of the observations \cr
     \code{\link{plot.aupr}} \tab Plot a precision-recall or precision-recall-gain curve \cr
     \code{\link{plot.ci}} \tab Superseded by \code{polygon} and \code{arrows} on \code{confint} \cr
     \code{\link[=plot.roc]{plot}} \tab Plot a ROC curve \cr
