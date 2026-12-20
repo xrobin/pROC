@@ -16,8 +16,8 @@
 \description{
   This function tests one ROC curve against the absence of
   discrimination, or compares two ROC curves or a list of two or more,
-  correlated (paired) or uncorrelated (unpaired). The DeLong, bootstrap
-  and ML methods test the (partial) AUC: that of one curve against its
+  correlated (paired) or uncorrelated (unpaired). The DeLong, unbiased,
+  bootstrap and ML methods test the (partial) AUC: that of one curve against its
   value without discrimination, the difference between two curves, or
   contrasts of the AUCs of a list of curves. The Venkatraman method tests
   if two curves are perfectly superposed, and Metz and Kronman's method
@@ -30,7 +30,7 @@
 \usage{
 # roc.test(...)
 \S3method{roc.test}{roc}(roc1, roc2, method=c("delong", "bootstrap",
-"venkatraman", "sensitivity", "specificity", "ml", "metz.kronman"),
+"venkatraman", "sensitivity", "specificity", "ml", "metz.kronman", "unbiased"),
 sensitivity = NULL,
 specificity = NULL, alternative = c("two.sided", "less", "greater",
 "equivalence"), mu = NULL, paired=NULL, reuse.auc=TRUE, boot.n=2000,
@@ -50,7 +50,7 @@ paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
 conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
 \S3method{roc.test}{list}(rocs, contrast=NULL, method=c("delong", "bootstrap", "ml",
-"metz.kronman"),
+"metz.kronman", "unbiased"),
 alternative = c("two.sided", "less", "greater", "equivalence"), mu = NULL,
 paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
@@ -120,7 +120,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   }
   \item{method}{the method to use, either \dQuote{delong},
     \dQuote{bootstrap}, \dQuote{venkatraman}, \dQuote{sensitivity},
-    \dQuote{specificity}, \dQuote{ml} or \dQuote{metz.kronman}. It can be abbreviated, as long as it is not
+    \dQuote{specificity}, \dQuote{ml}, \dQuote{metz.kronman} or
+    \dQuote{unbiased}. It can be abbreviated, as long as it is not
     ambiguous (\dQuote{s} and \dQuote{m} are not sufficient). If omitted, the
 	appropriate method is selected as explained in details.
   }
@@ -228,11 +229,12 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   more, or a single one (see the \dQuote{Test of one ROC curve}
   section).
 
-  The \dQuote{delong}, \dQuote{bootstrap} and \dQuote{ml} methods test
-  the AUC, \dQuote{venkatraman} and \dQuote{metz.kronman} the ROC curves themselves, and
+  The \dQuote{delong}, \dQuote{unbiased}, \dQuote{bootstrap} and
+  \dQuote{ml} methods test the AUC, \dQuote{venkatraman} and
+  \dQuote{metz.kronman} the ROC curves themselves, and
   \dQuote{sensitivity} and \dQuote{specificity} one point of the curves
   (see the \dQuote{Computation details} section below). Only the first
-  three and \dQuote{metz.kronman} are available for one curve and for a
+  four and \dQuote{metz.kronman} are available for one curve and for a
   list of curves.
 
   If \code{method} is not provided, it is the first that applies of:
@@ -249,13 +251,14 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \code{method="proper"}: they have no \dQuote{ml} method, and the
   bootstrap, which fits the curves again at each replicate, can take
   hours. It must be requested with \code{method="bootstrap"}.
-  \dQuote{delong} and \dQuote{venkatraman} do not support partial AUCs,
-  smoothed curves nor observation weights, and \dQuote{ml} only supports the full AUC of
+  \dQuote{delong}, \dQuote{unbiased} and \dQuote{venkatraman} do not
+  support partial AUCs, smoothed curves nor observation weights,
+  \dQuote{unbiased} does not support partially paired curves, and \dQuote{ml} only supports the full AUC of
   binormal or proper smoothed curves if they are unpaired, and of two
   binormal smoothed curves if they are paired. \dQuote{metz.kronman} only
   supports curves smoothed with \code{method="binormal"}, unpaired if
   there are several.
-  \dQuote{delong} and
+  \dQuote{delong}, \dQuote{unbiased} and
   \dQuote{venkatraman} ignore the \code{direction} of the curves: with
   different directions the comparison is spurious (a warning is issued
   but the comparison is enforced).
@@ -308,7 +311,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     Z=(\theta - \theta0) / sqrt(S)
   }
   is compared to the normal distribution (DeLong \emph{et al.}, 1988,
-  p. 841, with \dQuote{delong}; Dorfman and Alf, 1969, p. 493--494, with
+  p. 841, with \dQuote{delong} and \dQuote{unbiased}; Dorfman and Alf, 1969, p. 493--494, with
   \dQuote{ml}). It is named \var{D} with \code{method="bootstrap"}.
   \eqn{\theta_0}{\theta0} is 0.5 (50 with \code{percent=TRUE}), or for a
   partial AUC the area under the diagonal in the same region (0.5 if
@@ -335,7 +338,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 
   \code{conf.int} is the confidence interval of \eqn{\theta},
   \eqn{\theta \pm z \sqrt{S}}{\theta +/- z sqrt(S)}, so that it agrees
-  with the p-value. With \code{method="delong"} or \code{"ml"} and a
+  with the p-value. With \code{method="delong"}, \code{"unbiased"} or \code{"ml"} and a
   two-sided alternative, it is the interval of \code{\link[=confint.roc]{confint}} with
   \code{scale="auc"}, without truncation; with the bootstrap,
   \code{confint} takes the percentiles instead.
@@ -457,6 +460,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   covariance of two curves is computed from the placements of the
   patients in both (Zhou and Gatsonis, 1996, p. 1690).
 
+  With \code{method="unbiased"}, the processing is that of
+  \code{method="delong"} with the unbiased variances and covariance of
+  Tcheuko \emph{et al.} (2016) (see \code{\link{var}} and
+  \code{\link[=cov.roc]{cov}}).
+
   With \code{method="ml"}, the variances \eqn{V^r}{V^r} and
   \eqn{V^s}{V^s} of the AUC of the two curves are computed as described in
   \code{\link{var}}, and the Wald statistic
@@ -521,7 +529,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \code{method="bootstrap"}, \var{S} is the covariance matrix of the
   (partial) AUCs of the \code{boot.n} bootstrap replicates, so that the
   test of two curves is the bootstrap test above. Unpaired curves are
-  independent: with \code{method="delong"} and \code{"ml"} \var{S}
+  independent: with \code{method="delong"}, \code{"unbiased"} and \code{"ml"} \var{S}
   only holds their variances, and with \code{method="bootstrap"} each
   curve is resampled separately. With one contrast,
   \deqn{
@@ -601,8 +609,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 \value{
   A list of class "htest" with following content:
   \item{p.value}{the p-value of the test.}
-  \item{statistic}{the value of the Z (\code{method="delong"}, paired
-    curves or one curve, and \code{method="ml"}), D (\code{method="delong"} with unpaired curves,
+  \item{statistic}{the value of the Z (\code{method="delong"} and
+    \code{"unbiased"}, paired curves or one curve, and
+    \code{method="ml"}), D (\code{method="delong"} and \code{"unbiased"}
+    with unpaired curves,
     \code{method="bootstrap"}, \code{"sensitivity"} and
     \code{"specificity"}), E (\code{method="venkatraman"}) or X-squared
     (\code{method="metz.kronman"}) statistics.
@@ -725,6 +735,12 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   for Comparing the Areas Under Correlated Receiver Operating
   Characteristic Curves''. \emph{IEEE Signal Processing Letters}
   \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Lucas Tcheuko, Brandon Gallas and Frank Samuelson (2016) ``Using
+  ANOVA/random-effects variance estimates to compute a two-sample
+  U-statistic of order (1,1) estimate of variance''. \emph{Journal of
+  Statistical Theory and Practice} \bold{10}, 87--99. DOI:
+  \doi{10.1080/15598608.2015.1077759}.
 
   E. S. Venkatraman and Colin B. Begg (1996) ``A distribution-free
   procedure for comparing receiver operating characteristic curves from

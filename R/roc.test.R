@@ -194,7 +194,7 @@ roc.test.smooth.roc <- function(roc1, roc2, ...) {
 # Test of contrasts of the (partial) AUCs of k ROC curves: DeLong et al.
 # (1988) p. 841, with the DeLong, bootstrap or ML covariance matrix; or of
 # the binormal parameters of k unpaired curves (Metz and Kronman, 1980)
-roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap", "ml", "metz.kronman"),
+roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap", "ml", "metz.kronman", "unbiased"),
                           alternative = c("two.sided", "less", "greater", "equivalence"),
                           mu = NULL, paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                           progress = getOption("pROCProgress", interactive()),
@@ -217,7 +217,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   scale <- ifelse(vapply(x$rocs, `[[`, logical(1), "percent"), 100, 1)
   x$rocs <- lapply(x$rocs, roc_test_unpercent)
   x$curves <- lapply(x$curves, roc_test_unpercent)
-  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml", "metz.kronman"))
+  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml", "metz.kronman", "unbiased"))
   if (method == "metz.kronman") {
     roc_test_stop_if_no_metz_kronman(x$curves, x$paired, any(vapply(x$rocs, function(roc) has.partial.auc(roc$auc), logical(1))), alternative, mu)
   }
@@ -258,6 +258,8 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
       sprintf("Wald test for %d %sbinormal ROC curves", k, if (x$paired) "correlated " else "")
     } else if (method == "metz.kronman") {
       sprintf("Metz and Kronman's test for %d binormal ROC curves", k)
+    } else if (method == "unbiased") {
+      sprintf("Test for %d %sROC curves with the unbiased variance", k, if (x$paired) "correlated " else "")
     } else {
       sprintf(
         "%s test for %d %s%s curves", if (method == "delong") "DeLong's" else "Bootstrap", k,
@@ -289,7 +291,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     # named as in roc.test.roc; 'mu' on the scale of the first curve, as the CI
     htest$null.value <- roc_test_null_value(mu, 0, sprintf("contrast of %ss", labels$area))
     htest <- roc_test_normal(
-      htest, if (method == "ml" || (method == "delong" && x$paired)) "Z" else "D",
+      htest, if (method == "ml" || (method %in% c("delong", "unbiased") && x$paired)) "Z" else "D",
       tested$d, tested$sd, if (!is.null(mu)) mu / scale[1], conf.level
     )
     htest$conf.int <- htest$conf.int * scale[1]
@@ -423,7 +425,7 @@ roc_test_auc_name <- function(auc, name, smooth = FALSE) {
 }
 
 roc.test.roc <- function(roc1, roc2,
-                         method = c("delong", "bootstrap", "venkatraman", "sensitivity", "specificity", "ml", "metz.kronman"),
+                         method = c("delong", "bootstrap", "venkatraman", "sensitivity", "specificity", "ml", "metz.kronman", "unbiased"),
                          sensitivity = NULL, specificity = NULL,
                          alternative = c("two.sided", "less", "greater", "equivalence"),
                          mu = NULL,
@@ -470,12 +472,12 @@ roc.test.roc <- function(roc1, roc2,
       }
     } else {
       method <- match.arg(method)
-      if (method == "delong") {
+      if (method %in% c("delong", "unbiased")) {
         if (has.partial.auc(roc1$auc)) {
-          stop(roc_utils_no_delong("partial AUC"))
+          stop(roc_utils_no_delong("partial AUC", method))
         }
         if (smooth) {
-          stop(roc_utils_no_delong("smoothed ROCs"))
+          stop(roc_utils_no_delong("smoothed ROCs", method))
         }
       } else if (method == "ml") {
         roc_utils_stop_if_no_ml(roc1)
@@ -576,15 +578,18 @@ roc.test.roc <- function(roc1, roc2,
     }
   } else {
     method <- match.arg(method)
-    if (method == "delong") {
+    if (method %in% c("delong", "unbiased")) {
       if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
-        stop(roc_utils_no_delong("partial AUC"))
+        stop(roc_utils_no_delong("partial AUC", method))
       }
       if (smooth1 || smooth2) {
-        stop(roc_utils_no_delong("smoothed ROCs"))
+        stop(roc_utils_no_delong("smoothed ROCs", method))
+      }
+      if (method == "unbiased" && paired) {
+        delong_stop_if_partially_paired(pairing)
       }
       if (roc1$direction != roc2$direction) {
-        warning("DeLong's method should not be applied to ROC curves with a different direction.")
+        warning(sprintf("%s should not be applied to ROC curves with a different direction.", roc_utils_delong_name(method)))
       }
     } else if (method == "venkatraman") {
       roc_test_stop_if_mu(mu, "Venkatraman's test")
@@ -668,6 +673,11 @@ roc.test.roc <- function(roc1, roc2,
       htest$method <- "DeLong's test for two ROC curves"
     }
     htest <- roc_test_normal(htest, if (paired) "Z" else "D", delong.calcs$d, delong.calcs$sig, mu, conf.level)
+  } else if (method == "unbiased") {
+    roc_test_check_conf_level(conf.level)
+    calcs <- delong_unbiased_calculations(roc1, roc2, paired)
+    htest$method <- sprintf("Test for two %sROC curves with the unbiased variance", if (paired) "correlated " else "")
+    htest <- roc_test_normal(htest, if (paired) "Z" else "D", calcs$d, calcs$sig, mu, conf.level)
   } else if (method == "ml") {
     roc_test_check_conf_level(conf.level)
     if (paired) {
@@ -943,6 +953,7 @@ roc_test_one_curve <- function(roc1, method, alternative, mu, boot.n, boot.strat
     alternative = alternative,
     method = switch(method,
       delong = "DeLong's test for one ROC curve",
+      unbiased = "Test for one ROC curve with the unbiased variance",
       bootstrap = "Bootstrap test for one ROC curve",
       ml = "Wald test for one binormal ROC curve"
     ),

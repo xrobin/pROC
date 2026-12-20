@@ -1035,7 +1035,7 @@ test_that("Metz and Kronman's test of a list of curves is refused where it does 
   # not in cov
   expect_error(
     cov(list(s1, s2), method = "metz.kronman"),
-    "Only method = \"delong\", \"bootstrap\" and \"ml\" are available for a list of ROC curves.",
+    "Only method = \"delong\", \"bootstrap\", \"ml\" and \"unbiased\" are available for a list of ROC curves.",
     fixed = TRUE
   )
 })

@@ -63,14 +63,14 @@ cov.list <- function(x, ...) {
   cov_roc_list(x, ...)
 }
 
-cov_roc_list <- function(rocs, method = c("delong", "bootstrap", "ml"),
+cov_roc_list <- function(rocs, method = c("delong", "bootstrap", "ml", "unbiased"),
                          boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                          progress = getOption("pROCProgress", interactive()),
                          paired = NULL, cl = NULL, paired.na.action = na.pass, ...) {
   chkDots(...)
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   x <- roc_utils_list_rocs(rocs, paired, "the covariance of", paired.na.action)
-  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml"))
+  method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml", "unbiased"))
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
     warning("cov() of ROC curves with AUC == 1 is always 0 and can be misleading.")
   }
@@ -86,7 +86,7 @@ cov_roc_list <- function(rocs, method = c("delong", "bootstrap", "ml"),
 }
 
 cov.roc <- function(roc1, roc2,
-                    method = c("delong", "bootstrap", "obuchowski", "ml"),
+                    method = c("delong", "bootstrap", "obuchowski", "ml", "unbiased"),
                     reuse.auc = TRUE,
                     boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                     progress = getOption("pROCProgress", interactive()),
@@ -173,15 +173,18 @@ cov.roc <- function(roc1, roc2,
       method <- "delong"
     }
   } else {
-    if (method == "delong") {
+    if (method %in% c("delong", "unbiased")) {
       if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
-        stop(roc_utils_no_delong("partial AUC"))
+        stop(roc_utils_no_delong("partial AUC", method))
       }
       if (smooth1 || smooth2) {
-        stop(roc_utils_no_delong("smoothed ROCs"))
+        stop(roc_utils_no_delong("smoothed ROCs", method))
+      }
+      if (method == "unbiased") {
+        delong_stop_if_partially_paired(attr(rocs.are.paired, "pairing"))
       }
       if (roc1$direction != roc2$direction) {
-        warning("DeLong's method should not be applied to ROC curves with a different direction.")
+        warning(sprintf("%s should not be applied to ROC curves with a different direction.", roc_utils_delong_name(method)))
       }
     } else if (method == "obuchowski") {
       roc_utils_stop_if_weighted(roc1, "Obuchowski method")
@@ -214,6 +217,8 @@ cov.roc <- function(roc1, roc2,
   scale <- ifelse(roc1$percent, 100, 1) * ifelse(roc2$percent, 100, 1)
   if (method == "delong") {
     cov <- delong.cov(list(roc1, roc2), factor = FALSE, pairing = attr(rocs.are.paired, "pairing"))$S[1, 2] * scale
+  } else if (method == "unbiased") {
+    cov <- delong_unbiased_cov(list(roc1, roc2))$S[1, 2] * scale
   } else if (method == "obuchowski") {
     cov <- cov_roc_obuchowski(roc_utils_unpercent(roc1), roc_utils_unpercent(roc2)) / length(roc1$cases) * scale
   } else if (method == "ml") {

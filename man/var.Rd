@@ -18,7 +18,7 @@
 var(...)
 \S3method{var}{default}(...)
 \S3method{var}{auc}(auc, ...)
-\S3method{var}{roc}(roc, method=c("delong", "bootstrap", "obuchowski", "ml"),
+\S3method{var}{roc}(roc, method=c("delong", "bootstrap", "obuchowski", "ml", "unbiased"),
 boot.n = 2000, boot.stratified = TRUE, reuse.auc=TRUE, 
 progress = getOption("pROCProgress", interactive()), parallel=FALSE, cl = NULL, ...)
 \S3method{var}{smooth.roc}(smooth.roc, ...)
@@ -38,7 +38,8 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
     \code{\link{aupr}} or \code{\link{auprg}} function.
   }
   \item{method}{the method to use, either \dQuote{delong},
-    \dQuote{bootstrap}, \dQuote{obuchowski} or \dQuote{ml}. The first letter is
+    \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml} or
+    \dQuote{unbiased}. The first letter is
     sufficient. If omitted, the appropriate method is selected as
     explained in details.
   }
@@ -87,8 +88,9 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
 \details{
   The \code{var} function computes the variance of the AUC of a ROC
   curve. It is typically called with the \link{roc} object of
-  interest. Four methods are available: \dQuote{delong},
-  \dQuote{bootstrap}, \dQuote{obuchowski} and \dQuote{ml} (see \dQuote{Computational
+  interest. Five methods are available: \dQuote{delong},
+  \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml} and
+  \dQuote{unbiased} (see \dQuote{Computational
   details} section below).
 
   The default is to use \dQuote{delong} method except for with
@@ -96,8 +98,8 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   of curves smoothed with \code{method="binormal"} or \code{"proper"}
   uses \dQuote{ml}; partial AUC, other smoothed curves and curves with
   observation weights use \dQuote{bootstrap}.
-  Using \dQuote{delong} for partial AUC and smoothed ROCs is not
-  supported, nor \dQuote{ml} for anything else than the full AUC of
+  Using \dQuote{delong} or \dQuote{unbiased} for partial AUC and smoothed
+  ROCs is not supported, nor \dQuote{ml} for anything else than the full AUC of
   binormal and proper smoothed curves.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
@@ -142,6 +144,16 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   With \code{method="delong"}, the processing is done as described in
   Hanley and Hajian-Tilaki (1997) using the algorithm by Sun and Xu (2014).
 
+  With \code{method="unbiased"}, the variance is the unbiased estimate of
+  Tcheuko et al. (2016), Equation 7 (p. 90). The AUC is a two-sample
+  U-statistic; DeLong's variance is biased high by the residual
+  (interaction) variance of the case-control comparisons divided by the
+  product of the numbers of cases and controls (section 6, p. 92), which
+  this estimate subtracts. The bias matters in small samples only. Like
+  \dQuote{delong}, it needs the full AUC of an empirical curve without
+  observation weights. Its computation time grows with the product of the
+  numbers of cases and controls.
+
   With \code{method="obuchowski"}, the processing is done as described
   in Obuchowski and McClish (1997), Table 1 and Equation 4, p. 1530--1531. The
   formulas of Table 1 are used as published. The binormal parameters
@@ -181,7 +193,8 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   \eqn{A} and \eqn{B} depend only on the ranks of the predictor,
   a monotone transformation of it does not change the variance.
 
-  \dQuote{delong} and \dQuote{bootstrap} methods make no such assumption.
+  \dQuote{delong}, \dQuote{unbiased} and \dQuote{bootstrap} methods make no
+  such assumption.
 }
 
 \value{
@@ -199,7 +212,7 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   \code{boot.stratified=TRUE}.
   
   When the ROC curve has an \code{\link{auc}} of 1 (or 100\%), the variance will always be null.
-  This is true for the \dQuote{delong}, \dQuote{bootstrap} and \dQuote{ml} methods that can
+  This is true for the \dQuote{delong}, \dQuote{unbiased}, \dQuote{bootstrap} and \dQuote{ml} methods that can
   not properly assess the variance in this case. This result is misleading, as the variance is of course not null.
   A \code{\link{warning}} will be displayed to inform of this condition, and of the misleading output.
 }
@@ -208,7 +221,7 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   If the ROC curve was smoothed with numeric \code{density.controls}
   and \code{density.cases}, an error is issued.
 
-  If \code{method="delong"} and the AUC specification specifies a
+  If \code{method="delong"} or \code{"unbiased"} and the AUC specification specifies a
   partial AUC, or the ROC curve is smoothed, an error is issued. The same
   applies to \code{method="obuchowski"} with a smoothed curve or with
   \code{partial.auc.focus="sensitivity"}, and to \code{method="ml"}
@@ -249,6 +262,12 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   for Comparing the Areas Under Correlated Receiver Operating
   Characteristic Curves''. \emph{IEEE Signal Processing Letters}
   \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Lucas Tcheuko, Brandon Gallas and Frank Samuelson (2016) ``Using
+  ANOVA/random-effects variance estimates to compute a two-sample
+  U-statistic of order (1,1) estimate of variance''. \emph{Journal of
+  Statistical Theory and Practice} \bold{10}, 87--99. DOI:
+  \doi{10.1080/15598608.2015.1077759}.
 }
 
 \seealso{
@@ -265,6 +284,8 @@ var(roc1)
 
 # Obuchowski
 var(roc1, method = "obuchowski")
+# Without the small-sample bias of DeLong's
+var(roc1, method = "unbiased")
 
 # From an AUC, without smoothing
 var(auc(roc1))

@@ -121,7 +121,7 @@
     methods depend on the interval:
     \describe{
       \item{\dQuote{auc}}{\dQuote{delong} or \dQuote{bootstrap}, and
-        \dQuote{ml} except for multiclass curves and AUCs. By default, as
+        \dQuote{ml} and \dQuote{unbiased} except for multiclass curves and AUCs. By default, as
         described in \sQuote{Areas under the ROC curve}.}
       \item{\dQuote{aupr} and \dQuote{auprg}}{\dQuote{bootstrap} only.}
       \item{\dQuote{parameters}}{\dQuote{ml} only.}
@@ -160,7 +160,7 @@
     for an upper confidence bound only. See \sQuote{One-sided intervals}.
   }
   \item{scale}{the scale on which the normal interval of the AUC with
-    \code{method="delong"} and \code{"ml"} is computed: \dQuote{auc},
+    \code{method="delong"}, \code{"unbiased"} and \code{"ml"} is computed: \dQuote{auc},
     the AUC itself, or \dQuote{logit}, the logit of the AUC. See
     \sQuote{Areas under the ROC curve}. Ignored with
     \code{method="bootstrap"}, with a warning. The default will change
@@ -235,13 +235,15 @@
   \dQuote{ml}; partial AUCs, other smoothed curves and curves with
   observation weights use \dQuote{bootstrap}. \dQuote{delong} is an
   error with a partial AUC, and smoothed curves are bootstrapped instead,
-  with a warning. \dQuote{ml} is an error for anything else than the full
-  AUC of binormal and proper smoothed curves.
+  with a warning. \dQuote{unbiased} is an error with a partial AUC, a
+  smoothed curve or observation weights, and \dQuote{ml} for anything
+  else than the full AUC of binormal and proper smoothed curves.
 
   With \code{method="delong"}, the variance of the AUC is computed as
   defined by DeLong \emph{et al.} (1988) using the algorithm by Sun and
-  Xu (2014). With \code{method="ml"}, the variance of the AUC is
-  computed as described in \code{\link{var}}. With both methods, the
+  Xu (2014). With \code{method="unbiased"} (Tcheuko \emph{et al.}, 2016)
+  and \code{method="ml"}, the variance of the AUC is computed as
+  described in \code{\link{var}}. With these methods, the
   interval is a normal interval computed from this variance on the scale
   given by \code{scale}:
   \describe{
@@ -513,6 +515,12 @@
   for Comparing the Areas Under Correlated Receiver Operating
   Characteristic Curves''. \emph{IEEE Signal Processing Letters}
   \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Lucas Tcheuko, Brandon Gallas and Frank Samuelson (2016) ``Using
+  ANOVA/random-effects variance estimates to compute a two-sample
+  U-statistic of order (1,1) estimate of variance''. \emph{Journal of
+  Statistical Theory and Practice} \bold{10}, 87--99. DOI:
+  \doi{10.1080/15598608.2015.1077759}.
 
   Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2011) ``pROC: an open-source package for R and S+ to analyze and
