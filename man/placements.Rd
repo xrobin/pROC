@@ -48,7 +48,7 @@ placements(x, ...)
   With a list, the curves are paired as in \code{\link{cov}(x, paired =
   TRUE)}, keeping the patients that only some curves hold (partially
   paired curves). Curves built from \code{controls} and \code{cases}
-  are paired on the order of their observations, with a warning. For
+  are paired on the order of their observations. For
   curves that hold the same patients, the DeLong covariance matrix of
   the AUCs is the sum of the covariance matrices of the placements of
   the cases and of the controls, each divided by its number of rows

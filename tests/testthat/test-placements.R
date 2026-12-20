@@ -67,14 +67,12 @@ test_that("placements of curves from controls and cases", {
   expect_equal(p$placement, c(1, 2 / 3, 1 / 2, 1, 1))
 })
 
-test_that("placements of curves from controls and cases are paired with a warning", {
-  skip_on_cran()
+test_that("placements of curves from controls and cases are paired on their order", {
   r1 <- roc(controls = c(1, 3), cases = c(2, 5, 6), quiet = TRUE)
   r2 <- roc(controls = c(4, 1), cases = c(3, 5, 2), quiet = TRUE)
-  expect_warning(p <- placements(list(r1, r2)), "same patients in the same order")
+  expect_silent(p <- placements(list(r1, r2)))
   expect_equal(p$placement.2, placements(r2)$placement)
   expect_equal(unname(cov(as.matrix(p[p$status == "case", 3:4])) / 3 + cov(as.matrix(p[p$status == "control", 3:4])) / 2), cov(list(r1, r2), paired = TRUE))
-  expect_silent(placements(list(r1)))
 })
 
 test_that("placements refuse what DeLong refuses", {
