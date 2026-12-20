@@ -18,7 +18,8 @@
 var(...)
 \S3method{var}{default}(...)
 \S3method{var}{auc}(auc, ...)
-\S3method{var}{roc}(roc, method=c("delong", "bootstrap", "obuchowski", "ml", "unbiased"),
+\S3method{var}{roc}(roc, method=c("delong", "bootstrap", "obuchowski", "ml",
+"unbiased", "hanley.mcneil", "hanley.mcneil.exp"),
 boot.n = 2000, boot.stratified = TRUE, reuse.auc=TRUE, 
 progress = getOption("pROCProgress", interactive()), parallel=FALSE, cl = NULL, ...)
 \S3method{var}{smooth.roc}(smooth.roc, ...)
@@ -38,10 +39,11 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
     \code{\link{aupr}} or \code{\link{auprg}} function.
   }
   \item{method}{the method to use, either \dQuote{delong},
-    \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml} or
-    \dQuote{unbiased}. The first letter is
-    sufficient. If omitted, the appropriate method is selected as
-    explained in details.
+    \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml},
+    \dQuote{unbiased}, \dQuote{hanley.mcneil} or
+    \dQuote{hanley.mcneil.exp}. Unambiguous abbreviations are accepted.
+    If omitted, the appropriate method is selected as explained in
+    details.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the
@@ -88,10 +90,11 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
 \details{
   The \code{var} function computes the variance of the AUC of a ROC
   curve. It is typically called with the \link{roc} object of
-  interest. Five methods are available: \dQuote{delong},
-  \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml} and
-  \dQuote{unbiased} (see \dQuote{Computational
-  details} section below).
+  interest. Seven methods are available: \dQuote{delong},
+  \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml},
+  \dQuote{unbiased}, \dQuote{hanley.mcneil} and
+  \dQuote{hanley.mcneil.exp} (see \dQuote{Computational details}
+  section below).
 
   The default is to use \dQuote{delong} method except for with
   partial AUC, smoothed curves and curves with observation weights. The full AUC
@@ -171,6 +174,24 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   \code{cov(roc, roc, method="obuchowski")}. To analyse an observed curve,
   use \dQuote{delong}, or \dQuote{ml} on a binormal smoothed curve.
 
+  With \code{method="hanley.mcneil"} and \code{"hanley.mcneil.exp"}, the
+  variance is that of Formula 1 of Hanley and McNeil (1982, p. 32):
+  \deqn{\frac{\theta(1-\theta) + (n_A-1)(Q_1-\theta^2) + (n_N-1)(Q_2-\theta^2)}{n_A n_N}}{(theta (1 - theta) + (nA - 1) (Q1 - theta^2) + (nN - 1) (Q2 - theta^2)) / (nA nN)}
+  where \eqn{n_A}{nA} and \eqn{n_N}{nN} are the numbers of cases and
+  controls, \eqn{Q_1}{Q1} is the probability that two cases both rank
+  above one control and \eqn{Q_2}{Q2} that one case ranks above two
+  controls. With \code{method="hanley.mcneil"}, \eqn{\theta}{theta}
+  is the AUC, and \eqn{Q_1}{Q1} and \eqn{Q_2}{Q2} are counted from the
+  observations as in Table II (p. 31): a case tied with a control counts
+  \eqn{1/2}, and in \eqn{Q_1}{Q1} and \eqn{Q_2}{Q2} a triplet whose
+  first two observations are both tied with the third counts \eqn{1/3}.
+  With \code{method="hanley.mcneil.exp"}, they are computed from the AUC
+  \eqn{\theta}{theta} of the curve with Equation 2 (p. 33, and footnote 4):
+  \eqn{Q_1 = \theta/(2-\theta)}{Q1 = theta / (2 - theta)} and
+  \eqn{Q_2 = 2\theta^2/(1+\theta)}{Q2 = 2 theta^2 / (1 + theta)}.
+  Both methods are only available for the full AUC of curves that are not
+  smoothed and have no observation weights.
+
   With \code{method="ml"}, the variance is that of the AUC of the
   maximum-likelihood fit of the smoothed curve, by the delta method, from
   the inverse of the expected (Fisher) information matrix of the fit at
@@ -197,8 +218,14 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   \eqn{A} and \eqn{B} depend only on the ranks of the predictor,
   a monotone transformation of it does not change the variance.
 
-  \dQuote{delong}, \dQuote{unbiased} and \dQuote{bootstrap} methods make no
-  such assumption.
+  The \dQuote{hanley.mcneil.exp} method assumes that some monotone
+  transformation of the predictor follows negative exponential
+  distributions in controls and cases (Hanley and McNeil, 1982, p. 33),
+  that is that the ROC curve is \eqn{Se = (1 - Sp)^{(1 -
+  \theta)/\theta}}{Se = (1 - Sp)^((1 - theta) / theta)}.
+
+  \dQuote{delong}, \dQuote{unbiased}, \dQuote{bootstrap} and
+  \dQuote{hanley.mcneil} methods make no such assumption.
 }
 
 \value{
@@ -216,7 +243,8 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   \code{boot.stratified=TRUE}.
   
   When the ROC curve has an \code{\link{auc}} of 1 (or 100\%), the variance will always be null.
-  This is true for the \dQuote{delong}, \dQuote{unbiased}, \dQuote{bootstrap} and \dQuote{ml} methods that can
+  This is true for the \dQuote{delong}, \dQuote{unbiased}, \dQuote{bootstrap}, \dQuote{ml},
+  \dQuote{hanley.mcneil} and \dQuote{hanley.mcneil.exp} methods that can
   not properly assess the variance in this case. This result is misleading, as the variance is of course not null.
   A \code{\link{warning}} will be displayed to inform of this condition, and of the misleading output.
 }
@@ -230,7 +258,9 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   applies to \code{method="obuchowski"} with a smoothed curve or with
   \code{partial.auc.focus="sensitivity"}, and to \code{method="ml"}
   with a partial AUC or a curve that was not smoothed with
-  \code{method="binormal"} or \code{"proper"}.
+  \code{method="binormal"} or \code{"proper"}, and to
+  \code{method="hanley.mcneil"} and \code{"hanley.mcneil.exp"} with a
+  partial AUC, a smoothed curve or observation weights.
 }
 
 \references{
@@ -244,6 +274,11 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   confidence intervals---rating-method data''. \emph{Journal of
   Mathematical Psychology} \bold{6}, 487--496. DOI:
   \doi{10.1016/0022-2496(69)90019-4}.
+
+  James A. Hanley and Barbara J. McNeil (1982) ``The meaning and use of
+  the area under a receiver operating characteristic (ROC) curve''.
+  \emph{Radiology} \bold{143}, 29--36. DOI:
+  \doi{10.1148/radiology.143.1.7063747}.
 
   James A. Hanley and Karim O. Hajian-Tilaki (1997) ``Sampling
   variability of nonparametric estimates of the areas under receiver
@@ -290,6 +325,10 @@ var(roc1)
 var(roc1, method = "obuchowski")
 # Without the small-sample bias of DeLong's
 var(roc1, method = "unbiased")
+
+# Hanley and McNeil, from the data or with the exponential model
+var(roc1, method = "hanley.mcneil")
+var(roc1, method = "hanley.mcneil.exp")
 
 # From an AUC, without smoothing
 var(auc(roc1))

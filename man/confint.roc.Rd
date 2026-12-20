@@ -121,7 +121,8 @@
     methods depend on the interval:
     \describe{
       \item{\dQuote{auc}}{\dQuote{delong} or \dQuote{bootstrap}, and
-        \dQuote{ml} and \dQuote{unbiased} except for multiclass curves and AUCs. By default, as
+        \dQuote{ml}, \dQuote{unbiased}, \dQuote{hanley.mcneil} and \dQuote{hanley.mcneil.exp}
+        except for multiclass curves and AUCs. By default, as
         described in \sQuote{Areas under the ROC curve}.}
       \item{\dQuote{aupr} and \dQuote{auprg}}{\dQuote{bootstrap} only.}
       \item{\dQuote{parameters}}{\dQuote{ml} only.}
@@ -160,7 +161,8 @@
     for an upper confidence bound only. See \sQuote{One-sided intervals}.
   }
   \item{scale}{the scale on which the normal interval of the AUC with
-    \code{method="delong"}, \code{"unbiased"} and \code{"ml"} is computed: \dQuote{auc},
+    \code{method="delong"}, \code{"unbiased"}, \code{"ml"}, \code{"hanley.mcneil"} and
+    \code{"hanley.mcneil.exp"} is computed: \dQuote{auc},
     the AUC itself, or \dQuote{logit}, the logit of the AUC. See
     \sQuote{Areas under the ROC curve}. Ignored with
     \code{method="bootstrap"}, with a warning. The default will change
@@ -238,18 +240,22 @@
   with smoothed curves, \dQuote{delong} bootstraps instead, with a
   warning, and \dQuote{unbiased} is an error. \dQuote{ml} is an error for
   anything else than the full AUC of binormal and proper smoothed curves.
+  \dQuote{hanley.mcneil} and \dQuote{hanley.mcneil.exp} are an error for
+  anything else than the full AUC of curves that are not smoothed and have
+  no observation weights.
 
   With \code{method="delong"}, the variance of the AUC is computed as
   defined by DeLong \emph{et al.} (1988) using the algorithm by Sun and
-  Xu (2014). With \code{method="unbiased"} (Tcheuko \emph{et al.}, 2016)
-  and \code{method="ml"}, the variance of the AUC is computed as
-  described in \code{\link{var}}. With these methods, the
+  Xu (2014). With \code{method="unbiased"} (Tcheuko \emph{et al.}, 2016),
+  \code{"ml"}, \code{"hanley.mcneil"} and \code{"hanley.mcneil.exp"},
+  the variance of the AUC is computed as described in \code{\link{var}}.
+  With these methods, the
   interval is a normal interval computed from this variance on the scale
   given by \code{scale}:
   \describe{
     \item{\code{scale="auc"}}{the standard interval
       \eqn{AUC \pm z \sqrt{V}}{AUC +/- z sqrt(V)} (Efron and Tibshirani,
-      1993, p. 154, Eq. 12.5), with \code{\link{qnorm}}. Its bounds can
+      1993, p. 154, Eq. 12.5; Hanley and McNeil, 1982, p. 34), with \code{\link{qnorm}}. Its bounds can
       go beyond 0 or 1, and are then truncated.}
     \item{\code{scale="logit"}}{a normal interval on the logit scale,
       back-transformed to the AUC scale (Pepe, 2003, p. 107). It is
@@ -497,6 +503,11 @@
   Tom Fawcett (2006) ``An introduction to ROC analysis''. \emph{Pattern
     Recognition Letters} \bold{27}, 861--874. DOI:
   \doi{10.1016/j.patrec.2005.10.010}.
+
+  James A. Hanley and Barbara J. McNeil (1982) ``The meaning and use of
+  the area under a receiver operating characteristic (ROC) curve''.
+  \emph{Radiology} \bold{143}, 29--36. DOI:
+  \doi{10.1148/radiology.143.1.7063747}.
 
   Sofus A. Macskassy and Foster Provost (2004) ``Confidence bands for ROC
   curves: methods and an empirical study''. \emph{Proceedings of the

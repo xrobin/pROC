@@ -19,7 +19,8 @@ power.roc.test(...)
 \S3method{power.roc.test}{roc}(roc1, roc2, sig.level = 0.05, 
 power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided",
 "equivalence"), mu = NULL, reuse.auc=TRUE,
-method = c("delong", "bootstrap", "obuchowski", "ml"),
+method = c("delong", "bootstrap", "obuchowski", "ml", "hanley.mcneil",
+"hanley.mcneil.exp"),
 paired = NULL, ncontrols = NULL, ncases = NULL,
 paired.na.action = na.pass, ...)
 \S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)
@@ -27,7 +28,8 @@ paired.na.action = na.pass, ...)
 # One ROC curve with a given AUC:
 \S3method{power.roc.test}{numeric}(auc = NULL, ncontrols = NULL, 
 ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, 
-alternative = c("two.sided", "one.sided"), mu = NULL, ...)
+alternative = c("two.sided", "one.sided"), mu = NULL,
+method = c("obuchowski", "hanley.mcneil.exp"), ...)
 # Two ROC curves with the given parameters:
 \S3method{power.roc.test}{list}(parslist, ncontrols = NULL, 
 ncases = NULL, sig.level = 0.05, power = NULL,  kappa = 1, 
@@ -83,7 +85,7 @@ alternative = c("two.sided", "one.sided"), ...)
     expected balance between control and case observations. Must be
     positive. Only for sample size determination, that is to determine
     \code{ncontrols} and \code{ncases}, or one of them from the other.
-    The bootstrap and ML variances
+    The bootstrap, ML and \dQuote{hanley.mcneil} variances
     are those of the balance of the curves, with a warning if
     \code{kappa} differs.
   }
@@ -97,7 +99,7 @@ alternative = c("two.sided", "one.sided"), ...)
     curve its value without discrimination. With
     \code{alternative="equivalence"}, the equivalence bounds, as in
     \code{\link{roc.test}}. Not available with
-    \code{method="obuchowski"} or without a ROC curve. See the
+    \code{method="obuchowski"} or \code{"hanley.mcneil.exp"}, or without a ROC curve. See the
     \dQuote{Non-inferiority and equivalence} section.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
@@ -108,13 +110,18 @@ alternative = c("two.sided", "one.sided"), ...)
   }
   \item{method}{the method to compute \link[=var.roc]{variance} and
     \link[=cov.roc]{covariance}, either \dQuote{delong},
-    \dQuote{bootstrap}, \dQuote{obuchowski} or \dQuote{ml}. The first
-    letter is sufficient. See
+    \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml},
+    \dQuote{hanley.mcneil} or \dQuote{hanley.mcneil.exp}. Unambiguous
+    abbreviations are accepted. See
     \code{\link{var}} and \code{\link{cov}} documentations for more
     details, and the \dQuote{One ROC curve power calculation} section
-    for \dQuote{obuchowski} with one curve. The \dQuote{unbiased} method
+    for \dQuote{obuchowski} and \dQuote{hanley.mcneil.exp} with one
+    curve. The Hanley and McNeil methods are only available for one
+    curve or two unpaired curves. The \dQuote{unbiased} method
     of \code{\link{var}} is not available: its variance is not
     proportional to the inverse of the number of cases.
+    Without a ROC curve, the variance of the AUC, either
+    \dQuote{obuchowski} (default) or \dQuote{hanley.mcneil.exp}.
   }
   \item{paired}{\code{NULL} (default) to detect pairing with
     \code{\link{are.paired}}, \code{TRUE} to require curves that can be
@@ -156,6 +163,14 @@ alternative = c("two.sided", "one.sided"), ...)
   Without a ROC curve, or with \code{method="obuchowski"}, the formula
   by Obuchowski \emph{et al.}, 2004 (formulas 2 and 3, p. 1123) is used.
   It uses only the AUC and the number of patients, for the full AUC.
+  With \code{method="hanley.mcneil.exp"}, the same formula uses instead the
+  variance of Formula 1 with Equation 2 of Hanley and McNeil (1982, pp.
+  32--33) for large samples, as \eqn{V} in their Equation 3 (p. 35): with
+  \eqn{\kappa}{kappa} controls per case, \code{ncases} times the
+  variance is \eqn{(Q_2 - \theta^2) + (Q_1 - \theta^2)/\kappa}{(Q2 -
+  theta^2) + (Q1 - theta^2) / kappa}, where \eqn{\theta}{theta} is the AUC
+  (0.5 under the null hypothesis) and \eqn{Q_1}{Q1} and \eqn{Q_2}{Q2} are
+  those of \code{\link[=var.roc]{var}}.
   AUC is optimized by \code{\link{uniroot}} while \code{sig.level}
   and \code{power} are solved as quadratic equations.
 
@@ -225,7 +240,12 @@ alternative = c("two.sided", "one.sided"), ...)
   curves is used for both the significance and the power terms, and
   with \code{method="obuchowski"} the variance under the null
   hypothesis uses the binormal parameters of \code{roc1} for both
-  curves.
+  curves. \code{method="hanley.mcneil"} is as \code{"delong"}.
+  With \code{method="hanley.mcneil.exp"}, the variances are those for
+  large samples of the \dQuote{One ROC curve power calculation}
+  section, and that under the null hypothesis uses the AUC of
+  \code{roc1} for both curves, as Equation 3 of Hanley and McNeil (1982,
+  p. 35).
 
   The curves can have different numbers of cases and controls, although
   Obuchowski and McClish (1997) assume equal numbers: the power
@@ -276,8 +296,9 @@ alternative = c("two.sided", "one.sided"), ...)
   with \code{\link{uniroot}}. There is no sample size (\code{NaN})
   unless \eqn{d}{d} lies within the bounds.
 
-  \code{method="obuchowski"} is not available: its variance under the
-  null hypothesis is that of curves with the same AUC.
+  \code{method="obuchowski"} and \code{"hanley.mcneil.exp"} are not
+  available: their variance under the null hypothesis is that of curves
+  with the same AUC.
 }
 
 \section{AUC specification}{
@@ -299,7 +320,8 @@ alternative = c("two.sided", "one.sided"), ...)
   An object of class \code{power.htest} (such as that given by
   \code{\link{power.t.test}}) with the supplied and computed values.
   Its \code{method} names the test of \code{\link{roc.test}} whose
-  power is computed, or Obuchowski's method.
+  power is computed, or Obuchowski's method, or Hanley and McNeil's
+  method with the exponential model (\code{method="hanley.mcneil.exp"}).
 }
 
 \section{Acknowledgements}{
@@ -317,6 +339,11 @@ alternative = c("two.sided", "one.sided"), ...)
   ``Comparing the areas under two or more correlated receiver operating
   characteristic curves: a nonparametric approach''. \emph{Biometrics}
   \bold{44}, 837--845. DOI: \doi{10.2307/2531595}.
+
+  James A. Hanley and Barbara J. McNeil (1982) ``The meaning and use of
+  the area under a receiver operating characteristic (ROC) curve''.
+  \emph{Radiology} \bold{143}, 29--36. DOI:
+  \doi{10.1148/radiology.143.1.7063747}.
 
   Sin-Ho Jung (2024) ``Sample size calculation for comparing two ROC
   curves''. \emph{Pharmaceutical Statistics} \bold{23}, 557--569. DOI:

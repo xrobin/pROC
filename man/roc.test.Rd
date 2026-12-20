@@ -30,7 +30,8 @@
 \usage{
 # roc.test(...)
 \S3method{roc.test}{roc}(roc1, roc2, method=c("delong", "bootstrap",
-"venkatraman", "sensitivity", "specificity", "ml", "metz.kronman", "unbiased"),
+"venkatraman", "sensitivity", "specificity", "ml", "metz.kronman",
+"unbiased", "hanley.mcneil", "hanley.mcneil.exp"),
 sensitivity = NULL,
 specificity = NULL, alternative = c("two.sided", "less", "greater",
 "equivalence"), mu = NULL, paired=NULL, reuse.auc=TRUE, boot.n=2000,
@@ -120,9 +121,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   }
   \item{method}{the method to use, either \dQuote{delong},
     \dQuote{bootstrap}, \dQuote{venkatraman}, \dQuote{sensitivity},
-    \dQuote{specificity}, \dQuote{ml}, \dQuote{metz.kronman} or
-    \dQuote{unbiased}. It can be abbreviated, as long as it is not
-    ambiguous (\dQuote{s} and \dQuote{m} are not sufficient). If omitted, the
+    \dQuote{specificity}, \dQuote{ml}, \dQuote{metz.kronman},
+    \dQuote{unbiased}, \dQuote{hanley.mcneil} or \dQuote{hanley.mcneil.exp}. It can be abbreviated, as long as it is not
+    ambiguous (\dQuote{s}, \dQuote{m} and \dQuote{h} are not sufficient). If omitted, the
 	appropriate method is selected as explained in details.
   }
   \item{sensitivity, specificity}{if \code{method="sensitivity"} or
@@ -229,13 +230,14 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   more, or a single one (see the \dQuote{Test of one ROC curve}
   section).
 
-  The \dQuote{delong}, \dQuote{unbiased}, \dQuote{bootstrap} and
-  \dQuote{ml} methods test the AUC, \dQuote{venkatraman} and
+  The \dQuote{delong}, \dQuote{unbiased}, \dQuote{bootstrap},
+  \dQuote{ml}, \dQuote{hanley.mcneil} and \dQuote{hanley.mcneil.exp}
+  methods test the AUC, \dQuote{venkatraman} and
   \dQuote{metz.kronman} the ROC curves themselves, and
   \dQuote{sensitivity} and \dQuote{specificity} one point of the curves
   (see the \dQuote{Computation details} section below). Only the first
-  four and \dQuote{metz.kronman} are available for one curve and for a
-  list of curves.
+  six and \dQuote{metz.kronman} are available for one curve, and only
+  the first four and \dQuote{metz.kronman} for a list of curves.
 
   If \code{method} is not provided, it is the first that applies of:
   \enumerate{
@@ -257,7 +259,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   binormal or proper smoothed curves if they are unpaired, and of two
   binormal smoothed curves if they are paired. \dQuote{metz.kronman} only
   supports curves smoothed with \code{method="binormal"}, unpaired if
-  there are several.
+  there are several. \dQuote{hanley.mcneil} and
+  \dQuote{hanley.mcneil.exp} only support the full AUC of unpaired
+  curves that are not smoothed and have no observation weights.
   \dQuote{delong}, \dQuote{unbiased} and
   \dQuote{venkatraman} ignore the \code{direction} of the curves: with
   different directions the comparison is spurious (a warning is issued
@@ -312,7 +316,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   }
   is compared to the normal distribution (DeLong \emph{et al.}, 1988,
   p. 841, with \dQuote{delong} and \dQuote{unbiased}; Dorfman and Alf, 1969, p. 493--494, with
-  \dQuote{ml}). It is named \var{D} with \code{method="bootstrap"}.
+  \dQuote{ml}; Hanley and McNeil, 1982, p. 34, with \dQuote{hanley.mcneil}
+  and \dQuote{hanley.mcneil.exp}). It is named \var{D} with \code{method="bootstrap"}.
   \eqn{\theta_0}{\theta0} is 0.5 (50 with \code{percent=TRUE}), or for a
   partial AUC the area under the diagonal in the same region (0.5 if
   \code{partial.auc.correct=TRUE}), unless \code{mu} is given. The contrasts of a list of curves
@@ -338,7 +343,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 
   \code{conf.int} is the confidence interval of \eqn{\theta},
   \eqn{\theta \pm z \sqrt{S}}{\theta +/- z sqrt(S)}, so that it agrees
-  with the p-value. With \code{method="delong"}, \code{"unbiased"} or \code{"ml"} and a
+  with the p-value. With \code{method="delong"}, \code{"unbiased"}, \code{"ml"},
+  \code{"hanley.mcneil"} or \code{"hanley.mcneil.exp"} and a
   two-sided alternative, it is the interval of \code{\link[=confint.roc]{confint}} with
   \code{scale="auc"}, without truncation; with the bootstrap,
   \code{confint} takes the percentiles instead.
@@ -455,6 +461,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     D=(\theta^r - \theta^s) / sqrt(S^r + S^s)
   }
   is compared to the normal distribution (Hanley and McNeil, 1983).
+  With \code{method="hanley.mcneil"} and \code{"hanley.mcneil.exp"}, the
+  same statistic, named \var{Z}, uses the variances of
+  \code{\link[=var.roc]{var}} with these methods (Hanley and McNeil, 1982,
+  Formula 1; Hanley and McNeil, 1983, Equations 1 and 3 with
+  \eqn{r = 0}).
   With different missing values in paired curves, the AUC and the
   variance of each curve are those of all its observations, and the
   covariance of two curves is computed from the placements of the
@@ -612,9 +623,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   A list of class "htest" with following content:
   \item{p.value}{the p-value of the test.}
   \item{statistic}{the value of the Z (\code{method="delong"} and
-    \code{"unbiased"}, paired curves or one curve, and
-    \code{method="ml"}), D (\code{method="delong"} and \code{"unbiased"}
-    with unpaired curves,
+    \code{"unbiased"}, paired curves or one curve, \code{method="ml"},
+    \code{"hanley.mcneil"} and \code{"hanley.mcneil.exp"}), D
+    (\code{method="delong"} and \code{"unbiased"} with unpaired curves,
     \code{method="bootstrap"}, \code{"sensitivity"} and
     \code{"specificity"}), E (\code{method="venkatraman"}) or X-squared
     (\code{method="metz.kronman"}) statistics.

@@ -55,7 +55,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   roc_utils_match_best_method(best.method)
   roc_utils_check_best_weights(best.weights)
   if (!is.null(method)) {
-    method <- match.arg(method, c("delong", "bootstrap", "ml", "unbiased", "clopper.pearson", "wilson"))
+    method <- match.arg(method, c("delong", "bootstrap", "ml", "unbiased", "hanley.mcneil", "hanley.mcneil.exp", "clopper.pearson", "wilson"))
   }
   area <- if (inherits(object, "auc")) object else auc(object)
   curve <- roc_utils_curve_of_area(area)
