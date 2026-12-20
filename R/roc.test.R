@@ -203,10 +203,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   alternative <- match.arg(alternative)
   mu <- roc_test_check_mu(mu, alternative)
   roc_test_check_conf_level(conf.level)
-  if (!missing(method) && !is.null(method)) {
-    method <- match.arg(method)
-  }
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, !missing(method) && roc_utils_is_unbiased(method))
   data.name <- deparse1(substitute(rocs))
   if (length(rocs) == 1) {
     stop("At least 2 ROC curves are required. Use roc.test(roc) to test a single curve.")

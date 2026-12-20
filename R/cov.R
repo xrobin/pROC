@@ -68,10 +68,7 @@ cov_roc_list <- function(rocs, method = c("delong", "bootstrap", "ml", "unbiased
                          progress = getOption("pROCProgress", interactive()),
                          paired = NULL, cl = NULL, paired.na.action = NULL, ...) {
   chkDots(...)
-  if (!missing(method) && !is.null(method)) {
-    method <- match.arg(method)
-  }
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, !missing(method) && roc_utils_is_unbiased(method))
   x <- roc_utils_list_rocs(rocs, paired, "the covariance of", paired.na.action)
   method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml", "unbiased"))
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {

@@ -401,6 +401,12 @@ roc_utils_check_paired_na_action <- function(paired.na.action, unbiased = FALSE)
   })
 }
 
+# Whether 'method', as given to a list method before roc_utils_list_method
+# checks it, is the unbiased method (an abbreviation of "unbiased")
+roc_utils_is_unbiased <- function(method) {
+  is.character(method) && length(method) == 1 && !is.na(method) && nzchar(method) && startsWith("unbiased", method)
+}
+
 # 'paired' as TRUE, FALSE or NULL
 roc_utils_check_paired <- function(paired) {
   if (!is.null(paired) && (length(paired) != 1 || is.na(as.logical(paired)))) {
