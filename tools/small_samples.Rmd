@@ -18,11 +18,11 @@ knitr::opts_chunk$set(
 
 # Bias of the variance of the AUC in small samples
 
-This report reproduces Figure 1 of Tcheuko et al. (2016), the bias of
-estimates of the variance of the AUC, with the bootstrap added. It writes
-`vignettes/small_samples.png`, the figure of the FAQ entry "My sample is small.
-Can I use ROC analysis?". It is maintainer-only: knit it from the package root
-with the version of pROC to check installed:
+This report reproduces Figure 1 of Tcheuko et al. (2016, p. 92) with pROC:
+the bias of the variance of the AUC estimated by `var()` with
+`method = "unbiased"`, `"delong"` and `"hanley.mcneil"`. It writes
+`vignettes/small_samples.png`. It is maintainer-only: knit it from the package
+root with the version of pROC to check installed:
 
 ```{r, eval = FALSE}
 rmarkdown::render("tools/small_samples.Rmd")
@@ -30,56 +30,39 @@ rmarkdown::render("tools/small_samples.Rmd")
 rmarkdown::render("tools/small_samples.Rmd", params = list(cores = 1))
 ```
 
-It takes about an hour on 4 cores.
+It takes about 15 minutes on 4 cores. The simulation is cached: delete
+`tools/small_samples_cache` to run it again.
 
 ## Design
 
-As in Tcheuko et al. (2016, Figure 1), the controls and the cases are drawn
-from N(0, 1) and N(1.47, 1), or from exponential distributions of rates 5.1
-and 0.9, with 1.5 times as many controls as cases. For each pooled sample size,
-`r format(params$datasets, big.mark = ",")` datasets are simulated. The true
-variance of the AUC is the variance of their AUCs, and the bias of an estimate
-is its mean minus the true variance, relative to the true variance.
+As in Tcheuko et al. (2016, section 7.1, p. 92), the cases are drawn from
+N(1.47, 1) and the controls from N(0, 1), or the cases from an exponential
+distribution of rate 0.9 and the controls of rate 5.1, both with an AUC of
+about 0.85. There are n = 3m/2 controls for m cases, and the pooled sample size
+n + m is between 5 and 60: here the multiples of 5, where n and m are whole
+numbers. For each size, `r format(params$datasets, big.mark = ",")` datasets
+are simulated. The true variance of the AUC is the variance of their AUCs, and
+the bias of an estimate is its mean minus the true variance, in percent of the
+true variance.
 
-The estimates are those of `var()`: `"delong"`, `"unbiased"`,
-`"hanley.mcneil"` and `"hanley.mcneil.exp"`. The bootstrap is the stratified
-bootstrap of `var(method = "bootstrap")` with an infinite number of
-replicates: the exact variance of the AUC when the controls and the cases are
-resampled with replacement. With $X_{ij}$ the kernel of control $i$ and case
-$j$ (1, 0.5 or 0), $g$ its mean, and $R_i$ and $C_j$ its means by control and
-by case, it is
-
-$$\frac{1}{n} \overline{(R_i - g)^2} + \frac{1}{m} \overline{(C_j - g)^2} +
-\frac{1}{nm} \overline{(X_{ij} - R_i - C_j + g)^2}.$$
+The paper's "Hanley variance" is `method = "hanley.mcneil"`, with Q1 and Q2
+counted from the data: `"hanley.mcneil.exp"` (Q1 and Q2 of the exponential
+model) is far from it, e.g. at 50 in the normal panel (see the table below).
 
 The grey band is the 95% Monte Carlo error of the bias (delta method), the
 largest of the methods at each size. Most of it comes from the true variance,
-which all the methods share: their curves move up and down together within
+which all the methods share: their points move up and down together within
 the band. A bias inside the band cannot be told from 0.
 
 ```{r simulation, cache = TRUE, cache.extra = params}
 library(pROC)
 library(parallel)
 
-bootstrap_variance <- function(controls, cases) {
-  X <- outer(controls, cases, function(x, y) (sign(y - x) + 1) / 2)
-  g <- mean(X)
-  R <- rowMeans(X)
-  C <- colMeans(X)
-  mean((R - g)^2) / length(controls) + mean((C - g)^2) / length(cases) +
-    mean((X - outer(R, C, "+") + g)^2) / length(X)
-}
+methods <- c("unbiased", "delong", "hanley.mcneil", "hanley.mcneil.exp")
 
 estimates <- function(controls, cases) {
   r <- roc(controls = controls, cases = cases, direction = "<", quiet = TRUE)
-  c(
-    auc = as.numeric(r$auc),
-    delong = var(r, method = "delong"),
-    unbiased = var(r, method = "unbiased"),
-    hanley.mcneil = var(r, method = "hanley.mcneil"),
-    hanley.mcneil.exp = var(r, method = "hanley.mcneil.exp"),
-    bootstrap = bootstrap_variance(controls, cases)
-  )
+  c(auc = as.numeric(r$auc), vapply(methods, function(method) var(r, method = method), 0))
 }
 
 distributions <- list(
@@ -123,49 +106,41 @@ results <- do.call(rbind, results)
 ## Results
 
 ```{r figure}
-methods <- list(
-  bootstrap = list(label = "Bootstrap (stratified, boot.n = \u221e)", col = "#00b894", lwd = 5, pch = NA),
-  hanley.mcneil = list(label = "Hanley-McNeil (Q1, Q2 from the data)", col = "#191919", lwd = 0, pch = 1),
-  hanley.mcneil.exp = list(label = "Hanley-McNeil (exponential Q1, Q2)", col = "#ee7fac", lwd = 2, pch = 15),
-  delong = list(label = "DeLong", col = "#f47230", lwd = 2, pch = 17),
-  unbiased = list(label = "Unbiased (Tcheuko et al.)", col = "#257de0", lwd = 2, pch = 16)
+# The symbols of the paper
+styles <- list(
+  unbiased = list(label = "Unbiased variance", pch = 1),
+  delong = list(label = "DeLong variance", pch = 8),
+  hanley.mcneil = list(label = "Hanley variance", pch = 17)
 )
-titles <- c(normal = "Normal: N(1.47, 1) vs N(0, 1)", exponential = "Exponential: rate 0.9 vs 5.1")
+titles <- c(normal = "Normal", exponential = "Exponential")
 
 draw <- function() {
-  par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.6, 0.8), oma = c(5.2, 0, 2.2, 0), las = 1,
-      col.axis = "#666666", fg = "#999999")
-  ylim <- range(results$bias, 1.96 * results$se, -1.96 * results$se)
+  par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2, 0.8), oma = c(1.4, 0, 0, 0), las = 1)
+  shown <- results[results$method %in% names(styles), ]
+  ylim <- range(shown$bias, 1.96 * shown$se, -1.96 * shown$se)
   for (distribution in names(titles)) {
-    d <- results[results$distribution == distribution, ]
-    plot(NA, xlim = range(d$N), ylim = ylim, xlab = "Pooled sample size (1.5 controls per case)",
-         ylab = "Bias (%)", main = titles[[distribution]], font.main = 1, cex.main = 1, col.lab = "#191919")
-    abline(h = seq(-100, 100, 10), col = "#eeeeee")
-    abline(h = 0, col = "#999999", lty = 2)
-    # The Monte Carlo error first, in the background: the largest of the methods
+    d <- shown[shown$distribution == distribution, ]
+    plot(NA, xlim = c(5, 60), ylim = ylim, xlab = "Pooled sample size", ylab = "Bias %",
+         main = titles[[distribution]], font.main = 1)
+    # The Monte Carlo error first, in the background
     error <- 1.96 * tapply(d$se, d$N, max)
     sizes <- as.numeric(names(error))
     polygon(c(sizes, rev(sizes)), c(error, -rev(error)), col = "#e3e3e3", border = NA)
-    # Then the curves, the widest first
-    for (method in names(methods)) {
+    abline(h = 0, col = "#999999", lty = 2)
+    box()
+    for (method in names(styles)) {
       s <- d[d$method == method, ]
-      style <- methods[[method]]
-      if (style$lwd > 0) lines(s$N, s$bias, col = style$col, lwd = style$lwd)
-      if (!is.na(style$pch)) points(s$N, s$bias, col = style$col, pch = style$pch)
+      points(s$N, s$bias, pch = styles[[method]]$pch)
     }
+    legend("topright", vapply(styles, `[[`, "", "label"), pch = vapply(styles, `[[`, 0, "pch"),
+           bg = "white", cex = 0.85)
   }
-  mtext("Bias of estimates of the variance of the AUC", outer = TRUE, line = 0.6, font = 2, col = "#191919")
-  par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
-  plot.new()
-  legend("bottom", vapply(methods, `[[`, "", "label"), col = vapply(methods, `[[`, "", "col"),
-         pch = vapply(methods, `[[`, 0, "pch"), lty = ifelse(vapply(methods, `[[`, 0, "lwd") > 0, 1, 0),
-         lwd = pmax(vapply(methods, `[[`, 0, "lwd"), 1), ncol = 3, bty = "n", cex = 0.85,
-         inset = c(0, 0.04), text.col = "#191919")
   mtext(sprintf("%s simulated datasets per size. Grey band: 95%% Monte Carlo error of the bias.",
-                format(params$datasets, big.mark = ",")), side = 1, line = -1.2, cex = 0.7, col = "#666666")
+                format(params$datasets, big.mark = ",")), side = 1, outer = TRUE, line = 0.2,
+        cex = 0.75, col = "#666666")
 }
 
-png("../vignettes/small_samples.png", width = 1100, height = 560, res = 110)
+png("../vignettes/small_samples.png", width = 1000, height = 480, res = 110)
 draw()
 invisible(dev.off())
 knitr::include_graphics("../vignettes/small_samples.png")
@@ -175,9 +150,6 @@ knitr::include_graphics("../vignettes/small_samples.png")
 knitr::kable(reshape(results[c("distribution", "N", "method", "bias")], idvar = c("distribution", "N"),
                      timevar = "method", direction = "wide"), digits = 1, row.names = FALSE)
 ```
-
-Without ties, `"hanley.mcneil"` and the bootstrap are the same plug-in
-estimate, and their curves coincide.
 
 ## Reference
 
