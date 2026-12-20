@@ -37,8 +37,10 @@ rmarkdown::render("tools/small_samples.Rmd", params = list(cores = 1))
 The bootstrap takes most of the time: about 0.3 seconds per dataset with
 `boot.n = 2000`, that is about 200 hours of CPU for the
 `r format(params$datasets, big.mark = ",")` datasets of the 24 sizes. The
-simulation is cached for its parameters: delete `tools/small_samples_cache` to
-run it again.
+simulation is cached for `datasets` and `boot.n` (not `cores`): knit again with
+the same values to redraw the figure without it, or delete
+`tools/small_samples_cache` to run it again. Its results are also written to
+`tools/small_samples_<datasets>_<boot.n>.csv`.
 
 ## Design
 
@@ -68,7 +70,7 @@ methods share: their points move up and down together. The figure shows it as
 a band for the bootstrap, whose estimates also vary with the random
 resampling.
 
-```{r simulation, cache = TRUE, cache.extra = params}
+```{r simulation, cache = TRUE, cache.extra = params[c("datasets", "boot.n")]}
 library(pROC)
 library(parallel)
 
@@ -111,6 +113,8 @@ for (distribution in names(distributions)) {
     res <- do.call(cbind, mclapply(chunks, function(k) {
       replicate(k, do.call(estimates, distributions[[distribution]](n, m)))
     }, mc.cores = params$cores))
+    # Progress on the console, not in the report
+    cat(format(Sys.time()), distribution, N, "\n", file = stderr())
     b <- relative_bias(res)
     results[[length(results) + 1]] <- data.frame(
       distribution = distribution, N = N, controls = n, cases = m,
@@ -119,6 +123,7 @@ for (distribution in names(distributions)) {
   }
 }
 results <- do.call(rbind, results)
+write.csv(results, sprintf("small_samples_%d_%d.csv", params$datasets, params$boot.n), row.names = FALSE)
 ```
 
 ## Results
