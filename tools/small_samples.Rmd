@@ -1,0 +1,188 @@
+---
+output:
+    github_document:
+        toc: false
+params:
+    datasets: 100000
+    cores: 4
+---
+
+<!-- small_samples.md is generated from small_samples.Rmd. Please edit that file -->
+
+```{r, echo = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+# Bias of the variance of the AUC in small samples
+
+This report reproduces Figure 1 of Tcheuko et al. (2016), the bias of
+estimates of the variance of the AUC, with the bootstrap added. It writes
+`vignettes/small_samples.png`, the figure of the FAQ entry "My sample is small.
+Can I use ROC analysis?". It is maintainer-only: knit it from the package root
+with the version of pROC to check installed:
+
+```{r, eval = FALSE}
+rmarkdown::render("tools/small_samples.Rmd")
+# or on one core (Windows):
+rmarkdown::render("tools/small_samples.Rmd", params = list(cores = 1))
+```
+
+It takes about an hour on 4 cores.
+
+## Design
+
+As in Tcheuko et al. (2016, Figure 1), the controls and the cases are drawn
+from N(0, 1) and N(1.47, 1), or from exponential distributions of rates 5.1
+and 0.9, with 1.5 times as many controls as cases. For each pooled sample size,
+`r format(params$datasets, big.mark = ",")` datasets are simulated. The true
+variance of the AUC is the variance of their AUCs, and the bias of an estimate
+is its mean minus the true variance, relative to the true variance.
+
+The estimates are those of `var()`: `"delong"`, `"unbiased"`,
+`"hanley.mcneil"` and `"hanley.mcneil.exp"`. The bootstrap is the stratified
+bootstrap of `var(method = "bootstrap")` with an infinite number of
+replicates: the exact variance of the AUC when the controls and the cases are
+resampled with replacement. With $X_{ij}$ the kernel of control $i$ and case
+$j$ (1, 0.5 or 0), $g$ its mean, and $R_i$ and $C_j$ its means by control and
+by case, it is
+
+$$\frac{1}{n} \overline{(R_i - g)^2} + \frac{1}{m} \overline{(C_j - g)^2} +
+\frac{1}{nm} \overline{(X_{ij} - R_i - C_j + g)^2}.$$
+
+The grey band is the 95% Monte Carlo error of the bias (delta method), the
+largest of the methods at each size. Most of it comes from the true variance,
+which all the methods share: their curves move up and down together within
+the band. A bias inside the band cannot be told from 0.
+
+```{r simulation, cache = TRUE, cache.extra = params}
+library(pROC)
+library(parallel)
+
+bootstrap_variance <- function(controls, cases) {
+  X <- outer(controls, cases, function(x, y) (sign(y - x) + 1) / 2)
+  g <- mean(X)
+  R <- rowMeans(X)
+  C <- colMeans(X)
+  mean((R - g)^2) / length(controls) + mean((C - g)^2) / length(cases) +
+    mean((X - outer(R, C, "+") + g)^2) / length(X)
+}
+
+estimates <- function(controls, cases) {
+  r <- roc(controls = controls, cases = cases, direction = "<", quiet = TRUE)
+  c(
+    auc = as.numeric(r$auc),
+    delong = var(r, method = "delong"),
+    unbiased = var(r, method = "unbiased"),
+    hanley.mcneil = var(r, method = "hanley.mcneil"),
+    hanley.mcneil.exp = var(r, method = "hanley.mcneil.exp"),
+    bootstrap = bootstrap_variance(controls, cases)
+  )
+}
+
+distributions <- list(
+  normal = function(n, m) list(controls = rnorm(n), cases = rnorm(m, 1.47)),
+  exponential = function(n, m) list(controls = rexp(n, 5.1), cases = rexp(m, 0.9))
+)
+
+# The relative bias of each estimate and its standard error: the
+# influence of each dataset on mean(v) / var(auc) - 1
+relative_bias <- function(res) {
+  auc <- res["auc", ]
+  true <- var(auc)
+  t(apply(res[-1, , drop = FALSE], 1, function(v) {
+    ratio <- mean(v) / true
+    influence <- (v - mean(v)) / true - ratio * ((auc - mean(auc))^2 - true) / true
+    c(bias = 100 * (ratio - 1), se = 100 * sd(influence) / sqrt(length(v)))
+  }))
+}
+
+RNGkind("L'Ecuyer-CMRG")
+set.seed(2016)
+chunks <- rep(params$datasets %/% params$cores, params$cores)
+results <- list()
+for (distribution in names(distributions)) {
+  for (N in seq(5, 60, 5)) {
+    m <- N / 2.5
+    n <- N - m
+    res <- do.call(cbind, mclapply(chunks, function(k) {
+      replicate(k, do.call(estimates, distributions[[distribution]](n, m)))
+    }, mc.cores = params$cores))
+    b <- relative_bias(res)
+    results[[length(results) + 1]] <- data.frame(
+      distribution = distribution, N = N, controls = n, cases = m,
+      method = rownames(b), b
+    )
+  }
+}
+results <- do.call(rbind, results)
+```
+
+## Results
+
+```{r figure}
+methods <- list(
+  bootstrap = list(label = "Bootstrap (stratified, boot.n = \u221e)", col = "#00b894", lwd = 5, pch = NA),
+  hanley.mcneil = list(label = "Hanley-McNeil (Q1, Q2 from the data)", col = "#191919", lwd = 0, pch = 1),
+  hanley.mcneil.exp = list(label = "Hanley-McNeil (exponential Q1, Q2)", col = "#ee7fac", lwd = 2, pch = 15),
+  delong = list(label = "DeLong", col = "#f47230", lwd = 2, pch = 17),
+  unbiased = list(label = "Unbiased (Tcheuko et al.)", col = "#257de0", lwd = 2, pch = 16)
+)
+titles <- c(normal = "Normal: N(1.47, 1) vs N(0, 1)", exponential = "Exponential: rate 0.9 vs 5.1")
+
+draw <- function() {
+  par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2.6, 0.8), oma = c(5.2, 0, 2.2, 0), las = 1,
+      col.axis = "#666666", fg = "#999999")
+  ylim <- range(results$bias, 1.96 * results$se, -1.96 * results$se)
+  for (distribution in names(titles)) {
+    d <- results[results$distribution == distribution, ]
+    plot(NA, xlim = range(d$N), ylim = ylim, xlab = "Pooled sample size (1.5 controls per case)",
+         ylab = "Bias (%)", main = titles[[distribution]], font.main = 1, cex.main = 1, col.lab = "#191919")
+    abline(h = seq(-100, 100, 10), col = "#eeeeee")
+    abline(h = 0, col = "#999999", lty = 2)
+    # The Monte Carlo error first, in the background: the largest of the methods
+    error <- 1.96 * tapply(d$se, d$N, max)
+    sizes <- as.numeric(names(error))
+    polygon(c(sizes, rev(sizes)), c(error, -rev(error)), col = "#e3e3e3", border = NA)
+    # Then the curves, the widest first
+    for (method in names(methods)) {
+      s <- d[d$method == method, ]
+      style <- methods[[method]]
+      if (style$lwd > 0) lines(s$N, s$bias, col = style$col, lwd = style$lwd)
+      if (!is.na(style$pch)) points(s$N, s$bias, col = style$col, pch = style$pch)
+    }
+  }
+  mtext("Bias of estimates of the variance of the AUC", outer = TRUE, line = 0.6, font = 2, col = "#191919")
+  par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
+  plot.new()
+  legend("bottom", vapply(methods, `[[`, "", "label"), col = vapply(methods, `[[`, "", "col"),
+         pch = vapply(methods, `[[`, 0, "pch"), lty = ifelse(vapply(methods, `[[`, 0, "lwd") > 0, 1, 0),
+         lwd = pmax(vapply(methods, `[[`, 0, "lwd"), 1), ncol = 3, bty = "n", cex = 0.85,
+         inset = c(0, 0.04), text.col = "#191919")
+  mtext(sprintf("%s simulated datasets per size. Grey band: 95%% Monte Carlo error of the bias.",
+                format(params$datasets, big.mark = ",")), side = 1, line = -1.2, cex = 0.7, col = "#666666")
+}
+
+png("../vignettes/small_samples.png", width = 1100, height = 560, res = 110)
+draw()
+invisible(dev.off())
+knitr::include_graphics("../vignettes/small_samples.png")
+```
+
+```{r table}
+knitr::kable(reshape(results[c("distribution", "N", "method", "bias")], idvar = c("distribution", "N"),
+                     timevar = "method", direction = "wide"), digits = 1, row.names = FALSE)
+```
+
+Without ties, `"hanley.mcneil"` and the bootstrap are the same plug-in
+estimate, and their curves coincide.
+
+## Reference
+
+Lucas Tcheuko, Brandon Gallas and Frank Samuelson (2016) "Using
+ANOVA/random-effects variance estimates to compute a two-sample U-statistic of
+order (1,1) estimate of variance". *Journal of Statistical Theory and Practice*
+**10**, 87--99. DOI:
+[10.1080/15598608.2015.1077759](https://doi.org/10.1080/15598608.2015.1077759).

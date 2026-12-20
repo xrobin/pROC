@@ -23,3 +23,4 @@ Rplots.pdf
 slurm-*.out
 /pROC_*.tar.gz
 .sandbox-state/
+tools/*_cache/
