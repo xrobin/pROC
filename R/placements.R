@@ -20,7 +20,9 @@ placements <- function(x, ...) {
 }
 
 placements.roc <- function(x, ...) {
-  chkDots(...)
+  if (...length() > 0) {
+    return(placements_table(list(x, ...), c("'x'", sprintf("'..%d'", seq_len(...length())))))
+  }
   table <- placements_table(list(x), "'x'")
   curve <- if (inherits(x, "auc")) attr(x, "roc") else x
   structure(
@@ -72,7 +74,7 @@ placements_table <- function(x, what) {
   for (j in seq_along(curves)[-1]) {
     for (i in seq_len(j - 1)) {
       if (!roc_utils_can_pair(curves[[i]], curves[[j]], given.only = FALSE)) {
-        stop(sprintf("ROC curves %d and %d of 'x' are not paired.", i, j), call. = FALSE)
+        stop(sprintf("ROC curves %d and %d are not paired.", i, j), call. = FALSE)
       }
     }
   }

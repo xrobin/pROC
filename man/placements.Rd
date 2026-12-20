@@ -25,7 +25,10 @@ placements(x, ...)
     its full \dQuote{auc} object from the \code{\link{auc}} function, or
     a list of these, which must be paired.
   }
-  \item{\dots}{ignored, with a warning.}
+  \item{\dots}{for \dQuote{roc} and \dQuote{auc} objects, more of
+    them: \code{placements(x, \dots)} is the same as
+    \code{placements(list(x, \dots))}. Ignored, with a warning, for a
+    list.}
 }
 
 \details{

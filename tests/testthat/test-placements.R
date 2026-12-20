@@ -42,6 +42,11 @@ test_that("placements of paired curves give the DeLong covariance", {
   expect_equal(unname(S), cov(list(r.s100b, r.wfns, r.ndka), paired = TRUE))
 })
 
+test_that("placements of several curves given in '...'", {
+  expect_identical(placements(r.s100b, auc(r.wfns)), placements(list(r.s100b, auc(r.wfns))))
+  expect_named(placements(r.s100b, wfns = r.wfns), c("observation", "status", "placement.1", "wfns"))
+})
+
 test_that("placements of partially paired curves keep every patient", {
   s100b <- aSAH$s100b
   s100b[1:10] <- NA
@@ -89,7 +94,9 @@ test_that("placements refuse what DeLong refuses", {
   expect_named(placements(setNames(list(r.s100b, r.wfns), c("a", NA))), c("observation", "status", "a", "placement.2"))
   expect_named(placements(list(status = r.s100b, status = r.wfns)), c("observation", "status", "status.1", "status.2"))
   expect_error(placements(smooth(r.ndka)), "no applicable method")
-  expect_warning(placements(r.s100b, foo = 1), "foo")
+  expect_error(placements(r.s100b, foo = 1), "'..1' must be")
+  expect_warning(placements(list(r.s100b), foo = 1), "foo")
+  expect_error(placements(r.s100b, smooth(r.ndka)), "'..1'")
   # The full curve of a curve holding a partial AUC
   expect_equal(attr(placements(r.s100b.partial), "auc"), as.numeric(auc(r.s100b)))
 })
