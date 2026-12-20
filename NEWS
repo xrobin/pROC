@@ -44,6 +44,7 @@
     - 'confint' and 'ci.auc' compute the DeLong and ML CIs of the AUC on the logit scale with 'scale = "logit"' (the default will change from "auc" to "logit" in pROC 1.21)
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)
     - 'roc.test' and 'cov' take a list of more than two ROC curves (issue #12)
+    - Added 'delong_placements' (issue #254)
     - 'roc.test' tests a single ROC curve (issue #39)
     - 'roc.test' and 'power.roc.test' test against a null value 'mu' (non-inferiority) and equivalence with 'alternative = "equivalence"' (issue #240)
     - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, takes 'ncases' and 'ncontrols' with ROC curves, and names the test in its title
