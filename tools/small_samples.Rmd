@@ -4,6 +4,7 @@ output:
         toc: false
 params:
     datasets: 100000
+    boot.n: 2000
     cores: 4
 ---
 
@@ -20,18 +21,24 @@ knitr::opts_chunk$set(
 
 This report reproduces Figure 1 of Tcheuko et al. (2016, p. 92) with pROC:
 the bias of the variance of the AUC estimated by `var()` with
-`method = "unbiased"`, `"delong"` and `"hanley.mcneil"`. It writes
+`method = "unbiased"`, `"delong"` and `"hanley.mcneil"`, with the bootstrap
+(`method = "bootstrap"`) added. It writes
 `vignettes/small_samples.png`. It is maintainer-only: knit it from the package
 root with the version of pROC to check installed:
 
 ```{r, eval = FALSE}
-rmarkdown::render("tools/small_samples.Rmd")
+rmarkdown::render("tools/small_samples.Rmd", params = list(cores = 10))
+# a preview, in a few minutes:
+rmarkdown::render("tools/small_samples.Rmd", params = list(datasets = 1000, boot.n = 200))
 # or on one core (Windows):
 rmarkdown::render("tools/small_samples.Rmd", params = list(cores = 1))
 ```
 
-It takes about 15 minutes on 4 cores. The simulation is cached: delete
-`tools/small_samples_cache` to run it again.
+The bootstrap takes most of the time: about 0.3 seconds per dataset with
+`boot.n = 2000`, that is about 200 hours of CPU for the
+`r format(params$datasets, big.mark = ",")` datasets of the 24 sizes. The
+simulation is cached for its parameters: delete `tools/small_samples_cache` to
+run it again.
 
 ## Design
 
@@ -41,7 +48,8 @@ distribution of rate 0.9 and the controls of rate 5.1, both with an AUC of
 about 0.85. There are n = 3m/2 controls for m cases, and the pooled sample size
 n + m is between 5 and 60: here the multiples of 5, where n and m are whole
 numbers. For each size, `r format(params$datasets, big.mark = ",")` datasets
-are simulated. The true variance of the AUC is the variance of their AUCs, and
+are simulated, and the bootstrap uses `boot.n = ` `r params$boot.n`
+replicates. The true variance of the AUC is the variance of their AUCs, and
 the bias of an estimate is its mean minus the true variance, in percent of the
 true variance.
 
@@ -49,10 +57,16 @@ The paper's "Hanley variance" is `method = "hanley.mcneil"`, with Q1 and Q2
 counted from the data: `"hanley.mcneil.exp"` (Q1 and Q2 of the exponential
 model) is far from it, e.g. at 50 in the normal panel (see the table below).
 
+With continuous data (no ties), the variance of the stratified bootstrap tends
+to that of `"hanley.mcneil"` as `boot.n` grows: the two sets of points should
+coincide.
+
 The Monte Carlo error of the bias is computed by the delta method from the
 error of the mean estimate and of the true variance, and printed in the table
 below (`se`, in percent). Most of it comes from the true variance, which all the
-methods share: their points move up and down together.
+methods share: their points move up and down together. The figure shows it as
+a band for the bootstrap, whose estimates also vary with the random
+resampling.
 
 ```{r simulation, cache = TRUE, cache.extra = params}
 library(pROC)
@@ -62,7 +76,11 @@ methods <- c("unbiased", "delong", "hanley.mcneil", "hanley.mcneil.exp")
 
 estimates <- function(controls, cases) {
   r <- roc(controls = controls, cases = cases, direction = "<", quiet = TRUE)
-  c(auc = as.numeric(r$auc), vapply(methods, function(method) var(r, method = method), 0))
+  c(
+    auc = as.numeric(r$auc),
+    vapply(methods, function(method) var(r, method = method), 0),
+    bootstrap = var(r, method = "bootstrap", boot.n = params$boot.n, progress = "none")
+  )
 }
 
 distributions <- list(
@@ -84,7 +102,7 @@ relative_bias <- function(res) {
 
 RNGkind("L'Ecuyer-CMRG")
 set.seed(2016)
-chunks <- rep(params$datasets %/% params$cores, params$cores)
+chunks <- lengths(splitIndices(params$datasets, params$cores))
 results <- list()
 for (distribution in names(distributions)) {
   for (N in seq(5, 60, 5)) {
@@ -110,28 +128,39 @@ results <- do.call(rbind, results)
 styles <- list(
   unbiased = list(label = "Unbiased variance", pch = 1),
   delong = list(label = "DeLong variance", pch = 8),
-  hanley.mcneil = list(label = "Hanley variance", pch = 17)
+  hanley.mcneil = list(label = "Hanley variance", pch = 17),
+  bootstrap = list(label = "Bootstrap variance", pch = 5)
 )
+band <- "#c6dbef"
 titles <- c(normal = "Normal", exponential = "Exponential")
 
 draw <- function() {
-  par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2, 0.8), las = 1)
+  par(mfrow = c(1, 2), mar = c(4.2, 4.2, 2, 0.8), oma = c(3, 0, 0, 0), las = 1)
   shown <- results[results$method %in% names(styles), ]
-  ylim <- range(shown$bias)
+  boot <- shown[shown$method == "bootstrap", ]
+  ylim <- range(shown$bias, boot$bias - 1.96 * boot$se, boot$bias + 1.96 * boot$se)
   for (distribution in names(titles)) {
     d <- shown[shown$distribution == distribution, ]
     plot(NA, xlim = c(5, 60), ylim = ylim, xlab = "Pooled sample size", ylab = "Bias %",
          main = titles[[distribution]], font.main = 1)
+    # The 95% Monte Carlo error of the bootstrap first, in the background
+    b <- d[d$method == "bootstrap", ]
+    polygon(c(b$N, rev(b$N)), c(b$bias - 1.96 * b$se, rev(b$bias + 1.96 * b$se)), col = band, border = NA)
+    box()
     for (method in names(styles)) {
       s <- d[d$method == method, ]
       points(s$N, s$bias, pch = styles[[method]]$pch)
     }
-    legend("topright", vapply(styles, `[[`, "", "label"), pch = vapply(styles, `[[`, 0, "pch"),
-           bg = "white", cex = 0.85)
   }
+  # One legend for both panels, below them
+  par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
+  plot.new()
+  legend("bottom", c(vapply(styles, `[[`, "", "label"), "Bootstrap, 95% Monte Carlo error"),
+         pch = c(vapply(styles, `[[`, 0, "pch"), 15), col = c(rep("black", length(styles)), band),
+         pt.cex = c(rep(1, length(styles)), 2), ncol = 3, bty = "n", cex = 0.85)
 }
 
-png("../vignettes/small_samples.png", width = 1000, height = 480, res = 110)
+png("../vignettes/small_samples.png", width = 1000, height = 520, res = 110)
 draw()
 invisible(dev.off())
 knitr::include_graphics("../vignettes/small_samples.png")
