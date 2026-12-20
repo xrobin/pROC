@@ -62,8 +62,9 @@ placements(x, ...)
   For one curve, a \code{data.frame} with a row per observation of the
   curve and the following columns:
   \item{observation}{the index of the observation in the response and
-    predictor given to \code{\link{roc}} (after the \code{na.action} of
-    the formula method), or in \code{c(controls, cases)}.}
+    predictor given to \code{\link{roc}} (in the data after
+    \code{subset} with the formula method), or in
+    \code{c(controls, cases)}.}
   \item{status}{a factor with levels \dQuote{control} and
     \dQuote{case}.}
   \item{predictor}{the value of the predictor.}

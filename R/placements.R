@@ -21,7 +21,7 @@ placements <- function(x, ...) {
 
 placements.roc <- function(x, ...) {
   chkDots(...)
-  table <- placements_table(list(x))
+  table <- placements_table(list(x), "'x'")
   curve <- if (inherits(x, "auc")) attr(x, "roc") else x
   structure(
     data.frame(table[1:2], predictor = curve$original.predictor[table$observation], placement = table[[3]]),
@@ -36,7 +36,7 @@ placements.list <- function(x, ...) {
   if (length(x) == 0) {
     stop("'x' must hold at least one ROC curve.")
   }
-  placements_table(x)
+  placements_table(x, sprintf("element %d of 'x'", seq_along(x)))
 }
 
 # The empirical curve of a curve or full AUC 'x' (the 'what' element of the
@@ -65,9 +65,9 @@ placements_curve <- function(x, what) {
 # cov(paired = TRUE) (roc_utils_pair without removing any patient): a row
 # per patient, with its observation (row of the original response of the
 # first curve that holds it), its status, and its placement in each curve
-# (NA where the curve lacks it). The AUCs in attribute "auc".
-placements_table <- function(x) {
-  what <- if (length(x) == 1) "'x'" else sprintf("element %d of 'x'", seq_along(x))
+# (NA where the curve lacks it). The AUCs in attribute "auc". 'what': how
+# the errors name each curve.
+placements_table <- function(x, what) {
   curves <- mapply(placements_curve, x, what, SIMPLIFY = FALSE)
   for (j in seq_along(curves)[-1]) {
     for (i in seq_len(j - 1)) {
@@ -99,7 +99,8 @@ placements_table <- function(x) {
   if (is.null(columns)) {
     columns <- character(length(x))
   }
-  columns[columns == ""] <- sprintf("placement.%d", seq_along(x))[columns == ""]
+  unnamed <- is.na(columns) | columns == ""
+  columns[unnamed] <- sprintf("placement.%d", seq_along(x))[unnamed]
   colnames(placement) <- columns
   ord <- order(observation)
   table <- data.frame(
