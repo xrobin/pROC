@@ -90,6 +90,93 @@ test_that("ci of the parameters of a binormal fit is the Wald interval of D&A pp
   expect_identical(attributes(ci * 2), list(dim = c(2L, 3L), dimnames = dimnames(ci)))
 })
 
+test_that("the ML variance of a binormal fit is NA where the information is singular", {
+  skip_on_cran()
+  singular <- function(info) pROC:::binormal_singular(info)
+  expect_false(singular(diag(c(1, 1e-5))))
+  expect_true(singular(diag(c(1, 1e-7))))
+  # not positive definite, or not finite
+  expect_true(singular(matrix(c(1, 2, 2, 1), 2)))
+  expect_true(singular(matrix(0, 2, 2)))
+  expect_true(singular(matrix(c(1, NaN, NaN, 1), 2)))
+  expect_true(singular(matrix(c(Inf, 0, 0, 1), 2)))
+  # One point inside the unit square, (0.002, 0.999), and two on its
+  # borders that only the tails of the curve reach: the log-likelihood is
+  # flat along the curves through the point (eigenvalue ratio below 1e-10)
+  k <- c(1, 1000, 2, 0)
+  l <- c(0, 10, 10000, 7)
+  response <- rep(0:1, c(sum(k), sum(l)))
+  x <- c(rep(1:4, k), rep(1:4, l))
+  s <- smooth(roc(response, x, direction = "<", quiet = TRUE))
+  msg <- "The ML variance of the binormal fit is undefined: the log-likelihood is flat in one direction."
+  expect_warning(v <- var(s), msg, fixed = TRUE)
+  expect_true(is.na(v))
+  expect_warning(v <- vcov(s), msg, fixed = TRUE)
+  expect_identical(v, matrix(NA_real_, 2, 2, dimnames = list(c("a", "b"), c("a", "b"))))
+  for (scale in c("auc", "logit")) {
+    expect_warning(ci <- confint(s, "auc", scale = scale), msg, fixed = TRUE)
+    expect_true(all(is.na(c(ci$lower, ci$upper))))
+  }
+  expect_warning(ci <- confint(s, "auc", scale = "logit", sides = "upper"), msg, fixed = TRUE)
+  expect_identical(ci$lower, 0)
+  expect_true(is.na(ci$upper))
+  expect_warning(ci <- confint(s, "parameters"), msg, fixed = TRUE)
+  expect_true(all(is.na(c(ci$lower, ci$upper))))
+  # the tests have no statistic either: of the curve against itself (no
+  # difference), against another curve, and of a list of curves
+  s.other <- smooth(roc(response, c(rep(1:4, c(100, 600, 200, 103)), rep(1:4, c(1000, 3000, 3000, 3017))), direction = "<", quiet = TRUE))
+  for (method in c("ml", "metz.kronman")) {
+    for (s2 in list(s, s.other)) {
+      for (paired in c(FALSE, if (method == "ml") TRUE)) {
+        expect_warning(t <- roc.test(s, s2, method = method, paired = paired), msg, fixed = TRUE)
+        expect_true(is.na(t$statistic), info = paste(method, paired))
+        expect_true(is.na(t$p.value), info = paste(method, paired))
+      }
+    }
+    expect_warning(t <- roc.test(list(s, s.other, smooth(r.s100b)), method = method), msg, fixed = TRUE)
+    expect_true(is.na(t$p.value), info = method)
+  }
+  expect_warning(t <- roc.test(s, method = "metz.kronman"), msg, fixed = TRUE)
+  expect_true(is.na(t$p.value))
+  expect_warning(v <- cov(s, s.other, method = "ml"), msg, fixed = TRUE)
+  expect_true(is.na(v))
+  # power.roc.test warns once: by cov, not again by the pair
+  expect_identical(capture_warnings(p <- power.roc.test(s, s.other, method = "ml")), msg)
+  expect_true(is.na(p$power))
+})
+
+test_that("the ML variance of a binormal fit warns where the information is nearly singular", {
+  skip_on_cran()
+  expect_true(pROC:::binormal_singular(diag(c(1, 1e-5)), pROC:::tolerance_nearly_singular))
+  expect_false(pROC:::binormal_singular(diag(c(1, 1e-3)), pROC:::tolerance_nearly_singular))
+  # An eigenvalue ratio of 1.5e-5, whatever the start of the fit
+  response <- rep(0:1, c(333, 516))
+  x <- c(rep(1:4, c(2, 326, 2, 3)), rep(1:4, c(3, 2, 508, 3)))
+  s <- smooth(roc(response, x, direction = "<", quiet = TRUE))
+  msg <- "The ML variance of the binormal fit is unreliable: the log-likelihood is nearly flat in one direction."
+  expect_warning(v <- var(s), msg, fixed = TRUE)
+  expect_true(is.finite(v) && v > 0)
+  expect_warning(v <- vcov(s), msg, fixed = TRUE)
+  expect_true(all(is.finite(v)) && all(diag(v) > 0))
+  expect_warning(ci <- confint(s, "auc"), msg, fixed = TRUE)
+  expect_true(ci$lower < ci$upper)
+  # the test warns too, once, and has a statistic
+  s.other <- smooth(roc(response, c(rep(1:4, c(100, 150, 50, 33)), rep(1:4, c(50, 150, 150, 166))), direction = "<", quiet = TRUE))
+  expect_identical(capture_warnings(t <- roc.test(s, s.other, method = "ml", paired = FALSE)), msg)
+  expect_true(is.finite(t$statistic))
+  # not a fit with a well conditioned information
+  expect_no_warning(vcov(s.other))
+})
+
+test_that("the expected information of a binormal fit does not overflow with a tiny probability", {
+  # the first category of the cases has a probability of 2e-307, and
+  # n / p overflowed: the variance was NaN
+  s <- smooth(roc(controls = rep(1:4, c(7, 1000, 100, 100)), cases = rep(1:4, c(0, 3, 1000, 100)), direction = "<", quiet = TRUE))
+  expect_lt(min(pROC:::binormal_probs(s$binormal$a, s$binormal$b, s$binormal$cutpoints)$cases), 1e-300)
+  expect_equal(var(s), 7.03568748506993e-05, tolerance = 1e-6)
+  expect_equal(unname(vcov(s)), matrix(c(1.57263017404, 1.23048595871, 1.23048595871, 1.09683542384), 2), tolerance = 1e-6)
+})
+
 test_that("the parameters are refused for curves without a binormal or proper fit", {
   skip_on_cran()
   msg <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
@@ -765,6 +852,32 @@ test_that("the proper ML variance warns at the chance line", {
   # not at a binormal fit of the same data, nor at a proper fit above the chance line
   expect_no_warning(var(smooth(roc(controls = c(2, 4, 6, 8), cases = c(1, 3, 5, 7), direction = "<", quiet = TRUE))))
   expect_no_warning(var(smooth(r.wfns, method = "proper")))
+})
+
+test_that("the ML variance of a proper fit warns where the information is nearly singular", {
+  skip_on_cran()
+  skip_if_not_installed("mvtnorm")
+  # The likelihood of this table is nearly flat along a ridge, and where
+  # the fit stops on it depends on the platform: take the fit of x86_64
+  # Linux. There, the smallest eigenvalue of the information is 1.6e-5
+  # times the next one: its direction is kept, and doubles the standard
+  # error
+  r <- roc(controls = rep(1:3, c(22, 8, 0)), cases = rep(1:3, c(4, 15, 21)), direction = "<", quiet = TRUE)
+  s <- smooth(r, method = "proper")
+  s$proper[c("da", "c", "cutpoints")] <- list(1.20133, -0.716167, c(0.138369, 2.700797))
+  e <- pROC:::proper_binormal_eigen(s$proper)
+  expect_false(e$singular)
+  expect_true(e$nearly.singular)
+  msg <- "The ML variance of the proper binormal fit is unreliable: the log-likelihood is nearly flat in one direction."
+  expect_identical(capture_warnings(v <- var(s)), msg)
+  expect_true(is.finite(v) && v > var(r))
+  expect_identical(capture_warnings(v <- vcov(s)), msg)
+  expect_true(all(is.finite(v)))
+  expect_identical(capture_warnings(ci <- confint(s, "auc")), msg)
+  expect_true(ci$lower < ci$upper)
+  # not where the direction is left out, nor in a well conditioned fit
+  expect_false(pROC:::proper_binormal_eigen(proper.s100b$proper)$nearly.singular)
+  expect_no_warning(var(proper.s100b))
 })
 
 test_that("a single point on or below the chance line gives the chance line, without the single-point warnings", {

@@ -25,25 +25,26 @@
 #   the expected information of D&A (p. 132);
 # - MH&S: Metz CE, Herman BA, Shen J-H (1998) Stat Med 17:1033-1053.
 smooth_roc_binormal <- function(roc, n) {
+  categories <- binormal_categories(roc)
+  # A single point (two categories) gives two rates for three parameters
+  # (a, b and its cut-point): a family of binormal curves passes through
+  # it. Degenerate data have no finite a and b (binormal_degenerate).
+  if (length(categories$controls) < 3) {
+    stop("ROC curve not smoothable (not enough points).")
+  }
+  if (binormal_degenerate(categories$controls, categories$cases)) {
+    stop("ROC curve not smoothable (degenerate data).")
+  }
   df <- data.frame(sp = qnorm(roc$specificities * ifelse(roc$percent, 1 / 100, 1)), se = qnorm(roc$sensitivities * ifelse(roc$percent, 1 / 100, 1)))
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
   # Empty levels of ordered predictors give the same ROC point several times,
   # next to each other in curve order: count each point once in the fit
   df <- df[c(TRUE, diff(df$sp) != 0 | diff(df$se) != 0), ]
-  # Curves with less than two points and degenerate data are refused.
-  # Degenerate data are fitted exactly at infinite parameters by horizontal
-  # and vertical segments (Pan & Metz 1997, Acad Radiol 4:380-389, p. 381):
-  # no finite a and b. The least-squares smoothing of pROC 1.19 refused a
-  # single sensitivity only. For a single specificity it drew a vertical line
-  # when the slope was zero up to rounding, and failed when it was exactly 0.
-  if (dim(df)[1] <= 1) {
-    stop("ROC curve not smoothable (not enough points).")
-  }
-  if (smooth_roc_binormal_degenerate(df)) {
-    stop("ROC curve not smoothable (degenerate data).")
-  }
-  categories <- binormal_categories(roc)
-  fit <- binormal_fit(categories$controls, categories$cases, binormal_ls(df))
+  # The points inside the unit square can have no least-squares line while
+  # those on its borders make the data non-degenerate: the fit then starts
+  # from a = b = 1 (not from a source)
+  start <- if (binormal_no_ls(df)) c(a = 1, b = 1) else binormal_ls(df)
+  fit <- binormal_fit(categories$controls, categories$cases, start)
   if (!fit$converged) {
     stop("ROC curve not smoothable (the binormal fit did not converge).")
   }
@@ -64,7 +65,8 @@ smooth_roc_binormal <- function(roc, n) {
 # The least-squares line through the points on normal-deviate axes,
 # qnorm(sp) = c0 + c1 * qnorm(se): as qnorm(FPF) = -qnorm(sp), its a and b
 # in qnorm(TPF) = a + b * qnorm(FPF) are a = -c0 / c1 and b = -1 / c1.
-# The points of a ROC curve go down, so b > 0 unless they are degenerate.
+# The points of a ROC curve go down, so b > 0 if they have such a line
+# (binormal_no_ls).
 # tol = 0: the slope of sensitivities that differ by less than the rank
 # tolerance of lm() is estimated, not dropped (NA).
 binormal_ls <- function(df) {
@@ -215,8 +217,8 @@ binormal_derivatives <- function(theta, k, l, observed = FALSE) {
       w <- ifelse(g$r > 0, g$r / g$p^2, 0)
       info <- function(x, y, xy) w * g$d[[x]] * g$d[[y]] - s * if (is.null(xy)) 0 else g$dd[[xy]]
     } else {
-      w <- ifelse(g$p > 0, g$n / g$p, 0)
-      info <- function(x, y, xy) w * g$d[[x]] * g$d[[y]]
+      # d / p first: n / p overflows for a tiny p
+      info <- function(x, y, xy) g$n * ifelse(g$p > 0, g$d[[x]] / g$p, 0) * g$d[[y]]
     }
     t.diag <- t.diag + info("hi", "hi", "hihi")[-I] + info("lo", "lo", "lolo")[-1]
     t.off <- t.off + info("lo", "hi", NULL)[-c(1, I)]
@@ -324,11 +326,36 @@ binormal_scoring <- function(theta, k, l) {
   list(a = theta[1], b = theta[2], cutpoints = theta[-(1:2)], logLik = ll, converged = FALSE)
 }
 
-# Degenerate data (Metz and Pan 1999, p. 20): the points share one
-# sensitivity or one specificity, so the fitted line would be horizontal
-# or vertical. The rates are exact, so unique() is an exact test.
-smooth_roc_binormal_degenerate <- function(df) {
-  length(unique(df$se)) == 1 || length(unique(df$sp)) == 1
+# Degenerate data "can be fit exactly by a conventional binormal ROC curve
+# that consists of only horizontal and vertical line segments", and "the
+# maximum-likelihood solution then involves one or more infinite parameter
+# values" (Pan & Metz 1997, Acad Radiol 4:380-389, p. 381). These curves
+# are the limits of the binormal curve (D&B: Dorfman DD, Berbaum KS (1995)
+# Acad Radiol 2:907-915, p. 913):
+# - b = 0, "horizontal at some true-positive probability": up the left
+#   border, across at that TPF, and up the right border;
+# - b = Inf, "vertical at some false-positive probability": along the
+#   bottom border, up at that FPF, and along the top border.
+# Perfect performance is the horizontal curve at TPF = 1. The data are
+# degenerate if all their operating points, those on the borders
+# included, are on one such curve. k and l are the controls and the cases
+# of the categories (binormal_categories): the test is exact, on the counts.
+binormal_degenerate <- function(k, l) {
+  # the operating points: the controls and the cases above each cut-point
+  x <- rev(cumsum(rev(k)))[-1]
+  y <- rev(cumsum(rev(l)))[-1]
+  # all the points are on the curve that crosses at a 'v' of one of them
+  on_curve <- function(u, v, n) {
+    any(vapply(unique(v), function(h) all((u == 0 & v <= h) | v == h | (u == n & v >= h)), logical(1)))
+  }
+  on_curve(x, y, sum(k)) || on_curve(y, x, sum(l))
+}
+
+# The points inside the unit square have no least-squares line with
+# 0 < b < Inf: there are less than two, or they share one sensitivity or
+# one specificity
+binormal_no_ls <- function(df) {
+  length(unique(df$se)) < 2 || length(unique(df$sp)) < 2
 }
 
 # Maximum-likelihood fit of the bivariate binormal model to two paired
@@ -652,6 +679,9 @@ binormal_paired_observations <- function(roc1, roc2, pairing) {
 # fractions, and the numbers n of controls and cases in either curve.
 # pairing: the positions of the observations of each patient in the curves
 # (roc_utils_pair).
+# Where the variance of fit1 or fit2 is undefined (binormal_vcov), the pair
+# is not fitted: a, b and the AUCs are those of fit1 and fit2, and the
+# covariance matrix is NA.
 # warn: FALSE to fit again what a caller already fitted, and warned about.
 binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   observations <- binormal_paired_observations(roc1, roc2, pairing)
@@ -679,7 +709,8 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
     binormal_cor(observations$roc1$x[group], observations$roc2$x[group]) * ifelse(roc1$direction == roc2$direction, 1, -1)
   }, numeric(1))
   start <- unname(c(fit1$a, fit1$b, fit2$a, fit2$b, rho, fit1$cutpoints, fit2$cutpoints))
-  fit <- binormal_paired_scoring(start, data)
+  undefined <- anyNA(binormal_vcov(fit1, warn)) || anyNA(binormal_vcov(fit2, warn))
+  fit <- if (undefined) list(theta = start, logLik = NA_real_, converged = TRUE) else binormal_paired_scoring(start, data)
   if (!fit$converged) {
     stop("The paired binormal fit did not converge. Use method=\"bootstrap\" instead.", call. = FALSE)
   }
@@ -694,13 +725,18 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   if (warn && ((max(rho) > 0.9 && n <= 50) || (max(rho) > 0.85 && n <= 40))) {
     warning("The ML method can be misleading with highly correlated ROC curves and few controls or cases.", call. = FALSE)
   }
-  vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
-  gradient <- cbind(
-    c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
-    c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
-  )
+  if (undefined) {
+    vcov.auc <- matrix(NA_real_, 2, 2)
+  } else {
+    vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
+    gradient <- cbind(
+      c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
+      c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
+    )
+    vcov.auc <- crossprod(gradient, vcov %*% gradient)
+  }
   list(
-    a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = crossprod(gradient, vcov %*% gradient), logLik = fit$logLik,
+    a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = vcov.auc, logLik = fit$logLik,
     n = c(
       controls = sum(data$controls, data$unpaired[[1]]$controls, data$unpaired[[2]]$controls),
       cases = sum(data$cases, data$unpaired[[1]]$cases, data$unpaired[[2]]$cases)
@@ -967,10 +1003,10 @@ proper_binormal_start <- function(k, l) {
     return(NULL)
   }
   df <- data.frame(sp = qnorm(fpf, lower.tail = FALSE), se = qnorm(tpf))
-  # The sign of c: from the least-squares fit; for degenerate data, from its
-  # limit: a vertical line (one specificity) has b = Inf, so c = 1, and a
-  # horizontal line (one sensitivity) b = 0, so c = -1. A single point has
-  # no line: both signs are tried.
+  # The sign of c: from the least-squares fit; for points without such a
+  # line, from its limit: a vertical line (one specificity) has b = Inf,
+  # so c = 1, and a horizontal line (one sensitivity) b = 0, so c = -1. A
+  # single point has no line: both signs are tried.
   signs <- c(-1, 1)
   if (length(unique(df$sp)) == 1 && length(unique(df$se)) > 1) {
     signs <- 1
@@ -1276,11 +1312,36 @@ binormal_var_auc <- function(fit) {
 # block of A^-1, the inverse of the expected information at the maximum
 # (D&A p. 490, with the elements of G&M Eq. 4: binormal_derivatives),
 # which is the inverse of the Schur complement of its block of cut-points.
-binormal_vcov <- function(fit) {
+# NA where that complement is singular (binormal_singular), and unreliable
+# where it is nearly singular (tolerance_nearly_singular): with a warning
+# unless 'warn' is FALSE.
+binormal_vcov <- function(fit, warn = TRUE) {
   d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
-  vcov <- solve(binormal_schur(d)$complement)
-  dimnames(vcov) <- list(c("a", "b"), c("a", "b"))
+  info <- binormal_schur(d)$complement
+  vcov <- matrix(NA_real_, 2, 2, dimnames = list(c("a", "b"), c("a", "b")))
+  if (!binormal_singular(info)) {
+    vcov[] <- solve(info)
+    if (warn && binormal_singular(info, tolerance_nearly_singular)) {
+      warning("The ML variance of the binormal fit is unreliable: the log-likelihood is nearly flat in one direction.", call. = FALSE)
+    }
+  } else if (warn) {
+    warning("The ML variance of the binormal fit is undefined: the log-likelihood is flat in one direction.", call. = FALSE)
+  }
   vcov
+}
+
+# Whether the information of a and b (the inverse of their
+# variance-covariance matrix) is singular: not finite, or its smallest
+# eigenvalue is not more than 1e-6 times the other one, the rule of P&M
+# (p. 821) for the proper fit (proper_binormal_eigen). The log-likelihood
+# is then nearly flat in one direction: the fit can stop anywhere along
+# it, and the inverse of the information is not a usable variance.
+binormal_singular <- function(info, tolerance = tolerance_singular) {
+  if (!all(is.finite(info))) {
+    return(TRUE)
+  }
+  values <- eigen(info, symmetric = TRUE, only.values = TRUE)$values
+  values[2] <= tolerance * values[1]
 }
 
 roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
@@ -1371,12 +1432,16 @@ proper_binormal_var_auc <- function(fit) {
   if (is.na(fit$logLik)) {
     return(0)
   }
-  if (!proper_binormal_warn_chance(fit) && nrow(fit$categories) == 2) {
+  chance <- proper_binormal_warn_chance(fit)
+  if (!chance && nrow(fit$categories) == 2) {
     # A single point (smooth_roc_proper): the direction left out below is
     # the one along which the curves through the point change their AUC
     warning("The ML variance of a proper curve through a single point is unreliable and can be misleading.", call. = FALSE)
   }
   e <- proper_binormal_eigen(fit)
+  if (!chance) {
+    proper_binormal_warn_nearly_singular(e)
+  }
   n <- length(e$values)
   keep <- seq_len(n - e$singular)
   h <- tolerance_difference_step
@@ -1401,13 +1466,23 @@ proper_binormal_warn_chance <- function(fit) {
 
 # Eigen-decomposition of the expected information of the proper fit (P&M
 # p. 819), decreasing eigenvalues, and whether it is singular: its smallest
-# eigenvalue is less than 1e-6 times the next one (P&M p. 821)
+# eigenvalue is less than 1e-6 times the next one (P&M p. 821); or nearly
+# singular: not singular, and less than tolerance_nearly_singular times
 proper_binormal_eigen <- function(fit) {
   info <- proper_binormal_information(fit$da, fit$c, fit$cutpoints, fit$categories$controls, fit$categories$cases)
   e <- eigen(info, symmetric = TRUE)
   n <- length(e$values)
   e$singular <- e$values[n] < tolerance_singular * e$values[n - 1]
+  e$nearly.singular <- !e$singular && e$values[n] < tolerance_nearly_singular * e$values[n - 1]
   e
+}
+
+# Where the information is nearly singular (proper_binormal_eigen), the
+# nearly flat direction is kept and can dominate the inverse: warn
+proper_binormal_warn_nearly_singular <- function(e) {
+  if (e$nearly.singular) {
+    warning("The ML variance of the proper binormal fit is unreliable: the log-likelihood is nearly flat in one direction.", call. = FALSE)
+  }
 }
 
 # Variance-covariance matrix of da and c: the (da, c) block of the inverse
@@ -1433,7 +1508,9 @@ proper_binormal_vcov <- function(fit) {
       # essentially redundant" (P&M p. 820)
       warning("The variance of the parameters of the proper binormal fit is undefined: the log-likelihood is flat in one direction, as when d_a is close to 0.", call. = FALSE)
     } else {
-      proper_binormal_warn_chance(fit)
+      if (!proper_binormal_warn_chance(fit)) {
+        proper_binormal_warn_nearly_singular(e)
+      }
       vcov <- (e$vectors %*% (t(e$vectors) / e$values))[1:2, 1:2]
     }
   }

@@ -56,8 +56,18 @@ tolerance_cutpoint_gap <- 1e-8
 tolerance_difference_step <- 1e-6
 
 # The information of a proper fit is singular if its smallest eigenvalue is
-# less than this times the next one (P&M p. 821; proper_binormal_eigen)
+# less than this times the next one (P&M p. 821; proper_binormal_eigen),
+# and that of a and b of a binormal fit if it is not more than this times
+# the other one (binormal_singular)
 tolerance_singular <- 1e-6
+
+# Above tolerance_singular and below this, the nearly flat direction is
+# kept and can dominate the inverse of the information: the ML variance is
+# returned with a warning (proper_binormal_eigen, binormal_vcov). Not from
+# a source: in simulations, the standard error of the AUC of fits with a
+# ratio below it was often several times the standard deviation of the
+# AUC over resampled tables.
+tolerance_nearly_singular <- 1e-4
 
 ### roc.test (roc.test.R)
 

@@ -76,9 +76,9 @@ pROC 1.19, and the start of the fit) is shown for comparison.
 ROCFIT gives an exact fit with infinite parameters for degenerate datasets
 and "does not compute diagnostic accuracy in such situations" (D&B p. 907);
 D&B report its means on the non-degenerate datasets only. pROC refuses the
-same data with an error (fewer than two points inside the square, or
-points all on one horizontal or vertical line), so its means are taken over
-the datasets it fits.
+same data with an error (a single point, or points all on one horizontal
+or vertical binormal curve), so its means are taken over the datasets it
+fits.
 
 ```{r design}
 a <- 1.5
@@ -106,7 +106,8 @@ one <- function(n.controls, n.cases) {
   ml <- s$binormal
   df <- data.frame(sp = qnorm(r$specificities), se = qnorm(r$sensitivities))
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
-  ls <- pROC:::binormal_ls(df)
+  # NA where the points inside the unit square have no least-squares line
+  ls <- if (pROC:::binormal_no_ls(df)) c(a = NA_real_, b = NA_real_) else pROC:::binormal_ls(df)
   c(
     a = ml$a, b = ml$b, auc = as.numeric(auc(s)),
     tpf = pnorm(ml$a + ml$b * qnorm(fpf.at)), pa = partial.areas(ml$a, ml$b),
@@ -149,7 +150,7 @@ knitr::kable(summarize(small[, 1:10],
 ), digits = 4)
 ```
 
-The least-squares line on the same datasets:
+The least-squares line on the datasets that have one:
 
 ```{r small-ls}
 knitr::kable(summarize(small[, 11:12], true = true[1:2], published = c(NA, NA), published.rmse = c(NA, NA))[, c("true", "mean", "rmse")], digits = 4)
@@ -242,7 +243,7 @@ z.small <- (colMeans(fitted) - published.small) /
   sqrt(apply(fitted, 2, var) * (1 / nrow(fitted) + 1 / 581) + 0.0005^2 / 3)
 rmse <- function(x, true) sqrt(colMeans(sweep(x, 2, true)^2))
 rmse.ratio <- rmse(fitted[, 1:3], true) / c(0.5474, 0.3505, 0.0500)
-ls <- small[!refused, 11:12]
+ls <- small[!is.na(small[, 11]), 11:12]
 # z of the difference of the mean numbers of categories, with LABROC4's
 # 3600 datasets
 z.categories <- function(x) (x$mean - x$published.mean) / sqrt(x$sd^2 / B + x$published.sd^2 / 3600)
@@ -261,8 +262,8 @@ non-degenerate datasets within `r sprintf("%.1f", max(abs(z.small)))` SE
 (counting the simulation error of both, and the rounding of the published
 means). With so few cases both
 overestimate $a$ and $b$ and slightly underestimate the area. The RMSEs of
-$a$, $b$ and the area are `r round(100 * (1 - max(rmse.ratio)))`% to
-`r round(100 * (1 - min(rmse.ratio)))`% lower than ROCFIT's.
+$a$, $b$ and the area are within `r round(100 * max(abs(rmse.ratio - 1)))`% of
+ROCFIT's.
 
 **Large datasets.** The means and RMSEs agree with ROCFIT's.
 

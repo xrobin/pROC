@@ -502,7 +502,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   p. 120). The AUCs, their variances and their covariance
   \eqn{C^{rs}}{C^rs} (see \code{\link[=cov.roc]{cov}}) are those of this
   fit: the AUCs tested and returned as \code{estimate} differ slightly
-  from those of the two curves, which are fitted separately. The type I
+  from those of the two curves, which are fitted separately. If the
+  variance of one of the two curves is undefined (see
+  \code{\link{var}}), the pair is not fitted: \code{estimate} holds the
+  AUCs of the two curves, and the statistic is \code{NA}. The type I
   error rate of this test can differ from the nominal level with highly
   correlated predictors and few controls or cases (Metz \emph{et al.},
   1998, p. 118): a warning is issued when a correlation is above 0.9

@@ -5,7 +5,7 @@ context("smooth binormal proper")
 
 skip_if_not_installed("mvtnorm")
 
-# Degenerate data of issue #152: only one control scores among the cases
+# Data of issue #152: only one control scores among the cases
 mtcars.glm <- glm(am ~ wt + hp, data = mtcars, family = "binomial")
 r.mtcars <- roc(mtcars$am, predict(mtcars.glm, type = "response"), quiet = TRUE)
 
@@ -52,16 +52,15 @@ test_that("Eq. 36 is the area under the curve of Eqs. 33-34", {
   }
 })
 
-test_that("the proper fit smooths the degenerate data of issue #152", {
+test_that("the proper fit smooths the data of issue #152", {
   s <- smooth(r.mtcars, method = "proper")
   expect_is(s, "smooth.roc")
   expect_equal(s$proper$categories, data.frame(controls = c(18L, 0L, 1L, 0L), cases = c(0L, 4L, 0L, 9L)))
   expect_true(all(diff(proper_slopes(s)) <= 0))
   expect_true(s$auc > 0.98 && s$auc < 0.99)
-  # the least-squares fit refuses them
-  expect_error(smooth(r.mtcars), "ROC curve not smoothable (degenerate data).", fixed = TRUE)
-  # its limit (a vertical line: c = 1 > 2 da) gives the start da = 0, c > 0
-  # (Pesce & Metz p. 818, footnote), not the chance line (0, 0)
+  # a single point inside the unit square has no least-squares line: the
+  # start is da = 0, c > 0 (Pesce & Metz p. 818, footnote), not the chance
+  # line (0, 0)
   start <- pROC:::proper_binormal_start(c(18L, 0L, 1L, 0L), c(0L, 4L, 0L, 9L))
   expect_identical(start[["da"]], 0)
   expect_true(start[["c"]] > 0.5)
@@ -285,7 +284,7 @@ test_that("perfect performance gives the limit AUC = 1 with a warning", {
   expect_warning(s <- smooth(r, method = "proper"), perfect, fixed = TRUE)
   expect_identical(as.numeric(auc(s)), 100)
   expect_identical(range(s$sensitivities), c(0, 100))
-  expect_error(smooth(r), "ROC curve not smoothable (not enough points).", fixed = TRUE)
+  expect_error(smooth(r), "ROC curve not smoothable (degenerate data).", fixed = TRUE)
 })
 
 test_that("a single category is not smoothable", {
