@@ -98,6 +98,7 @@
     \code{\link{has.partial.auc}} \tab Determine if an AUC is partial\cr
     \code{\link{lines.roc}} \tab Add a ROC line to a ROC plot \cr
     \code{\link{multiclass.roc}} \tab Build a multi-class ROC / AUC \cr
+    \code{\link{placements}} \tab DeLong's placements of the observations \cr
     \code{\link{plot.aupr}} \tab Plot a precision-recall or precision-recall-gain curve \cr
     \code{\link{plot.ci}} \tab Superseded by \code{polygon} and \code{arrows} on \code{confint} \cr
     \code{\link[=plot.roc]{plot}} \tab Plot a ROC curve \cr

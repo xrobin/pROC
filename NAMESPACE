@@ -156,6 +156,11 @@ export(multiclass.roc)
 S3method("multiclass.roc", "default")
 S3method("multiclass.roc", "formula")
 
+export(placements)
+S3method("placements", "roc")
+S3method("placements", "auc")
+S3method("placements", "list")
+
 export(power.roc.test)
 S3method("power.roc.test", "auc")
 S3method("power.roc.test", "roc")
