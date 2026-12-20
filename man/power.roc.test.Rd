@@ -33,7 +33,8 @@ method = c("obuchowski", "hanley.mcneil.exp"), ...)
 # Two ROC curves with the given parameters:
 \S3method{power.roc.test}{list}(parslist, ncontrols = NULL, 
 ncases = NULL, sig.level = 0.05, power = NULL,  kappa = 1, 
-alternative = c("two.sided", "one.sided"), ...)
+alternative = c("two.sided", "one.sided"),
+method = c("obuchowski", "hanley.mcneil.exp"), ...)
 }
 
 \arguments{
@@ -118,8 +119,9 @@ alternative = c("two.sided", "one.sided"), ...)
     for \dQuote{obuchowski} and \dQuote{hanley.mcneil.exp} with one
     curve. The Hanley and McNeil methods are only available for one
     curve or two unpaired curves.
-    Without a ROC curve, the variance of the AUC, either
-    \dQuote{obuchowski} (default) or \dQuote{hanley.mcneil.exp}.
+    Without a ROC curve (\code{auc} or \code{parslist}), the variance
+    of the AUC, either \dQuote{obuchowski} (default) or
+    \dQuote{hanley.mcneil.exp}.
   }
   \item{paired}{\code{NULL} (default) to detect pairing with
     \code{\link{are.paired}}, \code{TRUE} to require curves that can be
@@ -226,6 +228,14 @@ alternative = c("two.sided", "one.sided"), ...)
   contents defined in the \dQuote{Arguments} section. The variance and
   covariance are computed from Table 1 and Equation 4 and 5 of
   Obuchowski and McClish (1997), p. 1530--1531.
+  With \code{method="hanley.mcneil.exp"}, the curves must be unpaired
+  (\code{rn} and \code{ra} of 0) with full AUCs, and the sample size,
+  power or significance level are those of Equation 3 of Hanley and
+  McNeil (1982, p. 35), with the AUCs
+  \eqn{\Phi(A/\sqrt{1+B^2})}{pnorm(A / sqrt(1 + B^2))} of the binormal
+  parameters (\eqn{\Phi(A/\sqrt{2})}{pnorm(A / sqrt(2))} with
+  \eqn{B = 1}{B = 1}) and the variances of the
+  \dQuote{Two unpaired ROC curves power calculation} section.
 }
 
 \section{Two unpaired ROC curves power calculation}{
@@ -440,6 +450,13 @@ power.roc.test(pauc1, pauc2, method = "obuchowski")
 ob.params <- list(A1 = 2.6, B1 = 1, A2 = 1.9, B2 = 1, rn = 0.6, ra = 0.6,
                   FPR11 = 0, FPR12 = 0.2, FPR21 = 0, FPR22 = 0.2, delta = 0.037)
 power.roc.test(ob.params, power = 0.8, sig.level = 0.05)
+
+# Table III of Hanley and McNeil (1982): AUCs of 0.825 and 0.9 on unpaired
+# patients need about 176 cases and 176 controls for each curve
+hm.params <- list(A1 = sqrt(2) * qnorm(0.825), B1 = 1, A2 = sqrt(2) * qnorm(0.9), B2 = 1,
+                  rn = 0, ra = 0, delta = 0.075)
+power.roc.test(hm.params, power = 0.8, alternative = "one.sided",
+               method = "hanley.mcneil.exp")
 }
 
 \keyword{univar}

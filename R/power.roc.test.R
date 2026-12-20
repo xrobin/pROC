@@ -292,12 +292,7 @@ var_per_case_delong <- function(roc, kappa) {
 power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL,
                                    method = c("obuchowski", "hanley.mcneil.exp"), ...) {
   roc_test_stop_if_mu(mu, "power.roc.test without a ROC curve")
-  # "hanley.mcneil" counts Q1 and Q2 on a curve: matched as with a curve,
-  # so that it and its abbreviations are not taken for "hanley.mcneil.exp"
-  method <- if (missing(method)) "obuchowski" else match.arg(method, c("obuchowski", hanley_mcneil_methods))
-  if (method == "hanley.mcneil") {
-    stop("method = \"hanley.mcneil\" requires a ROC curve. Use method = \"hanley.mcneil.exp\" or \"obuchowski\" instead.")
-  }
+  method <- if (missing(method)) "obuchowski" else power_roc_test_match_method_no_curve(method)
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
   }
@@ -427,6 +422,17 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
   return(structure(list(ncases = ncases, ncontrols = ncontrols, auc = auc, sig.level = sig.level, power = power, method = power_roc_test_title(method, two = FALSE)), class = "power.htest"))
 }
 
+# The method of the variance without a ROC curve. "hanley.mcneil" counts Q1
+# and Q2 on a curve: matched as with a curve, so that it and its
+# abbreviations are not taken for "hanley.mcneil.exp".
+power_roc_test_match_method_no_curve <- function(method) {
+  method <- match.arg(method, c("obuchowski", hanley_mcneil_methods))
+  if (method == "hanley.mcneil") {
+    stop(simpleError("method = \"hanley.mcneil\" requires a ROC curve. Use method = \"hanley.mcneil.exp\" or \"obuchowski\" instead.", sys.call(-1)))
+  }
+  method
+}
+
 # n_cases * var of the AUC theta with kappa controls per case, for the power
 # of one curve: Obuchowski et al. (2004), Eq. 3, or Hanley and McNeil (1982),
 # Eq. 2 in Formula 1. At theta = 0.5, the variance under the null hypothesis.
@@ -434,7 +440,9 @@ var_theta_power <- function(theta, kappa, method) {
   if (method == "obuchowski") var_theta_obuchowski(theta, kappa) else var_theta_hanley_mcneil(theta, kappa)
 }
 
-power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), ...) {
+power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"),
+                                method = c("obuchowski", "hanley.mcneil.exp"), ...) {
+  method <- if (missing(method)) "obuchowski" else power_roc_test_match_method_no_curve(method)
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
   }
@@ -490,6 +498,16 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
       stop("The FPR ranges of the two ROC curves must be identical.")
     }
   }
+  if (method == "hanley.mcneil.exp") {
+    # Equation 3 of Hanley and McNeil (1982, p. 35) is for the full AUCs of
+    # unpaired curves
+    if (any(fpr.given)) {
+      stop("Hanley and McNeil's method is not supported for partial AUC. Use method = \"obuchowski\" instead.")
+    }
+    if (!isTRUE(all(c(parslist$rn, parslist$ra) == 0))) {
+      stop("Hanley and McNeil's method is only available for unpaired ROC curves ('rn' and 'ra' of 0). Use method = \"obuchowski\" instead.")
+    }
+  }
 
   if (is.null(ncases) && is.null(ncontrols)) {
     if (is.null(power)) {
@@ -502,7 +520,8 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
 
     zalpha <- qnorm(1 - sig.level)
     zbeta <- qnorm(power)
-    ncases <- ncases.obuchowski.params(parslist, zalpha, zbeta, kappa)
+    covvar <- covvar_params(parslist, kappa, method)
+    ncases <- solve_nd(zalpha = zalpha, zbeta = zbeta, v0 = covvar$var0, va = var_delta_covvar(covvar), delta = parslist$delta)
     ncontrols <- kappa * ncases
   } else if (is.null(power)) {
     if (is.null(ncontrols) || is.null(ncases)) {
@@ -513,7 +532,8 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
     kappa <- ncontrols / ncases
 
     zalpha <- qnorm(1 - sig.level)
-    zbeta <- zbeta.obuchowski.params(parslist, zalpha, ncases, kappa)
+    covvar <- covvar_params(parslist, kappa, method)
+    zbeta <- solve_zbeta(nd = ncases, zalpha = zalpha, v0 = covvar$var0, va = var_delta_covvar(covvar), delta = parslist$delta)
     power <- pnorm(zbeta)
   } else if (is.null(sig.level)) {
     if (is.null(ncontrols) || is.null(ncases)) {
@@ -524,7 +544,8 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
     kappa <- ncontrols / ncases
 
     zbeta <- qnorm(power)
-    zalpha <- zalpha.obuchowski.params(parslist, zbeta, ncases, kappa)
+    covvar <- covvar_params(parslist, kappa, method)
+    zalpha <- solve_zalpha(nd = ncases, zbeta = zbeta, v0 = covvar$var0, va = var_delta_covvar(covvar), delta = parslist$delta)
     sig.level <- 1 - pnorm(zalpha)
   } else {
     stop("One of 'power', 'sig.level', 'auc', or both 'ncases' and 'ncontrols' must be NULL.")
@@ -532,7 +553,7 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
   if (alternative == "two.sided") {
     sig.level <- sig.level * 2
   }
-  return(structure(list(ncases = ncases, ncontrols = ncontrols, sig.level = sig.level, power = power, method = power_roc_test_title("obuchowski", two = TRUE, paired = !isTRUE(all(c(parslist$rn, parslist$ra) == 0)))), class = "power.htest"))
+  return(structure(list(ncases = ncases, ncontrols = ncontrols, sig.level = sig.level, power = power, method = power_roc_test_title(method, two = TRUE, paired = !isTRUE(all(c(parslist$rn, parslist$ra) == 0)))), class = "power.htest"))
 }
 
 
@@ -564,6 +585,19 @@ var0.delta.covvar <- function(covvar) {
   }
 }
 
+# Variances and covariances of the AUCs of the parameters in parslist, with
+# the variance of the difference under the null hypothesis as var0
+covvar_params <- function(parslist, kappa, method) {
+  if (method == "obuchowski") {
+    return(covvar_params_obuchowski(parslist, kappa))
+  }
+  # Equation 3 of Hanley and McNeil (1982, p. 35): V1 + V2 and 2 V1, with the
+  # AUCs of the binormal parameters, and kappa controls per case
+  theta <- pnorm(c(parslist$A1, parslist$A2) / sqrt(1 + c(parslist$B1, parslist$B2)^2))
+  v <- var_theta_hanley_mcneil(theta, kappa)
+  list(var1 = v[1], var2 = v[2], cov12 = 0, var0 = 2 * v[1])
+}
+
 # Variances and covariances of the binormal parameters in parslist, with
 # the variance of the difference under the null hypothesis (both curves with
 # the parameters of roc1) as var0
@@ -576,48 +610,6 @@ covvar_params_obuchowski <- function(parslist, kappa) {
     cov12 = cov_params_obuchowski(parslist$A1, parslist$B1, parslist$A2, parslist$B2, parslist$rn, parslist$ra, kappa, parslist$FPR11, parslist$FPR12, parslist$FPR21, parslist$FPR22),
     var0 = 2 * var1 - 2 * cov0
   )
-}
-
-# Compute the number of cases with Obuchowski formula from params
-ncases.obuchowski.params <- function(parslist, zalpha, zbeta, kappa) {
-  covvar <- covvar_params_obuchowski(parslist, kappa)
-  v0 <- var0.delta.covvar(covvar)
-  va <- var_delta_covvar(covvar)
-  nd <- solve_nd(
-    zalpha = zalpha,
-    zbeta = zbeta,
-    v0 = v0, va = va,
-    delta = parslist$delta
-  )
-  return(nd)
-}
-
-# Compute the z alpha with Obuchowski formula from params
-zalpha.obuchowski.params <- function(parslist, zbeta, ncases, kappa) {
-  covvar <- covvar_params_obuchowski(parslist, kappa)
-  v0 <- var0.delta.covvar(covvar)
-  va <- var_delta_covvar(covvar)
-  zalpha <- solve_zalpha(
-    nd = ncases,
-    zbeta = zbeta,
-    v0 = v0, va = va,
-    delta = parslist$delta
-  )
-  return(zalpha)
-}
-
-# Compute the z beta with Obuchowski formula from params
-zbeta.obuchowski.params <- function(parslist, zalpha, ncases, kappa) {
-  covvar <- covvar_params_obuchowski(parslist, kappa)
-  v0 <- var0.delta.covvar(covvar)
-  va <- var_delta_covvar(covvar)
-  zbeta <- solve_zbeta(
-    nd = ncases,
-    zalpha = zalpha,
-    v0 = v0, va = va,
-    delta = parslist$delta
-  )
-  return(zbeta)
 }
 
 # Solves the power of roc.test for the one of nd (the number of cases),

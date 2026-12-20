@@ -76,6 +76,12 @@ test_that("power.roc.test with method = 'hanley.mcneil.exp' gives Table III", {
   expect_equal(power$ncases, n)
   expect_equal(power$ncontrols, n)
   expect_equal(floor(n), 176)
+  # From the expected AUCs alone, as binormal parameters
+  parslist <- list(A1 = sqrt(2) * qnorm(0.825), B1 = 1, A2 = sqrt(2) * qnorm(0.9), B2 = 1, rn = 0, ra = 0, delta = 0.075)
+  power <- power.roc.test(parslist, method = "hanley.mcneil.exp", power = 0.8, alternative = "one.sided")
+  expect_equal(power$ncases, n)
+  expect_equal(power$ncontrols, n)
+  expect_output(print(power), "Hanley and McNeil's method with the exponential model for two ROC curves")
 })
 
 test_that("power.roc.test of one AUC with method = 'hanley.mcneil.exp'", {
@@ -157,5 +163,9 @@ test_that("Hanley and McNeil's methods refuse what Formula 1 does not cover", {
   # an abbreviation is ambiguous, as with a curve
   expect_error(power.roc.test(auc = 0.8, ncases = 30, ncontrols = 30, method = "hanley"), "should be one of")
   expect_error(power.roc.test(r.s100b, method = "hanley"), "should be one of")
+  parslist <- list(A1 = 1.3, B1 = 1, A2 = 1.8, B2 = 1, rn = 0, ra = 0, delta = 0.075)
+  expect_error(power.roc.test(parslist, power = 0.8, method = "hanley.mcneil"), "requires a ROC curve")
+  expect_error(power.roc.test(modifyList(parslist, list(rn = 0.5)), power = 0.8, method = "hanley.mcneil.exp"), "unpaired")
+  expect_error(power.roc.test(c(parslist, FPR11 = 0, FPR12 = 0.2, FPR21 = 0, FPR22 = 0.2), power = 0.8, method = "hanley.mcneil.exp"), "partial AUC")
   expect_warning(power.roc.test(r.s100b, method = "hanley.mcneil", kappa = 2, power = 0.9), "kappa")
 })
