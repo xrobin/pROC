@@ -35,8 +35,9 @@ is_hanley_mcneil <- function(method) {
 var_roc_hanley_mcneil <- function(roc, method) {
   cases <- as.numeric(roc$cases)
   controls <- as.numeric(roc$controls)
-  nA <- length(cases)
-  nN <- length(controls)
+  # in doubles: the products of counts overflow integers
+  nA <- as.numeric(length(cases))
+  nN <- as.numeric(length(controls))
   if (method == "hanley.mcneil.exp") {
     theta <- as.numeric(roc$auc) / ifelse(roc$percent, 100, 1)
     Q <- hanley_mcneil_q_exp(theta)
@@ -76,7 +77,7 @@ var_theta_hanley_mcneil <- function(theta, kappa) {
 # For each x, the number of y below it and tied with it
 hanley_mcneil_counts <- function(x, y) {
   y <- sort(y)
-  below <- findInterval(x, y, left.open = TRUE)
+  below <- as.numeric(findInterval(x, y, left.open = TRUE))
   list(below = below, tied = findInterval(x, y) - below)
 }
 

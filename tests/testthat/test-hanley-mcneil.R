@@ -124,11 +124,25 @@ test_that("Table II counts every tie of the data", {
   expect_equal(var(roc(aSAH$outcome, -as.numeric(aSAH$wfns), quiet = TRUE), method = "hanley.mcneil"), var(r.wfns, method = "hanley.mcneil"))
 })
 
+test_that("Hanley and McNeil's variance is computed in doubles", {
+  skip_on_cran()
+  # 1e5 controls in two tied blocks: products of counts beyond the integers
+  r <- roc(controls = rep(1:2, each = 50000), cases = rep(2:3, each = 20), quiet = TRUE)
+  theta <- (20 * 75000 + 20 * 1e5) / (40 * 1e5)
+  Q1 <- (50000 * 40^2 + 50000 * (20^2 + 20 * 20 + 20^2 / 3)) / (1e5 * 40^2)
+  Q2 <- (20 * (50000^2 + 50000 * 50000 + 50000^2 / 3) + 20 * 1e5^2) / (40 * 1e5^2)
+  expect_equal(var(r, method = "hanley.mcneil"), hm_formula1(theta, Q1, Q2, 40, 1e5))
+  expect_equal(var(r, method = "hanley.mcneil.exp"), hm_formula1_exp(theta, 40, 1e5))
+  big <- roc(controls = seq_len(5e4), cases = seq_len(5e4) + 1e4, quiet = TRUE)
+  expect_false(is.na(var(big, method = "hanley.mcneil")))
+  expect_false(is.na(var(big, method = "hanley.mcneil.exp")))
+})
+
 test_that("Hanley and McNeil's methods refuse what Formula 1 does not cover", {
   skip_on_cran()
   for (method in c("hanley.mcneil", "hanley.mcneil.exp")) {
     expect_error(var(smooth(r.s100b), method = method), "smoothed")
-    expect_error(var(r.s100b.partial1, method = method), "partial AUC")
+    expect_error(var(auc(r.s100b, partial.auc = c(0.9, 0.99)), method = method), "partial AUC")
     expect_error(confint(auc(r.s100b, partial.auc = c(1, 0.9)), method = method), "partial AUC")
     expect_error(confint(smooth(r.s100b), "auc", method = method), "smoothed")
     weighted <- roc(aSAH$outcome, aSAH$s100b, weights = rep(2, nrow(aSAH)), quiet = TRUE)

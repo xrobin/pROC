@@ -318,7 +318,8 @@ alternative = c("two.sided", "one.sided"), ...)
   An object of class \code{power.htest} (such as that given by
   \code{\link{power.t.test}}) with the supplied and computed values.
   Its \code{method} names the test of \code{\link{roc.test}} whose
-  power is computed, or Obuchowski's method.
+  power is computed, or Obuchowski's method, or Hanley and McNeil's
+  method with the exponential model (\code{method="hanley.mcneil.exp"}).
 }
 
 \section{Acknowledgements}{

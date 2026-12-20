@@ -245,15 +245,15 @@
   With \code{method="delong"}, the variance of the AUC is computed as
   defined by DeLong \emph{et al.} (1988) using the algorithm by Sun and
   Xu (2014). With \code{method="ml"}, \code{"hanley.mcneil"} and
-  \code{"hanley.mcneil.exp"} (Hanley and McNeil, 1982, p. 34), the
-  variance of the AUC is computed as described in \code{\link{var}}.
+  \code{"hanley.mcneil.exp"}, the variance of the AUC is computed as
+  described in \code{\link{var}}.
   With these methods, the
   interval is a normal interval computed from this variance on the scale
   given by \code{scale}:
   \describe{
     \item{\code{scale="auc"}}{the standard interval
       \eqn{AUC \pm z \sqrt{V}}{AUC +/- z sqrt(V)} (Efron and Tibshirani,
-      1993, p. 154, Eq. 12.5), with \code{\link{qnorm}}. Its bounds can
+      1993, p. 154, Eq. 12.5; Hanley and McNeil, 1982, p. 34), with \code{\link{qnorm}}. Its bounds can
       go beyond 0 or 1, and are then truncated.}
     \item{\code{scale="logit"}}{a normal interval on the logit scale,
       back-transformed to the AUC scale (Pepe, 2003, p. 107). It is

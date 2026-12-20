@@ -166,8 +166,9 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   above one control and \eqn{Q_2}{Q2} that one case ranks above two
   controls. With \code{method="hanley.mcneil"}, \eqn{\theta}{theta}
   is the AUC, and \eqn{Q_1}{Q1} and \eqn{Q_2}{Q2} are counted from the
-  observations as in Table II (p. 31): an observation tied with the third
-  one of a triplet counts \eqn{1/2}, and two tied with it count \eqn{1/3}.
+  observations as in Table II (p. 31): a case tied with a control counts
+  \eqn{1/2}, and in \eqn{Q_1}{Q1} and \eqn{Q_2}{Q2} a triplet whose
+  first two observations are both tied with the third counts \eqn{1/3}.
   With \code{method="hanley.mcneil.exp"}, they are computed from the AUC
   \eqn{\theta}{theta} of the curve with Equation 2 (p. 33, and footnote 4):
   \eqn{Q_1 = \theta/(2-\theta)}{Q1 = theta / (2 - theta)} and
@@ -201,10 +202,11 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   \eqn{A} and \eqn{B} depend only on the ranks of the predictor,
   a monotone transformation of it does not change the variance.
 
-  The \dQuote{hanley.mcneil.exp} method assumes that the ROC curve is that
-  of two negative exponential distributions, \eqn{Se = (1 - Sp)^{(1 -
-  \theta)/\theta}}{Se = (1 - Sp)^((1 - theta) / theta)}, up to a monotone
-  transformation of the predictor (Hanley and McNeil, 1982, p. 33).
+  The \dQuote{hanley.mcneil.exp} method assumes that some monotone
+  transformation of the predictor follows negative exponential
+  distributions in controls and cases (Hanley and McNeil, 1982, p. 33),
+  that is that the ROC curve is \eqn{Se = (1 - Sp)^{(1 -
+  \theta)/\theta}}{Se = (1 - Sp)^((1 - theta) / theta)}.
 
   \dQuote{delong}, \dQuote{bootstrap} and \dQuote{hanley.mcneil}
   methods make no such assumption.

@@ -238,13 +238,15 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
 }
 
 # The title of the result: the test of roc.test whose power is computed
-# (Obuchowski's method is no test of roc.test), named as power.t.test does
+# (Obuchowski's method and Hanley and McNeil's exponential model are no test
+# of roc.test: their null variance is that of no difference), named as
+# power.t.test does
 power_roc_test_title <- function(method, two, paired = FALSE) {
   sprintf(
     "%s for %s %s%sROC curve%s power calculation",
     c(
       delong = "DeLong's test", bootstrap = "Bootstrap test", ml = "Wald test", obuchowski = "Obuchowski's method",
-      hanley.mcneil = "Hanley and McNeil's test", hanley.mcneil.exp = "Hanley and McNeil's test with the exponential model"
+      hanley.mcneil = "Hanley and McNeil's test", hanley.mcneil.exp = "Hanley and McNeil's method with the exponential model"
     )[[method]],
     if (two) "two" else "one",
     if (paired) "correlated " else "",
@@ -292,10 +294,10 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
   roc_test_stop_if_mu(mu, "power.roc.test without a ROC curve")
   # "hanley.mcneil" counts Q1 and Q2 on a curve: not a partial match of
   # "hanley.mcneil.exp"
-  method <- if (missing(method)) "obuchowski" else match.arg(method, c("obuchowski", hanley_mcneil_methods))
-  if (method == "hanley.mcneil") {
+  if (identical(method, "hanley.mcneil")) {
     stop("method = \"hanley.mcneil\" requires a ROC curve. Use method = \"hanley.mcneil.exp\" or \"obuchowski\" instead.")
   }
+  method <- match.arg(method)
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
   }
