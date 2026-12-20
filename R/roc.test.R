@@ -423,7 +423,7 @@ roc_test_auc_name <- function(auc, name, smooth = FALSE) {
 }
 
 roc.test.roc <- function(roc1, roc2,
-                         method = c("delong", "bootstrap", "venkatraman", "sensitivity", "specificity", "ml", "metz.kronman"),
+                         method = c("delong", "bootstrap", "venkatraman", "sensitivity", "specificity", "ml", "metz.kronman", "hanley.mcneil", "hanley.mcneil.exp"),
                          sensitivity = NULL, specificity = NULL,
                          alternative = c("two.sided", "less", "greater", "equivalence"),
                          mu = NULL,
@@ -483,6 +483,8 @@ roc.test.roc <- function(roc1, roc2,
         roc_test_stop_if_no_metz_kronman(list(roc1), FALSE, has.partial.auc(roc1$auc), alternative, mu)
         roc_utils_warn_deprecated_parallel(parallel)
         return(roc_test_metz_kronman_one_curve(roc1, data.names))
+      } else if (is_hanley_mcneil(method)) {
+        hanley_mcneil_stop_if_unsupported(roc1, call = NULL)
       } else if (method != "bootstrap") {
         stop(sprintf("method=\"%s\" requires two ROC curves.", method))
       }
@@ -608,6 +610,16 @@ roc.test.roc <- function(roc1, roc2,
       if (paired) {
         roc_utils_stop_if_no_paired_ml(input1, input2)
       }
+    } else if (is_hanley_mcneil(method)) {
+      if (paired) {
+        stop(roc_utils_no_hanley_mcneil("paired ROC curves"))
+      }
+      # the curves are no longer smoothed
+      if (smooth1 || smooth2) {
+        stop(roc_utils_no_hanley_mcneil("smoothed ROCs"))
+      }
+      hanley_mcneil_stop_if_unsupported(roc1, call = NULL)
+      hanley_mcneil_stop_if_unsupported(roc2, call = NULL)
     } else if (method == "metz.kronman") {
       roc_test_stop_if_no_metz_kronman(list(input1, input2), paired, has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc), alternative, mu)
     } else if (method %in% c("sensitivity", "specificity") && scale[1] != scale[2]) {
@@ -686,6 +698,16 @@ roc.test.roc <- function(roc1, roc2,
       htest$method <- "Wald test for two binormal ROC curves"
     }
     htest <- roc_test_normal(htest, "Z", theta[[1]] - theta[[2]], sqrt(variance), mu, conf.level)
+  } else if (is_hanley_mcneil(method)) {
+    # The areas of independent samples: z = (A1 - A2) / sqrt(SE1^2 + SE2^2)
+    # (Hanley and McNeil, 1983, Eqs. 1 and 3 with r = 0), with the SE of
+    # Formula 1 of Hanley and McNeil (1982)
+    roc_test_check_conf_level(conf.level)
+    htest$method <- roc_test_hanley_mcneil_title(method, "two ROC curves")
+    htest <- roc_test_normal(
+      htest, "Z", as.numeric(roc1$auc) - as.numeric(roc2$auc),
+      sqrt(var_roc_hanley_mcneil(roc1, method) + var_roc_hanley_mcneil(roc2, method)), mu, conf.level
+    )
   } else if (method == "metz.kronman") {
     # Metz CE, Kronman HB (1980) J Math Psychol 22:218-243, Eq. 5 (p. 223):
     # with W = S1 + S2, the sum of the variance-covariance matrices of
@@ -785,6 +807,11 @@ roc.test.roc <- function(roc1, roc2,
   htest$roc2 <- reported2
   htest$p.value <- unname(htest$p.value)
   return(htest)
+}
+
+# The name of the test of Hanley and McNeil with 'method' for 'what'
+roc_test_hanley_mcneil_title <- function(method, what) {
+  sprintf("Hanley and McNeil's test%s for %s", if (method == "hanley.mcneil.exp") " with the exponential model" else "", what)
 }
 
 # Statistic d / sig of a difference d with standard error sig, standard
@@ -944,7 +971,8 @@ roc_test_one_curve <- function(roc1, method, alternative, mu, boot.n, boot.strat
     method = switch(method,
       delong = "DeLong's test for one ROC curve",
       bootstrap = "Bootstrap test for one ROC curve",
-      ml = "Wald test for one binormal ROC curve"
+      ml = "Wald test for one binormal ROC curve",
+      roc_test_hanley_mcneil_title(method, "one ROC curve")
     ),
     data.names = data.names,
     data.name = data.names, # the standard htest element

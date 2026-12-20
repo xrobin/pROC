@@ -53,7 +53,7 @@ power_roc_test_warn_kappa <- function(method) {
 
 power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa = NULL,
                                alternative = c("two.sided", "one.sided", "equivalence"), mu = NULL,
-                               reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml"),
+                               reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml", "hanley.mcneil", "hanley.mcneil.exp"),
                                paired = NULL, ncontrols = NULL, ncases = NULL,
                                paired.na.action = na.pass,
                                ...) {
@@ -96,9 +96,9 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   } else {
     method <- match.arg(method)
   }
-  if (identical(method, "obuchowski")) {
+  if (isTRUE(method %in% c("obuchowski", "hanley.mcneil.exp"))) {
     # its variance under the null hypothesis is that of no difference
-    roc_test_stop_if_mu(mu, "method = \"obuchowski\"")
+    roc_test_stop_if_mu(mu, sprintf("method = \"%s\"", method))
   }
 
   roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
@@ -194,8 +194,10 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     } else if (is.null(ncontrols)) {
       ncontrols <- kappa * ncases
     }
-    if (identical(method, "obuchowski")) {
-      if (inherits(roc1, "smooth.roc")) {
+    if (isTRUE(method %in% c("obuchowski", "hanley.mcneil.exp"))) {
+      if (method == "hanley.mcneil.exp") {
+        hanley_mcneil_stop_if_unsupported(roc1, call = NULL)
+      } else if (inherits(roc1, "smooth.roc")) {
         stop(roc_utils_no_obuchowski_smooth)
       }
       if (!is.null(sig.level) && !is.null(power)) {
@@ -204,7 +206,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
         }
         ncontrols <- ncases <- NULL
       }
-      return(power.roc.test.numeric(ncontrols = ncontrols, ncases = ncases, auc = roc1$auc, sig.level = sig.level, power = power, alternative = alternative, kappa = kappa, ...))
+      return(power.roc.test.numeric(ncontrols = ncontrols, ncases = ncases, auc = roc1$auc, sig.level = sig.level, power = power, alternative = alternative, kappa = kappa, method = method, ...))
     }
 
     # Power of roc.test(roc1), which divides the difference with the
@@ -236,11 +238,16 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
 }
 
 # The title of the result: the test of roc.test whose power is computed
-# (Obuchowski's method is no test of roc.test), named as power.t.test does
+# (Obuchowski's method and Hanley and McNeil's exponential model are no test
+# of roc.test: their null variance is that of no difference), named as
+# power.t.test does
 power_roc_test_title <- function(method, two, paired = FALSE) {
   sprintf(
     "%s for %s %s%sROC curve%s power calculation",
-    c(delong = "DeLong's test", bootstrap = "Bootstrap test", ml = "Wald test", obuchowski = "Obuchowski's method")[[method]],
+    c(
+      delong = "DeLong's test", bootstrap = "Bootstrap test", ml = "Wald test", obuchowski = "Obuchowski's method",
+      hanley.mcneil = "Hanley and McNeil's test", hanley.mcneil.exp = "Hanley and McNeil's method with the exponential model"
+    )[[method]],
     if (two) "two" else "one",
     if (paired) "correlated " else "",
     if (method == "ml") "binormal " else "",
@@ -282,8 +289,15 @@ var_per_case_delong <- function(roc, kappa) {
   var(V$X) + var(V$Y) / kappa
 }
 
-power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL, ...) {
+power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL,
+                                   method = c("obuchowski", "hanley.mcneil.exp"), ...) {
   roc_test_stop_if_mu(mu, "power.roc.test without a ROC curve")
+  # "hanley.mcneil" counts Q1 and Q2 on a curve: matched as with a curve,
+  # so that it and its abbreviations are not taken for "hanley.mcneil.exp"
+  method <- if (missing(method)) "obuchowski" else match.arg(method, c("obuchowski", hanley_mcneil_methods))
+  if (method == "hanley.mcneil") {
+    stop("method = \"hanley.mcneil\" requires a ROC curve. Use method = \"hanley.mcneil.exp\" or \"obuchowski\" instead.")
+  }
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
   }
@@ -334,7 +348,7 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
     zbeta <- qnorm(power)
 
     tryCatch(
-      root <- uniroot(power_roc_test_optimize_auc_function, interval = c(0.5, 1 - tolerance_power_auc), ncontrols = ncontrols, ncases = ncases, zalpha = zalpha, zbeta = zbeta),
+      root <- uniroot(power_roc_test_optimize_auc_function, interval = c(0.5, 1 - tolerance_power_auc), ncontrols = ncontrols, ncases = ncases, zalpha = zalpha, zbeta = zbeta, method = method),
       error = function(e) {
         stop(sprintf("AUC could not be solved:\n%s", e))
       }
@@ -352,12 +366,12 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
     }
 
     theta <- as.numeric(auc)
-    Vtheta <- var_theta_obuchowski(theta, kappa)
+    Vtheta <- var_theta_power(theta, kappa, method)
 
     ncases <- solve_nd(
       zalpha = qnorm(1 - sig.level),
       zbeta = qnorm(power),
-      v0 = 0.0792 * (1 + 1 / kappa),
+      v0 = var_theta_power(0.5, kappa, method),
       va = Vtheta,
       delta = theta - 0.5
     )
@@ -373,12 +387,12 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
 
     kappa <- ncontrols / ncases
     theta <- as.numeric(auc)
-    Vtheta <- var_theta_obuchowski(theta, kappa)
+    Vtheta <- var_theta_power(theta, kappa, method)
 
     zbeta <- solve_zbeta(
       nd = ncases,
       zalpha = qnorm(1 - sig.level),
-      v0 = 0.0792 * (1 + 1 / kappa),
+      v0 = var_theta_power(0.5, kappa, method),
       va = Vtheta,
       delta = theta - 0.5
     )
@@ -394,12 +408,12 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
 
     kappa <- ncontrols / ncases
     theta <- as.numeric(auc)
-    Vtheta <- var_theta_obuchowski(theta, kappa)
+    Vtheta <- var_theta_power(theta, kappa, method)
 
     zalpha <- solve_zalpha(
       nd = ncases,
       zbeta = qnorm(power),
-      v0 = 0.0792 * (1 + 1 / kappa),
+      v0 = var_theta_power(0.5, kappa, method),
       va = Vtheta,
       delta = theta - 0.5
     )
@@ -410,7 +424,14 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
   if (alternative == "two.sided") {
     sig.level <- sig.level * 2
   }
-  return(structure(list(ncases = ncases, ncontrols = ncontrols, auc = auc, sig.level = sig.level, power = power, method = power_roc_test_title("obuchowski", two = FALSE)), class = "power.htest"))
+  return(structure(list(ncases = ncases, ncontrols = ncontrols, auc = auc, sig.level = sig.level, power = power, method = power_roc_test_title(method, two = FALSE)), class = "power.htest"))
+}
+
+# n_cases * var of the AUC theta with kappa controls per case, for the power
+# of one curve: Obuchowski et al. (2004), Eq. 3, or Hanley and McNeil (1982),
+# Eq. 2 in Formula 1. At theta = 0.5, the variance under the null hypothesis.
+var_theta_power <- function(theta, kappa, method) {
+  if (method == "obuchowski") var_theta_obuchowski(theta, kappa) else var_theta_hanley_mcneil(theta, kappa)
 }
 
 power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), ...) {
@@ -517,10 +538,10 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
 
 #### HIDDEN FUNCTIONS ####
 
-power_roc_test_optimize_auc_function <- function(x, ncontrols, ncases, zalpha, zbeta) {
+power_roc_test_optimize_auc_function <- function(x, ncontrols, ncases, zalpha, zbeta, method) {
   kappa <- ncontrols / ncases
-  Vtheta <- var_theta_obuchowski(x, kappa)
-  (zalpha * sqrt(0.0792 * (1 + 1 / kappa)) + zbeta * sqrt(Vtheta))^2 / (x - 0.5)^2 - ncases
+  Vtheta <- var_theta_power(x, kappa, method)
+  (zalpha * sqrt(var_theta_power(0.5, kappa, method)) + zbeta * sqrt(Vtheta))^2 / (x - 0.5)^2 - ncases
 }
 
 # Compute variance of a delta from a 'covvar' list (see 'covvar' below)
@@ -843,11 +864,22 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
   cases <- if (size) ncases else ncases[c(1, 1)]
   kappa <- if (!size) observed.kappa else rep(if (is.null(kappa)) observed.kappa[1] else kappa, 2)
   roc_utils_warn_deprecated_parallel(parallel)
-  if (identical(method, "obuchowski")) {
-    stop_if_different_fpr_obuchowski(roc1, roc2)
+  if (isTRUE(method %in% c("obuchowski", hanley_mcneil_methods))) {
+    if (method == "obuchowski") {
+      stop_if_different_fpr_obuchowski(roc1, roc2)
+    }
     auc <- vapply(rocs, function(roc) as.numeric(roc$auc), numeric(1))
-    # var() checks the curves
-    v <- vapply(rocs, function(roc) var(roc, method = method, ...), numeric(1))
+    if (method == "hanley.mcneil.exp") {
+      for (roc in rocs) {
+        hanley_mcneil_stop_if_unsupported(roc, call = NULL)
+      }
+      # The variances for large samples of Equation 3 of Hanley and McNeil
+      # (1982, p. 35)
+      v <- var_theta_hanley_mcneil(auc, observed.kappa) / ncases
+    } else {
+      # var() checks the curves
+      v <- vapply(rocs, function(roc) var(roc, method = method, ...), numeric(1))
+    }
   } else {
     # The method, AUCs and variances of roc.test for a list of curves
     x <- roc_utils_list_rocs(rocs, FALSE, "the power of")
@@ -866,6 +898,8 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
       v <- mapply(var_per_case_delong, rocs, kappa)
     } else if (method == "obuchowski") {
       v <- mapply(var_roc_obuchowski, rocs, kappa)
+    } else if (method == "hanley.mcneil.exp") {
+      v <- var_theta_hanley_mcneil(auc, kappa)
     } else {
       power_roc_test_warn_kappa(method)
     }
@@ -879,6 +913,9 @@ covvar_unpaired <- function(roc1, roc2, method, kappa, size,
   if (method == "obuchowski") {
     # roc2 with the parameters of roc1
     covvar$var0 <- v[1] + var_roc_obuchowski(roc1, kappa[2]) * cases[2] / ncases[2]
+  } else if (method == "hanley.mcneil.exp") {
+    # roc2 with the AUC of roc1, as 2 V1 in Equation 3
+    covvar$var0 <- v[1] + var_theta_hanley_mcneil(auc[1], kappa[2]) * cases[2] / ncases[2]
   }
   covvar
 }

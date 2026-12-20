@@ -1589,6 +1589,11 @@ roc_utils_no_delong <- function(what) {
   sprintf("DeLong's method is not supported for %s. Use method=\"bootstrap\" instead.", what)
 }
 
+# The error of Hanley and McNeil's method for 'what' it does not support
+roc_utils_no_hanley_mcneil <- function(what) {
+  sprintf("Hanley and McNeil's method is not supported for %s. Use method=\"bootstrap\" instead.", what)
+}
+
 # The error of Obuchowski's method for smoothed curves
 roc_utils_no_obuchowski_smooth <- "Obuchowski method is not supported for smoothed ROCs. Use method=\"bootstrap\" instead."
 
