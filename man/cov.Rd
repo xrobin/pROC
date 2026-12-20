@@ -24,7 +24,8 @@ cov(...)
 \S3method{cov}{default}(...)
 \S3method{cov}{auc}(roc1, roc2, ...)
 \S3method{cov}{smooth.roc}(roc1, roc2, ...)
-\S3method{cov}{roc}(roc1, roc2, method=c("delong", "bootstrap", "obuchowski", "ml"),
+\S3method{cov}{roc}(roc1, roc2, method=c("delong", "bootstrap", "obuchowski", "ml",
+"hanley.mcneil", "hanley.mcneil.exp"),
   reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), parallel=FALSE,
   paired = NULL, cl = NULL, paired.na.action = na.pass, ...)
@@ -60,9 +61,10 @@ cov(...)
     \code{\link[stats:cor]{cov}} in the \pkg{stats} package.
   }
   \item{method}{the method to use, either \dQuote{delong},
-    \dQuote{bootstrap}, \dQuote{obuchowski} or \dQuote{ml}. The first letter is
-    sufficient. If omitted, the appropriate method is selected as
-    explained in details.
+    \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml},
+    \dQuote{hanley.mcneil} or \dQuote{hanley.mcneil.exp}. Unambiguous
+    abbreviations are accepted. If omitted, the appropriate method is
+    selected as explained in details.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the
@@ -128,7 +130,10 @@ cov(...)
   curves. It is typically called with the two \link{roc} objects of
   interest. Four methods are available: \dQuote{delong},
   \dQuote{bootstrap}, \dQuote{obuchowski} and \dQuote{ml} (see \dQuote{Computational
-  details} section below).
+  details} section below). \dQuote{hanley.mcneil} and
+  \dQuote{hanley.mcneil.exp} (see \code{\link[=var.roc]{var}}) have no
+  covariance: they give 0 for unpaired curves and an error for paired
+  curves.
 
   Paired curves with different missing values (partially paired)
   are compared on all their observations, as described in

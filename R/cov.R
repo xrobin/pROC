@@ -86,7 +86,7 @@ cov_roc_list <- function(rocs, method = c("delong", "bootstrap", "ml"),
 }
 
 cov.roc <- function(roc1, roc2,
-                    method = c("delong", "bootstrap", "obuchowski", "ml"),
+                    method = c("delong", "bootstrap", "obuchowski", "ml", "hanley.mcneil", "hanley.mcneil.exp"),
                     reuse.auc = TRUE,
                     boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                     progress = getOption("pROCProgress", interactive()),
@@ -196,6 +196,9 @@ cov.roc <- function(roc1, roc2,
       if (roc1$direction != roc2$direction) {
         warning("Obuchowski method should not be applied to ROC curves with a different direction.")
       }
+    } else if (is_hanley_mcneil(method)) {
+      # Hanley and McNeil (1982) give no covariance
+      stop(roc_utils_no_hanley_mcneil("paired ROC curves"))
     } else if (method == "ml") {
       roc_utils_stop_if_no_ml(input1, roc1$auc)
       roc_utils_stop_if_no_ml(input2, roc2$auc)

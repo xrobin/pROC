@@ -244,6 +244,10 @@ print_ci_method <- function(x) {
     paste0("DeLong", logit)
   } else if (identical(attr(x, "method"), "ml")) {
     paste0("maximum likelihood", logit)
+  } else if (identical(attr(x, "method"), "hanley.mcneil")) {
+    paste0("Hanley and McNeil", logit)
+  } else if (identical(attr(x, "method"), "hanley.mcneil.exp")) {
+    paste0("Hanley and McNeil, exponential model", logit)
   } else if (identical(attr(x, "method"), "clopper.pearson")) {
     "Clopper-Pearson"
   } else if (identical(attr(x, "method"), "wilson")) {

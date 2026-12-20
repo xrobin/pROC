@@ -56,7 +56,7 @@ var.smooth.roc <- function(smooth.roc, ...) {
 }
 
 var.roc <- function(roc,
-                    method = c("delong", "bootstrap", "obuchowski", "ml"),
+                    method = c("delong", "bootstrap", "obuchowski", "ml", "hanley.mcneil", "hanley.mcneil.exp"),
                     boot.n = 2000,
                     boot.stratified = TRUE,
                     reuse.auc = TRUE,
@@ -107,6 +107,8 @@ var.roc <- function(roc,
       }
     } else if (method == "ml") {
       roc_utils_stop_if_no_ml(roc)
+    } else if (is_hanley_mcneil(method)) {
+      hanley_mcneil_stop_if_unsupported(roc)
     }
   }
 
@@ -120,6 +122,8 @@ var.roc <- function(roc,
     var <- var_roc_obuchowski(roc) / length(roc$cases)
   } else if (method == "ml") {
     var <- var_roc_ml(roc)
+  } else if (is_hanley_mcneil(method)) {
+    var <- var_roc_hanley_mcneil(roc, method)
   } else {
     var <- var_roc_bootstrap(roc, boot.n, boot.stratified, progress = progress, cl = cl, ...)
   }
