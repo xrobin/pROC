@@ -802,7 +802,8 @@ roc.test.roc <- function(roc1, roc2,
 # instead of NaN.
 roc_test_normal_stat <- function(d, sig) {
   stat <- d / sig
-  if (is.nan(stat) && d == 0 && sig == 0) {
+  # (sig is NaN for a variance below zero)
+  if (is.nan(stat) && isTRUE(d == 0 && sig == 0)) {
     stat <- 0
   }
   stat

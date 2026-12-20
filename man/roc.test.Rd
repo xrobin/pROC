@@ -463,7 +463,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   With \code{method="unbiased"}, the processing is that of
   \code{method="delong"} with the unbiased variances and covariance of
   Tcheuko \emph{et al.} (2016) (see \code{\link{var}} and
-  \code{\link[=cov.roc]{cov}}).
+  \code{\link[=cov.roc]{cov}}). The variance of a difference or of a
+  contrast can then be negative, mostly in very small samples: its
+  statistic and p-value are then \code{NaN} or \code{NA}.
 
   With \code{method="ml"}, the variances \eqn{V^r}{V^r} and
   \eqn{V^s}{V^s} of the AUC of the two curves are computed as described in

@@ -145,15 +145,13 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   Hanley and Hajian-Tilaki (1997) using the algorithm by Sun and Xu (2014).
 
   With \code{method="unbiased"}, the variance is the unbiased estimate of
-  Tcheuko et al. (2016), Equation 7 (p. 90). The AUC is a two-sample
+  Tcheuko \emph{et al.} (2016), Equation 7 (p. 90). The AUC is a two-sample
   U-statistic; DeLong's variance is biased high by the residual
   (interaction) variance of the case-control comparisons divided by the
   product of the numbers of cases and controls (section 6, p. 92), which
   this estimate subtracts; the difference is noticeable in small samples
   only. The estimate is unbiased for independent observations with numbers
-  of cases and controls fixed by the design. Like \dQuote{delong}, it
-  needs the full AUC of an empirical curve without observation weights.
-  Only the variance is unbiased: its square root, the standard error, is
+  of cases and controls fixed by the design. Only the variance is unbiased: its square root, the standard error, is
   biased low, and the confidence intervals and tests computed from it
   remain normal approximations. Its computation time grows with the
   product of the numbers of cases and controls.

@@ -21,7 +21,6 @@
   * Bootstrap operations can run in parallel with the new 'cl' argument (issue #46)
   * Restored progress bars in bootstrap operations
   * Documented the justification of the stratified bootstrap (issue #131)
-  * Added the unbiased variance of the AUC (Tcheuko et al., 2016) with 'method = "unbiased"' in 'var', 'cov', 'confint' and 'roc.test' (issue #252)
   * Precision-recall:
     - 'coords' and 'ci.coords' use the Davis–Goadrich interpolation with 'x = "precision-recall"' (issue #171)
     - Added the "precision.gain" and "recall.gain" coordinates (issue #173)
@@ -41,6 +40,7 @@
     - More accurate AUC of 'logcondens' smoothed curves
   * Variance, CIs and tests:
     - Added the "ml" method to 'var', 'confint', 'ci.auc', 'roc.test', 'cov' and 'power.roc.test' for binormal and proper smoothed curves (paired curves: binormal only)
+    - Added the "unbiased" method (Tcheuko et al., 2016) to 'var', 'cov', 'confint' and 'roc.test' (issue #252)
     - The "obuchowski" methods of 'var', 'cov' and 'power.roc.test' use the maximum-likelihood binormal parameters
     - 'confint' and 'ci.auc' compute the DeLong and ML CIs of the AUC on the logit scale with 'scale = "logit"' (the default will change from "auc" to "logit" in pROC 1.21)
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)

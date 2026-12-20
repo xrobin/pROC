@@ -112,7 +112,9 @@ alternative = c("two.sided", "one.sided"), ...)
     letter is sufficient. See
     \code{\link{var}} and \code{\link{cov}} documentations for more
     details, and the \dQuote{One ROC curve power calculation} section
-    for \dQuote{obuchowski} with one curve.
+    for \dQuote{obuchowski} with one curve. The \dQuote{unbiased} method
+    of \code{\link{var}} is not available: its variance is not
+    proportional to the inverse of the number of cases.
   }
   \item{paired}{\code{NULL} (default) to detect pairing with
     \code{\link{are.paired}}, \code{TRUE} to require curves that can be

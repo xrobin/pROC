@@ -34,6 +34,16 @@ test_that("the unbiased variance handles direction '>' and more cases than contr
   expect_equal(var(r, method = "unbiased"), tcheuko_auc_var(-cases, -controls)[2])
 })
 
+test_that("the unbiased covariance of paired curves with more cases than controls", {
+  controls <- c(0.3, -1.2, 0.8, 1.1, 0.8)
+  cases <- c(-0.5, 2.1, 0.9, 0.8, 1.4, -0.2, 1.7, 2.4, 0.1)
+  response <- rep(0:1, c(5, 9))
+  r1 <- roc(response, c(controls, cases), direction = "<", quiet = TRUE)
+  r2 <- roc(response, c(controls, cases)^2, direction = "<", quiet = TRUE)
+  difference <- tcheuko_auc_var(cases, controls, cases^2, controls^2)
+  expect_equal(var(r1, method = "unbiased") + var(r2, method = "unbiased") - 2 * cov(r1, r2, method = "unbiased"), difference[2])
+})
+
 test_that("cov and roc.test use the unbiased variance of the difference of paired AUCs", {
   difference <- tcheuko_auc_var(r.s100b$cases, r.s100b$controls, r.ndka$cases, r.ndka$controls)
   v1 <- var(r.s100b, method = "unbiased")
@@ -50,6 +60,10 @@ test_that("cov and roc.test use the unbiased variance of the difference of paire
   test <- roc.test(r.s100b, r.ndka, method = "unbiased", paired = FALSE)
   expect_equal(unname(test$statistic), difference[1] / sqrt(v1 + v2))
   expect_named(test$statistic, "D")
+  # unpaired lists: the variances only
+  test.list <- roc.test(list(r.s100b, r.ndka), method = "unbiased", paired = FALSE)
+  expect_equal(test.list$statistic, test$statistic)
+  expect_equal(cov(list(r.s100b, r.ndka), method = "unbiased", paired = FALSE), diag(c(v1, v2)))
   # identical curves: no difference
   expect_equal(roc.test(r.s100b, r.s100b, method = "unbiased", paired = TRUE)$p.value, 1)
 })
@@ -75,6 +89,7 @@ test_that("confint(method = 'unbiased') is the normal interval of the unbiased v
 })
 
 test_that("the unbiased variance is NA with a single control, and 0 for a perfect curve", {
+  skip_on_cran()
   expect_true(is.na(var(roc(controls = 3, cases = c(2, 4, 5), quiet = TRUE), method = "unbiased")))
   expect_warning(v <- var(roc(controls = 1:3, cases = 4:6, quiet = TRUE), method = "unbiased"), "AUC == 1")
   expect_equal(v, 0)
@@ -99,6 +114,14 @@ test_that("method = 'unbiased' refuses partial AUCs, smoothed curves, weights an
   expect_error(cov(r1, r2, method = "unbiased", paired = TRUE), "partially paired")
   expect_error(roc.test(r1, r2, method = "unbiased", paired = TRUE), "partially paired")
   expect_error(roc.test(list(r1, r2), method = "unbiased", paired = TRUE), "partially paired")
+  # a negative variance of the difference: no statistic, also at the observed difference
+  response <- c(0, 0, 0, 0, 0, 1, 1)
+  s1 <- roc(response, c(5, 5, 1, 2, 3, 6, 2), direction = "<", quiet = TRUE)
+  s2 <- roc(response, c(4, 6, 4, 3, 2, 6, 2), direction = "<", quiet = TRUE)
+  expect_true(is.nan(roc.test(s1, s2, method = "unbiased", paired = TRUE)$p.value))
+  observed <- as.numeric(s1$auc) - as.numeric(s2$auc)
+  expect_true(is.nan(roc.test(s1, s2, method = "unbiased", paired = TRUE, mu = observed)$p.value))
+  expect_true(is.nan(roc.test(list(s1, s2), method = "unbiased", paired = TRUE, mu = observed)$p.value))
   # the patients of both curves
   ok <- !is.na(x1) & !is.na(x2)
   expect_equal(

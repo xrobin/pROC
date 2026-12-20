@@ -186,10 +186,12 @@ cov(...)
   Hanley and Hajian-Tilaki (1997) using the algorithm by Sun and Xu (2014). 
 
   With \code{method="unbiased"}, the covariance is the unbiased estimate
-  of Tcheuko et al. (2016), Corollary 6.1 (p. 91): DeLong's covariance
+  of Tcheuko \emph{et al.} (2016), Corollary 6.1 (p. 91): DeLong's covariance
   minus the residual covariance of the case-control comparisons of the
   two curves divided by the product of the numbers of cases and controls
-  (see \code{\link{var}}).
+  (see \code{\link{var}}). Unlike the variance of one AUC (their Lemma
+  10.1, p. 96), the resulting covariance matrix need not be positive
+  semi-definite: the variance of a difference of AUCs can be negative.
 
   With \code{method="obuchowski"}, the processing is done as described
   in Obuchowski and McClish (1997), Table 1 and Equation 5, p. 1531. The

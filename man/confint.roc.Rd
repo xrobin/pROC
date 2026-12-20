@@ -233,11 +233,11 @@
   smoothed curves and curves with observation weights. The full AUC of
   curves smoothed with \code{method="binormal"} or \code{"proper"} uses
   \dQuote{ml}; partial AUCs, other smoothed curves and curves with
-  observation weights use \dQuote{bootstrap}. \dQuote{delong} is an
-  error with a partial AUC, and smoothed curves are bootstrapped instead,
-  with a warning. \dQuote{unbiased} is an error with a partial AUC, a
-  smoothed curve or observation weights, and \dQuote{ml} for anything
-  else than the full AUC of binormal and proper smoothed curves.
+  observation weights use \dQuote{bootstrap}. \dQuote{delong} and
+  \dQuote{unbiased} are errors with a partial AUC or observation weights;
+  with smoothed curves, \dQuote{delong} bootstraps instead, with a
+  warning, and \dQuote{unbiased} is an error. \dQuote{ml} is an error for
+  anything else than the full AUC of binormal and proper smoothed curves.
 
   With \code{method="delong"}, the variance of the AUC is computed as
   defined by DeLong \emph{et al.} (1988) using the algorithm by Sun and

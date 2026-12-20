@@ -94,13 +94,13 @@ bound, the central value and the upper bound of the CI, and the following attrib
 \item{boot.n}{the number of bootstrap replicates.}
 \item{boot.stratified}{whether or not the bootstrapping was stratified.}
 \item{scale}{the scale of the CI (\dQuote{auc} or \dQuote{logit}) with
-  \code{method="delong"} and \code{"ml"}, \code{NULL} with
+  \code{method="delong"}, \code{"unbiased"} and \code{"ml"}, \code{NULL} with
   \code{method="bootstrap"}.}
 \item{auc}{an object of class \dQuote{\link{auc}} stored for reference about the
   computed AUC details (partial, percent, ...)}
 
-The central value is the AUC itself with \code{method="delong"} and
-\code{"ml"}, and the
+The central value is the AUC itself with \code{method="delong"},
+\code{"unbiased"} and \code{"ml"}, and the
 median of the bootstrapped AUCs with \code{method="bootstrap"}.
 
 The \code{aucs} item is not included in this list since version 1.2 for
