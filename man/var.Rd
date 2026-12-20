@@ -149,10 +149,14 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   U-statistic; DeLong's variance is biased high by the residual
   (interaction) variance of the case-control comparisons divided by the
   product of the numbers of cases and controls (section 6, p. 92), which
-  this estimate subtracts. The bias matters in small samples only. Like
-  \dQuote{delong}, it needs the full AUC of an empirical curve without
-  observation weights. Its computation time grows with the product of the
-  numbers of cases and controls.
+  this estimate subtracts; the difference is noticeable in small samples
+  only. The estimate is unbiased for independent observations with numbers
+  of cases and controls fixed by the design. Like \dQuote{delong}, it
+  needs the full AUC of an empirical curve without observation weights.
+  Only the variance is unbiased: its square root, the standard error, is
+  biased low, and the confidence intervals and tests computed from it
+  remain normal approximations. Its computation time grows with the
+  product of the numbers of cases and controls.
 
   With \code{method="obuchowski"}, the processing is done as described
   in Obuchowski and McClish (1997), Table 1 and Equation 4, p. 1530--1531. The
