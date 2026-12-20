@@ -15,15 +15,15 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-placements <- function(x, ...) {
-  UseMethod("placements")
+delong_placements <- function(x, ...) {
+  UseMethod("delong_placements")
 }
 
-placements.roc <- function(x, ...) {
+delong_placements.roc <- function(x, ...) {
   if (...length() > 0) {
-    return(placements_table(list(x, ...), c("'x'", sprintf("'..%d'", seq_len(...length())))))
+    return(delong_placements_table(list(x, ...), c("'x'", sprintf("'..%d'", seq_len(...length())))))
   }
-  table <- placements_table(list(x), "'x'")
+  table <- delong_placements_table(list(x), "'x'")
   curve <- if (inherits(x, "auc")) attr(x, "roc") else x
   structure(
     data.frame(table[1:2], predictor = curve$original.predictor[table$observation], placement = table[[3]]),
@@ -31,19 +31,19 @@ placements.roc <- function(x, ...) {
   )
 }
 
-placements.auc <- placements.roc
+delong_placements.auc <- delong_placements.roc
 
-placements.list <- function(x, ...) {
+delong_placements.list <- function(x, ...) {
   chkDots(...)
   if (length(x) == 0) {
     stop("'x' must hold at least one ROC curve.")
   }
-  placements_table(x, sprintf("element %d of 'x'", seq_along(x)))
+  delong_placements_table(x, sprintf("element %d of 'x'", seq_along(x)))
 }
 
 # The empirical curve of a curve or full AUC 'x' (the 'what' element of the
 # list), with its full AUC, as delongPlacements needs it
-placements_curve <- function(x, what) {
+delong_placements_curve <- function(x, what) {
   if (inherits(x, "auc")) {
     if (!identical(attr(x, "partial.auc"), FALSE)) {
       stop(sprintf("Placements are not defined for partial AUCs (%s).", what), call. = FALSE)
@@ -69,8 +69,8 @@ placements_curve <- function(x, what) {
 # first curve that holds it), its status, and its placement in each curve
 # (NA where the curve lacks it). The AUCs in attribute "auc". 'what': how
 # the errors name each curve.
-placements_table <- function(x, what) {
-  curves <- mapply(placements_curve, x, what, SIMPLIFY = FALSE)
+delong_placements_table <- function(x, what) {
+  curves <- mapply(delong_placements_curve, x, what, SIMPLIFY = FALSE)
   for (j in seq_along(curves)[-1]) {
     for (i in seq_len(j - 1)) {
       if (!roc_utils_can_pair(curves[[i]], curves[[j]], given.only = FALSE)) {

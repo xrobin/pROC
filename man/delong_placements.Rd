@@ -1,23 +1,23 @@
 \encoding{UTF-8}
-\name{placements}
-\alias{placements}
-\alias{placements.roc}
-\alias{placements.auc}
-\alias{placements.list}
+\name{delong_placements}
+\alias{delong_placements}
+\alias{delong_placements.roc}
+\alias{delong_placements.auc}
+\alias{delong_placements.list}
 
 \title{
   DeLong's placements of the observations of ROC curves
 }
 \description{
-  This function returns the placements of DeLong et al. (1988), the
-  components of the empirical AUC of each observation, tied to the
+  This function returns the placements (Hanley and Hajian-Tilaki,
+  1997) behind DeLong's variance and covariance of the AUC, tied to the
   observations of the data, for one ROC curve or several paired curves.
 }
 \usage{
-placements(x, ...)
-\S3method{placements}{roc}(x, ...)
-\S3method{placements}{auc}(x, ...)
-\S3method{placements}{list}(x, ...)
+delong_placements(x, ...)
+\S3method{delong_placements}{roc}(x, ...)
+\S3method{delong_placements}{auc}(x, ...)
+\S3method{delong_placements}{list}(x, ...)
 }
 
 \arguments{
@@ -26,36 +26,36 @@ placements(x, ...)
     a list of these, which must be paired.
   }
   \item{\dots}{for \dQuote{roc} and \dQuote{auc} objects, more of
-    them: \code{placements(x, \dots)} is the same as
-    \code{placements(list(x, \dots))}. Ignored, with a warning, for a
-    list.}
+    them: \code{delong_placements(x, \dots)} is the same as
+    \code{delong_placements(list(x, \dots))}. Ignored, with a warning,
+    for a list.}
 }
 
 \details{
   The placement of a case is the share of the controls below it, and
   that of a control the share of the cases above it, ties counting half
-  (the \eqn{X}- and \eqn{Y}-components \eqn{V_{10}}{V10} and
-  \eqn{V_{01}}{V01} of DeLong et al., 1988, p. 840), computed with the
-  algorithm of Sun and Xu (2014). \dQuote{Below} and \dQuote{above}
+  (Hanley and Hajian-Tilaki, 1997, pp. 51--52). They are the \eqn{X}-
+  and \eqn{Y}-components \eqn{V_{10}}{V10} and \eqn{V_{01}}{V01} of
+  DeLong et al. (1988, p. 840), computed with the algorithm of Sun and
+  Xu (2014). \dQuote{Below} and \dQuote{above}
   follow the \code{direction} of the curve: the mean of the placements
   of the cases and that of the controls are both the AUC. The
   placements are proportions in [0, 1], also for curves with
   \code{percent = TRUE}, and they are those of the full curve, also if
   it holds a partial AUC.
 
-  The placement of a control is its disease placement value in Pepe
-  (2003, p. 106), and that of a case is one minus its non-disease
-  placement value (p. 105), the share of the controls above it, except
-  that Pepe counts ties in full.
+  Pepe (2003, pp. 105--106) defines the placement value of a case the
+  other way round, as the share of the controls above it: it is one
+  minus the placement of the case here. The placement value of a
+  control is its placement here. Pepe counts ties in full.
 
   With a list, the curves are paired as in \code{\link{cov}(x, paired =
   TRUE)}, keeping the patients that only some curves hold (partially
   paired curves). Curves built from \code{controls} and \code{cases}
-  are paired on the order of their observations. For
-  curves that hold the same patients, the DeLong covariance matrix of
-  the AUCs is the sum of the covariance matrices of the placements of
-  the cases and of the controls, each divided by its number of rows
-  (see the examples).
+  are paired on the order of their observations. For curves that hold
+  the same patients, the DeLong covariance matrix of the AUCs is the
+  sum of the covariance matrices of the placements of the cases and of
+  the controls, each divided by its number of rows (see the examples).
 }
 
 \section{Unsupported curves}{
@@ -93,6 +93,12 @@ placements(x, ...)
   characteristic curves: a nonparametric approach''. \emph{Biometrics}
   \bold{44}, 837--845. DOI: \doi{10.2307/2531595}.
 
+  James A. Hanley and Karim O. Hajian-Tilaki (1997) ``Sampling
+  variability of nonparametric estimates of the areas under receiver
+  operating characteristic curves: An update''. \emph{Academic
+  Radiology} \bold{4}, 49--58. DOI:
+  \doi{10.1016/S1076-6332(97)80161-4}.
+
   Margaret Sullivan Pepe (2003) \emph{The Statistical Evaluation of
   Medical Tests for Classification and Prediction}. Oxford University
   Press, Oxford. DOI: \doi{10.1093/oso/9780198509844.001.0001}.
@@ -113,13 +119,13 @@ roc1 <- roc(aSAH$outcome, aSAH$s100b)
 roc2 <- roc(aSAH$outcome, aSAH$wfns)
 
 # One curve
-p <- placements(roc1)
+p <- delong_placements(roc1)
 head(p)
 tapply(p$placement, p$status, mean)
 auc(roc1)
 
 # Two paired curves, and the DeLong covariance matrix of their AUCs
-p <- placements(list(s100b = roc1, wfns = roc2))
+p <- delong_placements(list(s100b = roc1, wfns = roc2))
 cases <- p[p$status == "case", c("s100b", "wfns")]
 controls <- p[p$status == "control", c("s100b", "wfns")]
 cov(cases) / nrow(cases) + cov(controls) / nrow(controls)
