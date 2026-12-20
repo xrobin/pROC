@@ -764,20 +764,6 @@ multiclass_two_curves <- function(roc1, roc2, paired, na.action = stats::na.pass
   c(if (is.null(can.pair)) mcs else can.pair, list(paired = !is.null(can.pair)))
 }
 
-# Warns as roc.test.roc and cov.roc if the AUCs of two multiclass curves are
-# not the same measure
-multiclass_warn_different_auc <- function(mc1, mc2) {
-  specification <- function(mc) {
-    c(
-      attributes(mc$auc)[c("partial.auc", "partial.auc.focus", "partial.auc.correct", "percent")],
-      list(attr(mc$auc, "average"), mc$versus)
-    )
-  }
-  if (!identical(specification(mc1), specification(mc2))) {
-    warning("Different AUC specifications in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.", call. = FALSE)
-  }
-}
-
 cov.multiclass.roc <- function(roc1, roc2,
                                method = c("delong", "bootstrap"),
                                boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
@@ -805,7 +791,7 @@ cov.multiclass.roc <- function(roc1, roc2,
   if (multiclass_is_perfect(mcs[[1]]) && multiclass_is_perfect(mcs[[2]])) {
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
   }
-  multiclass_warn_different_auc(mcs[[1]], mcs[[2]])
+  roc_utils_warn_different_specifications(list(mcs[[1]]$auc, mcs[[2]]$auc))
   if (method == "delong") {
     covariance <- multiclass_delong_cov(multiclass_delong_placements(mcs[[1]]), multiclass_delong_placements(mcs[[2]]))
     return(covariance * ifelse(mcs[[1]]$percent, 100, 1) * ifelse(mcs[[2]]$percent, 100, 1))
@@ -848,7 +834,7 @@ roc.test.multiclass.roc <- function(roc1, roc2,
   scale <- ifelse(c(mcs[[1]]$percent, mcs[[2]]$percent), 100, 1)
   # (called from here: the methods of roc_utils_unpercent are not registered)
   fractions <- lapply(mcs[1:2], function(mc) roc_utils_unpercent(mc))
-  multiclass_warn_different_auc(fractions[[1]], fractions[[2]])
+  roc_utils_warn_different_specifications(list(mcs[[1]]$auc, mcs[[2]]$auc))
   d <- as.numeric(fractions[[1]]$auc) - as.numeric(fractions[[2]]$auc)
   if (method == "delong") {
     V1 <- multiclass_delong_placements(fractions[[1]])

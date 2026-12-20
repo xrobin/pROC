@@ -1814,7 +1814,6 @@ roc_utils_list_theta <- function(x) {
 # roc_utils_list_rocs. Also checks the AUC specifications.
 roc_utils_list_method <- function(x, method, methods) {
   if (!is.null(x$type)) {
-    roc_utils_pr_warn_percent(x$rocs)
     return(roc_utils_pr_method(if (is.null(method)) "bootstrap" else method))
   }
   rocs <- x$rocs
@@ -1868,14 +1867,28 @@ roc_utils_list_method <- function(x, method, methods) {
       }
     }
   }
-  specs <- lapply(rocs, function(roc) attributes(roc$auc)[names(attributes(roc$auc)) != "roc"])
+  roc_utils_warn_different_specifications(lapply(rocs, `[[`, "auc"), smoothing.args)
+  method
+}
+
+# Warns if the AUCs of the curves compared by roc.test, cov and
+# power.roc.test are not the same measure, or if their smoothings differ.
+# The curves can have different scales: the partial AUC bounds are compared
+# on fractions.
+roc_utils_warn_different_specifications <- function(aucs, smoothing.args = list()) {
+  specs <- lapply(aucs, function(auc) {
+    spec <- attributes(auc)
+    if (isTRUE(spec$percent) && is.numeric(spec$partial.auc)) {
+      spec$partial.auc <- spec$partial.auc / 100
+    }
+    spec[setdiff(names(spec), c("percent", "roc", "aucs", "class"))]
+  })
   if (!all(vapply(specs[-1], identical, logical(1), specs[[1]]))) {
-    warning("Different AUC specifications in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
+    warning(warningCondition("Different AUC specifications in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.", call = sys.call(-1)))
   }
   if (!all(vapply(smoothing.args[-1], identical, logical(1), smoothing.args[[1]]))) {
-    warning("Different smoothing parameters in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
+    warning(warningCondition("Different smoothing parameters in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.", call = sys.call(-1)))
   }
-  method
 }
 
 # A factor W of the covariance matrix of the columns of x: cov(x) = W'W.

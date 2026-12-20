@@ -134,13 +134,6 @@ roc_utils_stop_if_pr_area <- function(x, fun) {
   }
 }
 
-# cov of areas on different scales: computed as they are, as for AUCs
-roc_utils_pr_warn_percent <- function(rocs) {
-  if (length(unique(vapply(rocs, `[[`, logical(1), "percent"))) > 1) {
-    warning("The curves use percent inconsistently. Enforcing the inconsistency, but unexpected results may be produced.", call. = FALSE)
-  }
-}
-
 # The curves of two areas under the PR or PRG curve of the same class (the
 # 'type' of the value), as roc.test and cov compare them: paired ('paired'
 # of the value) as ROC curves are, with 'na.action', and the positions of the

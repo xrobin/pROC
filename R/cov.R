@@ -38,7 +38,6 @@ cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
   roc_utils_pr_method(method)
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
   x <- roc_utils_pr_pair(roc1, roc2, paired, "cov", paired.na.action)
-  roc_utils_pr_warn_percent(list(x$roc1, x$roc2))
   if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
   }
@@ -149,12 +148,7 @@ cov.roc <- function(roc1, roc2,
   roc1 <- prepare(roc1, smooth1, ...)
   roc2 <- prepare(roc2, smooth2, ...)
 
-  if (!identical(attributes(roc1$auc)[names(attributes(roc1$auc)) != "roc"], attributes(roc2$auc)[names(attributes(roc2$auc)) != "roc"])) {
-    warning("Different AUC specifications in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
-  }
-  if (!identical(smoothing.args$roc1, smoothing.args$roc2)) {
-    warning("Different smoothing parameters in the ROC curves. Enforcing the inconsistency, but unexpected results may be produced.")
-  }
+  roc_utils_warn_different_specifications(list(roc1$auc, roc2$auc), list(smoothing.args$roc1, smoothing.args$roc2))
 
   if (!method.given) {
     roc_utils_stop_if_paired_proper(list(input1, input2))

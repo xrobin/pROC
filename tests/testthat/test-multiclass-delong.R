@@ -115,6 +115,7 @@ test_that("the DeLong variance of a multiclass AUC in percent is scaled", {
   percent2 <- multiclass.roc(mc.response, mc.scores2, percent = TRUE)
   expect_equal(var(percent), var(mc.ovo) * 100^2)
   expect_equal(cov(percent, percent2, paired = TRUE), cov(mc.ovo, mc.ovo2, paired = TRUE) * 100^2)
+  expect_no_warning(expect_equal(cov(mc.ovo, percent2, paired = TRUE), cov(mc.ovo, mc.ovo2, paired = TRUE) * 100))
   expect_equal(as.numeric(ci(percent)), as.numeric(ci(mc.ovo)) * 100)
   ht <- roc.test(percent, percent2, paired = TRUE)
   ht.fraction <- roc.test(mc.ovo, mc.ovo2, paired = TRUE)

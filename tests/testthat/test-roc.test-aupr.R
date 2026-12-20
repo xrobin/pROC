@@ -231,13 +231,12 @@ test_that("are.paired works with aupr and auprg objects", {
   expect_s3_class(attr(paired, "roc2"), "roc")
 })
 
-test_that("cov of aupr warns about areas on different scales, roc.test compares them on one scale", {
+test_that("roc.test and cov of aupr accept areas on different scales without warning", {
   skip_on_cran()
-  inconsistent <- "use percent inconsistently"
   expect_no_warning(roc.test(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE))
-  expect_warning(cov(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE), inconsistent)
+  expect_no_warning(cov(aupr(r.s100b.percent), pr.wfns, boot.n = 10, paired = TRUE))
   expect_no_warning(roc.test(list(aupr(r.s100b.percent), pr.wfns), boot.n = 10, paired = TRUE))
-  expect_warning(cov(list(aupr(r.s100b.percent), pr.wfns), boot.n = 10, paired = TRUE), inconsistent)
+  expect_no_warning(cov(list(aupr(r.s100b.percent), pr.wfns), boot.n = 10, paired = TRUE))
 })
 
 test_that("roc.test and cov of aupr work with weights", {

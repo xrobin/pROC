@@ -43,14 +43,13 @@ test_that("cov with obuchowski, percent and mixed roc/auc works", {
 })
 
 
-test_that("cov with different auc specifications warns", {
+test_that("cov of curves that differ only in their scale does not warn", {
   skip_on_cran()
-  expect_warning(cov(r.wfns, r.ndka.percent))
-  expect_warning(cov(r.wfns.percent, r.ndka))
+  expect_no_warning(cov(r.wfns, r.ndka.percent))
+  expect_no_warning(cov(r.wfns.percent, r.ndka))
   # Also mixing auc/roc
-  expect_warning(cov(auc(r.wfns), r.ndka.percent))
-  expect_warning(cov(r.wfns, auc(r.ndka.percent)))
-  expect_warning(cov(r.wfns, auc(r.ndka.percent)))
+  expect_no_warning(cov(auc(r.wfns), r.ndka.percent))
+  expect_no_warning(cov(r.wfns, auc(r.ndka.percent)))
 })
 
 
@@ -250,7 +249,7 @@ test_that("cov with a list of curves works", {
   expect_error(cov(list(smooth(r.s100b), smooth(r.ndka)), method = "delong"), "not supported for smoothed ROCs")
   expect_error(cov(rocs, method = "obuchowski"), "available for a list of ROC curves")
   expect_no_warning(expect_equal(cov(rocs, method = "delong", paired = TRUE), S))
-  expect_warning(cov(list(r.s100b.percent, r.ndka)), "Different AUC specifications")
+  expect_no_warning(cov(list(r.s100b.percent, r.ndka)))
 })
 
 test_that("cov with other lists is stats::cov", {
@@ -327,17 +326,26 @@ test_that("cov with a list of unpaired curves has no covariance", {
 
 test_that("cov of a percent and a fraction curve is on the scale of both", {
   expected <- 100 * cov(r.s100b, r.wfns)
-  expect_warning(expect_equal(cov(r.s100b.percent, r.wfns), expected), "Different AUC specifications")
-  expect_warning(expect_equal(cov(r.s100b, r.wfns.percent), expected), "Different AUC specifications")
+  expect_no_warning(expect_equal(cov(r.s100b.percent, r.wfns), expected))
+  expect_no_warning(expect_equal(cov(r.s100b, r.wfns.percent), expected))
   expected <- 100 * cov(r.s100b, r.wfns, method = "obuchowski")
-  expect_warning(expect_equal(cov(r.s100b.percent, r.wfns, method = "obuchowski"), expected), "Different AUC specifications")
-  expect_warning(expect_equal(cov(r.s100b, r.wfns.percent, method = "obuchowski"), expected), "Different AUC specifications")
+  expect_no_warning(expect_equal(cov(r.s100b.percent, r.wfns, method = "obuchowski"), expected))
+  expect_no_warning(expect_equal(cov(r.s100b, r.wfns.percent, method = "obuchowski"), expected))
   # lists: each curve on its own scale, as var() of it
-  expect_warning(S <- suppressMessages(cov(list(r.s100b, r.wfns.percent, r.ndka))), "Different AUC specifications")
+  expect_no_warning(S <- suppressMessages(cov(list(r.s100b, r.wfns.percent, r.ndka))))
   expect_equal(unname(diag(S)), c(var(r.s100b), var(r.wfns.percent), var(r.ndka)))
   expect_equal(S[1, 2], 100 * cov(r.s100b, r.wfns))
-  expect_warning(S <- cov(list(r.s100b.percent, r.wfns), paired = FALSE), "Different AUC specifications")
+  expect_no_warning(S <- cov(list(r.s100b.percent, r.wfns), paired = FALSE))
   expect_equal(unname(diag(S)), c(var(r.s100b.percent), var(r.wfns)))
+})
+
+test_that("cov compares the partial AUCs of curves on different scales as roc.test does", {
+  skip_on_cran()
+  partial <- auc(r.s100b, partial.auc = c(1, 0.8))
+  partial.percent <- auc(r.ndka.percent, partial.auc = c(100, 80))
+  expect_no_warning(cov(partial, partial.percent, boot.n = 10))
+  expect_no_warning(cov(list(partial, partial.percent), boot.n = 10))
+  expect_warning(cov(partial, auc(r.ndka.percent, partial.auc = c(100, 90)), boot.n = 10), "Different AUC specifications")
 })
 
 test_that("cov checks 'method' before returning 0 for unpaired curves", {
