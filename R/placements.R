@@ -76,6 +76,10 @@ placements_table <- function(x, what) {
       }
     }
   }
+  # As roc_utils_paired: nothing tells which patients these observations are
+  if (length(curves) > 1 && any(vapply(curves, function(curve) isFALSE(curve$response.given), logical(1)))) {
+    warning("ROC curves built from 'controls' and 'cases' are paired on the order of their observations: they must hold the same patients in the same order.", call. = FALSE)
+  }
   observations <- roc_utils_match_observations(curves)
   case <- observations$.case
   positions <- as.matrix(observations[-1])
