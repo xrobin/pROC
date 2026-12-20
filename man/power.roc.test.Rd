@@ -233,7 +233,8 @@ method = c("obuchowski", "hanley.mcneil.exp"), ...)
   power or significance level are those of Equation 3 of Hanley and
   McNeil (1982, p. 35), with the AUCs
   \eqn{\Phi(A/\sqrt{1+B^2})}{pnorm(A / sqrt(1 + B^2))} of the binormal
-  parameters and the variances of the
+  parameters (\eqn{\Phi(A/\sqrt{2})}{pnorm(A / sqrt(2))} with
+  \eqn{B = 1}{B = 1}) and the variances of the
   \dQuote{Two unpaired ROC curves power calculation} section.
 }
 
