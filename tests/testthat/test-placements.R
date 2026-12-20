@@ -87,6 +87,7 @@ test_that("placements refuse what DeLong refuses", {
   expect_error(placements(list(1)), "element 1 of 'x' must be")
   expect_error(placements(list(smooth(r.ndka))), "element 1 of 'x'")
   expect_named(placements(setNames(list(r.s100b, r.wfns), c("a", NA))), c("observation", "status", "a", "placement.2"))
+  expect_named(placements(list(status = r.s100b, status = r.wfns)), c("observation", "status", "status.1", "status.2"))
   expect_error(placements(smooth(r.ndka)), "no applicable method")
   expect_warning(placements(r.s100b, foo = 1), "foo")
   # The full curve of a curve holding a partial AUC

@@ -101,6 +101,7 @@ placements_table <- function(x, what) {
   }
   unnamed <- is.na(columns) | columns == ""
   columns[unnamed] <- sprintf("placement.%d", seq_along(x))[unnamed]
+  columns <- make.unique(c("observation", "status", columns))[-(1:2)]
   colnames(placement) <- columns
   ord <- order(observation)
   table <- data.frame(

@@ -65,7 +65,7 @@ placements(x, ...)
   curve and the following columns:
   \item{observation}{the index of the observation in the response and
     predictor given to \code{\link{roc}} (in the data after
-    \code{subset} with the formula method), or in
+    \code{subset} and \code{na.action} with the formula method), or in
     \code{c(controls, cases)}.}
   \item{status}{a factor with levels \dQuote{control} and
     \dQuote{case}.}
@@ -76,8 +76,9 @@ placements(x, ...)
   For a list, a \code{data.frame} with a row per patient held by any of
   the curves, with columns \dQuote{observation} (in the data of the
   first curve that holds the patient) and \dQuote{status}, and a column
-  of placements per curve, named as the list, or
-  \dQuote{placement.\var{i}} where it has no names, with \code{NA} where
+  of placements per curve, named as the list (made unique with
+  \code{\link{make.unique}}), or \dQuote{placement.\var{i}} where it
+  has no names, with \code{NA} where
   the curve lacks the patient. The AUCs are in attribute \dQuote{auc}.
 
   The rows are in the order of the observations.
