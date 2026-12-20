@@ -37,25 +37,25 @@ specificity = NULL, alternative = c("two.sided", "less", "greater",
 "equivalence"), mu = NULL, paired=NULL, reuse.auc=TRUE, boot.n=2000,
 boot.stratified=TRUE, ties.method="random",
 progress = getOption("pROCProgress", interactive()),
-parallel=FALSE, conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
+parallel=FALSE, conf.level=0.95, cl = NULL, paired.na.action = NULL, ...)
 \S3method{roc.test}{auc}(roc1, roc2, ...)
 \S3method{roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{roc.test}{aupr}(roc1, roc2, method="bootstrap",
 alternative = c("two.sided", "less", "greater", "equivalence"), mu = NULL,
 paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
-conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
+conf.level=0.95, cl = NULL, paired.na.action = NULL, ...)
 \S3method{roc.test}{auprg}(roc1, roc2, method="bootstrap",
 alternative = c("two.sided", "less", "greater", "equivalence"), mu = NULL,
 paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
-conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
+conf.level=0.95, cl = NULL, paired.na.action = NULL, ...)
 \S3method{roc.test}{list}(rocs, contrast=NULL, method=c("delong", "bootstrap", "ml",
 "metz.kronman", "unbiased"),
 alternative = c("two.sided", "less", "greater", "equivalence"), mu = NULL,
 paired=NULL, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
-conf.level=0.95, cl = NULL, paired.na.action = na.pass, ...)
+conf.level=0.95, cl = NULL, paired.na.action = NULL, ...)
 \S3method{roc.test}{formula}(formula, data, ..., subset, na.action)
 \S3method{roc.test}{default}(response, predictor1, predictor2=NULL,
 na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
@@ -159,12 +159,14 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     is applied to a data frame with a row per patient of any of the
     curves, the class of the patient in its first column, and a column
     per curve, \code{NA} where the curve lacks the patient.
-    \code{\link{na.pass}} (default) compares all the observations of
+    \code{\link{na.pass}} compares all the observations of
     partially paired curves (with different missing values),
     \code{\link{na.omit}} only those of the patients in every curve, and
     \code{\link{na.fail}} stops if a curve lacks a patient that another
     curve has. If a curve loses patients, every curve is built again on
-    those left.
+    those left. \code{NULL} (default) is \code{\link{na.omit}}, with a
+    message if it removes patients, for \code{method="unbiased"}, and
+    \code{\link{na.pass}} otherwise.
     Ignored for unpaired curves.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
@@ -255,7 +257,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   hours. It must be requested with \code{method="bootstrap"}.
   \dQuote{delong}, \dQuote{unbiased} and \dQuote{venkatraman} do not
   support partial AUCs, smoothed curves nor observation weights,
-  \dQuote{unbiased} does not support partially paired curves, and \dQuote{ml} only supports the full AUC of
+  \dQuote{unbiased} does not support partially paired curves (but by
+  default compares the patients in every curve), and \dQuote{ml} only supports the full AUC of
   binormal or proper smoothed curves if they are unpaired, and of two
   binormal smoothed curves if they are paired. \dQuote{metz.kronman} only
   supports curves smoothed with \code{method="binormal"}, unpaired if
@@ -291,7 +294,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   are compared on all their observations (see the \dQuote{Computation
   details} section), except with \code{method="venkatraman"}, which
   compares the observations of the patients in both curves only
-  (as with \code{paired.na.action = na.omit}): the test
+  (as with \code{paired.na.action = na.omit}), and, by default,
+  \code{method="unbiased"} (see \code{paired.na.action}): the test
   and the \code{estimate} then refer to these curves, returned as
   \code{roc1} and \code{roc2}.
 

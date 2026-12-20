@@ -380,10 +380,24 @@ roc_utils_paired <- function(roc1, roc2, paired, na.action = stats::na.pass) {
   if (can.pair) with.curves() else can.pair
 }
 
-# 'paired.na.action' as a function
-roc_utils_check_paired_na_action <- function(paired.na.action) {
+# 'paired.na.action' as a function. NULL: stats::na.omit for the unbiased
+# method, which does not support partially paired curves, with a message if
+# it removes patients; stats::na.pass otherwise.
+roc_utils_check_paired_na_action <- function(paired.na.action, unbiased = FALSE) {
+  if (is.null(paired.na.action)) {
+    if (!unbiased) {
+      return(stats::na.pass)
+    }
+    return(function(object) {
+      kept <- stats::na.omit(object)
+      if (nrow(kept) < nrow(object)) {
+        message(sprintf("Setting paired.na.action: na.omit (%d of %d patients in every curve)", nrow(kept), nrow(object)))
+      }
+      kept
+    })
+  }
   tryCatch(match.fun(paired.na.action), error = function(e) {
-    stop("'paired.na.action' must be a function, or the name of a function, such as na.pass or na.omit.", call. = FALSE)
+    stop("'paired.na.action' must be NULL, a function, or the name of a function, such as na.pass or na.omit.", call. = FALSE)
   })
 }
 

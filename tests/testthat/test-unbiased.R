@@ -111,9 +111,9 @@ test_that("method = 'unbiased' refuses partial AUCs, smoothed curves, weights an
   x2[c(10, 90)] <- NA
   r1 <- roc(aSAH$outcome, x1, quiet = TRUE)
   r2 <- roc(aSAH$outcome, x2, quiet = TRUE)
-  expect_error(cov(r1, r2, method = "unbiased", paired = TRUE), "partially paired")
-  expect_error(roc.test(r1, r2, method = "unbiased", paired = TRUE), "partially paired")
-  expect_error(roc.test(list(r1, r2), method = "unbiased", paired = TRUE), "partially paired")
+  expect_error(cov(r1, r2, method = "unbiased", paired = TRUE, paired.na.action = na.pass), "partially paired")
+  expect_error(roc.test(r1, r2, method = "unbiased", paired = TRUE, paired.na.action = na.pass), "partially paired")
+  expect_error(roc.test(list(r1, r2), method = "unbiased", paired = TRUE, paired.na.action = na.pass), "partially paired")
   # a negative variance of the difference: no statistic, also at the observed difference
   response <- c(0, 0, 0, 0, 0, 1, 1)
   s1 <- roc(response, c(5, 5, 1, 2, 3, 6, 2), direction = "<", quiet = TRUE)
@@ -128,6 +128,20 @@ test_that("method = 'unbiased' refuses partial AUCs, smoothed curves, weights an
     cov(r1, r2, method = "unbiased", paired = TRUE, paired.na.action = na.omit),
     cov(roc(aSAH$outcome[ok], x1[ok], quiet = TRUE), roc(aSAH$outcome[ok], x2[ok], quiet = TRUE), method = "unbiased", paired = TRUE)
   )
+  # by default (paired.na.action = NULL), with a message
+  expect_message(
+    expect_equal(cov(r1, r2, method = "un", paired = TRUE), cov(r1, r2, method = "unbiased", paired = TRUE, paired.na.action = na.omit)),
+    "Setting paired.na.action: na.omit (109 of 113 patients in every curve)",
+    fixed = TRUE
+  )
+  ht <- roc.test(r1, r2, method = "unbiased", paired = TRUE, paired.na.action = na.omit)
+  expect_message(expect_equal(roc.test(r1, r2, method = "unbiased", paired = TRUE)$p.value, ht$p.value), "Setting paired.na.action")
+  expect_message(expect_equal(roc.test(list(r1, r2), method = "unbiased", paired = TRUE)$p.value, ht$p.value), "Setting paired.na.action")
+  expect_message(expect_equal(cov(list(r1, r2), method = "unbiased", paired = TRUE)[1, 2], cov(r1, r2, method = "unbiased", paired = TRUE, paired.na.action = na.omit)), "Setting paired.na.action")
+  # nothing removed: no message
+  expect_no_message(cov(r.s100b, r.ndka, method = "unbiased", paired = TRUE))
+  # the other methods keep every patient
+  expect_equal(cov(r1, r2, paired = TRUE), cov(r1, r2, paired = TRUE, paired.na.action = na.pass))
   r.reversed <- roc(aSAH$outcome, -aSAH$ndka, direction = ">", quiet = TRUE)
   expect_warning(roc.test(r.s100b, r.reversed, method = "unbiased", paired = TRUE), "The unbiased method should not be applied")
 })

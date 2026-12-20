@@ -124,10 +124,10 @@ test_that("paired.na.action in every paired function", {
   expect_equal(roc.test(r.s100b, r.ndka, paired.na.action = na.fail)$p.value, roc.test(r.s100b, r.ndka)$p.value)
   # ignored for unpaired curves
   expect_equal(roc.test(r.s100b.na, r.ndka.na, paired = FALSE, paired.na.action = na.fail)$p.value, roc.test(r.s100b.na, r.ndka.na, paired = FALSE)$p.value)
-  msg <- "'paired.na.action' must be a function"
+  msg <- "'paired.na.action' must be NULL, a function"
   expect_error(roc.test(r.s100b.na, r.ndka.na, paired.na.action = "no such function"), msg, fixed = TRUE)
   expect_error(cov(r.s100b.na, r.ndka.na, paired.na.action = 1), msg, fixed = TRUE)
-  expect_error(power.roc.test(r.s100b.na, r.ndka.na, paired.na.action = NULL), msg, fixed = TRUE)
+  expect_error(power.roc.test(r.s100b.na, r.ndka.na, paired.na.action = TRUE), msg, fixed = TRUE)
   expect_error(roc.test(list(r.s100b.na, r.ndka.na), paired.na.action = NA), msg, fixed = TRUE)
 })
 

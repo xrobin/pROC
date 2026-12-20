@@ -33,7 +33,7 @@ cov.auc <- function(roc1, roc2, ...) {
 cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
                                   boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                                   progress = getOption("pROCProgress", interactive()),
-                                  paired = NULL, cl = NULL, paired.na.action = na.pass, ...) {
+                                  paired = NULL, cl = NULL, paired.na.action = NULL, ...) {
   chkDots(...)
   roc_utils_pr_method(method)
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
@@ -66,9 +66,12 @@ cov.list <- function(x, ...) {
 cov_roc_list <- function(rocs, method = c("delong", "bootstrap", "ml", "unbiased"),
                          boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
                          progress = getOption("pROCProgress", interactive()),
-                         paired = NULL, cl = NULL, paired.na.action = na.pass, ...) {
+                         paired = NULL, cl = NULL, paired.na.action = NULL, ...) {
   chkDots(...)
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
+  if (!missing(method) && !is.null(method)) {
+    method <- match.arg(method)
+  }
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
   x <- roc_utils_list_rocs(rocs, paired, "the covariance of", paired.na.action)
   method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml", "unbiased"))
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
@@ -93,7 +96,7 @@ cov.roc <- function(roc1, roc2,
                     parallel = FALSE,
                     paired = NULL,
                     cl = NULL,
-                    paired.na.action = na.pass,
+                    paired.na.action = NULL,
                     ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   # NULL: chosen below
@@ -102,7 +105,7 @@ cov.roc <- function(roc1, roc2,
     method <- match.arg(method)
   }
   paired <- roc_utils_check_paired(paired)
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
   if (is_multiclass(roc2)) {
     # never paired with a multiclass curve
     return(0)

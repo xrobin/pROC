@@ -128,7 +128,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
                                             alternative = c("two.sided", "less", "greater", "equivalence"),
                                             mu = NULL, paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                                             progress = getOption("pROCProgress", interactive()),
-                                            conf.level = 0.95, cl = NULL, paired.na.action = na.pass, ...) {
+                                            conf.level = 0.95, cl = NULL, paired.na.action = NULL, ...) {
   chkDots(...)
   roc_utils_pr_method(method)
   alternative <- match.arg(alternative)
@@ -198,12 +198,15 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
                           alternative = c("two.sided", "less", "greater", "equivalence"),
                           mu = NULL, paired = NULL, boot.n = 2000, boot.stratified = TRUE,
                           progress = getOption("pROCProgress", interactive()),
-                          conf.level = 0.95, cl = NULL, paired.na.action = na.pass, ...) {
+                          conf.level = 0.95, cl = NULL, paired.na.action = NULL, ...) {
   chkDots(...)
   alternative <- match.arg(alternative)
   mu <- roc_test_check_mu(mu, alternative)
   roc_test_check_conf_level(conf.level)
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
+  if (!missing(method) && !is.null(method)) {
+    method <- match.arg(method)
+  }
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
   data.name <- deparse1(substitute(rocs))
   if (length(rocs) == 1) {
     stop("At least 2 ROC curves are required. Use roc.test(roc) to test a single curve.")
@@ -437,13 +440,16 @@ roc.test.roc <- function(roc1, roc2,
                          parallel = FALSE,
                          conf.level = 0.95,
                          cl = NULL,
-                         paired.na.action = na.pass,
+                         paired.na.action = NULL,
                          ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   alternative <- match.arg(alternative)
   mu <- roc_test_check_mu(mu, alternative)
   paired <- roc_utils_check_paired(paired)
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
+  if (!missing(method) && !is.null(method)) {
+    method <- match.arg(method)
+  }
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
   if (!missing(roc2) && is_multiclass(roc2)) {
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)

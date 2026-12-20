@@ -50,13 +50,13 @@
 \S3method{cov}{multiclass.roc}(roc1, roc2, method = c("delong", "bootstrap"),
   boot.n = 2000, boot.stratified = TRUE, boot.return = FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, paired.na.action = na.pass, ...)
+  cl = NULL, paired.na.action = NULL, ...)
 \S3method{roc.test}{multiclass.roc}(roc1, roc2, method = c("delong", "bootstrap"),
   alternative = c("two.sided", "less", "greater", "equivalence"), mu = NULL,
   paired = NULL,
   boot.n = 2000, boot.stratified = TRUE,
   progress = getOption("pROCProgress", interactive()), conf.level = 0.95,
-  cl = NULL, paired.na.action = na.pass, ...)
+  cl = NULL, paired.na.action = NULL, ...)
 \S3method{are.paired}{multiclass.roc}(roc1, roc2, ...)
 }
 
@@ -96,7 +96,8 @@
     \code{are.paired}.
   }
   \item{paired.na.action}{for paired curves, the patients compared:
-    those of either curve with \code{\link{na.pass}} (default), those of
+    those of either curve with \code{\link{na.pass}} (default, also with
+    \code{NULL}), those of
     both curves with \code{\link{na.omit}}, as in \code{\link{roc.test}}
     (see \sQuote{Paired curves}).
   }

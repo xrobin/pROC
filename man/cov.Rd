@@ -28,15 +28,15 @@ cov(...)
 "unbiased", "hanley.mcneil", "hanley.mcneil.exp"),
   reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), parallel=FALSE,
-  paired = NULL, cl = NULL, paired.na.action = na.pass, ...)
+  paired = NULL, cl = NULL, paired.na.action = NULL, ...)
 \S3method{cov}{aupr}(roc1, roc2, method="bootstrap", boot.n=2000,
   boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, paired.na.action = na.pass, ...)
+  cl = NULL, paired.na.action = NULL, ...)
 \S3method{cov}{auprg}(roc1, roc2, method="bootstrap", boot.n=2000,
   boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, paired.na.action = na.pass, ...)
+  cl = NULL, paired.na.action = NULL, ...)
 \S3method{cov}{list}(x, ...)
 }
 
@@ -113,8 +113,10 @@ cov(...)
   }
   \item{paired.na.action}{for paired curves, the patients compared, as
     in \code{\link{roc.test}}: all the observations of partially paired
-    curves with \code{\link{na.pass}} (default), those of the patients in
-    every curve with \code{\link{na.omit}}.
+    curves with \code{\link{na.pass}}, those of the patients in
+    every curve with \code{\link{na.omit}}. \code{NULL} (default) is
+    \code{\link{na.omit}} for \code{method="unbiased"} and
+    \code{\link{na.pass}} otherwise.
   }
   \item{\dots}{further arguments passed to or from other methods,
     especially arguments for \code{cov.roc} when calling \code{cov},
@@ -142,7 +144,8 @@ cov(...)
   \code{\link{roc.test}}, except with \code{method="obuchowski"}, which
   uses the observations of the patients in both curves only
   (as with \code{paired.na.action = na.omit}), and \code{method="unbiased"},
-  which does not support them.
+  which does not support them: by default it compares the patients in
+  both curves.
 
   The default is to use \dQuote{delong} method except with
   partial AUC, smoothed curves and curves with observation weights where
@@ -246,7 +249,8 @@ cov(...)
 
   If \code{method="delong"} or \code{"unbiased"} and the AUC specification
   specifies a partial AUC, or one of the ROC curves is smoothed, an error
-  is issued, as with \code{method="unbiased"} for partially paired curves.
+  is issued, as with \code{method="unbiased"} for partially paired curves
+  with \code{paired.na.action = na.pass}.
   The same applies to \code{method="obuchowski"} with a smoothed curve,
   with \code{partial.auc.focus="sensitivity"}, or between a full and a
   partial AUC.

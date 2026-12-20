@@ -388,8 +388,8 @@ the AUC within 0 and 1.
 
 The unbiased variance also requires independent observations (not several per
 patient), the full AUC of an empirical curve without observation weights (not a
-partial AUC or a smoothed curve), and, for `cov` and `roc.test`, curves that
-hold the same patients (not partially paired).
+partial AUC or a smoothed curve). With partially paired curves, `cov` and
+`roc.test` use only the patients in both curves.
 
 ## My dataset is huge. Can I use pROC?
 
