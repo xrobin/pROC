@@ -74,7 +74,7 @@ placements_table <- function(x, what) {
   for (j in seq_along(curves)[-1]) {
     for (i in seq_len(j - 1)) {
       if (!roc_utils_can_pair(curves[[i]], curves[[j]], given.only = FALSE)) {
-        stop(sprintf("ROC curves %d and %d are not paired.", i, j), call. = FALSE)
+        stop(sprintf("%s and %s are not paired ROC curves.", what[i], what[j]), call. = FALSE)
       }
     }
   }
