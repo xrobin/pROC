@@ -154,5 +154,8 @@ test_that("Hanley and McNeil's methods refuse what Formula 1 does not cover", {
   }
   expect_error(power.roc.test(r.s100b, r.ndka, method = "hanley.mcneil.exp", paired = FALSE, power = 0.8, mu = 0.1), "mu")
   expect_error(power.roc.test(auc = 0.8, ncases = 30, ncontrols = 30, method = "hanley.mcneil"), "requires a ROC curve")
+  # an abbreviation is ambiguous, as with a curve
+  expect_error(power.roc.test(auc = 0.8, ncases = 30, ncontrols = 30, method = "hanley"), "should be one of")
+  expect_error(power.roc.test(r.s100b, method = "hanley"), "should be one of")
   expect_warning(power.roc.test(r.s100b, method = "hanley.mcneil", kappa = 2, power = 0.9), "kappa")
 })

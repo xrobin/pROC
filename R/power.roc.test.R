@@ -292,12 +292,12 @@ var_per_case_delong <- function(roc, kappa) {
 power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL,
                                    method = c("obuchowski", "hanley.mcneil.exp"), ...) {
   roc_test_stop_if_mu(mu, "power.roc.test without a ROC curve")
-  # "hanley.mcneil" counts Q1 and Q2 on a curve: not a partial match of
-  # "hanley.mcneil.exp"
-  if (identical(method, "hanley.mcneil")) {
+  # "hanley.mcneil" counts Q1 and Q2 on a curve: matched as with a curve,
+  # so that it and its abbreviations are not taken for "hanley.mcneil.exp"
+  method <- if (missing(method)) "obuchowski" else match.arg(method, c("obuchowski", hanley_mcneil_methods))
+  if (method == "hanley.mcneil") {
     stop("method = \"hanley.mcneil\" requires a ROC curve. Use method = \"hanley.mcneil.exp\" or \"obuchowski\" instead.")
   }
-  method <- match.arg(method)
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
   }
