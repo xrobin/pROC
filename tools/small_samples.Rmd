@@ -13,7 +13,8 @@ params:
 ```{r, echo = FALSE}
 knitr::opts_chunk$set(
   collapse = TRUE,
-  comment = "#>"
+  comment = "#>",
+  error = FALSE
 )
 ```
 
@@ -165,7 +166,9 @@ draw <- function() {
          pt.cex = c(rep(1, length(styles)), 2), ncol = 3, bty = "n", cex = 0.85)
 }
 
-png("../vignettes/small_samples.png", width = 1000, height = 520, res = 110)
+# cairo needs no display (X11), e.g. on a cluster
+png("../vignettes/small_samples.png", width = 1000, height = 520, res = 110,
+    type = if (capabilities("cairo")) "cairo" else getOption("bitmapType"))
 draw()
 invisible(dev.off())
 knitr::include_graphics("../vignettes/small_samples.png")
