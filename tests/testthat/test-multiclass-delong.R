@@ -122,6 +122,12 @@ test_that("the DeLong variance of a multiclass AUC in percent is scaled", {
   expect_equal(as.numeric(ht$conf.int), as.numeric(ht.fraction$conf.int) * 100)
 })
 
+test_that("cov of multiclass curves that differ only in their scale does not warn", {
+  skip_on_cran()
+  percent2 <- multiclass.roc(mc.response, mc.scores2, percent = TRUE)
+  expect_no_warning(expect_equal(cov(mc.ovo, percent2, paired = TRUE), cov(mc.ovo, mc.ovo2, paired = TRUE) * 100))
+})
+
 test_that("roc.test of multiclass curves on different scales tests on fractions", {
   skip_on_cran()
   # The estimates on the scale of their curve, the CI and mu on the scale of roc1
