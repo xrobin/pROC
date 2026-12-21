@@ -35,7 +35,7 @@ details.
 
 Here is a comparison of the two plotting styles:
 
-```{r legacy-axis-comparison, fig.width=10, fig.height=5, fig.align='center', out.width='100%', message=FALSE, warning=FALSE}
+```{r legacy-axis-comparison, fig.width=10, fig.height=5, fig.align='center', out.width='100%', fig.show='hold', message=FALSE, warning=FALSE}
 library(pROC)
 data(aSAH)
 
@@ -43,7 +43,7 @@ data(aSAH)
 rocobj <- roc(aSAH$outcome, aSAH$s100b)
 
 # Plot with default axis (Specificity from 1 to 0)
-par(mfrow = c(1, 2))
+opar <- par(mfrow = c(1, 2))
 plot(rocobj, main = "Default: Specificity (1 to 0)")
 
 # Plot with legacy axis (1-Specificity from 0 to 1)
@@ -51,7 +51,7 @@ plot(rocobj,
   main = "Legacy: 1-Specificity (0 to 1)",
   legacy.axes = TRUE
 )
-par(mfrow = c(1, 1))
+par(opar)
 ```
 
 ## I have a GLM/SVM/PLS/&lt;INSERT YOUR FAVORITE MODEL HERE&gt; model, how can I analyze it with pROC?
@@ -392,6 +392,35 @@ other criteria.
 coords(rocobj, "best")
 ```
 
+The Kolmogorov-Smirnov (KS) statistic is this maximum minus 1, `coords(rocobj,
+"best", ret = "youden") - 1` (0.44 here): the largest vertical distance between
+the cumulative distributions of the controls (the specificity) and of the cases
+(1 - sensitivity), reached at the best threshold. The KS plot draws these
+distributions against the threshold:
+
+```{r coords-ks, fig.width=10, fig.height=5, fig.align='center', out.width='100%', fig.show='hold'}
+best <- coords(rocobj, "best")
+opar <- par(mfrow = c(1, 2))
+plot(rocobj, main = "Best threshold")
+points(rocobj, "best")
+
+all_points <- coords(rocobj, "all")
+all_points <- all_points[is.finite(all_points$threshold), ]
+plot(specificity ~ threshold, all_points,
+  type = "s", ylim = c(0, 1),
+  ylab = "Cumulative proportion", main = "KS plot"
+)
+lines(1 - sensitivity ~ threshold, all_points, type = "s", col = "grey50")
+segments(best$threshold, 1 - best$sensitivity, y1 = best$specificity,
+  col = "red", lwd = 2
+)
+legend("bottomright",
+  c("Controls (specificity)", "Cases (1 - sensitivity)", "KS"),
+  col = c("black", "grey50", "red"), lwd = c(1, 1, 2)
+)
+par(opar)
+```
+
 For any other criterion, get all the points of the curve and select the one you
 want, for instance the highest specificity with a sensitivity of at least 75%:
 
@@ -432,6 +461,31 @@ confint(rocobj, "coords",
 ```
 
 The 95% bootstrap confidence interval of the optimal threshold (0.205) is 0.115-0.51.
+
+## How do I get a gains or lift table?
+
+Use `coords` with `input = "rpp"`, the rate of positive predictions: the
+fraction of the observations classified as cases, starting from the most
+extreme predictions.
+
+```{r gains-table}
+gains <- coords(rocobj, seq(0.1, 1, 0.1),
+  input = "rpp",
+  ret = c("rpp", "tp", "recall", "lift")
+)
+gains
+```
+
+`tp` is the cumulative number of cases, `recall` the fraction of all the cases,
+and `lift` the cumulative lift. The lift of each decile is:
+
+```{r gains-lift}
+diff(c(0, gains$recall)) / diff(c(0, gains$rpp))
+```
+
+When a decile ends among tied predictions, the coordinates are interpolated
+linearly between the points of the curve (see `interpolate` in `?coords`), so
+`tp` need not be a whole number.
 
 ## Should I use a ROC curve or a precision-recall curve?
 
