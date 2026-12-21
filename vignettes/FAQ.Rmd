@@ -139,27 +139,46 @@ roc(incomplete$outcome, predictions)
 None: the ROC curve shows the sensitivity and specificity at all possible
 thresholds, and the AUC summarizes them all. It is the probability that a
 randomly chosen case is ranked higher than a randomly chosen control (Fawcett,
-2006), so it depends only on the ranks of the predictor:
+2006).
 
-- The predictor doesn't need to be a probability. Any numeric or ordered
-  variable works, and a monotone transformation doesn't change the curve:
+The AUC therefore says nothing about a particular threshold such as 0.5. In the
+following example, all the cases have a higher probability than all the
+controls, so the AUC is 1, although a threshold of 0.5 classifies every
+observation as a case. The curve shows that a better threshold exists (here
+between 0.90 and 0.93), see `coords` below.
 
-    ```{r auc-ranks}
-    auc(roc(aSAH$outcome, aSAH$s100b))
-    auc(roc(aSAH$outcome, log(aSAH$s100b)))
-    ```
+```{r auc-misclassified}
+truth <- c(1, 1, 1, 1, 1, 0, 0, 0, 0, 0)
+probs <- c(0.99, 0.99, 0.95, 0.93, 0.98, 0.81, 0.90, 0.90, 0.63, 0.75)
+auc(roc(truth, probs))
+```
 
-- The AUC says nothing about a particular threshold such as 0.5. In the
-  following example, all the cases have a higher probability than all the
-  controls, so the AUC is 1, although a threshold of 0.5 classifies every
-  observation as a case. The curve shows that a better threshold exists (here
-  between 0.90 and 0.93), see `coords` below.
+## Does pROC assume a distribution for my predictor?
 
-    ```{r auc-misclassified}
-    truth <- c(1, 1, 1, 1, 1, 0, 0, 0, 0, 0)
-    probs <- c(0.99, 0.99, 0.95, 0.93, 0.98, 0.81, 0.90, 0.90, 0.63, 0.75)
-    auc(roc(truth, probs))
-    ```
+Not for the empirical ROC curve. Its sensitivities, specificities and AUC
+depend only on how the predictor ranks the observations. The predictor doesn't
+need to be normal, or a probability: any numeric or ordered variable works, and
+an increasing transformation doesn't change the curve:
+
+```{r auc-ranks}
+auc(roc(aSAH$outcome, aSAH$s100b))
+auc(roc(aSAH$outcome, log(aSAH$s100b)))
+```
+
+The confidence intervals and tests (DeLong, bootstrap) do assume that the
+observations are independent. Several measures of the same patient are not
+independent.
+
+Smoothing is different:
+
+- Binormal and proper smoothing (`smooth(method = "binormal")` or
+  `"proper"`) also use only the ranks. They assume that some unknown increasing
+  transformation would make the controls and the cases normal, which holds
+  approximately for many non-normal data (Hanley, 1996). You don't need to
+  find or apply that transformation.
+- Density, fitdistr and logcondens smoothing are fitted to the observed values.
+  Their curve changes with the scale of the predictor, and a poor choice of
+  distribution can bias it.
 
 ## How do I plot several ROC curves on the same plot, with a legend?
 
@@ -782,6 +801,11 @@ David J. Hand and Robert J. Till (2001) "A Simple Generalisation of the Area
 Under the ROC Curve for Multiple Class Classification Problems". *Machine
 Learning* **45**, 171--186. DOI:
 [10.1023/A:1010920819831](https://doi.org/10.1023/A:1010920819831).
+
+James A. Hanley (1996) "The use of the "binormal" model for parametric ROC
+analysis of quantitative diagnostic tests". *Statistics in Medicine* **15**,
+1575--1585. DOI:
+[10.1002/(SICI)1097-0258(19960730)15:14<1575::AID-SIM283>3.0.CO;2-2](https://doi.org/10.1002/(SICI)1097-0258(19960730)15:14<1575::AID-SIM283>3.0.CO;2-2).
 
 James A. Hanley and Barbara J. McNeil (1982) "The meaning and use of the area
 under a receiver operating characteristic (ROC) curve". *Radiology* **143**,
