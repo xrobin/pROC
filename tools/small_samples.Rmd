@@ -15,8 +15,8 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   error = FALSE,
-  # cairo needs no display (X11), e.g. on a cluster
-  dev.args = if (capabilities("cairo")) list(type = "cairo")
+  # svg() needs no display (X11), e.g. on a cluster
+  dev = "svg"
 )
 ```
 
