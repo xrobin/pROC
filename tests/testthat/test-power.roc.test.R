@@ -641,7 +641,7 @@ test_that("power.roc.test names the missing arguments", {
   expect_error(power.roc.test(auc = 0.8, ncases = 10, kappa = NULL, power = 0.8, sig.level = NULL), "'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.", fixed = TRUE)
   expect_error(power.roc.test(pl, ncases = 10, kappa = NULL, power = 0.8, sig.level = NULL), "'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.", fixed = TRUE)
   # the AUC can be determined without it
-  expect_error(power.roc.test(power = 0.8), "'ncontrols' and 'ncases' (or one of these with 'kappa') or 'auc' must be provided.", fixed = TRUE)
+  expect_error(power.roc.test(power = 0.8), "'ncontrols' and 'ncases' (or one of these with 'kappa') or 'auc1' must be provided.", fixed = TRUE)
 })
 
 test_that("power.roc.test rejects missing or vector arguments", {
@@ -1396,4 +1396,36 @@ test_that("power.roc.test of equivalence solves degenerate levels and variances 
   r2 <- roc(response, x2, quiet = TRUE)
   expect_identical(power.roc.test(r1, r2, paired = TRUE, alternative = "equivalence", mu = 0.3, power = 0.8)$ncases, NaN)
   expect_identical(power.roc.test(r1, r2, paired = TRUE, alternative = "equivalence", mu = 0.3, power = 0.8, sig.level = NULL)$sig.level, NaN)
+})
+
+test_that("power.roc.test of two expected AUCs", {
+  # Obuchowski and McClish (1997), Formula 2 with Equation 4 at B = 1, and
+  # the AUC of the first curve for both under the null hypothesis
+  v <- function(theta, kappa) {
+    A <- sqrt(2) * qnorm(theta)
+    exp(-A^2 / 2) / (32 * pi) * ((5 * A^2 + 8) + (A^2 + 8) / kappa)
+  }
+  n <- ((qnorm(0.975) * sqrt(2 * v(0.825, 2)) + qnorm(0.8) * sqrt(v(0.825, 2) + v(0.9, 2))) / 0.075)^2
+  power <- power.roc.test(auc1 = 0.825, auc2 = 0.9, power = 0.8, kappa = 2)
+  expect_equal(power$ncases, n)
+  expect_equal(power$ncontrols, 2 * n)
+  expect_output(print(power), "Obuchowski's method for two ROC curves")
+  # As the binormal parameters of unpaired curves with B = 1
+  parslist <- list(A1 = sqrt(2) * qnorm(0.825), B1 = 1, A2 = sqrt(2) * qnorm(0.9), B2 = 1, rn = 0, ra = 0, delta = 0.075)
+  expect_equal(power$ncases, power.roc.test(parslist, power = 0.8, kappa = 2)$ncases)
+  for (method in c("obuchowski", "hanley.mcneil.exp")) {
+    p <- power.roc.test(0.825, 0.9, ncases = 200, ncontrols = 400, method = method)$power
+    expect_equal(power.roc.test(0.825, 0.9, ncases = 200, ncontrols = 400, power = p, sig.level = NULL, method = method)$sig.level, 0.05)
+  }
+})
+
+test_that("power.roc.test takes the superseded 'auc' as 'auc1'", {
+  expect_identical(power.roc.test(auc = 0.8, ncases = 30), power.roc.test(auc1 = 0.8, ncases = 30))
+})
+
+test_that("power.roc.test refuses expected AUCs it cannot use", {
+  skip_on_cran()
+  expect_error(power.roc.test(auc2 = 0.9, power = 0.8), "'auc1' must be provided with 'auc2'.", fixed = TRUE)
+  expect_error(power.roc.test(auc = 0.8, auc1 = 0.8, power = 0.8), "'auc' and 'auc1' cannot both be given.", fixed = TRUE)
+  expect_error(power.roc.test(auc1 = 0.8, auc2 = auc(r.s100b, partial.auc = c(1, 0.9)), power = 0.8), "Power calculation for two ROC curves is only available for the full AUC.", fixed = TRUE)
 })

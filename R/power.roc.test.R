@@ -23,7 +23,7 @@ power.roc.test <- function(...) {
 
 power.roc.test.auc <- function(roc1, roc2, ...) {
   if (missing(roc1)) { # given as 'auc = ': dispatched here on its class
-    stop("An 'auc' object is taken as its ROC curve ('roc1'). Pass as.numeric() of it as 'auc' to use its value as the expected AUC.")
+    stop("An 'auc' object is taken as its ROC curve ('roc1'). Pass as.numeric() of it as 'auc1' to use its value as the expected AUC.")
   }
   roc <- roc_utils_with_auc(roc1, keep.curve = TRUE)
   # Dispatch again: the curve of an auc can be a smoothed curve
@@ -206,7 +206,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
         }
         ncontrols <- ncases <- NULL
       }
-      return(power.roc.test.numeric(ncontrols = ncontrols, ncases = ncases, auc = roc1$auc, sig.level = sig.level, power = power, alternative = alternative, kappa = kappa, method = method, ...))
+      return(power.roc.test.numeric(ncontrols = ncontrols, ncases = ncases, auc1 = roc1$auc, sig.level = sig.level, power = power, alternative = alternative, kappa = kappa, method = method, ...))
     }
 
     # Power of roc.test(roc1), which divides the difference with the
@@ -289,8 +289,15 @@ var_per_case_delong <- function(roc, kappa) {
   var(V$X) + var(V$Y) / kappa
 }
 
-power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL,
-                                   method = c("obuchowski", "hanley.mcneil.exp"), ...) {
+power.roc.test.numeric <- function(auc1 = NULL, auc2 = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL,
+                                   method = c("obuchowski", "hanley.mcneil.exp"), ..., auc = NULL) {
+  # Superseded 'auc': after '...', it is matched by its exact name only
+  if (!is.null(auc)) {
+    if (!is.null(auc1)) {
+      stop("'auc' and 'auc1' cannot both be given.")
+    }
+    auc1 <- auc
+  }
   roc_test_stop_if_mu(mu, "power.roc.test without a ROC curve")
   # "hanley.mcneil" counts Q1 and Q2 on a curve: matched as with a curve,
   # so that it and its abbreviations are not taken for "hanley.mcneil.exp"
@@ -313,16 +320,13 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
   if (!is.null(sig.level) && (!roc_utils_is_single_number(sig.level) || sig.level < 0 || sig.level > 1)) {
     stop("'sig.level' must be a single number ranging from 0 to 1")
   }
-  roc_utils_stop_if_pr_area(auc, "power.roc.test")
-  if (!is.null(auc) && inherits(auc, "basic.auc")) {
-    # The one ROC curve formula (Obuchowski et al., 2004) is for the full AUC
-    if (has.partial.auc(auc)) {
-      stop("Power calculation for one ROC curve is only available for the full AUC.")
-    }
-    # The auc of a percent curve is on the 0-100 scale. That of a curve
-    # without observations is only its value.
-    auc <- if (inherits(auc, "auc")) roc_utils_unpercent(auc) else as.numeric(auc) / ifelse(attr(auc, "percent"), 100, 1)
+  two <- !is.null(auc2)
+  if (two && is.null(auc1)) {
+    stop("'auc1' must be provided with 'auc2'.")
   }
+  auc1 <- power_roc_test_expected_auc(auc1, two)
+  auc2 <- power_roc_test_expected_auc(auc2, two)
+  auc <- auc1
 
   if (is.null(ncontrols) && !is.null(ncases) && !is.null(kappa)) {
     ncontrols <- kappa * ncases
@@ -337,11 +341,11 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
 
   if (is.null(auc)) {
     if (is.null(ncontrols) || is.null(ncases)) {
-      stop("'ncontrols' and 'ncases' (or one of these with 'kappa') or 'auc' must be provided.")
+      stop("'ncontrols' and 'ncases' (or one of these with 'kappa') or 'auc1' must be provided.")
     } else if (is.null(power)) {
-      stop("'power' or 'auc' must be provided.")
+      stop("'power' or 'auc1' must be provided.")
     } else if (is.null(sig.level)) {
-      stop("'sig.level' or 'auc' must be provided.")
+      stop("'sig.level' or 'auc1' must be provided.")
     }
     kappa <- ncontrols / ncases
     zalpha <- qnorm(1 - sig.level)
@@ -360,71 +364,106 @@ power.roc.test.numeric <- function(auc = NULL, ncontrols = NULL, ncases = NULL, 
     } else if (is.null(kappa)) {
       stop("'kappa' must be provided.")
     } else if (is.null(auc)) {
-      stop("'auc' or 'ncases' and 'ncontrols' must be provided.")
+      stop("'auc1' or 'ncases' and 'ncontrols' must be provided.")
     } else if (is.null(sig.level)) {
       stop("'sig.level' or 'ncases' and 'ncontrols' must be provided.")
     }
 
-    theta <- as.numeric(auc)
-    Vtheta <- var_theta_power(theta, kappa, method)
-
+    v <- var_auc_power(auc1, auc2, kappa, method)
     ncases <- solve_nd(
       zalpha = qnorm(1 - sig.level),
       zbeta = qnorm(power),
-      v0 = var_theta_power(0.5, kappa, method),
-      va = Vtheta,
-      delta = theta - 0.5
+      v0 = v$v0,
+      va = v$va,
+      delta = v$delta
     )
     ncontrols <- kappa * ncases
   } else if (is.null(power)) {
     if (is.null(ncontrols) || is.null(ncases)) {
       stop("'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.")
     } else if (is.null(auc)) {
-      stop("'auc' or 'power' must be provided.")
+      stop("'auc1' or 'power' must be provided.")
     } else if (is.null(sig.level)) {
       stop("'sig.level' or 'power' must be provided.")
     }
 
     kappa <- ncontrols / ncases
-    theta <- as.numeric(auc)
-    Vtheta <- var_theta_power(theta, kappa, method)
-
+    v <- var_auc_power(auc1, auc2, kappa, method)
     zbeta <- solve_zbeta(
       nd = ncases,
       zalpha = qnorm(1 - sig.level),
-      v0 = var_theta_power(0.5, kappa, method),
-      va = Vtheta,
-      delta = theta - 0.5
+      v0 = v$v0,
+      va = v$va,
+      delta = v$delta
     )
     power <- pnorm(zbeta)
   } else if (is.null(sig.level)) {
     if (is.null(ncontrols) || is.null(ncases)) {
       stop("'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.")
     } else if (is.null(auc)) {
-      stop("'auc' or 'sig.level' must be provided.")
+      stop("'auc1' or 'sig.level' must be provided.")
     } else if (is.null(power)) {
       stop("'power' or 'sig.level' must be provided.")
     }
 
     kappa <- ncontrols / ncases
-    theta <- as.numeric(auc)
-    Vtheta <- var_theta_power(theta, kappa, method)
-
+    v <- var_auc_power(auc1, auc2, kappa, method)
     zalpha <- solve_zalpha(
       nd = ncases,
       zbeta = qnorm(power),
-      v0 = var_theta_power(0.5, kappa, method),
-      va = Vtheta,
-      delta = theta - 0.5
+      v0 = v$v0,
+      va = v$va,
+      delta = v$delta
     )
     sig.level <- 1 - pnorm(zalpha)
   } else {
-    stop("One of 'power', 'sig.level', 'auc', or both 'ncases' and 'ncontrols' must be NULL.")
+    stop("One of 'power', 'sig.level', 'auc1', or both 'ncases' and 'ncontrols' must be NULL.")
   }
   if (alternative == "two.sided") {
     sig.level <- sig.level * 2
   }
-  return(structure(list(ncases = ncases, ncontrols = ncontrols, auc = auc, sig.level = sig.level, power = power, method = power_roc_test_title(method, two = FALSE)), class = "power.htest"))
+  aucs <- if (two) list(auc1 = auc1, auc2 = auc2) else list(auc = auc)
+  return(structure(c(list(ncases = ncases, ncontrols = ncontrols), aucs, list(sig.level = sig.level, power = power, method = power_roc_test_title(method, two = two))), class = "power.htest"))
+}
+
+# The value of an expected AUC (NULL stays NULL) given as a number or as the
+# AUC of a curve
+# two: TRUE for the AUCs of two curves
+power_roc_test_expected_auc <- function(auc, two) {
+  roc_utils_stop_if_pr_area(auc, "power.roc.test")
+  if (!is.null(auc) && inherits(auc, "basic.auc")) {
+    # The formulas without a curve are for the full AUC
+    if (has.partial.auc(auc)) {
+      stop(simpleError(sprintf("Power calculation for %s is only available for the full AUC.", if (two) "two ROC curves" else "one ROC curve"), sys.call(-1)))
+    }
+    # The auc of a percent curve is on the 0-100 scale. That of a curve
+    # without observations is only its value.
+    auc <- if (inherits(auc, "auc")) roc_utils_unpercent(auc) else as.numeric(auc) / ifelse(attr(auc, "percent"), 100, 1)
+  }
+  auc
+}
+
+# The variances per case under the null (v0) and alternative (va)
+# hypotheses, and the difference to detect (delta), of the expected AUC
+# auc1 of one curve against 0.5, or of the expected AUCs auc1 and auc2 of
+# two unpaired curves, with kappa controls per case. With two curves, both
+# have the AUC of the first under the null hypothesis:
+# - "hanley.mcneil.exp": Equation 3 of Hanley and McNeil (1982, p. 35);
+# - "obuchowski": Formula 2 of Obuchowski and McClish (1997, p. 1530) for
+#   the full AUC, with B = 1 and A derived from the AUC as in their
+#   Example 2 (pp. 1539-1540), without covariance for unpaired curves. Their
+#   Equation 4, of which Equation 3 of Obuchowski et al. (2004) used for one
+#   curve is the case B = 1 with rounded constants.
+var_auc_power <- function(auc1, auc2, kappa, method) {
+  theta1 <- as.numeric(auc1)
+  if (is.null(auc2)) {
+    return(list(v0 = var_theta_power(0.5, kappa, method), va = var_theta_power(theta1, kappa, method), delta = theta1 - 0.5))
+  }
+  theta2 <- as.numeric(auc2)
+  v <- function(theta) {
+    if (method == "obuchowski") var_params_obuchowski(sqrt(2) * qnorm(theta), 1, kappa) else var_theta_hanley_mcneil(theta, kappa)
+  }
+  list(v0 = 2 * v(theta1), va = v(theta1) + v(theta2), delta = theta1 - theta2)
 }
 
 # n_cases * var of the AUC theta with kappa controls per case, for the power

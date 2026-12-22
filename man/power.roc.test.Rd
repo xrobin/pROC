@@ -25,11 +25,11 @@ paired = NULL, ncontrols = NULL, ncases = NULL,
 paired.na.action = na.pass, ...)
 \S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{power.roc.test}{auc}(roc1, roc2, ...)
-# One ROC curve with a given AUC:
-\S3method{power.roc.test}{numeric}(auc = NULL, ncontrols = NULL, 
-ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, 
-alternative = c("two.sided", "one.sided"), mu = NULL,
-method = c("obuchowski", "hanley.mcneil.exp"), ...)
+# One or two unpaired ROC curves with given AUCs:
+\S3method{power.roc.test}{numeric}(auc1 = NULL, auc2 = NULL,
+ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL,
+kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL,
+method = c("obuchowski", "hanley.mcneil.exp"), ..., auc = NULL)
 # Two ROC curves with the given parameters:
 \S3method{power.roc.test}{list}(parslist, ncontrols = NULL, 
 ncases = NULL, sig.level = 0.05, power = NULL,  kappa = 1, 
@@ -43,10 +43,15 @@ alternative = c("two.sided", "one.sided"), ...)
 	of such curves from the \code{\link{auc}} function, whose curves are
 	used with their (partial) AUC specifications.
   }
-  \item{auc}{
-    expected AUC, a number. An \dQuote{auc} object given as the first
-    argument is taken as its curve (\code{roc1}): pass
-    \code{as.numeric()} of it to use its value as the expected AUC.
+  \item{auc1, auc2}{
+    expected AUCs, numbers: \code{auc1} for one ROC curve, or
+    \code{auc1} and \code{auc2} for two unpaired ROC curves. An
+    \dQuote{auc} object given as the first argument is taken as its curve
+    (\code{roc1}): pass \code{as.numeric()} of it to use its value as the
+    expected AUC.
+  }
+  \item{auc}{superseded name of \code{auc1}, matched by its exact name
+    only.
   }
   \item{parslist}{
     a \code{\link{list}} of parameters for the two ROC curves test with
@@ -143,7 +148,7 @@ alternative = c("two.sided", "one.sided"), ...)
 \section{One ROC curve power calculation}{
   If one or no ROC curves are passed to \code{power.roc.test}, a one ROC
   curve power calculation is performed. The function expects either
-  \code{power}, \code{sig.level} or \code{auc}, or both \code{ncontrols}
+  \code{power}, \code{sig.level} or \code{auc1}, or both \code{ncontrols}
   and \code{ncases} to be missing, so that the parameter is determined
   from the others.
 
@@ -259,6 +264,17 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{ncases} and \code{ncontrols} for each of the two curves. The variance of each
   curve is scaled with its own number of cases, and \code{kappa}
   defaults to the ratio of controls to cases of \code{roc1}.
+
+  Without ROC curves, \code{auc1} and \code{auc2} are the expected AUCs
+  of the two curves, for the same \code{ncases} and \code{ncontrols}
+  each, and the AUC under the null hypothesis is \code{auc1} for both.
+  With \code{method="hanley.mcneil.exp"}, this is Equation 3 of Hanley
+  and McNeil (1982, p. 35). With \code{method="obuchowski"} (default),
+  the variances are those of Equation 4 of Obuchowski and McClish
+  (1997, p. 1530) with \eqn{B = 1}{B = 1}, which they recommend as
+  conservative when \eqn{B}{B} is unknown, and
+  \eqn{A = \sqrt{2}\,\Phi^{-1}(\theta)}{A = sqrt(2) * qnorm(theta)} for
+  an AUC \eqn{\theta}{theta}, as in their Example 2 (pp. 1539--1540).
 
   In a list of parameters, \code{rn = 0} and \code{ra = 0} define
   unpaired curves.
@@ -390,7 +406,7 @@ power.roc.test(roc1)
 # With the formula of Obuchowski et al. (2004)
 power.roc.test(roc1, method = "obuchowski")
 # Same as:
-power.roc.test(ncases = 41, ncontrols = 72, auc = as.numeric(auc(roc1)))
+power.roc.test(ncases = 41, ncontrols = 72, auc1 = as.numeric(auc(roc1)))
 
 # Sample size
 power.roc.test(roc1, power = 0.95)
@@ -415,6 +431,13 @@ power.roc.test(roc1, roc2, power = 0.9, sig.level = NULL)
 
 # With Obuchowski variance
 power.roc.test(roc1, roc2, method = "obuchowski")
+
+# Sample size of two unpaired curves of expected AUCs 0.825 and 0.9:
+# about 176 cases and 176 controls for each curve in Table III of Hanley
+# and McNeil (1982)
+power.roc.test(auc1 = 0.825, auc2 = 0.9, power = 0.8, alternative = "one.sided",
+               method = "hanley.mcneil.exp")
+power.roc.test(auc1 = 0.825, auc2 = 0.9, power = 0.8, alternative = "one.sided")
 
 # Sample size to show that roc2 is not worse than roc1 by more than 0.05
 power.roc.test(roc2, roc1, power = 0.9, alternative = "one.sided", mu = -0.05)

@@ -5,6 +5,7 @@
     - The formula methods of 'plot.roc' and 'lines.roc' take 'subset' and 'na.action' after '...'
     - The unpaired DeLong test of 'roc.test' no longer  returns a 'parameter'
     - 'power.roc.test' takes an 'auc' object as its curve: pass 'as.numeric(auc)' for an expected AUC
+    - 'power.roc.test' with expected AUCs takes 'auc2' as its second argument instead of 'ncontrols' ('auc' is now 'auc1')
     - Binormal smoothed curves hold 'binormal' (a, b) instead of the 'lm' 'model'
     - Curves built from 'controls' and 'cases' are no longer paired automatically in 'are.paired', 'roc.test', 'cov' and 'power.roc.test' (pass 'paired = TRUE')
     - 'power.roc.test' with a single ROC curve gives the power of 'roc.test'
@@ -46,6 +47,7 @@
     - DeLong and bootstrap 'roc.test' return a 'conf.int' of the difference (issue #73)
     - 'roc.test' and 'cov' take a list of more than two ROC curves (issue #12)
     - Added 'delong_placements' (issue #254)
+    - 'power.roc.test' takes the expected AUCs of two unpaired curves in 'auc1' and 'auc2' (issue #256)
     - 'roc.test' tests a single ROC curve (issue #39)
     - 'roc.test' and 'power.roc.test' test against a null value 'mu' (non-inferiority) and equivalence with 'alternative = "equivalence"' (issue #240)
     - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, takes 'ncases' and 'ncontrols' with ROC curves, and names the test in its title

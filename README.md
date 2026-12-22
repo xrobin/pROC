@@ -99,7 +99,7 @@ power.roc.test(roc1)
 # Two curves
 power.roc.test(roc1, roc2)
 # Without a curve
-power.roc.test(auc = 0.8, ncases = 41, ncontrols = 72)
+power.roc.test(auc1 = 0.8, ncases = 41, ncontrols = 72)
 ```
 
 Getting Help
