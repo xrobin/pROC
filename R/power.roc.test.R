@@ -424,10 +424,8 @@ power.roc.test.numeric <- function(auc1 = NULL, auc2 = NULL, ncontrols = NULL, n
   }
   aucs <- if (two) list(auc1 = auc1, auc2 = auc2) else list(auc = auc)
   # as power.roc.test of two curves
-  if (two) {
-    aucs$alternative <- alternative
-  }
-  return(structure(c(list(ncases = ncases, ncontrols = ncontrols), aucs, list(sig.level = sig.level, power = power, method = power_roc_test_title(method, two = two))), class = "power.htest"))
+  alternative <- if (two) list(alternative = alternative)
+  return(structure(c(list(ncases = ncases, ncontrols = ncontrols), aucs, list(sig.level = sig.level, power = power), alternative, list(method = power_roc_test_title(method, two = two))), class = "power.htest"))
 }
 
 # The value of an expected AUC (NULL stays NULL) given as a number or as the

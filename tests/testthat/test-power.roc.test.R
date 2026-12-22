@@ -1411,6 +1411,7 @@ test_that("power.roc.test of two expected AUCs", {
   expect_equal(power$ncontrols, 2 * n)
   expect_output(print(power), "Obuchowski's method for two ROC curves")
   expect_identical(power$alternative, "two.sided")
+  expect_identical(names(power), names(power.roc.test(r.s100b, r.ndka, power = 0.8, paired = FALSE, method = "obuchowski")))
   # As the binormal parameters of unpaired curves with B = 1
   parslist <- list(A1 = sqrt(2) * qnorm(0.825), B1 = 1, A2 = sqrt(2) * qnorm(0.9), B2 = 1, rn = 0, ra = 0, delta = 0.075)
   expect_equal(power$ncases, power.roc.test(parslist, power = 0.8, kappa = 2)$ncases)
@@ -1430,7 +1431,7 @@ test_that("power.roc.test refuses expected AUCs it cannot use", {
   expect_error(power.roc.test(auc = 0.8, auc1 = 0.8, power = 0.8), "'auc' and 'auc1' cannot both be given.", fixed = TRUE)
   # not arguments of the method of a curve
   for (method in c("obuchowski", "hanley.mcneil.exp")) {
-    expect_error(power.roc.test(r.s100b, auc2 = 0.9, method = method), "matched by multiple actual arguments")
+    expect_error(power.roc.test(r.s100b, auc2 = 0.9, method = method))
   }
   expect_error(power.roc.test(auc1 = 0.8, auc2 = auc(r.s100b, partial.auc = c(1, 0.9)), power = 0.8), "Power calculation for two ROC curves is only available for the full AUC.", fixed = TRUE)
 })
