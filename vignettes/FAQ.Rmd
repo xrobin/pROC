@@ -192,10 +192,9 @@ lines(smooth.s100b, col = "blue")
 auc(smooth.s100b)
 ```
 
-A binormal curve can have a
-"hook": a part below the chance line, at low specificities if `b < 1` and at
-high specificities if `b > 1`. `print` shows where it is when it is large enough
-to be seen:
+A binormal curve can have a "hook": a part below the chance line, at low
+specificities if `b < 1` and at high specificities if `b > 1`. `print` shows
+where it is when it is large enough to be seen:
 
 ```{r binormal-hook}
 smooth.s100b
@@ -216,8 +215,12 @@ requires the mvtnorm package. To choose:
   empirical or the binormal curve, and consider whether a single threshold
   makes sense for this predictor.
 
-Proper smoothing also works on degenerate data, which binormal smoothing
-refuses with "ROC curve not smoothable (degenerate data)".
+Proper smoothing also works when binormal smoothing stops with "ROC curve not
+smoothable (degenerate data)". Data are degenerate when all the points of the
+empirical curve with a specificity other than 0 and 1 have the same sensitivity,
+or the reverse. This happens mostly with few observations or few levels. The
+binormal curve that fits them best is then a horizontal line (`b = 0`) or a
+vertical one (infinite `b`), not a usable ROC curve.
 
 ## How do I plot several ROC curves on the same plot, with a legend?
 
