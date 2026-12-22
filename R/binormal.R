@@ -1111,11 +1111,15 @@ proper_binormal_isopleth <- function(auc, c) {
 }
 
 # Maximum-likelihood fit. P&M p. 819: all the parameters (da, c and the
-# cut-points v) are iterated together (with optim's BFGS here, in place of
-# their trust-region Newton method); a step that leaves d_a >= 0, |c| < 1 or
-# the range of Eq. 35, or makes the cut-points cross, is rejected (P&M
-# pp. 819-820): the objective is Inf there, and BFGS backtracks. da and c are
-# searched as |x| and tanh(y). Starts: the least-squares estimate
+# cut-points v) are iterated together, with optim's BFGS in place of their
+# Fisher scoring with the trust-region code TOMS 611. A maintainer decision:
+# base R's nearest equivalent, nlminb() (Gay's PORT library, also a trust
+# region), is kept "for historical compatibility" (?nlminb), and BFGS was
+# 1.5-4x faster than the two-subspace scheme first implemented. A step that
+# leaves d_a >= 0, |c| < 1 or the range of Eq. 35, or makes the cut-points
+# cross, is rejected (P&M pp. 819-820): the objective is Inf there, and BFGS
+# backtracks. da and c are searched as |x| and tanh(y). Starts: the
+# least-squares estimate
 # (proper_binormal_start, NULL if there is none; P&M p. 818), and a
 # symmetrical curve (c = 0) and two curves skewed in opposite directions,
 # with the same AUC (P&M p. 819). These are on the isopleth of the empirical
