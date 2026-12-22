@@ -770,7 +770,7 @@ cov.multiclass.roc <- function(roc1, roc2,
                                progress = getOption("pROCProgress", interactive()),
                                paired = NULL,
                                cl = NULL,
-                               paired.na.action = na.pass,
+                               paired.na.action = NULL,
                                ...) {
   multiclass_stop_if_dots(...)
   roc_utils_stop_if_pr_area(roc2, "cov")
@@ -812,7 +812,7 @@ roc.test.multiclass.roc <- function(roc1, roc2,
                                     progress = getOption("pROCProgress", interactive()),
                                     conf.level = 0.95,
                                     cl = NULL,
-                                    paired.na.action = na.pass,
+                                    paired.na.action = NULL,
                                     ...) {
   multiclass_stop_if_dots(...)
   data.names <- roc_test_data_names(substitute(roc1), substitute(roc2))

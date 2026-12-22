@@ -242,6 +242,8 @@ print_ci_method <- function(x) {
   logit <- ifelse(identical(attr(x, "scale"), "logit"), ", logit scale", "")
   if (identical(attr(x, "method"), "delong")) {
     paste0("DeLong", logit)
+  } else if (identical(attr(x, "method"), "unbiased")) {
+    paste0("unbiased variance", logit)
   } else if (identical(attr(x, "method"), "ml")) {
     paste0("maximum likelihood", logit)
   } else if (identical(attr(x, "method"), "hanley.mcneil")) {

@@ -49,9 +49,9 @@ delong.unpaired.calculations <- function(roc1, roc2) {
 }
 
 # DeLong's placements count observations: no observation weights
-delong_stop_if_weighted <- function(roc) {
+delong_stop_if_weighted <- function(roc, method = "delong") {
   if (!is.null(roc$weights)) {
-    stop(roc_utils_no_delong("ROC curves with observation weights"), call. = FALSE)
+    stop(roc_utils_no_delong("ROC curves with observation weights", method), call. = FALSE)
   }
 }
 
@@ -74,6 +74,16 @@ ci_auc_delong <- function(roc, conf.level, scale, sides) {
   SY <- sum((V$Y - V$theta) * (V$Y - V$theta)) / (n - 1)
   S <- SX / m + SY / n
   roc_utils_auc_ci(V$theta, sqrt(S), conf.level, scale, sides)
+}
+
+# The CI of the AUC with its unbiased variance (delong_unbiased_cov).
+# Weighted curves are refused by ci_auc_roc_method.
+ci_auc_unbiased <- function(roc, conf.level, scale, sides) {
+  calcs <- delong_unbiased_cov(list(roc))
+  if (is.na(calcs$S[[1, 1]])) {
+    return(rep(NA, 3))
+  }
+  roc_utils_auc_ci(calcs$theta, sqrt(calcs$S[[1, 1]]), conf.level, scale, sides)
 }
 
 # pairing: the positions of the observations of each patient in the curves
@@ -119,6 +129,91 @@ delong.cov <- function(rocs, factor = TRUE, pairing = NULL) {
     calcs$absW <- rbind(roc_utils_cov_factor(X, centre = FALSE) / sqrt(nrow(X)), roc_utils_cov_factor(Y, centre = FALSE) / sqrt(nrow(Y)))
   }
   calcs
+}
+
+# The unbiased covariance matrix S of the AUCs (theta) of k empirical curves
+# of the same patients (Tcheuko, Gallas and Samuelson (2016), Eq. 7 (p. 90)
+# and Corollary 6.1 (p. 91)): DeLong's minus the residual mean square of the
+# two-way layout of the kernels divided by nm, by which DeLong's is biased
+# high (sect. 6, p. 92). With absS, the size of the terms S is the
+# difference of (roc_test_contrasts). A single case or control: NA (as
+# delong.cov).
+delong_unbiased_cov <- function(rocs) {
+  for (roc in rocs) delong_stop_if_weighted(roc, "unbiased")
+  calcs <- delong.cov(rocs)
+  n <- length(rocs[[1]]$controls)
+  m <- length(rocs[[1]]$cases)
+  correction <- if (n > 1 && m > 1) {
+    delong_residual_ss(rocs) / ((n - 1) * (m - 1)) / (n * m)
+  } else {
+    NA_real_
+  }
+  list(theta = calcs$theta, S = calcs$S - correction, absS = crossprod(calcs$absW) + abs(correction))
+}
+
+# The difference d of the AUCs of two curves and its standard deviation sig,
+# with the unbiased variances (delong_unbiased_cov) of two independent
+# curves or of two paired ones
+delong_unbiased_calculations <- function(roc1, roc2, paired) {
+  if (paired) {
+    calcs <- delong_unbiased_cov(list(roc1, roc2))
+    L <- c(1, -1)
+    variance <- drop(L %*% calcs$S %*% L)
+    theta <- calcs$theta
+  } else {
+    each <- list(delong_unbiased_cov(list(roc1)), delong_unbiased_cov(list(roc2)))
+    variance <- each[[1]]$S[[1, 1]] + each[[2]]$S[[1, 1]]
+    theta <- c(each[[1]]$theta, each[[2]]$theta)
+  }
+  # (the unbiased variance of a difference can be below zero)
+  list(d = theta[[1]] - theta[[2]], sig = if (is.na(variance) || variance >= 0) sqrt(variance) else NaN)
+}
+
+# Tcheuko et al. (2016) treat curves of the same patients only
+delong_stop_if_partially_paired <- function(pairing) {
+  if (!is.null(pairing) && anyNA(unlist(pairing))) {
+    stop(roc_utils_no_delong("partially paired ROC curves", "unbiased"), call. = FALSE)
+  }
+}
+
+# The residual sums of squares and cross products SSe (Table 1 of Tcheuko
+# et al. (2016), p. 90) of the kernels of k curves of the same patients:
+# 1 for a case ranked above a control, 1/2 for a tie, 0 otherwise. On twice
+# the kernels, integer counts: exact.
+delong_residual_ss <- function(rocs) {
+  oriented <- function(which) {
+    vapply(rocs, function(roc) {
+      x <- as.numeric(roc[[which]])
+      if (roc$direction == ">") -x else x
+    }, numeric(length(rocs[[1]][[which]])))
+  }
+  # Each observation of the smaller class against all those of the other:
+  # one column per curve. The formula is symmetric in the two classes.
+  outer.class <- oriented("cases")
+  inner.class <- oriented("controls")
+  orientation <- 1
+  if (nrow(outer.class) > nrow(inner.class)) {
+    swapped <- outer.class
+    outer.class <- inner.class
+    inner.class <- swapped
+    orientation <- -1
+  }
+  outer.class <- matrix(outer.class, ncol = length(rocs))
+  inner.class <- matrix(inner.class, ncol = length(rocs))
+  n.outer <- nrow(outer.class)
+  n.inner <- nrow(inner.class)
+  products <- matrix(0, length(rocs), length(rocs))
+  inner.sums <- matrix(0, n.inner, length(rocs))
+  outer.sums <- matrix(0, n.outer, length(rocs))
+  for (i in seq_len(n.outer)) {
+    kernels <- sign(orientation * (rep(outer.class[i, ], each = n.inner) - inner.class)) + 1
+    products <- products + crossprod(kernels)
+    inner.sums <- inner.sums + kernels
+    outer.sums[i, ] <- colSums(kernels)
+  }
+  total <- colSums(outer.sums)
+  (n.outer * n.inner * products - n.inner * crossprod(inner.sums) - n.outer * crossprod(outer.sums) + tcrossprod(total)) /
+    (4 * n.outer * n.inner)
 }
 
 # The terms of the covariance matrix of Zhou and Gatsonis (1996), p. 1690,

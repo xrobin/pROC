@@ -72,6 +72,8 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
     }
     if (method == "delong") {
       ci <- ci_auc_delong(curve, conf.level, scale, sides)
+    } else if (method == "unbiased") {
+      ci <- ci_auc_unbiased(curve, conf.level, scale, sides)
     } else if (is_hanley_mcneil(method)) {
       # The interval of Hanley and McNeil (1982, p. 34)
       ci <- roc_utils_auc_ci(as.numeric(curve$auc), sqrt(var_roc_hanley_mcneil(curve, method)), conf.level, scale, sides)
@@ -119,12 +121,14 @@ ci_auc_smooth_method <- function(smooth.roc, method, call) {
   if (is.null(method)) {
     return(if (roc_utils_has_ml(smooth.roc)) "ml" else "bootstrap")
   }
-  method <- match.arg(method, c("delong", "bootstrap", "ml", hanley_mcneil_methods))
+  method <- match.arg(method, c("delong", "bootstrap", "ml", "unbiased", hanley_mcneil_methods))
   if (is_hanley_mcneil(method)) {
     hanley_mcneil_stop_if_unsupported(smooth.roc, call)
   } else if (method == "delong") {
     warning(simpleWarning("DeLong's method is not supported for smoothed ROCs. Using bootstrap instead.", call))
     method <- "bootstrap"
+  } else if (method == "unbiased") {
+    stop(simpleError(roc_utils_no_delong("smoothed ROCs", method), call))
   } else if (method == "ml") {
     roc_utils_stop_if_no_ml(smooth.roc, call = call)
   }
@@ -132,22 +136,22 @@ ci_auc_smooth_method <- function(smooth.roc, method, call) {
 }
 
 # The method of the CI of the AUC of an empirical curve: DeLong, or the
-# bootstrap for a partial AUC and observation weights
+# bootstrap for a partial AUC and observation weights (by default)
 ci_auc_roc_method <- function(roc, method, call) {
   if (is.null(method)) {
     return(if (has.partial.auc(roc$auc) || !is.null(roc$weights)) "bootstrap" else "delong")
   }
-  method <- match.arg(method, c("delong", "bootstrap", "ml", hanley_mcneil_methods))
+  method <- match.arg(method, c("delong", "bootstrap", "ml", "unbiased", hanley_mcneil_methods))
   if (method == "ml") {
     roc_utils_stop_if_no_ml(roc, call = call)
   } else if (is_hanley_mcneil(method)) {
     hanley_mcneil_stop_if_unsupported(roc, call)
   }
-  if (has.partial.auc(roc$auc) && method == "delong") {
-    stop(simpleError(roc_utils_no_delong("partial AUC"), call))
-  }
-  if (method == "delong") {
-    delong_stop_if_weighted(roc)
+  if (method %in% c("delong", "unbiased")) {
+    if (has.partial.auc(roc$auc)) {
+      stop(simpleError(roc_utils_no_delong("partial AUC", method), call))
+    }
+    delong_stop_if_weighted(roc, method)
   }
   method
 }

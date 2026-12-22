@@ -56,7 +56,7 @@ var.smooth.roc <- function(smooth.roc, ...) {
 }
 
 var.roc <- function(roc,
-                    method = c("delong", "bootstrap", "obuchowski", "ml", "hanley.mcneil", "hanley.mcneil.exp"),
+                    method = c("delong", "bootstrap", "obuchowski", "ml", "unbiased", "hanley.mcneil", "hanley.mcneil.exp"),
                     boot.n = 2000,
                     boot.stratified = TRUE,
                     reuse.auc = TRUE,
@@ -92,11 +92,11 @@ var.roc <- function(roc,
     }
   } else {
     method <- match.arg(method)
-    if (method == "delong") {
+    if (method %in% c("delong", "unbiased")) {
       if (has.partial.auc(roc$auc)) {
-        stop(roc_utils_no_delong("partial AUC"))
+        stop(roc_utils_no_delong("partial AUC", method))
       } else if ("smooth.roc" %in% class(roc)) {
-        stop(roc_utils_no_delong("smoothed ROCs"))
+        stop(roc_utils_no_delong("smoothed ROCs", method))
       }
     } else if (method == "obuchowski") {
       if ("smooth.roc" %in% class(roc)) {
@@ -117,6 +117,8 @@ var.roc <- function(roc,
     m <- length(roc$cases)
     V <- delongPlacements(roc)
     var <- var(V$Y) / n + var(V$X) / m
+  } else if (method == "unbiased") {
+    var <- delong_unbiased_cov(list(roc))$S[[1, 1]]
   } else if (method == "obuchowski") {
     roc_utils_stop_if_weighted(roc, "Obuchowski method")
     var <- var_roc_obuchowski(roc) / length(roc$cases)

@@ -1585,8 +1585,13 @@ roc_utils_has_ml <- function(roc, auc = roc$auc) {
 }
 
 # The error of DeLong's method for 'what' it does not support
-roc_utils_no_delong <- function(what) {
-  sprintf("DeLong's method is not supported for %s. Use method=\"bootstrap\" instead.", what)
+roc_utils_no_delong <- function(what, method = "delong") {
+  sprintf("%s is not supported for %s. Use method=\"bootstrap\" instead.", roc_utils_delong_name(method), what)
+}
+
+# The name of DeLong's method or its unbiased variant in messages
+roc_utils_delong_name <- function(method) {
+  if (method == "unbiased") "The unbiased method" else "DeLong's method"
 }
 
 # The error of Hanley and McNeil's method for 'what' it does not support
@@ -1855,15 +1860,18 @@ roc_utils_list_method <- function(x, method, methods) {
         roc_utils_stop_if_no_paired_ml(x$curves[[1]], x$curves[[2]])
       }
     }
-    if (method == "delong") {
+    if (method %in% c("delong", "unbiased")) {
       if (partial) {
-        stop(roc_utils_no_delong("partial AUC"))
+        stop(roc_utils_no_delong("partial AUC", method))
       }
       if (smoothed) {
-        stop(roc_utils_no_delong("smoothed ROCs"))
+        stop(roc_utils_no_delong("smoothed ROCs", method))
+      }
+      if (method == "unbiased" && x$paired) {
+        delong_stop_if_partially_paired(x$pairing)
       }
       if (!same.direction) {
-        warning("DeLong's method should not be applied to ROC curves with a different direction.")
+        warning(sprintf("%s should not be applied to ROC curves with a different direction.", roc_utils_delong_name(method)))
       }
     }
   }
@@ -1925,6 +1933,19 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
     }
     rownames(S) <- colnames(S) <- names(x$rocs)
     return(list(theta = theta, S = S, W = W, absW = abs(W)))
+  }
+  if (method == "unbiased") {
+    # No factor W: S and absS (roc_test_contrasts). Unpaired curves are
+    # independent: only their variances.
+    if (x$paired) {
+      calcs <- delong_unbiased_cov(x$rocs)
+    } else {
+      each <- lapply(x$rocs, function(roc) delong_unbiased_cov(list(roc)))
+      diagonal <- function(term) diag(vapply(each, function(calcs) calcs[[term]][[1, 1]], numeric(1)), nrow = length(each))
+      calcs <- list(theta = vapply(each, `[[`, numeric(1), "theta"), S = diagonal("S"), absS = diagonal("absS"))
+    }
+    rownames(calcs$S) <- colnames(calcs$S) <- names(x$rocs)
+    return(list(theta = calcs$theta * scale, S = calcs$S * tcrossprod(scale), absS = calcs$absS * tcrossprod(scale)))
   }
   if (method == "delong") {
     if (x$paired && anyNA(unlist(x$pairing))) {

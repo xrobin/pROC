@@ -218,7 +218,7 @@ test_that("paired.na.action of multiclass curves", {
   m1 <- multiclass.roc(aSAH$gos6, replace(aSAH$s100b, 1:3, NA), levels = c(3, 4, 5), quiet = TRUE)
   m2 <- multiclass.roc(aSAH$gos6, replace(aSAH$ndka, 4:6, NA), levels = c(3, 4, 5), quiet = TRUE)
   expect_error(roc.test(m1, m2, paired.na.action = na.fail), "missing values")
-  expect_error(cov(m1, m2, paired.na.action = "no such function"), "'paired.na.action' must be a function", fixed = TRUE)
+  expect_error(cov(m1, m2, paired.na.action = "no such function"), "'paired.na.action' must be NULL, a function", fixed = TRUE)
   # ignored for unpaired curves
   expect_equal(cov(m1, m2, paired = FALSE, paired.na.action = na.fail), 0)
   # the bootstrap of univariate curves with partial pairing

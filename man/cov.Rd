@@ -25,18 +25,18 @@ cov(...)
 \S3method{cov}{auc}(roc1, roc2, ...)
 \S3method{cov}{smooth.roc}(roc1, roc2, ...)
 \S3method{cov}{roc}(roc1, roc2, method=c("delong", "bootstrap", "obuchowski", "ml",
-"hanley.mcneil", "hanley.mcneil.exp"),
+"unbiased", "hanley.mcneil", "hanley.mcneil.exp"),
   reuse.auc=TRUE, boot.n=2000, boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), parallel=FALSE,
-  paired = NULL, cl = NULL, paired.na.action = na.pass, ...)
+  paired = NULL, cl = NULL, paired.na.action = NULL, ...)
 \S3method{cov}{aupr}(roc1, roc2, method="bootstrap", boot.n=2000,
   boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, paired.na.action = na.pass, ...)
+  cl = NULL, paired.na.action = NULL, ...)
 \S3method{cov}{auprg}(roc1, roc2, method="bootstrap", boot.n=2000,
   boot.stratified=TRUE, boot.return=FALSE,
   progress = getOption("pROCProgress", interactive()), paired = NULL,
-  cl = NULL, paired.na.action = na.pass, ...)
+  cl = NULL, paired.na.action = NULL, ...)
 \S3method{cov}{list}(x, ...)
 }
 
@@ -62,9 +62,10 @@ cov(...)
   }
   \item{method}{the method to use, either \dQuote{delong},
     \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml},
-    \dQuote{hanley.mcneil} or \dQuote{hanley.mcneil.exp}. Unambiguous
-    abbreviations are accepted. If omitted, the appropriate method is
-    selected as explained in details.
+    \dQuote{unbiased}, \dQuote{hanley.mcneil} or
+    \dQuote{hanley.mcneil.exp}. Unambiguous abbreviations are accepted.
+    If omitted, the appropriate method is selected as explained in
+    details.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the
@@ -112,8 +113,10 @@ cov(...)
   }
   \item{paired.na.action}{for paired curves, the patients compared, as
     in \code{\link{roc.test}}: all the observations of partially paired
-    curves with \code{\link{na.pass}} (default), those of the patients in
-    every curve with \code{\link{na.omit}}.
+    curves with \code{\link{na.pass}}, those of the patients in
+    every curve with \code{\link{na.omit}}. \code{NULL} (default) is
+    \code{\link{na.omit}} for \code{method="unbiased"} and
+    \code{\link{na.pass}} otherwise.
   }
   \item{\dots}{further arguments passed to or from other methods,
     especially arguments for \code{cov.roc} when calling \code{cov},
@@ -128,8 +131,9 @@ cov(...)
   This function computes the covariance between the AUC of two
   correlated (or paired, according to the detection of \code{\link{are.paired}}) ROC
   curves. It is typically called with the two \link{roc} objects of
-  interest. Four methods are available: \dQuote{delong},
-  \dQuote{bootstrap}, \dQuote{obuchowski} and \dQuote{ml} (see \dQuote{Computational
+  interest. Five methods are available: \dQuote{delong},
+  \dQuote{bootstrap}, \dQuote{obuchowski}, \dQuote{ml} and
+  \dQuote{unbiased} (see \dQuote{Computational
   details} section below). \dQuote{hanley.mcneil} and
   \dQuote{hanley.mcneil.exp} (see \code{\link[=var.roc]{var}}) have no
   covariance: they give 0 for unpaired curves and an error for paired
@@ -139,14 +143,16 @@ cov(...)
   are compared on all their observations, as described in
   \code{\link{roc.test}}, except with \code{method="obuchowski"}, which
   uses the observations of the patients in both curves only
-  (as with \code{paired.na.action = na.omit}).
+  (as with \code{paired.na.action = na.omit}), and \code{method="unbiased"},
+  which does not support them: by default it compares the patients in
+  both curves.
 
   The default is to use \dQuote{delong} method except with
   partial AUC, smoothed curves and curves with observation weights where
   \dQuote{bootstrap} is employed, and with the full AUC of two curves
   smoothed with \code{method="binormal"} where \dQuote{ml} is employed.
-  Using \dQuote{delong} for partial AUC and smoothed ROCs is not
-  supported, and \dQuote{ml} only supports the latter case. For a list of
+  Using \dQuote{delong} or \dQuote{unbiased} for partial AUC and smoothed
+  ROCs is not supported, and \dQuote{ml} only supports the latter case. For a list of
   unpaired curves, \dQuote{ml} is available and selected as in
   \code{\link{roc.test}}. As in \code{\link{roc.test}}, no method is
   selected for curves smoothed with \code{method="proper"}.
@@ -187,6 +193,14 @@ cov(...)
   With \code{method="delong"}, the processing is done as described in
   Hanley and Hajian-Tilaki (1997) using the algorithm by Sun and Xu (2014). 
 
+  With \code{method="unbiased"}, the covariance is the unbiased estimate
+  of Tcheuko \emph{et al.} (2016), Corollary 6.1 (p. 91): DeLong's covariance
+  minus the residual covariance of the case-control comparisons of the
+  two curves divided by the product of the numbers of cases and controls
+  (see \code{\link{var}}). Unlike the variance of one AUC (their Lemma
+  10.1, p. 96), the resulting covariance matrix need not be positive
+  semi-definite: the variance of a difference of AUCs can be negative.
+
   With \code{method="obuchowski"}, the processing is done as described
   in Obuchowski and McClish (1997), Table 1 and Equation 5, p. 1531. The
   formulas of Table 1 are used as published. The binormal parameters
@@ -212,7 +226,8 @@ cov(...)
   correlations of the predictor values, which a monotone transformation
   (such as quantile normalization) changes.
 
-  \dQuote{delong} and \dQuote{bootstrap} methods make no such assumption.
+  \dQuote{delong}, \dQuote{unbiased} and \dQuote{bootstrap} methods make no
+  such assumption.
 }
 
 \value{
@@ -232,8 +247,10 @@ cov(...)
   If one of the ROC curves was smoothed with numeric \code{density.controls}
   and \code{density.cases}, an error is issued.
 
-  If \code{method="delong"} and the AUC specification specifies a
-  partial AUC, or one of the ROC curves is smoothed, an error is issued.
+  If \code{method="delong"} or \code{"unbiased"} and the AUC specification
+  specifies a partial AUC, or one of the ROC curves is smoothed, an error
+  is issued, as with \code{method="unbiased"} for partially paired curves
+  with \code{paired.na.action = na.pass}.
   The same applies to \code{method="obuchowski"} with a smoothed curve,
   with \code{partial.auc.focus="sensitivity"}, or between a full and a
   partial AUC.
@@ -260,7 +277,7 @@ cov(...)
   default value or an abbreviation (such as \code{kernel="e"} for
   \code{"epanechnikov"}) counts as a difference.
 
-  If \code{method="delong"} or \code{method="obuchowski"} and the two
+  If \code{method="delong"}, \code{"unbiased"} or \code{"obuchowski"} and the two
   ROC curves have a different \code{direction}, a warning is issued.
   However, the spurious computation is enforced.
 
@@ -319,6 +336,12 @@ cov(...)
   for Comparing the Areas Under Correlated Receiver Operating
   Characteristic Curves''. \emph{IEEE Signal Processing Letters}
   \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
+
+  Lucas Tcheuko, Brandon Gallas and Frank Samuelson (2016) ``Using
+  ANOVA/random-effects variance estimates to compute a two-sample
+  U-statistic of order (1,1) estimate of variance''. \emph{Journal of
+  Statistical Theory and Practice} \bold{10}, 87--99. DOI:
+  \doi{10.1080/15598608.2015.1077759}.
 }
 
 \seealso{
