@@ -180,8 +180,9 @@ aSAH \%>\%
 	  DeLong does not always apply. It covers the AUC of an empirical curve, so a
 	  smoothed curve (except the full AUC of binormal and proper smoothing,
 	  which has the \dQuote{ml} method), a partial AUC, or an interval of sensitivities,
-	  specificities, thresholds or coordinates is bootstrapped whatever you ask
-	  for. That is usually why a computation is slow.
+	  specificities, thresholds or coordinates is bootstrapped by default (see
+	  the \code{method} argument of \code{\link[=confint.roc]{confint}} for the
+	  alternatives). That is usually why a computation is slow.
 
 	  Within bootstrap, three things help. Prefer the specialised intervals of
 	  \code{\link[=confint.roc]{confint}}: \dQuote{thresholds} is the fastest and

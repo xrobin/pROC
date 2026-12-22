@@ -105,7 +105,12 @@ ci_rates_ml <- function(curve, of, at, conf.level, sides, call = sys.call(-1)) {
   # Every binormal curve goes through (0, 0) and (1, 1): these points have no
   # variance, and a one-sided interval extends to the limit of the range
   ends <- which(is.infinite(z))
-  ci[ends, ] <- outer(pnorm(z.rate[ends]), probs, function(rate, p) ifelse(p %in% c(0, 1), p, rate))
+  ci[ends, ] <- pnorm(z.rate[ends])
+  if (sides == "lower") {
+    ci[ends, 3] <- 1
+  } else if (sides == "upper") {
+    ci[ends, 1] <- 0
+  }
   ci <- ci * one
 
   attr(ci, "conf.level") <- conf.level

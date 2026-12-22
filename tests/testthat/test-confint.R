@@ -501,6 +501,8 @@ test_that("ML confint of se and sp takes the arguments of the bootstrap", {
     expect_identical(x$upper[c(1, 5)], c(1, 0))
     expect_identical(is.na(x$lower), is.na(at))
     expect_identical(is.na(x$upper), is.na(at))
+    x1 <- ci(s.s100b, c(0, 1), level = 1)
+    expect_identical(c(x1$lower, x1$upper), c(1, 0, 1, 0))
     # one-sided
     lower <- ci(s.s100b, at, level = 0.975, sides = "lower")
     expect_equal(lower$lower, x$lower)
