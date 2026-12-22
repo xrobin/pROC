@@ -40,6 +40,7 @@ print.smooth.roc <- function(x, digits = max(3, getOption("digits") - 3), call =
   } else if (x$smoothing.args$method == "binormal") {
     # a and b of TPF = pnorm(a + b * qnorm(FPF))
     cat("binormal (a: ", format(x$binormal$a, digits = digits), "; b: ", format(x$binormal$b, digits = digits), ")\n", sep = "")
+    print_hook(x$binormal$a, x$binormal$b, x$percent, digits)
   } else if (x$smoothing.args$method == "proper") {
     cat("proper (d_a: ", format(x$proper$da, digits = digits), "; c: ", format(x$proper$c, digits = digits), ")\n", sep = "")
   } else {
@@ -57,6 +58,22 @@ print.smooth.roc <- function(x, digits = max(3, getOption("digits") - 3), call =
   }
 
   invisible(x)
+}
+
+# The hook of a binormal curve with an AUC above 0.5, if it is evident:
+# "Empirically, this occurs if d_a <~ 6 |c|" (Metz and Pan 1999, p. 16), with
+# d_a = a sqrt(2 / (1 + b^2)) and c = (b - 1) / (b + 1).
+# The curve crosses the chance line where a + b z = z, at FPF = pnorm(z): it
+# is below at higher FPF if b < 1, and at lower FPF if b > 1.
+print_hook <- function(a, b, percent, digits) {
+  if (a <= 0 || a * sqrt(2 / (1 + b^2)) > 6 * abs(b - 1) / (b + 1)) {
+    return(invisible())
+  }
+  # Round the distance to the corner, so that a specificity close to 1 is not
+  # printed as 1
+  width <- signif(pnorm(-a / abs(1 - b)), digits)
+  sp <- ifelse(b < 1, width, 1 - width) * ifelse(percent, 100, 1)
+  cat("Hooked: below the chance line at specificities ", ifelse(b < 1, "< ", "> "), format(sp, digits = 15), "\n", sep = "")
 }
 
 print.multiclass.roc <- function(x, digits = max(3, getOption("digits") - 3), call = TRUE, ...) {
