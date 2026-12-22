@@ -169,38 +169,28 @@ The confidence intervals and tests (DeLong, bootstrap) do assume that the
 observations are independent. Several measures of the same patient are not
 independent.
 
-Smoothing does make assumptions, which depend on the method: see the next
-question.
+Smoothing is different:
 
-## How do I smooth a ROC curve, and which method should I choose?
+- Binormal and proper smoothing (`smooth(method = "binormal")` or
+  `"proper"`) also use only the ranks. They assume that some unknown increasing
+  transformation would make the controls and the cases normal, which holds
+  approximately for many non-normal data (Hanley, 1996). You don't need to
+  find or apply that transformation.
+- Density, fitdistr and logcondens smoothing are fitted to the observed values.
+  Their curve changes with the scale of the predictor, and a poor choice of
+  distribution can bias it.
 
-Use `smooth` on the ROC curve:
+## How do I fit a binormal ROC curve? Should it be proper?
 
-```{r smooth}
+Use `smooth` on the ROC curve. Binormal smoothing is the default:
+
+```{r binormal}
 roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
 smooth.s100b <- smooth(roc.s100b)
 plot(roc.s100b, col = "grey")
 lines(smooth.s100b, col = "blue")
 auc(smooth.s100b)
 ```
-
-The methods differ in what they assume about the predictor:
-
-- `"binormal"` (the default) and `"proper"` use only the ranks of the
-  observations. They assume that some unknown increasing transformation would
-  make the controls and the cases normal, which holds approximately for many
-  non-normal data (Hanley, 1996). You don't need to find or apply that
-  transformation. They are the only methods for ordered predictors.
-- `"density"`, `"fitdistr"` and `"logcondens"` are fitted to the observed
-  values. `"density"` uses kernel densities, `"fitdistr"` distributions that
-  you choose, and `"logcondens"` log-concave densities. Their curve can change
-  with the scale of the predictor, and a poor choice of distribution can bias
-  it.
-
-Start with binormal smoothing, and compare the smoothed curve with the empirical
-one, as in the plot above.
-
-### Binormal or proper?
 
 A binormal curve can have a
 "hook": a part below the chance line, at low specificities if `b < 1` and at
