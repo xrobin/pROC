@@ -84,7 +84,19 @@ test_that("confint takes only its own arguments", {
   expect_identical(x$x, seq(0, 100, 10) / 100)
   # the warning names the call
   expect_warning(confint(r.s100b, foo = 1), "In confint.roc(r.s100b, foo = 1)", fixed = TRUE)
-  # the CIs of se and sp, and at points of smoothed curves, are only bootstrapped
+  # the CIs of se and sp are only bootstrapped, except on binormal curves
+  for (curve in list(r.s100b, smooth(r.s100b, method = "density"))) {
+    expect_error(
+      confint(curve, "se", method = "ml"),
+      "Only method = \"bootstrap\" is available for the confidence intervals of 'se'.",
+      fixed = TRUE
+    )
+  }
+  expect_error(
+    confint(s.s100b, "sp", method = "delong"),
+    "Only method = \"bootstrap\" and \"ml\" are available for the confidence intervals of 'sp'.",
+    fixed = TRUE
+  )
   expect_error(
     confint(r.s100b, "se", method = "delong"),
     "Only method = \"bootstrap\" is available for the confidence intervals of 'se'.",
@@ -443,6 +455,71 @@ test_that("confint has one row per point and coordinate of the other CIs", {
   set.seed(42)
   expected <- ci.se(r.s100b.percent, specificities = 90, boot.n = 10, progress = "none")
   expect_frame(x, cbind(input = "specificity", x = 90, parm = "sensitivity", bounds(expected)))
+})
+
+test_that("ML confint of the se and sp of a binormal curve matches McNeil & Hanley and ROCFIT", {
+  # McNeil & Hanley (1984), Table 1, p. 143: rating 1 is definitely abnormal
+  r <- roc(controls = rep(1:5, c(2, 11, 6, 6, 33)), cases = rep(1:5, c(33, 11, 2, 2, 3)), direction = ">")
+  s <- smooth(r)
+  x <- confint(s, "se", specificities = c(0.95, 0.9, 0.8, 0.5), method = "ml")
+  expect_identical(names(x), c("input", "x", "parm", "lower", "upper"))
+  # p. 144: 49-84% at 5% FP. All the digits: output of ROCFIT on these data
+  expect_equal(x$lower, c(0.4910, 0.6168, 0.7318, 0.8520), tolerance = 2e-4)
+  expect_equal(x$upper, c(0.8389, 0.8827, 0.9326, 0.9884), tolerance = 2e-4)
+  expect_identical(attr(x, "method"), "ml")
+  expect_null(attr(x, "boot.n"))
+  expect_output(print(x), "95% CI (maximum likelihood):", fixed = TRUE)
+
+  # Ma & Hall (1993), p. 194: the line a' - b' y of the horizontal band, with
+  # y = qnorm(q), and the covariance matrix of a' = a / b and b' = 1 / b
+  a <- coef(s)[["a"]]
+  b <- coef(s)[["b"]]
+  v <- vcov(s)
+  v.aa <- v[1, 1] / b^2 - 2 * a * v[1, 2] / b^3 + a^2 * v[2, 2] / b^4
+  v.ab <- a * v[2, 2] / b^4 - v[1, 2] / b^3
+  v.bb <- v[2, 2] / b^4
+  q <- c(0.1, 0.5, 0.8, 0.95)
+  y <- qnorm(q)
+  sp <- a / b - y / b
+  se <- sqrt(v.aa - 2 * y * v.ab + y^2 * v.bb)
+  x <- confint(s, "sp", 0.9, sensitivities = q, method = "ml")
+  expect_equal(x$lower, pnorm(sp - qnorm(0.95) * se))
+  expect_equal(x$upper, pnorm(sp + qnorm(0.95) * se))
+})
+
+test_that("ML confint of se and sp takes the arguments of the bootstrap", {
+  skip_on_cran()
+  at <- c(0, 0.5, NA, 0.9, 1)
+  for (parm in c("se", "sp")) {
+    ci <- function(curve, at, ...) {
+      points <- setNames(list(at), if (parm == "se") "specificities" else "sensitivities")
+      do.call(confint, c(list(curve, parm, method = "ml", ...), points))
+    }
+    x <- ci(s.s100b, at)
+    # the ends of the curve are fixed
+    expect_identical(x$lower[c(1, 5)], c(1, 0))
+    expect_identical(x$upper[c(1, 5)], c(1, 0))
+    expect_identical(is.na(x$lower), is.na(at))
+    expect_identical(is.na(x$upper), is.na(at))
+    # one-sided
+    lower <- ci(s.s100b, at, level = 0.975, sides = "lower")
+    expect_equal(lower$lower, x$lower)
+    expect_identical(lower$upper, c(1, 1, NA, 1, 1))
+    upper <- ci(s.s100b, at, level = 0.975, sides = "upper")
+    expect_identical(upper$lower, c(0, 0, NA, 0, 0))
+    expect_equal(upper$upper, x$upper)
+    # percent
+    percent <- ci(smooth(r.s100b.percent), at * 100)
+    expect_equal(percent$lower, x$lower * 100)
+    expect_equal(percent$upper, x$upper * 100)
+    # out of range
+    name <- if (parm == "se") "specificities" else "sensitivities"
+    expect_error(ci(s.s100b, c(0.5, 1.5)), sprintf("'%s' must be numbers within the interval [0,1].", name), fixed = TRUE)
+    expect_error(ci(s.s100b, "a"), sprintf("'%s' must be numbers", name), fixed = TRUE)
+  }
+  # the default points are those of the bootstrap, partial AUC included
+  expect_identical(confint(s.s100b, "se", method = "ml")$x, seq(0, 100, 10) / 100)
+  expect_equal(confint(auc(s.s100b, partial.auc = c(1, 0.9)), "se", method = "ml")$x, seq(0.9, 1, 0.01))
 })
 
 test_that("confint matches parm partially, an exact match first", {

@@ -65,6 +65,57 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
   return(ci)
 }
 
+# The pointwise CI of ci_rates() on a binormal smoothed curve, from the
+# variance-covariance matrix of its a and b (binormal_vcov), for confint. The
+# curve is the line Z(TPF) = a + b Z(FPF), with Z = qnorm: the CI is a normal
+# interval on that scale, back-transformed.
+# - "se": Z(TPF) at a fixed FPF, of variance
+#   var(a) + 2 Z(FPF) cov(a, b) + Z(FPF)^2 var(b) (McNeil BJ, Hanley JA (1984)
+#   Med Decis Making 4:137-150, Eq. 3 p. 140, where Z is the upper-tail
+#   deviate, hence a minus sign);
+# - "sp": Z(FPF) = (Z(TPF) - a) / b at a fixed TPF, the line of parameters
+#   a / b and 1 / b of Ma G, Hall WJ (1993) Med Decis Making 13:191-197,
+#   Eq. 8' p. 194. Its variance with their covariance matrix is the one above
+#   at that Z(FPF), divided by b^2.
+# Errors name 'call', the call of the caller.
+ci_rates_ml <- function(curve, of, at, conf.level, sides, call = sys.call(-1)) {
+  force(call)
+  one <- if (curve$percent) 100 else 1
+  points <- if (of == "se") "specificities" else "sensitivities"
+  if (!is.numeric(at) || length(at) == 0 || any(at < 0 | at > one, na.rm = TRUE)) {
+    stop(simpleError(sprintf("'%s' must be numbers within the interval [0,%s].", points, one), call))
+  }
+  a <- curve$binormal$a
+  b <- curve$binormal$b
+  vcov <- binormal_vcov(curve$binormal)
+  z <- qnorm(at / one)
+  z.fpf <- if (of == "se") -z else (z - a) / b
+  sd <- sqrt(vcov["a", "a"] + 2 * z.fpf * vcov["a", "b"] + z.fpf^2 * vcov["b", "b"])
+  if (of == "se") {
+    z.rate <- a + b * z.fpf
+  } else {
+    z.rate <- -z.fpf
+    sd <- sd / b
+  }
+
+  # the probabilities of the bounds and the estimate, as in ci_parameters()
+  tail <- roc_utils_ci_tail(conf.level, sides)
+  probs <- c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail)
+  ci <- pnorm(z.rate + outer(sd, qnorm(probs)))
+  # Every binormal curve goes through (0, 0) and (1, 1): these points have no
+  # variance, and a one-sided interval extends to the limit of the range
+  ends <- which(is.infinite(z))
+  ci[ends, ] <- outer(pnorm(z.rate[ends]), probs, function(rate, p) ifelse(p %in% c(0, 1), p, rate))
+  ci <- ci * one
+
+  attr(ci, "conf.level") <- conf.level
+  attr(ci, "sides") <- sides
+  attr(ci, "method") <- "ml"
+  attr(ci, points) <- at
+  attr(ci, "roc") <- roc_utils_bare_curve(curve)
+  ci
+}
+
 # The CI of the specificities and sensitivities at 'thresholds' of an
 # empirical curve, for ci.thresholds and confint. 'auc' is the AUC whose
 # partial range the special thresholds ("best", ...) are searched in, or NULL

@@ -78,10 +78,17 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     }
     roc_utils_stop_if_weighted(curve, sprintf("method = \"%s\"", method))
   }
-  if (parm$points && !is.null(method) && is.null(binomial) && method != "bootstrap") {
+  ml <- parm$points && parm$of %in% c("se", "sp") && !is.null(curve$binormal)
+  if (parm$points && !is.null(method) && is.null(binomial) && method != "bootstrap" && !(ml && method == "ml")) {
     stop(sprintf(
       "Only method = %s available for the confidence intervals of '%s'.",
-      if (fixed) "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are" else "\"bootstrap\" is", parm$of
+      if (fixed) {
+        "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are"
+      } else if (ml) {
+        "\"bootstrap\" and \"ml\" are"
+      } else {
+        "\"bootstrap\" is"
+      }, parm$of
     ))
   }
   if ("parameters" %in% parm$of) {
@@ -99,8 +106,15 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     cis[[of]] <- switch(of,
       auc = ci_auc_area(area, level, method.auc, scale.auc, boot.n, boot.stratified, sides, progress, cl),
       parameters = ci_parameters(curve, level, sides, method),
-      se = ci_rates(curve, "se", roc_utils_confint_rates_at(area, "se", specificities), level, boot.n, boot.stratified, sides, progress, cl),
-      sp = ci_rates(curve, "sp", roc_utils_confint_rates_at(area, "sp", sensitivities), level, boot.n, boot.stratified, sides, progress, cl),
+      se = ,
+      sp = {
+        at <- roc_utils_confint_rates_at(area, of, if (of == "se") specificities else sensitivities)
+        if (identical(method, "ml")) {
+          ci_rates_ml(curve, of, at, level, sides)
+        } else {
+          ci_rates(curve, of, at, level, boot.n, boot.stratified, sides, progress, cl)
+        }
+      },
       thresholds = ci_thresholds_curve(curve, area, thresholds, level, boot.n, boot.stratified, sides, progress, cl,
         best.method = best.method, best.weights = best.weights, binomial = binomial
       ),
