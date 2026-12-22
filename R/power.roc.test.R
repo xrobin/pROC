@@ -206,7 +206,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
         }
         ncontrols <- ncases <- NULL
       }
-      return(power.roc.test.numeric(ncontrols = ncontrols, ncases = ncases, auc1 = roc1$auc, sig.level = sig.level, power = power, alternative = alternative, kappa = kappa, method = method, ...))
+      return(power.roc.test.numeric(ncontrols = ncontrols, ncases = ncases, auc1 = roc1$auc, auc2 = NULL, auc = NULL, sig.level = sig.level, power = power, alternative = alternative, kappa = kappa, method = method, ...))
     }
 
     # Power of roc.test(roc1), which divides the difference with the
@@ -423,6 +423,10 @@ power.roc.test.numeric <- function(auc1 = NULL, auc2 = NULL, ncontrols = NULL, n
     sig.level <- sig.level * 2
   }
   aucs <- if (two) list(auc1 = auc1, auc2 = auc2) else list(auc = auc)
+  # as power.roc.test of two curves
+  if (two) {
+    aucs$alternative <- alternative
+  }
   return(structure(c(list(ncases = ncases, ncontrols = ncontrols), aucs, list(sig.level = sig.level, power = power, method = power_roc_test_title(method, two = two))), class = "power.htest"))
 }
 
