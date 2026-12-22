@@ -381,6 +381,61 @@ confint(roc_b)
 roc.test(roc_a, roc_b)$p.value
 ```
 
+## How many bootstrap replicates (`boot.n`) should I use?
+
+The default of 2000 is fine to explore your data. For the results you report,
+use 10000 if you can afford the time.
+
+`boot.n` controls only how much the result changes when you repeat the same
+call. More replicates don't make up for a small sample: the confidence interval
+becomes more reproducible, not narrower. How many you need depends on what you
+compute:
+
+- **Confidence intervals** (`confint`) use the percentiles of the replicates,
+  which depend on the few replicates in the tails. For 90-95% intervals, 1000 to
+  2000 replicates are usually suggested (Carpenter and Bithell, 2000, section
+  2.4). A 99% interval needs about 3 times as many as a 95% interval for the
+  same precision.
+- **Variances, covariances and the bootstrap test** (`var`, `cov` and `roc.test`
+  with `method = "bootstrap"`) use only the variance or standard deviation of
+  the replicates. It takes fewer replicates, and more than 200 are seldom needed
+  for a standard error (Efron and Tibshirani, 1993, p. 52). Keep at least the
+  default for a test, especially if the p-value is close to your significance
+  level.
+- **Venkatraman's test** (`roc.test` with `method = "venkatraman"`) uses `boot.n`
+  permutations, and the p-value is the proportion of them that are at least as
+  extreme as your data. A p-value of 0 therefore only means "less than about
+  `1 / boot.n`". The standard error of a p-value *p* is `sqrt(p * (1 - p) / boot.n)`
+  (from Efron and Tibshirani, 1993, Eq. 15.21): with 2000 permutations, about
+  0.005 for a p-value of 0.05. If your predictors have ties, they are broken at
+  random, which adds a variation that a higher `boot.n` doesn't remove.
+
+To check that `boot.n` is sufficient, repeat the call a few times:
+
+```{r, eval = FALSE}
+roc_s100b <- roc(aSAH$outcome, aSAH$s100b)
+pauc <- auc(roc_s100b, partial.auc = c(1, 0.9))
+set.seed(42)
+do.call(rbind, lapply(1:3, function(i) confint(pauc, boot.n = 2000)))
+#   parm      lower      upper
+# 1  auc 0.01971545 0.04847815
+# 2  auc 0.01883130 0.05027439
+# 3  auc 0.01998560 0.04844258
+do.call(rbind, lapply(1:3, function(i) confint(pauc, boot.n = 10000)))
+#   parm      lower      upper
+# 1  auc 0.01964935 0.04898789
+# 2  auc 0.01964770 0.04908537
+# 3  auc 0.01985095 0.04891599
+```
+
+If the digits you want to report change, increase `boot.n`: 4 times as many
+replicates halve the variation. Then call `set.seed` before the final
+computation, so that others can reproduce it.
+
+`boot.n` has no effect on the methods that don't resample, such as DeLong, the
+default for the full AUC of an empirical curve. If the bootstrap is too slow,
+see the "Speed" section of `?pROC`, and the `cl` argument to run it in parallel.
+
 ## My dataset is huge. Can I use pROC?
 
 A large effort has been made to render pROC more and more efficient with large
@@ -783,10 +838,18 @@ start R with `export R_MAX_NUM_DLLS=1000` to be able to run the script.
 
 ## References
 
+James Carpenter and John Bithell (2000) "Bootstrap confidence intervals: when,
+which, what? A practical guide for medical statisticians". *Statistics in
+Medicine* **19**, 1141--1164. DOI:
+[10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F](https://doi.org/10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F).
+
 Jesse Davis and Mark Goadrich (2006) "The relationship between Precision-Recall
 and ROC curves". *Proceedings of the 23rd International Conference on Machine
 Learning*, 233--240. DOI:
 [10.1145/1143844.1143874](https://doi.org/10.1145/1143844.1143874).
+
+Bradley Efron and Robert J. Tibshirani (1993) *An Introduction to the
+Bootstrap*. Chapman & Hall, New York.
 
 Tom Fawcett (2006) "An introduction to ROC analysis". *Pattern Recognition
 Letters* **27**, 861--874. DOI:
