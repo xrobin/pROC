@@ -127,7 +127,7 @@ test_that("the ML variance of a binormal fit is NA where the information is sing
   s.other <- smooth(roc(response, c(rep(1:4, c(100, 600, 200, 103)), rep(1:4, c(1000, 3000, 3000, 3017))), direction = "<", quiet = TRUE))
   for (method in c("ml", "metz.kronman")) {
     for (s2 in list(s, s.other)) {
-      for (paired in c(FALSE, if (method == "ml") TRUE)) {
+      for (paired in c(FALSE, TRUE)) {
         expect_warning(t <- roc.test(s, s2, method = method, paired = paired), msg, fixed = TRUE)
         expect_true(is.na(t$statistic), info = paste(method, paired))
         expect_true(is.na(t$p.value), info = paste(method, paired))
@@ -963,13 +963,6 @@ test_that("Metz and Kronman's test is refused where it does not apply", {
     "Different smoothing parameters in the ROC curves.",
     fixed = TRUE
   )
-  # paired curves, as detected or from the default method
-  paired <- "Metz and Kronman's test is only supported for unpaired ROC curves."
-  expect_error(roc.test(s.s100b, s.ndka, method = "metz.kronman"), paired, fixed = TRUE)
-  expect_error(roc.test(s.s100b, s.ndka, method = "metz.kronman", paired = TRUE), paired, fixed = TRUE)
-  expect_error(roc.test(aSAH$outcome, aSAH$s100b, aSAH$ndka, smooth = TRUE, method = "metz.kronman", quiet = TRUE), paired, fixed = TRUE)
-  # unless the user says that they are unpaired
-  expect_identical(roc.test(s.s100b, s.ndka, method = "metz.kronman", paired = FALSE)$method, "Metz and Kronman's test for two binormal ROC curves")
   # partial AUC and one-sided alternatives
   expect_error(
     roc.test(auc(s1, partial.auc = c(1, 0.9)), auc(s2, partial.auc = c(1, 0.9)), method = "metz.kronman"),
@@ -982,6 +975,85 @@ test_that("Metz and Kronman's test is refused where it does not apply", {
   p1 <- smooth(roc(aSAH$outcome[male], aSAH$s100b[male], quiet = TRUE), method = "proper")
   p2 <- smooth(roc(aSAH$outcome[!male], aSAH$s100b[!male], quiet = TRUE), method = "proper")
   expect_error(roc.test(p1, p2, method = "metz.kronman"), binormal, fixed = TRUE)
+})
+
+test_that("Metz and Kronman's test of two paired curves is the bivariate chi-square test of CORROC2", {
+  quintiles <- function(x) ordered(as.integer(cut(x, quantile(x, 0:5 / 5), include.lowest = TRUE)))
+  s1 <- smooth(roc(aSAH$outcome, quintiles(aSAH$s100b), direction = "<", quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome, quintiles(aSAH$ndka), direction = "<", quiet = TRUE))
+  expect_message(t <- roc.test(s1, s2, method = "metz.kronman"), "Setting paired: TRUE")
+  # the output of CORROC2 (Metz, January 1994) on these data
+  expect_equal(t$statistic, c("X-squared" = 1.1177), tolerance = 1e-4)
+  expect_equal(t$p.value[[1]], 0.5719, tolerance = 1e-4)
+  expect_equal(t$estimate, c("a of roc1" = 0.7781, "b of roc1" = 0.7990, "a of roc2" = 0.5146, "b of roc2" = 0.9168), tolerance = 1e-4)
+  fit <- pROC:::binormal_paired_fit(attr(s1, "roc"), attr(s2, "roc"), s1$binormal, s2$binormal, pROC:::roc_utils_pair(list(attr(s1, "roc"), attr(s2, "roc")), na.pass))
+  # CORROC2 prints 4 decimals
+  expect_lt(max(abs(fit$vcov.parameters - matrix(c(
+    0.0481, 0.0158, -0.0094, 0.0020,
+    0.0158, 0.0319, 0.0012, 0.0019,
+    -0.0094, 0.0012, 0.0443, 0.0102,
+    0.0020, 0.0019, 0.0102, 0.0366
+  ), 4))), 1e-4)
+  expect_identical(t$parameter, c(df = 2))
+  expect_identical(t$method, "Metz and Kronman's test for two correlated binormal ROC curves")
+  expect_identical(t$null.value, c("difference in binormal a and b" = 0))
+  expect_null(t$conf.int)
+  # a list of two paired curves
+  two <- roc.test(list(s1, s2), method = "metz.kronman")
+  expect_equal(two[c("statistic", "p.value", "estimate")], list(statistic = t$statistic, p.value = t$p.value[[1]], estimate = t$estimate))
+  expect_identical(two$method, "Metz and Kronman's test for 2 correlated binormal ROC curves")
+  skip_on_cran()
+  # the order of the curves does not matter
+  expect_equal(roc.test(s2, s1, method = "metz.kronman")$statistic, t$statistic)
+  # paired = FALSE is the test of independent curves
+  unpaired <- roc.test(s1, s2, method = "metz.kronman", paired = FALSE)
+  d <- coef(s1) - coef(s2)
+  expect_equal(unpaired$statistic, c("X-squared" = drop(d %*% solve(vcov(s1) + vcov(s2), d))))
+  expect_identical(unpaired$method, "Metz and Kronman's test for two binormal ROC curves")
+})
+
+test_that("Metz and Kronman's test of independent predictors is the same paired or not", {
+  skip_on_cran()
+  # every combination of the categories of the two predictors
+  grid <- function(n1, n2) expand.grid(x = rep(seq_along(n1), n1), y = rep(seq_along(n2), n2))
+  d <- rbind(cbind(grid(c(6, 4, 2, 1), c(5, 3, 2, 2)), outcome = 0), cbind(grid(c(1, 3, 4, 5), c(2, 2, 3, 6)), outcome = 1))
+  s1 <- smooth(roc(d$outcome, d$x, quiet = TRUE))
+  s2 <- smooth(roc(d$outcome, d$y, quiet = TRUE))
+  paired <- roc.test(s1, s2, method = "metz.kronman", paired = TRUE)
+  unpaired <- roc.test(s1, s2, method = "metz.kronman", paired = FALSE)
+  expect_equal(paired[c("statistic", "p.value", "estimate")], unpaired[c("statistic", "p.value", "estimate")])
+})
+
+test_that("Metz and Kronman's test of paired curves uses all the observations of partially paired curves", {
+  skip_on_cran()
+  s100b <- aSAH$s100b
+  ndka <- aSAH$ndka
+  s100b[seq(1, 113, 7)] <- NA
+  ndka[seq(3, 113, 9)] <- NA
+  s1 <- smooth(roc(aSAH$outcome, s100b, quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome, ndka, quiet = TRUE))
+  t <- roc.test(s1, s2, method = "metz.kronman")
+  fit <- pROC:::binormal_paired_fit(attr(s1, "roc"), attr(s2, "roc"), s1$binormal, s2$binormal, pROC:::roc_utils_pair(list(attr(s1, "roc"), attr(s2, "roc")), na.pass))
+  expect_identical(unname(t$estimate), c(fit$a[1], fit$b[1], fit$a[2], fit$b[2]))
+  # the delta method from vcov.parameters gives the variances of the ML test
+  gradient <- function(a, b) dnorm(a / sqrt(1 + b^2)) * c(1 / sqrt(1 + b^2), -a * b / (1 + b^2)^1.5)
+  g <- cbind(c(gradient(fit$a[1], fit$b[1]), 0, 0), c(0, 0, gradient(fit$a[2], fit$b[2])))
+  expect_equal(t(g) %*% fit$vcov.parameters %*% g, fit$vcov)
+  # pinned within the convergence of the fit
+  expect_equal(t$statistic, c("X-squared" = 4.868296), tolerance = 1e-5)
+  expect_equal(roc.test(list(s1, s2), method = "metz.kronman")$statistic, t$statistic)
+  # only the patients in both curves
+  complete <- !is.na(s100b) & !is.na(ndka)
+  c1 <- smooth(roc(aSAH$outcome[complete], s100b[complete], quiet = TRUE))
+  c2 <- smooth(roc(aSAH$outcome[complete], ndka[complete], quiet = TRUE))
+  expect_equal(roc.test(s1, s2, method = "metz.kronman", paired.na.action = na.omit)$statistic, roc.test(c1, c2, method = "metz.kronman")$statistic)
+  # a and b have no scale, and do not depend on the direction
+  p1 <- smooth(roc(aSAH$outcome, s100b, percent = TRUE, quiet = TRUE))
+  p2 <- smooth(roc(aSAH$outcome, -ndka, percent = TRUE, quiet = TRUE))
+  expect_equal(roc.test(p1, p2, method = "metz.kronman")[c("statistic", "estimate")], t[c("statistic", "estimate")])
+  # the superseded method that builds the curves
+  from.data <- roc.test(aSAH$outcome, aSAH$s100b, aSAH$ndka, smooth = TRUE, method = "metz.kronman", quiet = TRUE)
+  expect_equal(from.data$statistic, roc.test(s.s100b, s.ndka, method = "metz.kronman")$statistic)
 })
 
 test_that("Metz and Kronman's test of one curve is their Eq. 2", {
@@ -1133,10 +1205,10 @@ test_that("Metz and Kronman's test of a list of curves is refused where it does 
     fixed = TRUE
   )
   expect_error(roc.test(list(r.s100b, r.ndka, r.wfns), method = "metz.kronman", paired = FALSE), binormal, fixed = TRUE)
-  # paired curves, as detected or requested
-  paired <- "Metz and Kronman's test is only supported for unpaired ROC curves."
-  expect_error(roc.test(list(s.s100b, s.ndka), method = "metz.kronman"), paired, fixed = TRUE)
-  expect_error(roc.test(list(s.s100b, s.ndka), method = "metz.kronman", paired = TRUE), paired, fixed = TRUE)
+  # more than two paired curves, as detected or requested
+  paired <- "Metz and Kronman's test is not supported for more than two paired ROC curves."
+  expect_error(roc.test(list(s.s100b, s.ndka, s.wfns), method = "metz.kronman"), paired, fixed = TRUE)
+  expect_error(roc.test(list(s.s100b, s.ndka, s.wfns), method = "metz.kronman", paired = TRUE), paired, fixed = TRUE)
   expect_error(
     roc.test(lapply(list(s1, s2, s.ndka), auc, partial.auc = c(1, 0.9)), method = "metz.kronman", paired = FALSE),
     "Metz and Kronman's test is not supported for partial AUC.",

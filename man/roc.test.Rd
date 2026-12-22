@@ -262,7 +262,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   binormal or proper smoothed curves if they are unpaired, and of two
   binormal smoothed curves if they are paired. \dQuote{metz.kronman} only
   supports curves smoothed with \code{method="binormal"}, unpaired if
-  there are several. \dQuote{hanley.mcneil} and
+  there are more than two. \dQuote{hanley.mcneil} and
   \dQuote{hanley.mcneil.exp} only support the full AUC of unpaired
   curves that are not smoothed and have no observation weights.
   \dQuote{delong}, \dQuote{unbiased} and
@@ -538,9 +538,18 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     X^2=d' W^-1 d
   }
   is compared to the chi-square distribution with 2 degrees of
-  freedom. It requires independent data (p. 220). With 50 controls and
+  freedom. With 50 controls and
   cases, it rejects much less often than the significance level for
   high curves (pp. 233 and 237).
+
+  This test requires independent data (p. 220). For two paired curves,
+  \var{a}, \var{b} and their variance-covariance matrix are those of the
+  bivariate binormal fit described above for \code{method="ml"}, and
+  \var{W} is the variance-covariance matrix of the differences, which
+  includes the covariances between the parameters of the two curves. This
+  is the bivariate chi-square test of the CORROC2 program of Metz, and
+  that of ROCKIT for partially paired curves (Metz \emph{et al.}, 1998,
+  p. 113).
 
   For a list of \var{k} ROC curves, with \eqn{\theta} the vector
   of their AUCs, \var{S} its covariance matrix (see
@@ -572,14 +581,15 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   and an infinite statistic otherwise, as for two curves.
 
   With \code{method="metz.kronman"}, each contrast of a list of \var{k}
-  unpaired binormal curves is tested on \var{a} and on \var{b}
+  binormal curves is tested on \var{a} and on \var{b}
   together: \eqn{\theta} holds \var{a} and \var{b} of each curve,
   \var{S} their variance-covariance matrices, and \var{L} each
   contrast twice, once for \var{a} and once for \var{b}. \eqn{X^2} is
   always computed, with 2 degrees of freedom per linearly independent
   contrast. The default \code{contrast} gives the test of \var{k}
   curves of Metz and Kronman (1980, Eq. 8), with \eqn{2(k-1)} degrees of
-  freedom. A single contrast gives the statistic of their Equation 10,
+  freedom. For two paired curves, \eqn{\theta} and \var{S} are those of
+  their bivariate binormal fit. A single contrast gives the statistic of their Equation 10,
   with 2 degrees of freedom, which suits a contrast chosen before seeing the
   data: for a \emph{post-hoc} contrast, Metz and Kronman compare it to
   the chi-square distribution with the \eqn{2(k-1)} degrees of freedom
@@ -848,6 +858,7 @@ roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
 
 # Two paired binormal smoothed curves: ML method
 roc.test(smooth(roc1), smooth(roc2))
+roc.test(smooth(roc1), smooth(roc2), method = "metz.kronman")
 
 # Other smoothed curves are bootstrapped, and smoothing is redone at each
 # replicate
