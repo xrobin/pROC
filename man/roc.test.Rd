@@ -21,8 +21,8 @@
   value without discrimination, the difference between two curves, or
   contrasts of the AUCs of a list of curves. The Venkatraman method tests
   if two curves are perfectly superposed, and Metz and Kronman's method
-  if one binormal curve is the chance line, or if two or more unpaired
-  binormal curves have the same parameters. The sensitivity and specificity
+  if one binormal curve is the chance line, or if two paired, or two or
+  more unpaired, binormal curves have the same parameters. The sensitivity and specificity
   methods test if the sensitivity (respectively specificity) of two ROC
   curves are different at the given level of specificity (respectively
   sensitivity).
