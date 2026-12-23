@@ -178,8 +178,8 @@ aSAH \%>\%
 	  bootstrapping only 100 replicates.
 
 	  DeLong does not always apply. It covers the AUC of an empirical curve, so a
-	  smoothed curve (except the full AUC of binormal and proper smoothing,
-	  which has the \dQuote{ml} method), a partial AUC, or an interval of sensitivities,
+	  smoothed curve (except where the \dQuote{ml} method of binormal and
+	  proper smoothing applies), a partial AUC, or an interval of sensitivities,
 	  specificities, thresholds or coordinates is bootstrapped by default (see
 	  the \code{method} argument of \code{\link[=confint.roc]{confint}} for the
 	  alternatives). That is usually why a computation is slow.

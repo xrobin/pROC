@@ -78,17 +78,12 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     }
     roc_utils_stop_if_weighted(curve, sprintf("method = \"%s\"", method))
   }
-  ml <- parm$points && parm$of %in% c("se", "sp") && !is.null(curve$binormal)
-  if (parm$points && !is.null(method) && is.null(binomial) && method != "bootstrap" && !(ml && method == "ml")) {
+  if (parm$points && parm$of %in% c("se", "sp")) {
+    method <- ci_rates_method(curve, parm$of, method, sys.call())
+  } else if (parm$points && !is.null(method) && is.null(binomial) && method != "bootstrap") {
     stop(sprintf(
       "Only method = %s available for the confidence intervals of '%s'.",
-      if (fixed) {
-        "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are"
-      } else if (ml) {
-        "\"bootstrap\" and \"ml\" are"
-      } else {
-        "\"bootstrap\" is"
-      }, parm$of
+      if (fixed) "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are" else "\"bootstrap\" is", parm$of
     ))
   }
   if ("parameters" %in% parm$of) {
@@ -109,11 +104,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
       se = ,
       sp = {
         at <- roc_utils_confint_rates_at(area, of, if (of == "se") specificities else sensitivities)
-        if (identical(method, "ml")) {
-          ci_rates_ml(curve, of, at, level, sides)
-        } else {
-          ci_rates(curve, of, at, level, boot.n, boot.stratified, sides, progress, cl)
-        }
+        ci_rates(curve, of, at, level, method, boot.n, boot.stratified, sides, progress, cl)
       },
       thresholds = ci_thresholds_curve(curve, area, thresholds, level, boot.n, boot.stratified, sides, progress, cl,
         best.method = best.method, best.weights = best.weights, binomial = binomial

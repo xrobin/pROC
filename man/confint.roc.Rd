@@ -126,9 +126,10 @@
         described in \sQuote{Areas under the ROC curve}.}
       \item{\dQuote{aupr} and \dQuote{auprg}}{\dQuote{bootstrap} only.}
       \item{\dQuote{parameters}}{\dQuote{ml} only.}
-      \item{\dQuote{se} and \dQuote{sp}}{\dQuote{bootstrap}, the
-        default, or \dQuote{ml}, only for curves smoothed with
-        \code{method="binormal"} (see \sQuote{Points of the curve}).}
+      \item{\dQuote{se} and \dQuote{sp}}{\dQuote{bootstrap}, or
+        \dQuote{ml}, only for curves smoothed with
+        \code{method="binormal"} and their default (see \sQuote{Points of
+        the curve}).}
       \item{\dQuote{thresholds} and \dQuote{coords}}{\dQuote{bootstrap},
         the default, or the binomial \dQuote{clopper.pearson} and
         \dQuote{wilson}, not for smoothed curves (see \sQuote{Points of
@@ -293,9 +294,11 @@
   100 if \code{percent}) otherwise; and likewise for the
   \code{sensitivities} of \dQuote{sp}.
 
-  By default, the coordinates are computed on \code{boot.n} bootstrap
+  With \code{method="bootstrap"}, the coordinates are computed on \code{boot.n} bootstrap
   replicates of the curve, and the intervals are given by their
-  percentiles (see \sQuote{Bootstrap}).
+  percentiles (see \sQuote{Bootstrap}). This is the default, except for
+  \dQuote{se} and \dQuote{sp} on a binormal smoothed curve, where it is
+  \dQuote{ml}.
 
   With \code{method="ml"}, the intervals of \dQuote{se} and \dQuote{sp}
   on a binormal smoothed curve,
@@ -593,7 +596,7 @@ confint(auc(roc1, partial.auc = c(1, 0.8)), boot.n = 100)
 confint(smooth(roc1))
 confint(smooth(roc1), c("a", "b"), level = 0.9)
 # Its sensitivities at given specificities
-confint(smooth(roc1), "se", specificities = c(0.9, 0.95), method = "ml")
+confint(smooth(roc1), "se", specificities = c(0.9, 0.95))
 
 \dontrun{
 confint(roc1, "se", specificities = c(0.9, 0.95))

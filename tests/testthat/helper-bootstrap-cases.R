@@ -48,10 +48,10 @@ bootstrap.cases <- list(
   confint.se.strat = quote(confint(r.s100b, "se", specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
   confint.se.nonstrat = quote(confint(r.s100b, "se", specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B, boot.stratified = FALSE)),
   confint.se.percent = quote(confint(r.s100b.percent, "se", specificities = c(10, 50, 90), boot.n = bootstrap.B)),
-  confint.se.smooth = quote(confint(smooth(r.ndka), "se", specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
+  confint.se.smooth = quote(confint(smooth(r.ndka), "se", method = "bootstrap", specificities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
   confint.sp.strat = quote(confint(r.s100b, "sp", sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
   confint.sp.nonstrat = quote(confint(r.s100b, "sp", sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B, boot.stratified = FALSE)),
-  confint.sp.smooth = quote(confint(smooth(r.ndka), "sp", sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
+  confint.sp.smooth = quote(confint(smooth(r.ndka), "sp", method = "bootstrap", sensitivities = c(0.1, 0.5, 0.9), boot.n = bootstrap.B)),
 
   ## ---- confint: thresholds ---------------------------------------------
   confint.thr.strat = quote(confint(r.s100b, "thresholds", thresholds = c(0.1, 0.3, 0.5), boot.n = bootstrap.B)),

@@ -22,8 +22,14 @@
 
 # The CI of the sensitivities at the specificities 'at' (of = "se") or of
 # the specificities at the sensitivities 'at' ("sp") of a curve, for ci.se,
-# ci.sp and confint. 'conf.level' and 'sides' are checked by the callers.
-ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, progress, cl) {
+# ci.sp and confint. 'method' is NULL for the default, or one of
+# ci_rates_method(). 'conf.level' and 'sides' are checked by the callers.
+# Errors name 'call', the call of the caller.
+ci_rates <- function(curve, of, at, conf.level, method, boot.n, boot.stratified, sides, progress, cl, call = sys.call(-1)) {
+  force(call)
+  if (ci_rates_method(curve, of, method, call) == "ml") {
+    return(ci_rates_ml(curve, of, at, conf.level, sides, call))
+  }
   progress <- roc_utils_normalise_progress(progress)
   if (inherits(curve, "smooth.roc")) {
     roc_utils_stop_if_numeric_density(curve, "CI of")
@@ -58,6 +64,7 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
 
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
+  attr(ci, "method") <- "bootstrap"
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
   attr(ci, if (of == "se") "specificities" else "sensitivities") <- at
@@ -65,8 +72,25 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
   return(ci)
 }
 
+# The method of ci_rates(): by maximum likelihood on a binormal smoothed curve
+# by default, and the bootstrap otherwise
+ci_rates_method <- function(curve, of, method, call) {
+  methods <- c(if (!is.null(curve$binormal)) "ml", "bootstrap")
+  if (is.null(method)) {
+    return(methods[1])
+  }
+  matched <- pmatch(method, methods)
+  if (length(matched) != 1 || is.na(matched)) {
+    stop(simpleError(sprintf(
+      "Only method = %s available for the confidence intervals of '%s'.",
+      if (length(methods) == 1) "\"bootstrap\" is" else "\"bootstrap\" and \"ml\" are", of
+    ), call))
+  }
+  methods[matched]
+}
+
 # The pointwise CI of ci_rates() on a binormal smoothed curve, from the
-# variance-covariance matrix of its a and b (binormal_vcov), for confint. The
+# variance-covariance matrix of its a and b (binormal_vcov). The
 # curve is the line Z(TPF) = a + b Z(FPF), with Z = qnorm: the CI is a normal
 # interval on that scale, back-transformed.
 # - "se": Z(TPF) at a fixed FPF, of variance
@@ -78,8 +102,7 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
 #   Eq. 8' p. 194. Its variance with their covariance matrix is the one above
 #   at that Z(FPF), divided by b^2.
 # Errors name 'call', the call of the caller.
-ci_rates_ml <- function(curve, of, at, conf.level, sides, call = sys.call(-1)) {
-  force(call)
+ci_rates_ml <- function(curve, of, at, conf.level, sides, call) {
   one <- if (curve$percent) 100 else 1
   points <- if (of == "se") "specificities" else "sensitivities"
   if (!is.numeric(at) || length(at) == 0 || any(at < 0 | at > one, na.rm = TRUE)) {
@@ -112,6 +135,7 @@ ci_rates_ml <- function(curve, of, at, conf.level, sides, call = sys.call(-1)) {
     ci[ends, 1] <- 0
   }
   ci <- ci * one
+  dimnames(ci) <- list(paste(at, if (curve$percent) "%" else "", sep = ""), names(quantile(0, probs)))
 
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides

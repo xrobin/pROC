@@ -12,6 +12,7 @@ for (stratified in c(TRUE, FALSE)) {
     test_that("ci.sp with default sensitivities", {
       n <- round(runif(1, 3, 9)) # keep boot.n small
       obtained <- ci.sp(test.roc,
+        method = "bootstrap",
         boot.n = n,
         boot.stratified = stratified, conf.level = .91
       )
@@ -27,6 +28,7 @@ for (stratified in c(TRUE, FALSE)) {
     test_that("ci.sp accepts one sensitivity", {
       n <- round(runif(1, 3, 9)) # keep boot.n small
       obtained <- ci.sp(test.roc,
+        method = "bootstrap",
         sensitivities = 0.9, boot.n = n,
         boot.stratified = stratified, conf.level = .91
       )
@@ -47,7 +49,7 @@ test_that("ci.sp of a smoothed curve gives an NA interval when no resample can b
   # Every resample fails to smooth
   s$smoothing.args$method <- "density"
   s$smoothing.args$density.controls <- function(x, ...) stop("not smoothable")
-  expect_warning(obtained <- ci.sp(s, sensitivities = c(0.5, 0.9), boot.n = 3, progress = "none"), "NA value")
+  expect_warning(obtained <- ci.sp(s, sensitivities = c(0.5, 0.9), method = "bootstrap", boot.n = 3, progress = "none"), "NA value")
   expect_equal(dim(obtained), c(2, 3))
   expect_true(all(is.na(obtained)))
 })
@@ -62,7 +64,7 @@ test_that("ci.sp of a smoothed curve with a corrected partial AUC does not warn 
   resp <- rep(0:1, each = 16)
   pred <- c(controls, controls + 0.05, cases, cases + 0.05)
   s <- smooth(roc(resp, pred, partial.auc = c(1, 0.9), partial.auc.correct = TRUE, quiet = TRUE))
-  expect_no_warning(ci.sp(s, boot.n = 50), message = "Partial AUC correction not defined")
+  expect_no_warning(ci.sp(s, method = "bootstrap", boot.n = 50), message = "Partial AUC correction not defined")
 })
 
 test_that("ci.sp with NA sensitivities gives NA rows", {
@@ -79,7 +81,7 @@ test_that("ci.sp is one-sided with sides", {
   skip_on_cran()
   boot.ci <- function(roc, ...) {
     set.seed(42) # the same replicates for each side
-    ci.sp(roc, if (roc$percent) c(90, 50) else c(0.9, 0.5), boot.n = 20, ...)
+    ci.sp(roc, if (roc$percent) c(90, 50) else c(0.9, 0.5), method = "bootstrap", boot.n = 20, ...)
   }
   for (roc in list(r.s100b, r.s100b.percent, smooth(r.s100b))) {
     two.sided <- boot.ci(roc, conf.level = 0.9)
@@ -102,4 +104,42 @@ test_that("the default points of ci.sp and ci.se are exact tenths", {
   expect_identical(attr(ci.se(r.s100b, boot.n = 2, progress = "none"), "specificities"), tenths)
   expect_identical(attr(ci.sp(r.s100b.percent, boot.n = 2, progress = "none"), "sensitivities"), tenths * 100)
   expect_identical(attr(ci.se(smooth(r.s100b.percent), boot.n = 2, progress = "none"), "specificities"), tenths * 100)
+})
+
+test_that("ci.sp of a binormal curve is by maximum likelihood by default", {
+  points <- c(0.5, 0.9)
+  for (curve in list(s.s100b, smooth(r.s100b.percent))) {
+    at <- points * ifelse(curve$percent, 100, 1)
+    ci <- ci.sp(curve, at)
+    x <- confint(curve, "sp", sensitivities = at)
+    expect_identical(attr(ci, "method"), "ml")
+    expect_identical(attr(x, "method"), "ml")
+    expect_identical(unname(ci[, 1]), x$lower)
+    expect_identical(unname(ci[, 3]), x$upper)
+    # the point of the curve
+    expect_equal(unname(ci[, 2]), coords(curve, at, input = "sensitivity", ret = "specificity")[, 1], tolerance = 1e-4)
+    expect_identical(rownames(ci), paste0(at, if (curve$percent) "%"))
+    expect_identical(colnames(ci), c("2.5%", "50%", "97.5%"))
+  }
+  expect_output(print(ci), "95% CI (maximum likelihood):", fixed = TRUE)
+})
+
+test_that("ci.sp takes the method of confint", {
+  skip_on_cran()
+  ml <- ci.sp(s.s100b, 0.9)
+  expect_identical(ci(s.s100b, of = "sp", sensitivities = 0.9, method = "ml"), ml)
+  for (shortcut in list(
+    ci.sp(aSAH$outcome, aSAH$s100b, sensitivities = 0.9, smooth = TRUE, method = "ml", quiet = TRUE),
+    ci.sp(outcome ~ s100b, aSAH, sensitivities = 0.9, smooth = TRUE, method = "ml", quiet = TRUE)
+  )) {
+    expect_equal(shortcut[, ], ml[, ])
+  }
+  only <- "Only method = \"bootstrap\" is available for the confidence intervals of 'sp'."
+  expect_error(ci.sp(r.s100b, method = "ml"), only, fixed = TRUE)
+  expect_error(ci.sp(smooth(r.s100b, method = "density"), method = "ml"), only, fixed = TRUE)
+  expect_error(ci.sp(s.s100b, method = "delong"), "Only method = \"bootstrap\" and \"ml\" are available", fixed = TRUE)
+  # a bootstrap CI stays one when its arguments are re-used
+  r <- r.s100b
+  r$ci <- ci.sp(r, 0.9, boot.n = 10)
+  expect_identical(attr(smooth(r, reuse.ci = TRUE)$ci, "method"), "bootstrap")
 })

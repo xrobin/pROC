@@ -23,12 +23,12 @@
 \S3method{ci.sp}{roc}(roc, sensitivities = seq(0, 100, 10) / ifelse(roc$percent,
 1, 100), conf.level=0.95, boot.n=2000, boot.stratified=TRUE,
 progress = getOption("pROCProgress", interactive()), parallel=FALSE, cl = NULL,
-sides = c("two.sided", "lower", "upper"), ...) 
+sides = c("two.sided", "lower", "upper"), method = NULL, ...) 
 \S3method{ci.sp}{smooth.roc}(smooth.roc, sensitivities = seq(0, 100, 10) /
 ifelse(smooth.roc$percent, 1, 100), conf.level=0.95, boot.n=2000,
 boot.stratified=TRUE, progress = getOption("pROCProgress", interactive()),
 parallel=FALSE, cl = NULL,
-sides = c("two.sided", "lower", "upper"), ...)
+sides = c("two.sided", "lower", "upper"), method = NULL, ...)
 \S3method{ci.sp}{formula}(formula, data, ..., subset, na.action)
 \S3method{ci.sp}{default}(response, predictor, ...)
 }
@@ -52,7 +52,7 @@ sides = c("two.sided", "lower", "upper"), ...)
   \item{sensitivities}{on which sensitivities to evaluate the CI.
   }
   \item{conf.level}{the confidence level, as a fraction: \code{level} of \code{\link[=confint.roc]{confint}}.}
-  \item{sides, boot.n, boot.stratified, progress, cl}{as in \code{\link[=confint.roc]{confint}}.}
+  \item{sides, method, boot.n, boot.stratified, progress, cl}{as in \code{\link[=confint.roc]{confint}}.}
   \item{parallel}{DEPRECATED. A value other than \code{FALSE} will produce a warning.
     The argument will be removed in a future version.}
   \item{\dots}{further arguments passed to or from other methods,
@@ -73,13 +73,15 @@ sides = c("two.sided", "lower", "upper"), ...)
   A matrix of class \dQuote{ci.sp}, \dQuote{ci} and \dQuote{matrix} (in this order)
   containing the given specificities. Row (names) are the
   sensitivities, the first column the lower bound, the 2nd column the
-  median and the 3rd column the upper bound.
+  median (the point of the curve with \code{method="ml"}) and the 3rd column the upper bound.
 
   Additionally, the list has the following attributes: 
   \item{conf.level}{the width of the CI, in fraction.}
   \item{sides}{the sides of the CI.}
-  \item{boot.n}{the number of bootstrap replicates.}
-  \item{boot.stratified}{whether or not the bootstrapping was stratified.}
+  \item{method}{the method of the CI: \dQuote{bootstrap} or \dQuote{ml}.}
+  \item{boot.n}{the number of bootstrap replicates (not with \code{method="ml"}).}
+  \item{boot.stratified}{whether or not the bootstrapping was stratified
+    (not with \code{method="ml"}).}
   \item{sensitivities}{the sensitivities as given in argument.}
   \item{roc}{the object of class \dQuote{\link{roc}} that was used to
 	compute the CI, without its \code{auc} and \code{ci}.
@@ -112,7 +114,8 @@ plot(ci1)
 ci.sp(roc1, c(.95, .9, .85), conf.level = 0.9)}\dontshow{
 ci.sp(roc1, c(.95, .9, .85), conf.level = 0.9, boot.n = 10)}
 
-# Smoothed curves are bootstrapped as well
+# Smoothed curves
+ci.sp(smooth(roc1))
 \dontrun{
 ci.sp(smooth(roc1, method = "density"))}\dontshow{
 ci.sp(smooth(roc1, method = "density"), boot.n = 10)}

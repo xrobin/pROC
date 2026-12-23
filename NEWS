@@ -52,7 +52,7 @@
     - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, takes 'ncases' and 'ncontrols' with ROC curves, and names the test in its title
     - 'confint' computes one-sided CIs with the 'sides' argument (issue #107)
     - 'confint' computes binomial (Clopper-Pearson and Wilson) CIs of the sensitivities and specificities at fixed thresholds (issue #241)
-    - 'confint' computes maximum-likelihood CIs of the sensitivities and specificities of binormal smoothed curves (issue #261)
+    - 'confint', 'ci.se' and 'ci.sp' compute maximum-likelihood CIs of the sensitivities and specificities of binormal smoothed curves by default (issue #261)
     - DeLong, bootstrap and ML 'roc.test', 'cov' and 'power.roc.test' use all the observations of partially paired ROC curves (added 'paired.na.action' to control)
     - Added 'confint' methods, returning confidence intervals as data frames (issue #192), superseding 'ci' and the 'ci.*' functions, as described in the new '?ci_to_confint' help page (issue #203)
   * Ordered predictors are no longer converted to numeric (issue #63, https://xavier.robin.info/en/blog/2026/10/06/breaking-changes-for-ordered-predictors-in-upcoming-proc-1.20.0).

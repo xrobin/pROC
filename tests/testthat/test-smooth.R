@@ -804,7 +804,7 @@ test_that("smoothing a smoothed curve keeps its AUC and CI", {
   expect_equal(as.numeric(smoothed.auc), as.numeric(expected))
   spec <- c("partial.auc", "partial.auc.focus", "partial.auc.correct")
   expect_identical(attributes(smoothed.auc)[spec], attributes(expected)[spec])
-  s$ci <- ci.sp(s, boot.n = 10)
+  s$ci <- ci.sp(s, method = "bootstrap", boot.n = 10)
   expect_s3_class(smooth(s, method = "density", reuse.ci = TRUE)$ci, "ci.sp")
 })
 

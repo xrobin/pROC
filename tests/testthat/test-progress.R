@@ -69,7 +69,7 @@ test_that("smoothed bootstraps accept progress too", {
   skip_on_cran()
   s <- smooth(r.ndka)
   expect_match(progress_output(ci.auc(s, method = "bootstrap", boot.n = B, progress = TRUE)), "100%")
-  expect_match(progress_output(ci.se(s, boot.n = B, progress = TRUE)), "100%")
+  expect_match(progress_output(ci.se(s, method = "bootstrap", boot.n = B, progress = TRUE)), "100%")
 })
 
 
