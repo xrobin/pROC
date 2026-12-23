@@ -169,6 +169,22 @@ The confidence intervals and tests (DeLong, bootstrap) do assume that the
 observations are independent. Several measures of the same patient are not
 independent.
 
+One confidence interval of the empirical curve is an exception. The asymptotic
+interval of the sensitivity at a given specificity, and of the specificity at a
+given sensitivity (`method = "asymptotic"`; Pepe, 2003), estimates the
+densities of the predictor in the cases and in the controls. It changes with
+the scale of the predictor although the curve doesn't:
+
+```{r asymptotic-scale}
+roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
+roc.log.s100b <- roc(aSAH$outcome, log(aSAH$s100b))
+confint(roc.s100b, "se", specificities = 0.95, method = "asymptotic")
+confint(roc.log.s100b, "se", specificities = 0.95, method = "asymptotic")
+```
+
+The default, bootstrap intervals of the sensitivity and specificity depend only
+on the ranks.
+
 Smoothing is different:
 
 - Binormal and proper smoothing (`smooth(method = "binormal")` or
@@ -875,6 +891,10 @@ Nancy A. Obuchowski and Michael L. Lieber (1998) "Confidence intervals for the
 receiver operating characteristic area in studies with small samples".
 *Academic Radiology* **5**, 561--571. DOI:
 [10.1016/S1076-6332(98)80208-0](https://doi.org/10.1016/S1076-6332(98)80208-0).
+
+Margaret Sullivan Pepe (2003) *The Statistical Evaluation of Medical Tests for
+Classification and Prediction*. Oxford University Press, Oxford. DOI:
+[10.1093/oso/9780198509844.001.0001](https://doi.org/10.1093/oso/9780198509844.001.0001).
 
 Eve Richardson, Raphael Trevizani, Jason A. Greenbaum, Hannah Carter, Morten
 Nielsen and Bjoern Peters (2024) "The receiver operating characteristic curve

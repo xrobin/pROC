@@ -126,7 +126,9 @@
         described in \sQuote{Areas under the ROC curve}.}
       \item{\dQuote{aupr} and \dQuote{auprg}}{\dQuote{bootstrap} only.}
       \item{\dQuote{parameters}}{\dQuote{ml} only.}
-      \item{\dQuote{se} and \dQuote{sp}}{\dQuote{bootstrap} only.}
+      \item{\dQuote{se} and \dQuote{sp}}{\dQuote{bootstrap}, the
+        default, or \dQuote{asymptotic}, not for smoothed curves (see
+        \sQuote{Points of the curve}).}
       \item{\dQuote{thresholds} and \dQuote{coords}}{\dQuote{bootstrap},
         the default, or the binomial \dQuote{clopper.pearson} and
         \dQuote{wilson}, not for smoothed curves (see \sQuote{Points of
@@ -162,8 +164,9 @@
   }
   \item{scale}{the scale on which the normal interval of the AUC with
     \code{method="delong"}, \code{"unbiased"}, \code{"ml"}, \code{"hanley.mcneil"} and
-    \code{"hanley.mcneil.exp"} is computed: \dQuote{auc},
-    the AUC itself, or \dQuote{logit}, the logit of the AUC. See
+    \code{"hanley.mcneil.exp"}, and of \dQuote{se} and \dQuote{sp} with
+    \code{method="asymptotic"}, is computed: \dQuote{auc},
+    the value itself, or \dQuote{logit}, its logit. See
     \sQuote{Areas under the ROC curve}. Ignored with
     \code{method="bootstrap"}, with a warning. The default will change
     to \dQuote{logit} in \pkg{pROC} 1.21.
@@ -309,6 +312,33 @@
   not available for smoothed curves, curves with observation weights and
   the other coordinates. The interval of a \code{threshold} is the
   threshold itself.
+
+  With \code{method="asymptotic"}, the intervals of \dQuote{se} and
+  \dQuote{sp} are normal intervals with the asymptotic variance of the
+  empirical ROC curve (Pepe, 2003, pp. 100--102). The variance of the
+  sensitivity \eqn{Se} at a fixed specificity \eqn{Sp}, with
+  \eqn{n_D} cases and \eqn{n_C} controls, is
+  \deqn{\frac{Se (1 - Se)}{n_D} + LR^2 \frac{Sp (1 - Sp)}{n_C}}{Se (1 - Se) / n_D + LR^2 Sp (1 - Sp) / n_C}
+  The first term is the binomial variance of the sensitivity at a fixed
+  threshold, and the second is due to the threshold of the specificity,
+  which is estimated from the controls. \eqn{LR} is the ratio of the
+  densities of the predictor in the cases and in the controls at that
+  threshold. The variance of the specificity at a fixed sensitivity is
+  the same with the cases and the controls exchanged. The interval is
+  computed on the scale given by \code{scale}, as that of the AUC; on
+  the logit scale, a bound is \code{NaN} where the sensitivity or
+  specificity is 0 or 1 with a variance that is not null.
+
+  The two densities are estimated on the values of the predictor, with
+  the Gaussian kernel and the bandwidth (\code{\link[stats]{bw.nrd0}})
+  of \code{\link[stats]{density}}. \strong{These intervals therefore
+  depend on the scale of the predictor}, unlike the empirical curve and
+  its other intervals, which only depend on the ranks of the
+  observations: an increasing transformation of the predictor, such as
+  a logarithm, changes them although it leaves the curve unchanged. The
+  variance is that of a continuous predictor. \dQuote{asymptotic} is not
+  available for smoothed curves, ordered predictors and curves with
+  observation weights.
 
   The \code{thresholds} of \dQuote{thresholds} are determined on the
   curve once, and not in each replicate: the sensitivities and
@@ -565,6 +595,10 @@ confint(auc(roc1, partial.auc = c(1, 0.8)), boot.n = 100)
 # The AUC and the parameters of a binormal smoothed curve
 confint(smooth(roc1))
 confint(smooth(roc1), c("a", "b"), level = 0.9)
+
+# The sensitivity at given specificities: asymptotic interval,
+# which depends on the scale of the predictor
+confint(roc1, "se", specificities = c(0.9, 0.95), method = "asymptotic", scale = "logit")
 
 \dontrun{
 confint(roc1, "se", specificities = c(0.9, 0.95))

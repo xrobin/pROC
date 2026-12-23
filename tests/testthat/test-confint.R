@@ -87,7 +87,7 @@ test_that("confint takes only its own arguments", {
   # the CIs of se and sp, and at points of smoothed curves, are only bootstrapped
   expect_error(
     confint(r.s100b, "se", method = "delong"),
-    "Only method = \"bootstrap\" is available for the confidence intervals of 'se'.",
+    "Only method = \"bootstrap\" and \"asymptotic\" are available for the confidence intervals of 'se'.",
     fixed = TRUE
   )
   expect_error(

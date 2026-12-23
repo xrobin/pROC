@@ -55,7 +55,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   roc_utils_match_best_method(best.method)
   roc_utils_check_best_weights(best.weights)
   if (!is.null(method)) {
-    method <- match.arg(method, c("delong", "bootstrap", "ml", "unbiased", "hanley.mcneil", "hanley.mcneil.exp", "clopper.pearson", "wilson"))
+    method <- match.arg(method, c("delong", "bootstrap", "ml", "unbiased", "hanley.mcneil", "hanley.mcneil.exp", "clopper.pearson", "wilson", "asymptotic"))
   }
   area <- if (inherits(object, "auc")) object else auc(object)
   curve <- roc_utils_curve_of_area(area)
@@ -78,11 +78,33 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     }
     roc_utils_stop_if_weighted(curve, sprintf("method = \"%s\"", method))
   }
-  if (parm$points && !is.null(method) && is.null(binomial) && method != "bootstrap") {
+  # The asymptotic intervals are those of rates of empirical curves of a
+  # numeric predictor.
+  asymptotic <- isTRUE(method == "asymptotic")
+  rates <- parm$points && parm$of %in% c("se", "sp") && !inherits(curve, "smooth.roc")
+  if (asymptotic) {
+    if (!rates) {
+      stop("method = \"asymptotic\" is only available for the confidence intervals of \"se\" and \"sp\" of curves that are not smoothed.")
+    }
+    roc_utils_stop_if_weighted(curve, "method = \"asymptotic\"")
+    if (roc_utils_is_ordered_roc(curve)) {
+      stop("method = \"asymptotic\" is not supported for ROC curves of an ordered predictor.")
+    }
+  }
+  if (parm$points && !is.null(method) && is.null(binomial) && !asymptotic && method != "bootstrap") {
     stop(sprintf(
       "Only method = %s available for the confidence intervals of '%s'.",
-      if (fixed) "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are" else "\"bootstrap\" is", parm$of
+      if (fixed) {
+        "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are"
+      } else if (rates) {
+        "\"bootstrap\" and \"asymptotic\" are"
+      } else {
+        "\"bootstrap\" is"
+      }, parm$of
     ))
+  }
+  if (rates && !asymptotic) {
+    roc_utils_warn_scale_bootstrap("bootstrap", !is.null(scale), sys.call())
   }
   if ("parameters" %in% parm$of) {
     ci_parameters_method(method, sys.call())
@@ -99,8 +121,15 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     cis[[of]] <- switch(of,
       auc = ci_auc_area(area, level, method.auc, scale.auc, boot.n, boot.stratified, sides, progress, cl),
       parameters = ci_parameters(curve, level, sides, method),
-      se = ci_rates(curve, "se", roc_utils_confint_rates_at(area, "se", specificities), level, boot.n, boot.stratified, sides, progress, cl),
-      sp = ci_rates(curve, "sp", roc_utils_confint_rates_at(area, "sp", sensitivities), level, boot.n, boot.stratified, sides, progress, cl),
+      se = ,
+      sp = {
+        at <- roc_utils_confint_rates_at(area, of, if (of == "se") specificities else sensitivities)
+        if (asymptotic) {
+          ci_rates_asymptotic(curve, of, at, level, scale, sides)
+        } else {
+          ci_rates(curve, of, at, level, boot.n, boot.stratified, sides, progress, cl)
+        }
+      },
       thresholds = ci_thresholds_curve(curve, area, thresholds, level, boot.n, boot.stratified, sides, progress, cl,
         best.method = best.method, best.weights = best.weights, binomial = binomial
       ),
