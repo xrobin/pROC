@@ -139,15 +139,12 @@ test_that("asymptotic CIs at the ends of the curve and of degenerate curves", {
   expect_identical(x$upper, c(1, NA, 0))
   x <- confint(single, "sp", sensitivities = 0.5, method = "asymptotic")
   expect_identical(c(x$lower, x$upper), c(NA_real_, NA_real_))
-  # a perfect curve
+  # a perfect curve has intervals: no warning that they are null
   perfect <- roc(controls = 1:10, cases = 11:20, quiet = TRUE)
-  expect_warning(
-    x <- confint(perfect, "se", specificities = 0.5, method = "asymptotic"),
-    "confint() of a ROC curve with AUC == 1 always gives null intervals, which can be misleading.",
-    fixed = TRUE
-  )
+  expect_no_warning(x <- confint(perfect, "se", specificities = 0.5, method = "asymptotic"))
   expect_identical(x$upper, 1)
   expect_gt(x$lower, 0.99)
+  expect_lt(x$lower, 1)
 })
 
 test_that("asymptotic CIs are refused where they are not available", {
@@ -190,6 +187,11 @@ test_that("asymptotic CIs are refused where they are not available", {
   set.seed(42)
   expect_warning(
     confint(r.s100b, "se", specificities = 0.9, scale = "logit", boot.n = 10, progress = "none"),
+    "'scale' is ignored with the bootstrap method.",
+    fixed = TRUE
+  )
+  expect_warning(
+    confint(smooth(r.s100b), "sp", sensitivities = 0.9, scale = "logit", boot.n = 10, progress = "none"),
     "'scale' is ignored with the bootstrap method.",
     fixed = TRUE
   )

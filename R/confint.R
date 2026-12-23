@@ -81,9 +81,10 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   # The asymptotic intervals are those of rates of empirical curves of a
   # numeric predictor.
   asymptotic <- isTRUE(method == "asymptotic")
-  rates <- parm$points && parm$of %in% c("se", "sp") && !inherits(curve, "smooth.roc")
+  rates <- parm$points && parm$of %in% c("se", "sp")
+  smoothed <- inherits(curve, "smooth.roc")
   if (asymptotic) {
-    if (!rates) {
+    if (!rates || smoothed) {
       stop("method = \"asymptotic\" is only available for the confidence intervals of \"se\" and \"sp\" of curves that are not smoothed.")
     }
     roc_utils_stop_if_weighted(curve, "method = \"asymptotic\"")
@@ -96,7 +97,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
       "Only method = %s available for the confidence intervals of '%s'.",
       if (fixed) {
         "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are"
-      } else if (rates) {
+      } else if (rates && !smoothed) {
         "\"bootstrap\" and \"asymptotic\" are"
       } else {
         "\"bootstrap\" is"
@@ -113,7 +114,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     method.auc <- ci_auc_method(area, method, !is.null(scale), sys.call())
     scale.auc <- if (method.auc != "bootstrap") scale
   }
-  if (!identical(parm$of, "parameters") && length(parm$of) && is.null(binomial) && roc_utils_is_perfect_curve(curve)) {
+  if (!identical(parm$of, "parameters") && length(parm$of) && is.null(binomial) && !asymptotic && roc_utils_is_perfect_curve(curve)) {
     warning(roc_utils_confint_perfect)
   }
   cis <- list()

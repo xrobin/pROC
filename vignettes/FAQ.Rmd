@@ -169,11 +169,12 @@ The confidence intervals and tests (DeLong, bootstrap) do assume that the
 observations are independent. Several measures of the same patient are not
 independent.
 
-One confidence interval of the empirical curve is an exception. The asymptotic
-interval of the sensitivity at a given specificity, and of the specificity at a
-given sensitivity (`method = "asymptotic"`; Pepe, 2003), estimates the
-densities of the predictor in the cases and in the controls. It changes with
-the scale of the predictor although the curve doesn't:
+One confidence interval of the empirical curve does not depend only on the
+ranks. The asymptotic interval of the sensitivity at a given specificity, and
+of the specificity at a given sensitivity (`method = "asymptotic"`; Pepe,
+2003), estimates the densities of the predictor in the cases and in the
+controls on the observed values. It changes with the scale of the predictor
+although the curve doesn't:
 
 ```{r asymptotic-scale}
 roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
