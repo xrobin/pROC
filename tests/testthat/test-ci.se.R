@@ -3,6 +3,8 @@ data(aSAH)
 
 context("ci.se")
 
+s.s100b <- smooth(r.s100b)
+
 # Only test whether ci.se runs and returns without error.
 # Uses a very small number of iterations for speed
 # Doesn't test whether the results are correct.

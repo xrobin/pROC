@@ -3,6 +3,8 @@ data(aSAH)
 
 context("ci.sp")
 
+s.s100b <- smooth(r.s100b)
+
 # Only test whether ci.sp runs and returns without error.
 # Uses a very small number of iterations for speed
 # Doesn't test whether the results are correct.
