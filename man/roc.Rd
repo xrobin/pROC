@@ -141,8 +141,8 @@ weights = NULL)
 	\code{roc} (see \link{all_in_one_calls}). In \code{roc.formula} and \code{roc.default}, the
 	\code{method} and \code{n} arguments to
 	\code{\link[=smooth.roc]{smooth}} (if \code{smooth=TRUE}) and the
-	\code{method} argument to \code{\link{ci.auc}} (if \code{ci=TRUE} and
-	\code{of="auc"}) must be passed as
+	\code{method} argument to \code{\link{ci.auc}}, \code{\link{ci.se}}
+	and \code{\link{ci.sp}} (if \code{ci=TRUE}) must be passed as
 	\code{smooth.method}, \code{smooth.n} and \code{ci.method} to avoid confusions.
   }
   \item{density}{\code{density} argument passed to
@@ -165,7 +165,8 @@ weights = NULL)
     \itemize{
       \item \code{\link{auc}}: \code{partial.auc}, \code{partial.auc.focus}, \code{partial.auc.correct}.
       \item \code{\link{ci}}: \code{of}, \code{conf.level}, \code{boot.n}, \code{boot.stratified}, \code{progress}
-      \item \code{\link{ci.auc}}: \code{reuse.auc}, and \code{method}
+      \item \code{\link{ci.auc}}: \code{reuse.auc}
+      \item \code{\link{ci.auc}}, \code{\link{ci.se}} and \code{\link{ci.sp}}: \code{method}
         as \code{ci.method}
       \item \code{\link{ci.thresholds}}: \code{thresholds}
       \item \code{\link{ci.se}}: \code{specificities}

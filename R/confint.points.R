@@ -125,6 +125,7 @@ ci_rates_ml <- function(curve, of, at, conf.level, sides, call) {
   tail <- roc_utils_ci_tail(conf.level, sides)
   probs <- c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail)
   ci <- pnorm(z.rate + outer(sd, qnorm(probs)))
+  ci[, 2] <- pnorm(z.rate)
   # Every binormal curve goes through (0, 0) and (1, 1): these points have no
   # variance, and a one-sided interval extends to the limit of the range
   ends <- which(is.infinite(z))

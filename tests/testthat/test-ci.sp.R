@@ -140,6 +140,11 @@ test_that("ci.sp takes the method of confint", {
   expect_error(ci.sp(r.s100b, method = "ml"), only, fixed = TRUE)
   expect_error(ci.sp(smooth(r.s100b, method = "density"), method = "ml"), only, fixed = TRUE)
   expect_error(ci.sp(s.s100b, method = "delong"), "Only method = \"bootstrap\" and \"ml\" are available", fixed = TRUE)
+  # the point of the curve is kept where the variance is undefined
+  n <- list(controls = c(1, 1000, 2, 0), cases = c(0, 10, 10000, 7))
+  flat <- smooth(roc(controls = rep(1:4, n$controls), cases = rep(1:4, n$cases), direction = "<"))
+  expect_warning(ci <- ci.sp(flat, 0.5), "is undefined")
+  expect_identical(unname(is.na(ci[1, ])), c(TRUE, FALSE, TRUE))
   # a bootstrap CI stays one when its arguments are re-used
   r <- r.s100b
   r$ci <- ci.sp(r, 0.9, boot.n = 10)
