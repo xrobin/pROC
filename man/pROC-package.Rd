@@ -165,9 +165,9 @@ aSAH \%>\%
   unbalanced), as non-stratified replicates may then contain few or no
   cases or controls.
 
-  The number of bootstrap replicates is controlled by \code{boot.n}. Higher numbers will give a more precise estimate of the significance tests and confidence intervals
-  but take more time to compute. 2000 is recommended by Carpenter and Bithell (2000) for confidence intervals. In our experience this is sufficient for a good estimation of the 
-  first significant digit only, so we recommend the use of 10000 bootstrap replicates to obtain a good estimate of the second significant digit whenever possible.
+  The number of bootstrap replicates is controlled by \code{boot.n}. Higher numbers give more reproducible significance tests and confidence intervals,
+  but take more time to compute. The default of 2000 is sufficient to explore the data. We recommend at least 10000 replicates for the results you report,
+  especially if a p-value is close to the significance level. See \code{vignette("FAQ", package = "pROC")} for the precision to expect.
 
 	\subsection{Speed}{
 	  Bootstrap is the slow way to quantify uncertainty, because it recomputes
