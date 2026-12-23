@@ -180,6 +180,48 @@ Smoothing is different:
   Their curve changes with the scale of the predictor, and a poor choice of
   distribution can bias it.
 
+## How do I fit a binormal ROC curve? Should it be proper?
+
+Use `smooth` on the ROC curve. Binormal smoothing is the default:
+
+```{r binormal}
+roc.s100b <- roc(aSAH$outcome, aSAH$s100b)
+smooth.s100b <- smooth(roc.s100b)
+plot(roc.s100b, col = "grey")
+lines(smooth.s100b, col = "blue")
+auc(smooth.s100b)
+```
+
+A binormal curve can have a "hook": a part below the chance line, at low
+specificities if `b < 1` and at high specificities if `b > 1`. `print` shows
+where it is when it is large enough to be seen:
+
+```{r binormal-hook}
+smooth.s100b
+```
+
+Proper smoothing (`smooth(method = "proper")`) never gives a hook. It
+requires the mvtnorm package. To choose:
+
+- Without a visible hook, the two curves are nearly identical (Metz and Pan,
+  1999). Binormal smoothing is much faster.
+- With a hook that the empirical curve doesn't clearly show, for example with
+  few observations or an ordered predictor with few levels, the hook is
+  probably an artefact of the fit. Use proper smoothing if you expect the
+  probability of being a case to increase with the predictor.
+- If the empirical curve is clearly below the chance line too, the hook is
+  probably real: both the low and the high values of the predictor point to the
+  same class. A proper curve hides this and overestimates the AUC. Keep the
+  empirical or the binormal curve, and consider whether a single threshold
+  makes sense for this predictor.
+
+Proper smoothing also works when binormal smoothing stops with "ROC curve not
+smoothable (degenerate data)". Data are degenerate when all the points of the
+empirical curve with a specificity other than 0 and 1 have the same sensitivity,
+or the reverse. This happens mostly with few observations or few levels. The
+binormal curve that fits them best is then a horizontal line (`b = 0`) or a
+vertical one (infinite `b`), not a usable ROC curve.
+
 ## How do I plot several ROC curves on the same plot, with a legend?
 
 With base graphics, `plot` the first curve and add the others with `lines`:
@@ -870,6 +912,11 @@ Matthew B. McDermott, Haoran Zhang, Lasse Hyldig Hansen, Giovanni Angelotti
 and Jack Gallifant (2024) "A Closer Look at AUROC and AUPRC under Class
 Imbalance". *Advances in Neural Information Processing Systems* **37**.
 <https://arxiv.org/abs/2401.06091>.
+
+Charles E. Metz and Xiaochuan Pan (1999) ""Proper" binormal ROC curves: theory
+and maximum-likelihood estimation". *Journal of Mathematical Psychology*
+**43**, 1--33. DOI:
+[10.1006/jmps.1998.1218](https://doi.org/10.1006/jmps.1998.1218).
 
 Nancy A. Obuchowski and Michael L. Lieber (1998) "Confidence intervals for the
 receiver operating characteristic area in studies with small samples".

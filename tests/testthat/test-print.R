@@ -86,6 +86,37 @@ test_that("print.smooth.roc works", {
   expect_known_output(print(smooth(roc(outcome ~ s100b, aSAH), method = "density")), "print_output/smooth.s100b.density")
 })
 
+test_that("print.smooth.roc shows the hook of binormal curves", {
+  skip_on_cran()
+  z <- qnorm(ppoints(50))
+  hook <- function(controls, cases, ...) {
+    s <- smooth(roc(controls = controls, cases = cases, direction = "<", ...))
+    list(
+      line = grep("^Hooked", capture.output(print(s)), value = TRUE),
+      # where the curve crosses the chance line
+      sp = 1 - pnorm(s$binormal$a / (1 - s$binormal$b))
+    )
+  }
+  limit <- function(h) as.numeric(sub(".* [<>] ", "", h$line))
+
+  wide.cases <- hook(z, 1 + 2.5 * z)
+  expect_match(wide.cases$line, "^Hooked: below the chance line at specificities < 0\\.[0-9]+$")
+  expect_equal(limit(wide.cases), wide.cases$sp, tolerance = 1e-3)
+
+  wide.controls <- hook(2.5 * z, 1 + z)
+  expect_match(wide.controls$line, "^Hooked: below the chance line at specificities > 0\\.[0-9]+$")
+  expect_equal(limit(wide.controls), wide.controls$sp, tolerance = 1e-3)
+
+  percent <- hook(2.5 * z, 1 + z, percent = TRUE)
+  expect_equal(limit(percent), 100 * limit(wide.controls))
+
+  # no evident hook, and AUC < 0.5
+  expect_length(hook(z, 1 + z)$line, 0)
+  expect_length(hook(z, -1 + 2.5 * z)$line, 0)
+  # a specificity close to 1 is not rounded to 1
+  expect_output(print_hook(a = 34, b = 10, percent = FALSE, digits = 2), "> 0.999921", fixed = TRUE)
+})
+
 test_that("print.smooth.roc with fitdistr works", {
   testthat::skip_if_not_installed("MASS")
   expect_known_output(print(smooth(roc(outcome ~ s100b, aSAH), method = "fitdistr")), "print_output/smooth.s100b.fitdistr")
