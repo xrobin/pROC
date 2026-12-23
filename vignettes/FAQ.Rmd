@@ -1,6 +1,8 @@
 ---
 title: "Frequently Asked Questions"
-output: rmarkdown::html_vignette
+output:
+  rmarkdown::html_vignette:
+    toc: true
 vignette: >
   %\VignetteIndexEntry{Frequently Asked Questions}
   %\VignetteEngine{knitr::rmarkdown}
@@ -14,44 +16,6 @@ knitr::opts_chunk$set(
   message = FALSE,
   warning = FALSE
 )
-```
-
-## The X axis should be "1-Specificity" instead of "Specificity"!
-
-This is not a bug! 
-
-Most statistical tools cannot plot specificity from 1 to 0, so instead they plot
-1-specificity from 0 to 1. This results in exactly the same plot, just with a
-different labelling of the axis.
-
-R doesn't have this limitation, and `pROC` plots specificity from 1 to 0, saving
-you from doing a few subtractions when you look at the plot.
-
-If you are concerned that your reviewers will be confused and really wish to
-have the "old-style" 1-Specificity from 0 to 1, or if you plan to change the
-axis label to "False Positive Rate" (which is really 1-specificity), you can use
-the `legacy.axes` argument to the plot function. See `?plot.roc` for more
-details.
-
-Here is a comparison of the two plotting styles:
-
-```{r legacy-axis-comparison, fig.width=10, fig.height=5, fig.align='center', out.width='100%', fig.show='hold', message=FALSE, warning=FALSE}
-library(pROC)
-data(aSAH)
-
-# Create a ROC curve
-rocobj <- roc(aSAH$outcome, aSAH$s100b)
-
-# Plot with default axis (Specificity from 1 to 0)
-opar <- par(mfrow = c(1, 2))
-plot(rocobj, main = "Default: Specificity (1 to 0)")
-
-# Plot with legacy axis (1-Specificity from 0 to 1)
-plot(rocobj,
-  main = "Legacy: 1-Specificity (0 to 1)",
-  legacy.axes = TRUE
-)
-par(opar)
 ```
 
 ## I have a GLM/SVM/PLS/&lt;INSERT YOUR FAVORITE MODEL HERE&gt; model, how can I analyze it with pROC?
@@ -134,6 +98,29 @@ length(predictions)
 roc(incomplete$outcome, predictions)
 ```
 
+## How do I use pROC in a dplyr pipeline, or with column names stored in variables?
+
+`roc` has a method for data frames, which takes the data first and the names
+of the response and predictor columns next. It is meant for pipelines, where
+the column names are typically unquoted:
+
+```{r, eval = FALSE}
+library(dplyr)
+aSAH %>%
+  filter(gender == "Female") %>%
+  roc(outcome, s100b)
+```
+
+An unquoted name is taken literally, so this doesn't work in a loop or a
+function where the name of the column is stored in a variable. Use `roc_`
+there, which takes the column names as character strings:
+
+```{r roc-underscore}
+for (marker in c("s100b", "ndka")) {
+  print(auc(roc_(aSAH, "outcome", marker)))
+}
+```
+
 ## Which threshold is used to compute the AUC? Why is my AUC high when many observations are misclassified?
 
 None: the ROC curve shows the sensitivity and specificity at all possible
@@ -152,6 +139,170 @@ truth <- c(1, 1, 1, 1, 1, 0, 0, 0, 0, 0)
 probs <- c(0.99, 0.99, 0.95, 0.93, 0.98, 0.81, 0.90, 0.90, 0.63, 0.75)
 auc(roc(truth, probs))
 ```
+
+## When I resample or randomize my dataset I get an biased AUC > 0.5. How come?
+
+This is because pROC tries to auto-detect the direction of the decision due to
+the default value of `direction="auto"`. The decision is based on the median of
+the groups instead of the AUC directly, so you the effect may not be 1:1, but
+you should expect to obtain AUC > 0.5 on average.
+
+Whenever you are resampling with pROC you need to explicitly pass an explicit
+value to `direction`, either `direction="<"` or `direction=">"`. I also
+recommend taking a minute to set the `levels` (value of the `response` for
+controls and cases, respectively) argument explicitly too.
+
+pROC prints a message such as `Setting direction: controls < cases` when it
+auto-detects the direction (unless `quiet = TRUE`).
+
+## Why do I get a different AUC, sensitivity or specificity than with another package?
+
+By default, pROC detects which level of the response is the cases, and whether
+the cases have higher or lower values than the controls (see the previous
+question). Most other packages assume that higher values indicate the positive
+class instead, and some take the positive class from a different level of the
+response. Typical symptoms are:
+
+- an AUC of `1 - x` in one package and `x` in the other;
+- sensitivity and specificity swapped. For instance, `confusionMatrix` of the
+  caret package takes the first level of the response as the positive class by
+  default (see its `positive` argument), which is the controls for pROC.
+
+Check the `Setting levels` and `Setting direction` messages, or the `Data:`
+line printed with the curve, and set both arguments explicitly to match the
+other package:
+
+```{r explicit-levels-direction}
+roc(aSAH$outcome, aSAH$s100b, levels = c("Good", "Poor"), direction = "<")
+```
+
+Here `levels` gives the controls first and the cases second, and
+`direction = "<"` means that the controls have lower values than the cases.
+
+If only the plots differ, the other package may show 1-specificity on the X
+axis (see the first question).
+
+## The X axis should be "1-Specificity" instead of "Specificity"!
+
+This is not a bug! 
+
+Most statistical tools cannot plot specificity from 1 to 0, so instead they plot
+1-specificity from 0 to 1. This results in exactly the same plot, just with a
+different labelling of the axis.
+
+R doesn't have this limitation, and `pROC` plots specificity from 1 to 0, saving
+you from doing a few subtractions when you look at the plot.
+
+If you are concerned that your reviewers will be confused and really wish to
+have the "old-style" 1-Specificity from 0 to 1, or if you plan to change the
+axis label to "False Positive Rate" (which is really 1-specificity), you can use
+the `legacy.axes` argument to the plot function. See `?plot.roc` for more
+details.
+
+Here is a comparison of the two plotting styles:
+
+```{r legacy-axis-comparison, fig.width=10, fig.height=5, fig.align='center', out.width='100%', fig.show='hold', message=FALSE, warning=FALSE}
+library(pROC)
+data(aSAH)
+
+# Create a ROC curve
+rocobj <- roc(aSAH$outcome, aSAH$s100b)
+
+# Plot with default axis (Specificity from 1 to 0)
+opar <- par(mfrow = c(1, 2))
+plot(rocobj, main = "Default: Specificity (1 to 0)")
+
+# Plot with legacy axis (1-Specificity from 0 to 1)
+plot(rocobj,
+  main = "Legacy: 1-Specificity (0 to 1)",
+  legacy.axes = TRUE
+)
+par(opar)
+```
+
+## How do I plot several ROC curves on the same plot, with a legend?
+
+With base graphics, `plot` the first curve and add the others with `lines`:
+
+```{r multiple-curves, fig.width=5, fig.height=5, fig.align='center'}
+rocs <- list(
+  S100B = roc(aSAH$outcome, aSAH$s100b),
+  NDKA = roc(aSAH$outcome, aSAH$ndka),
+  WFNS = roc(aSAH$outcome, aSAH$wfns)
+)
+colors <- c("#1b9e77", "#d95f02", "#7570b3")
+
+plot(rocs$S100B, col = colors[1])
+lines(rocs$NDKA, col = colors[2])
+lines(rocs$WFNS, col = colors[3])
+legend("bottomright",
+  legend = sprintf("%s (AUC: %.3f)", names(rocs), sapply(rocs, auc)),
+  col = colors, lwd = 2
+)
+```
+
+With ggplot2, pass the list of curves to `ggroc`. The names of the list make
+the legend:
+
+```{r multiple-curves-ggroc, fig.width=6, fig.height=4, fig.align='center'}
+library(ggplot2)
+names(rocs) <- sprintf("%s (AUC: %.3f)", names(rocs), sapply(rocs, auc))
+ggroc(rocs) + labs(colour = NULL)
+```
+
+## How do I remove empty space on the sides of my ROC plot?
+
+Extra empty space can sometimes appear on either side of the x-axis in your ROC plots.
+This typically happens when the plotting device or window isn't square. By default, pROC
+ensures the plot is square (with `asp = 1`) so that both sensitivity and specificity are
+on the same scale, which is important for visual interpretation.
+
+```{r default-empty-space, fig.width=7, fig.height=5, fig.align='center', message=FALSE, warning=FALSE}
+rocobj <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
+plot(rocobj, main = "Default ROC plot (non-squared, with empty space)")
+```
+
+### Solution 1: Make the plotting region square
+
+Use `par(pty = "s")` to make the plotting region square, which will automatically
+remove the extra space:
+
+```{r remove-empty-space, fig.width=7, fig.height=5, fig.align='center', message=FALSE, warning=FALSE}
+par(pty = "s")
+rocobj <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
+plot(rocobj, main = "ROC curve with square plotting region")
+par(pty = "m") # Reset to default
+```
+
+### Solution 2: Adjust margins for square device
+
+If you're saving to a file, make sure the device is square and adjust margins so
+that top + bottom == left + right:
+
+```{r, eval = FALSE}
+# For file output
+png("roc.png", width = 480, height = 480)
+par(mar = c(4, 4, 4, 4) + 0.1)
+plot(roc(aSAH$outcome, aSAH$s100b, percent = TRUE))
+dev.off()
+```
+
+### Solution 3: Allow free aspect ratio (not recommended)
+
+You can use `asp = NA` to allow a free (unconstrained) aspect ratio, but this will
+distort the axis and make visual interpretation of the ROC curve difficult. It's
+better to keep the plot square for proper visual comparison.
+
+```{r free-aspect-ratio, fig.width=7, fig.height=5, fig.align='center', message=FALSE, warning=FALSE}
+rocobj <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
+plot(rocobj, main = "ROC curve with free aspect ratio", asp = NA)
+```
+
+**Note:** Having a squared ROC curve is important for visual interpretation, as it
+allows you to compare distances to the diagonal accurately. The default `asp = 1`
+in `plot()` (and `coord_fixed()` in `ggroc()`) enforces this. To drop the
+fixed aspect ratio on a ggplot, replace the coord:
+`ggroc(rocobj) + coord_cartesian()`.
 
 ## Does pROC assume a distribution for my predictor?
 
@@ -221,164 +372,6 @@ empirical curve with a specificity other than 0 and 1 have the same sensitivity,
 or the reverse. This happens mostly with few observations or few levels. The
 binormal curve that fits them best is then a horizontal line (`b = 0`) or a
 vertical one (infinite `b`), not a usable ROC curve.
-
-## How do I plot several ROC curves on the same plot, with a legend?
-
-With base graphics, `plot` the first curve and add the others with `lines`:
-
-```{r multiple-curves, fig.width=5, fig.height=5, fig.align='center'}
-rocs <- list(
-  S100B = roc(aSAH$outcome, aSAH$s100b),
-  NDKA = roc(aSAH$outcome, aSAH$ndka),
-  WFNS = roc(aSAH$outcome, aSAH$wfns)
-)
-colors <- c("#1b9e77", "#d95f02", "#7570b3")
-
-plot(rocs$S100B, col = colors[1])
-lines(rocs$NDKA, col = colors[2])
-lines(rocs$WFNS, col = colors[3])
-legend("bottomright",
-  legend = sprintf("%s (AUC: %.3f)", names(rocs), sapply(rocs, auc)),
-  col = colors, lwd = 2
-)
-```
-
-With ggplot2, pass the list of curves to `ggroc`. The names of the list make
-the legend:
-
-```{r multiple-curves-ggroc, fig.width=6, fig.height=4, fig.align='center'}
-library(ggplot2)
-names(rocs) <- sprintf("%s (AUC: %.3f)", names(rocs), sapply(rocs, auc))
-ggroc(rocs) + labs(colour = NULL)
-```
-
-## How do I analyze or plot a multiclass ROC curve?
-
-`multiclass.roc` computes a multiclass AUC, which is the mean of the AUCs of
-all the pairs of classes (Hand and Till, 2001). Pass it a matrix with one
-column of predicted probabilities per class, named as the levels of the
-response:
-
-```{r multiclass}
-library(MASS)
-model <- lda(Species ~ Sepal.Length + Sepal.Width, data = iris)
-probabilities <- predict(model)$posterior
-head(probabilities, 3)
-mc <- multiclass.roc(iris$Species, probabilities)
-auc(mc)
-```
-
-With a single numeric predictor instead of a matrix, a curve is built on that
-predictor for each pair of classes.
-
-The pairwise curves are in `mc$rocs`, and `plot(mc)` or `ggroc(mc)` draw them
-together. Alternatively you can build and plot one curve per class, against
-all the other classes:
-
-```{r multiclass-one-vs-rest, fig.width=6, fig.height=4, fig.align='center'}
-one_vs_rest <- multiclass.roc(iris$Species, probabilities, versus = "rest")
-one_vs_rest
-ggroc(one_vs_rest)
-```
-
-Their AUC has a confidence interval (`confint(mc)`), a variance (`var(mc)`)
-and a comparison test (`roc.test`).
-
-## How do I remove empty space on the sides of my ROC plot?
-
-Extra empty space can sometimes appear on either side of the x-axis in your ROC plots.
-This typically happens when the plotting device or window isn't square. By default, pROC
-ensures the plot is square (with `asp = 1`) so that both sensitivity and specificity are
-on the same scale, which is important for visual interpretation.
-
-```{r default-empty-space, fig.width=7, fig.height=5, fig.align='center', message=FALSE, warning=FALSE}
-rocobj <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
-plot(rocobj, main = "Default ROC plot (non-squared, with empty space)")
-```
-
-### Solution 1: Make the plotting region square
-
-Use `par(pty = "s")` to make the plotting region square, which will automatically
-remove the extra space:
-
-```{r remove-empty-space, fig.width=7, fig.height=5, fig.align='center', message=FALSE, warning=FALSE}
-par(pty = "s")
-rocobj <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
-plot(rocobj, main = "ROC curve with square plotting region")
-par(pty = "m") # Reset to default
-```
-
-### Solution 2: Adjust margins for square device
-
-If you're saving to a file, make sure the device is square and adjust margins so
-that top + bottom == left + right:
-
-```{r, eval = FALSE}
-# For file output
-png("roc.png", width = 480, height = 480)
-par(mar = c(4, 4, 4, 4) + 0.1)
-plot(roc(aSAH$outcome, aSAH$s100b, percent = TRUE))
-dev.off()
-```
-
-### Solution 3: Allow free aspect ratio (not recommended)
-
-You can use `asp = NA` to allow a free (unconstrained) aspect ratio, but this will
-distort the axis and make visual interpretation of the ROC curve difficult. It's
-better to keep the plot square for proper visual comparison.
-
-```{r free-aspect-ratio, fig.width=7, fig.height=5, fig.align='center', message=FALSE, warning=FALSE}
-rocobj <- roc(aSAH$outcome, aSAH$s100b, percent = TRUE)
-plot(rocobj, main = "ROC curve with free aspect ratio", asp = NA)
-```
-
-**Note:** Having a squared ROC curve is important for visual interpretation, as it
-allows you to compare distances to the diagonal accurately. The default `asp = 1`
-in `plot()` (and `coord_fixed()` in `ggroc()`) enforces this. To drop the
-fixed aspect ratio on a ggplot, replace the coord:
-`ggroc(rocobj) + coord_cartesian()`.
-
-## When I resample or randomize my dataset I get an biased AUC > 0.5. How come?
-
-This is because pROC tries to auto-detect the direction of the decision due to
-the default value of `direction="auto"`. The decision is based on the median of
-the groups instead of the AUC directly, so you the effect may not be 1:1, but
-you should expect to obtain AUC > 0.5 on average.
-
-Whenever you are resampling with pROC you need to explicitly pass an explicit
-value to `direction`, either `direction="<"` or `direction=">"`. I also
-recommend taking a minute to set the `levels` (value of the `response` for
-controls and cases, respectively) argument explicitly too.
-
-pROC prints a message such as `Setting direction: controls < cases` when it
-auto-detects the direction (unless `quiet = TRUE`).
-
-## Why do I get a different AUC, sensitivity or specificity than with another package?
-
-By default, pROC detects which level of the response is the cases, and whether
-the cases have higher or lower values than the controls (see the previous
-question). Most other packages assume that higher values indicate the positive
-class instead, and some take the positive class from a different level of the
-response. Typical symptoms are:
-
-- an AUC of `1 - x` in one package and `x` in the other;
-- sensitivity and specificity swapped. For instance, `confusionMatrix` of the
-  caret package takes the first level of the response as the positive class by
-  default (see its `positive` argument), which is the controls for pROC.
-
-Check the `Setting levels` and `Setting direction` messages, or the `Data:`
-line printed with the curve, and set both arguments explicitly to match the
-other package:
-
-```{r explicit-levels-direction}
-roc(aSAH$outcome, aSAH$s100b, levels = c("Good", "Poor"), direction = "<")
-```
-
-Here `levels` gives the controls first and the cases second, and
-`direction = "<"` means that the controls have lower values than the cases.
-
-If only the plots differ, the other package may show 1-specificity on the X
-axis (see the first question).
 
 ## Can I test if a single ROC curve is significantly different from 0.5?
 
@@ -904,28 +897,37 @@ ci.prg <- confint(roc.s100b, "coords", x = seq(0, 1, 0.01), input = "recall.gain
 plot(prg, panel.first = polygon(ci.prg, col = "lightblue"))
 ```
 
-## How do I use pROC in a dplyr pipeline, or with column names stored in variables?
+## How do I analyze or plot a multiclass ROC curve?
 
-`roc` has a method for data frames, which takes the data first and the names
-of the response and predictor columns next. It is meant for pipelines, where
-the column names are typically unquoted:
+`multiclass.roc` computes a multiclass AUC, which is the mean of the AUCs of
+all the pairs of classes (Hand and Till, 2001). Pass it a matrix with one
+column of predicted probabilities per class, named as the levels of the
+response:
 
-```{r, eval = FALSE}
-library(dplyr)
-aSAH %>%
-  filter(gender == "Female") %>%
-  roc(outcome, s100b)
+```{r multiclass}
+library(MASS)
+model <- lda(Species ~ Sepal.Length + Sepal.Width, data = iris)
+probabilities <- predict(model)$posterior
+head(probabilities, 3)
+mc <- multiclass.roc(iris$Species, probabilities)
+auc(mc)
 ```
 
-An unquoted name is taken literally, so this doesn't work in a loop or a
-function where the name of the column is stored in a variable. Use `roc_`
-there, which takes the column names as character strings:
+With a single numeric predictor instead of a matrix, a curve is built on that
+predictor for each pair of classes.
 
-```{r roc-underscore}
-for (marker in c("s100b", "ndka")) {
-  print(auc(roc_(aSAH, "outcome", marker)))
-}
+The pairwise curves are in `mc$rocs`, and `plot(mc)` or `ggroc(mc)` draw them
+together. Alternatively you can build and plot one curve per class, against
+all the other classes:
+
+```{r multiclass-one-vs-rest, fig.width=6, fig.height=4, fig.align='center'}
+one_vs_rest <- multiclass.roc(iris$Species, probabilities, versus = "rest")
+one_vs_rest
+ggroc(one_vs_rest)
 ```
+
+Their AUC has a confidence interval (`confint(mc)`), a variance (`var(mc)`)
+and a comparison test (`roc.test`).
 
 ## The functions are giving me weird error messages I don't understand
 
