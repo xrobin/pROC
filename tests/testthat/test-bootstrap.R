@@ -501,10 +501,10 @@ test_that("F9: bootstraps of a smoothed curve whose resamples share one specific
     expect_warning(ci <- ci.coords(s9, x = c(0.5, 0.9), input = "specificity", boot.n = 100), "NA value")
     expect_false(anyNA(ci$sensitivity))
     set.seed(seed)
-    expect_warning(ci <- ci.se(s9, specificities = c(0.5, 0.9), boot.n = 100), "NA value")
+    expect_warning(ci <- ci.se(s9, method = "bootstrap", specificities = c(0.5, 0.9), boot.n = 100), "NA value")
     expect_false(anyNA(ci))
     set.seed(seed)
-    expect_warning(ci <- ci.sp(s9, sensitivities = c(0.5, 0.9), boot.n = 100), "NA value")
+    expect_warning(ci <- ci.sp(s9, method = "bootstrap", sensitivities = c(0.5, 0.9), boot.n = 100), "NA value")
     expect_false(anyNA(ci))
   }
 })
