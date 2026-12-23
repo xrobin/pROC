@@ -384,8 +384,8 @@ roc.test(roc_a, roc_b)$p.value
 ## How many bootstrap replicates (`boot.n`) should I use?
 
 The default of 2000 is fine to explore your data. For the results you report,
-use 10000 if you can afford the time, especially if a p-value is close to your
-significance level.
+use at least 10000, especially if a p-value is close to your significance level.
+On a small dataset this takes only a few seconds.
 
 `boot.n` controls only how much the result changes when you repeat the same
 call. More replicates don't make up for a small sample: the confidence interval
@@ -482,10 +482,12 @@ knitr::kable(boot_n_table, align = "r")
 - **Precision:** 4 times as many replicates halve the variation. The bounds of
   the sensitivity and of the best threshold can only take a few values on a small
   dataset, so they jump from one to the next instead.
-- **Confidence intervals** depend on the few replicates in the tails. 1000 to
-  2000 replicates are usually suggested for 90-95% intervals (Carpenter and
-  Bithell, 2000, section 2.4). A 99% interval needs about 3 times as many as a
-  95% interval for the same precision.
+- **Confidence intervals** depend on the few replicates in the tails. The classic
+  textbooks give about 1000 replicates as a minimum (Efron and Tibshirani, 1993,
+  p. 162; Davison and Hinkley, 1997, p. 202), at a time when computers were much
+  slower. Above, the bounds of the AUC still vary by about 0.01 with 2000
+  replicates, and by 0.005 with 10000. A 99% interval needs about 3 times as many
+  replicates as a 95% interval for the same precision.
 - **Bootstrap test:** the conclusion can change with a low `boot.n`. The p-value
   of the comparison of the partial AUCs is 0.062, but it was below 0.05 in 18% of
   the runs with 200 replicates, 7% with 500 and 0.1% with 2000. The smaller the
@@ -914,15 +916,14 @@ start R with `export R_MAX_NUM_DLLS=1000` to be able to run the script.
 
 ## References
 
-James Carpenter and John Bithell (2000) "Bootstrap confidence intervals: when,
-which, what? A practical guide for medical statisticians". *Statistics in
-Medicine* **19**, 1141--1164. DOI:
-[10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F](https://doi.org/10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F).
-
 Jesse Davis and Mark Goadrich (2006) "The relationship between Precision-Recall
 and ROC curves". *Proceedings of the 23rd International Conference on Machine
 Learning*, 233--240. DOI:
 [10.1145/1143844.1143874](https://doi.org/10.1145/1143844.1143874).
+
+Anthony C. Davison and David V. Hinkley (1997) *Bootstrap Methods and their
+Application*. Cambridge University Press, Cambridge. DOI:
+[10.1017/CBO9780511802843](https://doi.org/10.1017/CBO9780511802843).
 
 Bradley Efron and Robert J. Tibshirani (1993) *An Introduction to the
 Bootstrap*. Chapman & Hall, New York.
