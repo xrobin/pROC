@@ -423,6 +423,139 @@ confint(roc_b)
 roc.test(roc_a, roc_b)$p.value
 ```
 
+## How many bootstrap replicates (`boot.n`) should I use?
+
+The default of 2000 is fine to explore your data. For the results you report,
+use at least 10000, especially if a p-value is close to your significance level.
+On a small dataset this takes only a few seconds.
+
+`boot.n` controls only how much the result changes when you repeat the same
+call. More replicates don't make up for a small sample: the confidence interval
+becomes more reproducible, not narrower.
+
+The figures below show this variation on the `aSAH` data (113 patients). Each
+computation was repeated at least 200 times for each `boot.n`. The lines are the
+mean result, and 95% of the results are in the shaded areas. First, the lower
+and upper bounds of the 95% confidence intervals of the S100B curve (`confint`):
+
+```{r boot-n-ci, echo = FALSE, fig.width=7, fig.height=5, fig.align='center', fig.alt="Bounds of the 95% confidence intervals of the AUC, partial AUC, AUPR, sensitivity, specificity and best threshold for 100 to 10000 replicates. Their variation shrinks as boot.n increases."}
+boot_n <- read.csv("FAQ_boot_n.csv")
+boot_n_plot <- function(cases, main, ylim, col, log = "x", labels = NULL, hline = NULL) {
+  plot(NULL,
+    xlim = c(100, 10000), ylim = ylim, log = log, axes = FALSE,
+    xlab = "boot.n", ylab = "", main = main
+  )
+  axis(1, c(100, 500, 2000, 10000), c("100", "500", "2000", "10000"))
+  p_ticks <- c(0.001, 0.005, 0.01, 0.05, 0.1, 0.2)
+  if (log == "xy") axis(2, p_ticks, as.character(p_ticks), las = 1) else axis(2, las = 1)
+  box(bty = "l")
+  abline(h = hline, lty = 2, col = "grey40")
+  for (i in seq_along(cases)) {
+    d <- boot_n[boot_n$case == cases[i], ]
+    polygon(c(d$boot.n, rev(d$boot.n)), c(d$low, rev(d$high)), col = adjustcolor(col[i], 0.35), border = NA)
+    lines(d$boot.n, d$mean, col = col[i], lwd = 2)
+  }
+  if (!is.null(labels)) {
+    legend("bottomleft", labels, col = col, lwd = 2, bty = "n", cex = 0.85)
+  }
+}
+boot_n_ci <- function(what, main, ylim) {
+  boot_n_plot(paste0(what, ", 95% CI, ", c("lower", "upper")), main, ylim, rep("#1b9e77", 2))
+}
+par(mfrow = c(2, 3), mar = c(4, 4, 2.5, 1))
+boot_n_ci("AUC", "AUC", c(0.55, 0.9))
+boot_n_ci("Partial AUC", "Partial AUC\n(specificity 80-100%)", c(0.03, 0.14))
+boot_n_ci("AUPR", "AUPR", c(0.5, 0.85))
+boot_n_ci("Sensitivity", "Sensitivity\nat 90% specificity", c(0.1, 0.75))
+boot_n_ci("Specificity", "Specificity\nat 90% sensitivity", c(0, 0.65))
+boot_n_ci("Best threshold", "Best threshold", c(0, 0.6))
+```
+
+Then the variance of the AUC of S100B (`var`), its covariance with the AUC of
+NDKA (`cov`), and the p-values of `roc.test`, on a logarithmic scale:
+
+```{r boot-n-tests, echo = FALSE, fig.width=7, fig.height=6, fig.align='center', fig.alt="Variance, covariance, and p-values of the bootstrap and Venkatraman tests for 100 to 10000 replicates. Their variation shrinks as boot.n increases, except for Venkatraman's test with ties, where it levels off."}
+par(mfrow = c(2, 2), mar = c(4, 5, 2.5, 1))
+boot_n_plot("var", "Variance", c(0.0015, 0.0036), "#1b9e77")
+boot_n_plot("cov", "Covariance", c(-0.0015, 0), "#1b9e77")
+boot_n_plot(
+  c("Test, S100B/NDKA, AUC", "Test, S100B/NDKA, partial AUC", "Test, NDKA/WFNS, AUC"),
+  "Bootstrap test (p-value)", c(0.0002, 0.3), c("#1b9e77", "#d95f02", "#7570b3"),
+  log = "xy", hline = 0.05,
+  labels = c("S100B vs. NDKA", "S100B vs. NDKA, partial AUC", "NDKA vs. WFNS")
+)
+boot_n_plot(
+  c("Venkatraman, ties", "Venkatraman, no ties"),
+  "Venkatraman's test (p-value)", c(0.03, 0.3), c("#d95f02", "#7570b3"),
+  log = "xy", hline = 0.05,
+  labels = c("S100B vs. NDKA", "Same data without ties")
+)
+```
+
+In numbers, 95% of the results are within:
+
+```{r boot-n-table, echo = FALSE}
+boot_n_cases <- c(
+  "AUC, lower bound of the 95% CI" = "AUC, 95% CI, lower",
+  "AUC, lower bound of the 99% CI" = "AUC, 99% CI, lower",
+  "Partial AUC, lower bound" = "Partial AUC, 95% CI, lower",
+  "AUPR, lower bound" = "AUPR, 95% CI, lower",
+  "Sensitivity, upper bound" = "Sensitivity, 95% CI, upper",
+  "Specificity, upper bound" = "Specificity, 95% CI, upper",
+  "Best threshold, lower bound" = "Best threshold, 95% CI, lower",
+  "Variance" = "var",
+  "Covariance" = "cov",
+  "Bootstrap test, S100B vs. NDKA" = "Test, S100B/NDKA, AUC",
+  "Bootstrap test, partial AUC" = "Test, S100B/NDKA, partial AUC",
+  "Bootstrap test, NDKA vs. WFNS" = "Test, NDKA/WFNS, AUC",
+  "Venkatraman's test" = "Venkatraman, ties",
+  "Venkatraman's test, no ties" = "Venkatraman, no ties"
+)
+boot_n_range <- function(case, n) {
+  d <- boot_n[boot_n$case == case & boot_n$boot.n == n, ]
+  digits <- if (case %in% c("var", "cov")) 5 else if (d$mean < 0.01) 4 else 3
+  sprintf("%.*f to %.*f", digits, d$low, digits, d$high)
+}
+boot_n_table <- sapply(c(200, 2000, 10000), function(n) sapply(boot_n_cases, boot_n_range, n = n))
+colnames(boot_n_table) <- paste("boot.n =", c(200, 2000, 10000))
+knitr::kable(boot_n_table, align = "r")
+```
+
+- **Precision:** 4 times as many replicates halve the variation. The bounds of
+  the sensitivity and of the best threshold can only take a few values on a small
+  dataset, so they jump from one to the next instead.
+- **Confidence intervals** depend on the few replicates in the tails. The classic
+  textbooks give about 1000 replicates as a minimum (Efron and Tibshirani, 1993,
+  p. 162; Davison and Hinkley, 1997, p. 202), at a time when computers were much
+  slower. Above, the bounds of the AUC still vary by about 0.01 with 2000
+  replicates, and by 0.005 with 10000. A 99% interval needs about 3 times as many
+  replicates as a 95% interval for the same precision.
+- **Bootstrap test:** the conclusion can change with a low `boot.n`. The p-value
+  of the comparison of the partial AUCs is 0.062, but it was below 0.05 in 18% of
+  the runs with 200 replicates, 7% with 500 and 0.1% with 2000. The smaller the
+  p-value, the larger its relative variation.
+- **Venkatraman's test** uses `boot.n` permutations, and the p-value is the
+  proportion of them that are at least as extreme as your data. A p-value of 0
+  therefore only means "less than about `1 / boot.n`". The standard error of a
+  p-value *p* is `sqrt(p * (1 - p) / boot.n)` (from Efron and Tibshirani, 1993,
+  Eq. 15.21). Ties in the predictors are broken at random, which adds a variation
+  that a higher `boot.n` doesn't remove.
+
+The variation depends on your data. To measure it, repeat the call a few times,
+and increase `boot.n` if the digits you want to report change:
+
+```{r, eval = FALSE}
+pauc <- auc(roc(aSAH$outcome, aSAH$s100b), partial.auc = c(1, 0.8))
+do.call(rbind, lapply(1:5, function(i) confint(pauc, boot.n = 2000)))
+```
+
+Then call `set.seed` before the final computation, so that others can reproduce
+it.
+
+`boot.n` has no effect on the methods that don't resample, such as DeLong, the
+default for the full AUC of an empirical curve. If the bootstrap is too slow,
+see the "Speed" section of `?pROC`, and the `cl` argument to run it in parallel.
+
 ## My sample is small. Can I use ROC analysis?
 
 Yes, but the confidence intervals of a single AUC are less reliable than their
@@ -879,6 +1012,13 @@ Jesse Davis and Mark Goadrich (2006) "The relationship between Precision-Recall
 and ROC curves". *Proceedings of the 23rd International Conference on Machine
 Learning*, 233--240. DOI:
 [10.1145/1143844.1143874](https://doi.org/10.1145/1143844.1143874).
+
+Anthony C. Davison and David V. Hinkley (1997) *Bootstrap Methods and their
+Application*. Cambridge University Press, Cambridge. DOI:
+[10.1017/CBO9780511802843](https://doi.org/10.1017/CBO9780511802843).
+
+Bradley Efron and Robert J. Tibshirani (1993) *An Introduction to the
+Bootstrap*. Chapman & Hall, New York.
 
 Tom Fawcett (2006) "An introduction to ROC analysis". *Pattern Recognition
 Letters* **27**, 861--874. DOI:
