@@ -34,6 +34,9 @@ exactly.
 Here is a concrete example using `glm()`:
 
 ```{r glm-example, fig.width=5, fig.height=5, fig.align='center', message=FALSE, warning=FALSE}
+library(pROC)
+data(aSAH)
+
 # Fit a logistic regression model
 model <- glm(outcome ~ s100b + wfns, data = aSAH, family = binomial)
 
@@ -202,9 +205,6 @@ details.
 Here is a comparison of the two plotting styles:
 
 ```{r legacy-axis-comparison, fig.width=10, fig.height=5, fig.align='center', out.width='100%', fig.show='hold', message=FALSE, warning=FALSE}
-library(pROC)
-data(aSAH)
-
 # Create a ROC curve
 rocobj <- roc(aSAH$outcome, aSAH$s100b)
 
