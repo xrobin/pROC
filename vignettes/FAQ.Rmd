@@ -343,6 +343,12 @@ lines(smooth.s100b, col = "blue")
 auc(smooth.s100b)
 ```
 
+The predictor can be continuous or ordered, and doesn't need to be normal: the
+model is fitted to the ranks of the observations (Metz, Herman and Shen, 1998;
+see [Does pROC assume a distribution for my
+predictor?](#does-proc-assume-a-distribution-for-my-predictor)). It still assumes
+a shape for the curve, so check on the plot that it follows the empirical curve.
+
 A binormal curve can have a "hook": a part below the chance line, at low
 specificities if `b < 1` and at high specificities if `b > 1`. `print` shows
 where it is when it is large enough to be seen:
@@ -1069,6 +1075,11 @@ Charles E. Metz and Xiaochuan Pan (1999) ""Proper" binormal ROC curves: theory
 and maximum-likelihood estimation". *Journal of Mathematical Psychology*
 **43**, 1--33. DOI:
 [10.1006/jmps.1998.1218](https://doi.org/10.1006/jmps.1998.1218).
+
+Charles E. Metz, Benjamin A. Herman and Jong-Her Shen (1998) "Maximum likelihood
+estimation of receiver operating characteristic (ROC) curves from
+continuously-distributed data". *Statistics in Medicine* **17**, 1033--1053. DOI:
+[10.1002/(SICI)1097-0258(19980515)17:9<1033::AID-SIM784>3.0.CO;2-Z](https://doi.org/10.1002/(SICI)1097-0258(19980515)17:9<1033::AID-SIM784>3.0.CO;2-Z).
 
 Nancy A. Obuchowski and Michael L. Lieber (1998) "Confidence intervals for the
 receiver operating characteristic area in studies with small samples".
