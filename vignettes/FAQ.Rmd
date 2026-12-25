@@ -373,6 +373,9 @@ or the reverse. This happens mostly with few observations or few levels. The
 binormal curve that fits them best is then a horizontal line (`b = 0`) or a
 vertical one (infinite `b`), not a usable ROC curve.
 
+With few observations, see also [My sample is small. Can I use ROC
+analysis?](#my-sample-is-small.-can-i-use-roc-analysis)
+
 ## Can I test if a single ROC curve is significantly different from 0.5?
 
 Yes, with `roc.test(roc1)`: without a second curve, it tests the (partial) AUC
@@ -595,6 +598,13 @@ are narrower. It requires independent observations (not several per patient)
 and the full AUC of an empirical curve without observation weights (not a
 partial AUC or a smoothed curve). With partially paired curves, `cov` and
 `roc.test` use only the patients in both curves.
+
+Smoothing doesn't make up for a small sample. The normal interval of the AUC of
+a binormal curve needs more than 50 cases and 50 controls with an AUC of 0.8,
+and more than 150 of each with an AUC of 0.95 (Obuchowski and Lieber, 1998,
+p. 568). The shape of the curve is also imprecise: don't over-interpret its
+parameters `a` and `b`, or the sensitivity at a given specificity. With very few
+observations, the curve often can't be fitted at all.
 
 In any case, report the numbers of cases and controls with the AUC.
 `scale = "logit"` in `confint` keeps the interval of the AUC within 0 and 1.
