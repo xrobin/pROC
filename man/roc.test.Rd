@@ -500,8 +500,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   transformation of each predictor), each with its own correlation
   (Zhai and Chakraborty, 2017, Eqs. 14--15 and p. 2220). The model is
   fitted by maximum likelihood to the categories of binormal smoothing
-  (see \code{\link[=smooth.roc]{smooth}}) of the two predictors, with
-  the method of scoring. With different missing values in the two
+  (see \code{\link[=smooth.roc]{smooth}}) of the two predictors, or to
+  the levels of an ordered predictor, with the method of scoring. With
+  different missing values in the two
   curves, the observations of only one predictor follow its own binormal
   model, and their log-likelihood is added to that of the paired
   observations (Metz \emph{et al.}, 1998, Eq. 3); the categories of
