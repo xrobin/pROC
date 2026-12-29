@@ -371,7 +371,8 @@ binormal_no_ls <- function(df) {
 # p. 2220). Each curve alone follows the model of binormal_probs.
 # The parameters are theta = c(a1, b1, a2, b2, rho, t, u), with t and u the
 # cut-points of the categories of the two curves (binormal_categories: the
-# truth-state runs of MHR p. 113).
+# truth-state runs that MHR p. 113 use for continuous data, here for
+# ratings as well).
 # Partially paired data (MHR p. 112): the observations of only one curve
 # follow its univariate binormal model, the margin of the bivariate one
 # (p_i. = sum_j p_ij, Eq. 2), and the log-likelihood adds their terms to
