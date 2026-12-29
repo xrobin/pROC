@@ -1069,7 +1069,8 @@ proper_binormal_auc <- function(da, c) {
 # partial.auc (decreasing): the integral of TPF dFPF (M&P Eqs. 33-34)
 # between the cut-points v of the bounds. With w one of the two Phi
 # arguments of FPF, each Phi argument of TPF is linear in w, with the slope
-# b = (1 + c) / (1 - c) of M&P Eq. 32: every product is a binormal_area().
+# b = (1 + c) / (1 - c) (M&P Eq. 26, inverted): every product is a
+# binormal_area().
 # Mirrored across the negative diagonal, the curve is the PBM with -c: the
 # sensitivity focus is the area of that curve between the FPF 1 - se.
 proper_binormal_partial_auc <- function(da, c, partial.auc, focus) {
@@ -1117,7 +1118,8 @@ proper_binormal_isopleth <- function(auc, c) {
 # region), is kept "for historical compatibility" (?nlminb), and BFGS was
 # 1.5-4x faster than the two-subspace scheme first implemented. A step that
 # leaves d_a >= 0, |c| < 1 or the range of Eq. 35, or makes the cut-points
-# cross, is rejected (P&M pp. 819-820): the objective is Inf there, and BFGS
+# cross, is rejected (P&M pp. 819-820, with d_a > 0): the objective is Inf
+# there, and BFGS
 # backtracks. da and c are searched as |x| and tanh(y). Starts: the
 # least-squares estimate
 # (proper_binormal_start, NULL if there is none; P&M p. 818), and a
@@ -1430,8 +1432,8 @@ ci_parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", 
 # The limit of perfect performance (no maximum: smooth_roc_proper) has an AUC
 # of 1, of variance 0 as the empirical curve (DeLong) and its bootstrap.
 # At the chance line (AUC 0.5, da = 0 and c = 0, proper_binormal_fit) the
-# AUC of Eq. 36 has a cusp and the variance is unstable (P&M p. 828): it is
-# returned with a warning, as PROPROC returns it.
+# log-likelihood is "cusp-like" and the variance is unstable (P&M p. 828):
+# it is returned with a warning, as PROPROC returns it.
 proper_binormal_var_auc <- function(fit) {
   if (is.na(fit$logLik)) {
     return(0)

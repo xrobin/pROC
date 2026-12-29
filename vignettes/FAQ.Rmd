@@ -540,7 +540,7 @@ knitr::kable(boot_n_table, align = "r")
   proportion of them that are at least as extreme as your data. A p-value of 0
   therefore only means "less than about `1 / boot.n`". The standard error of a
   p-value *p* is `sqrt(p * (1 - p) / boot.n)` (from Efron and Tibshirani, 1993,
-  Eq. 15.21). Ties in the predictors are broken at random, which adds a variation
+  Eq. 15.20). Ties in the predictors are broken at random, which adds a variation
   that a higher `boot.n` doesn't remove.
 
 The variation depends on your data. To measure it, repeat the call a few times,
@@ -566,8 +566,8 @@ cases and controls. The usual normal interval (DeLong's variance, the default of
 `confint`) covered the AUC less than 95% of the time when either class was small:
 
 - With an AUC of 0.8, both classes need at least 30 observations (p. 565). With
-  10 cases and 10 controls, the 95% interval covered the AUC 90.9% of the time
-  (Table 2, p. 566).
+  10 cases and 10 controls and rating data, the 95% interval covered the AUC
+  90.9% of the time (Table 2, p. 566).
 - With an AUC of 0.95, both classes need at least 120 to 150 observations
   (p. 565).
 - The bootstrap percentile interval (`method = "bootstrap"`) was only slightly
@@ -638,7 +638,7 @@ coords(rocobj, c(0.1, 0.2, 0.5),
 ```
 
 `"best"` returns the threshold that maximizes the Youden index (sensitivity +
-specificity) by default. See `best.method` and `best.weights` in `?coords` for
+specificity − 1) by default. See `best.method` and `best.weights` in `?coords` for
 other criteria.
 
 ```{r coords-best}

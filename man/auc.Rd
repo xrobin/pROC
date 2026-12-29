@@ -124,7 +124,7 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   For full AUCs of curves smoothed with \code{method="binormal"}, the
   classical binormal AUC formula is applied:
 
-  \deqn{auc=\phi\frac{a}{\sqrt{1 + b^2}}.}{pnorm(a/sqrt(1+b^2)).}
+  \deqn{auc=\Phi\left(\frac{a}{\sqrt{1 + b^2}}\right).}{pnorm(a/sqrt(1+b^2)).}
 
   With \code{method="proper"}, the AUC of the \dQuote{proper} binormal
   model is computed with Eq. 36 of Metz and Pan (1999) (see the references
@@ -203,11 +203,11 @@ allow.invalid.partial.auc.correct = FALSE, ...)
   \doi{10.1023/A:1010920819831}.
 
   Foster Provost and Pedro Domingos (2000) ``Well-trained PETs: Improving
-  probability estimation trees''. CeDER Working Paper IS-00-04, Stern
+  probability estimation trees''. CDER Working Paper 00-04-IS, Stern
   School of Business, New York University.
 
   scikit-learn 1.9.1, \code{sklearn.metrics.roc_auc_score}.
-  \url{https://scikit-learn.org/stable/modules/model_evaluation.html#roc-metrics}.
+  \url{https://scikit-learn.org/1.9/modules/model_evaluation.html#roc-metrics}.
 
   Donna Katzman McClish (1989) ``Analyzing a Portion of the ROC
   Curve''. \emph{Medical Decision Making} \bold{9}, 190--195. DOI:

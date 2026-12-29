@@ -106,7 +106,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   1969), finished with Newton steps.
   Smoothed sensitivities and specificities are then generated from this
   model on \code{n} points. The curve may be hooked when \eqn{b} is far
-  from 1 (see in Hanley (1988)). 
+  from 1: it then crosses the chance line (see Figure 4 of Hanley, 1988).
 
   With \code{method="proper"}, the \dQuote{proper} binormal model of Metz
   and Pan (1999) is fitted by maximum likelihood. Its decision
@@ -128,8 +128,9 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
 
   With \code{method="density"}, the \code{\link{density}}
   function is employed to generate a smooth kernel
-  density of the control and case observations as described by Zou
-  \emph{et al.} (1997), unless
+  density of the control and case observations (kernel smoothing of ROC
+  curves was proposed by Zou \emph{et al.}, 1997, with a bandwidth per
+  group and a biweight kernel), unless
   \code{density.controls} or \code{density.cases} are provided
   directly. \code{bw} can be given to
   specify a bandwidth to use with \code{\link{density}}. It can be a
@@ -384,7 +385,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   binormal ROC curves''. \emph{Academic Radiology} \bold{14}, 814--829.
   DOI: \doi{10.1016/j.acra.2007.03.012}.
 
-  Lutz Duembgen and Kaspar Rufibach (2011) ``logcondens: Computations
+  Lutz Dümbgen and Kaspar Rufibach (2011) ``logcondens: Computations
   Related to Univariate Log-Concave Density Estimation''. \emph{Journal of
   Statistical Software} \bold{39}, 1--28. DOI:
   \doi{10.18637/jss.v039.i06}.
@@ -395,7 +396,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   DOI: \doi{10.1186/1471-2105-12-77}.
 
   Kaspar Rufibach (2012) ``A Smooth ROC Curve Estimator Based on Log-Concave Density Estimates''.
-  \emph{The International Journal of Biostatistics} \bold{8}, 1--29. DOI: 
+  \emph{The International Journal of Biostatistics} \bold{8}(1), Article 7. DOI: 
   \doi{10.1515/1557-4679.1378}. arXiv:
   \href{https://arxiv.org/abs/1103.1787}{arXiv:1103.1787}.
 

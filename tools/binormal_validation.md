@@ -84,7 +84,7 @@ for comparison.
 
 ROCFIT gives an exact fit with infinite parameters for degenerate
 datasets and “does not compute diagnostic accuracy in such situations”
-(D&B p. 907); D&B report its means on the non-degenerate datasets only.
+(D&B p. 907); D&B report its means on the non-degenerate datasets separately.
 pROC refuses the same data with an error (a single point, or points all
 on one horizontal or vertical binormal curve), so its means are taken
 over the datasets it fits.
@@ -326,7 +326,7 @@ the area, the TPFs and the partial areas agree with ROCFIT’s on its
 non-degenerate datasets within 1.6 SE (counting the simulation error of
 both, and the rounding of the published means). With so few cases both
 overestimate $a$ and $b$ and slightly underestimate the area. The RMSEs
-of $a$, $b$ and the area are within 6% of ROCFIT’s.
+of $a$, $b$ and the area are within 7% of ROCFIT’s.
 
 **Large datasets.** The means and RMSEs agree with ROCFIT’s.
 
@@ -335,7 +335,7 @@ to 800 cases, and the means are within 0.7% of LABROC4’s, but pROC’s are
 higher from 400 cases on (by 2.9 to 3.6 SE). With 1000 cases, LABROC4’s
 mean is 2% lower and its SD twice as large. MH&S give no reason for
 either, and these datasets are far from the 400 runs above which LABROC4
-would use LABROC5 and its 20 categories (p. 1039; at most 344 runs
+would use LABROC5 and its 20 categories (pp. 1039–1040; at most 344 runs
 here). Table II only matches 90% of cases, where the means are within
 2.3 SE; they are 10% to 11% lower than LABROC4’s with 10% of cases, as
 the caption says. So the 1:9 data of MH&S appear to have 9 cases per

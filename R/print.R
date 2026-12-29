@@ -62,7 +62,8 @@ print.smooth.roc <- function(x, digits = max(3, getOption("digits") - 3), call =
 
 # The hook of a binormal curve with an AUC above 0.5, if it is evident:
 # "Empirically, this occurs if d_a <~ 6 |c|" (Metz and Pan 1999, p. 16), with
-# d_a = a sqrt(2 / (1 + b^2)) and c = (b - 1) / (b + 1).
+# d_a = a sqrt(2 / (1 + b^2)) and c = (b - 1) / (b + 1). Their approximate
+# rule is taken as the cut d_a <= 6 |c|.
 # The curve crosses the chance line where a + b z = z, at FPF = pnorm(z): it
 # is below at higher FPF if b < 1, and at lower FPF if b > 1.
 print_hook <- function(a, b, percent, digits) {
