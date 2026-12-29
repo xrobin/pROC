@@ -370,8 +370,8 @@ binormal_no_ls <- function(df) {
 # standard deviations (1/b_x, 1/b_y) and correlation parameter" rho[2] (Z&C
 # p. 2220). Each curve alone follows the model of binormal_probs.
 # The parameters are theta = c(a1, b1, a2, b2, rho, t, u), with t and u the
-# cut-points of the categories of the two curves
-# (binormal_paired_observations).
+# cut-points of the categories of the two curves (binormal_categories: the
+# truth-state runs of MHR p. 113).
 # Partially paired data (MHR p. 112): the observations of only one curve
 # follow its univariate binormal model, the margin of the bivariate one
 # (p_i. = sum_j p_ij, Eq. 2), and the log-likelihood adds their terms to
@@ -651,28 +651,20 @@ binormal_paired_scoring <- function(theta, data) {
 
 # The observations of two paired curves roc1 and roc2, a row per patient
 # (the controls, then the cases of 'pairing', roc_utils_pair), and for each
-# curve its predictor, its categories (NA for the observations it lacks)
-# and their cut-points in the fit of the curve alone (fit1 and fit2).
-# The likelihood is that of the "ordinal results on a discrete scale with I
-# categories" of each modality (MHR p. 111), and the "truth-state runs" are
-# the "categorization of continuous data" (p. 113): the levels of an ordered
-# predictor are not merged into runs, which would pool cells of the other
-# predictor. Their cut-points are those of the fit of the curve to its
-# levels (the ROCFIT estimates of MHR p. 119).
-binormal_paired_observations <- function(roc1, roc2, fit1, fit2, pairing) {
-  observations <- function(roc, fit, k) {
-    ordinal <- is.ordered(roc$controls)
-    categories <- binormal_categories(roc, runs = !ordinal)
+# curve its predictor and its categories (binormal_categories), NA for the
+# observations it lacks.
+binormal_paired_observations <- function(roc1, roc2, pairing) {
+  observations <- function(roc, k) {
+    category <- binormal_categories(roc)$category
     controls <- pairing$controls[, k]
     cases <- pairing$cases[, k]
     list(
       x = c(as.numeric(roc$controls)[controls], as.numeric(roc$cases)[cases]),
-      category = c(categories$category$controls[controls], categories$category$cases[cases]),
-      cutpoints = if (ordinal) binormal_fit(categories$controls, categories$cases, c(a = fit$a, b = fit$b))$cutpoints else fit$cutpoints
+      category = c(category$controls[controls], category$cases[cases])
     )
   }
   list(
-    roc1 = observations(roc1, fit1, 1), roc2 = observations(roc2, fit2, 2),
+    roc1 = observations(roc1, 1), roc2 = observations(roc2, 2),
     case = rep(c(FALSE, TRUE), c(nrow(pairing$controls), nrow(pairing$cases)))
   )
 }
@@ -692,11 +684,11 @@ binormal_paired_observations <- function(roc1, roc2, fit1, fit2, pairing) {
 # covariance matrix is NA.
 # warn: FALSE to fit again what a caller already fitted, and warned about.
 binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
-  observations <- binormal_paired_observations(roc1, roc2, fit1, fit2, pairing)
+  observations <- binormal_paired_observations(roc1, roc2, pairing)
   category1 <- observations$roc1$category
   category2 <- observations$roc2$category
-  I <- length(observations$roc1$cutpoints) + 1
-  J <- length(observations$roc2$cutpoints) + 1
+  I <- length(fit1$cutpoints) + 1
+  J <- length(fit2$cutpoints) + 1
   paired <- !is.na(category1) & !is.na(category2)
   groups <- list(controls = paired & !observations$case, cases = paired & observations$case)
   data <- lapply(groups, function(group) {
@@ -716,7 +708,7 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   rho <- vapply(groups, function(group) {
     binormal_cor(observations$roc1$x[group], observations$roc2$x[group]) * ifelse(roc1$direction == roc2$direction, 1, -1)
   }, numeric(1))
-  start <- unname(c(fit1$a, fit1$b, fit2$a, fit2$b, rho, observations$roc1$cutpoints, observations$roc2$cutpoints))
+  start <- unname(c(fit1$a, fit1$b, fit2$a, fit2$b, rho, fit1$cutpoints, fit2$cutpoints))
   undefined <- anyNA(binormal_vcov(fit1, warn)) || anyNA(binormal_vcov(fit2, warn))
   fit <- if (undefined) list(theta = start, logLik = NA_real_, converged = TRUE) else binormal_paired_scoring(start, data)
   if (!fit$converged) {
@@ -830,8 +822,8 @@ smooth_roc_proper <- function(roc, n) {
 # Interpreting them as categorical data "allows maximum likelihood
 # estimation of an ROC curve" (MH&S Appendix, pp. 1049-1051). From the
 # least to the most "positive" category. 'category' is that of each control
-# and case. runs: FALSE for a category per value (binormal_paired_observations).
-binormal_categories <- function(roc, runs = TRUE) {
+# and case.
+binormal_categories <- function(roc) {
   # the predictor, increasing with the cases
   scores <- function(x) {
     if (is.ordered(x)) {
@@ -846,7 +838,7 @@ binormal_categories <- function(roc, runs = TRUE) {
   l <- tabulate(match(cases, values), length(values))
   # 0: tied controls and cases, 1: controls only, 2: cases only
   state <- ifelse(k > 0 & l > 0, 0L, ifelse(k > 0, 1L, 2L))
-  run <- if (runs) cumsum(c(TRUE, state[-1] != state[-length(state)] | state[-1] == 0L)) else seq_along(values)
+  run <- cumsum(c(TRUE, state[-1] != state[-length(state)] | state[-1] == 0L))
   list(
     controls = as.vector(rowsum(k, run)), cases = as.vector(rowsum(l, run)),
     category = list(controls = run[match(controls, values)], cases = run[match(cases, values)]),

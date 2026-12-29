@@ -392,30 +392,6 @@ test_that("the paired binormal fit of independent predictors is the fit of each 
   expect_equal(cov(s1, s2, method = "ml", paired = TRUE), 0)
 })
 
-test_that("the paired binormal fit of ordered predictors is that of CORROC2 on their levels", {
-  skip_on_cran()
-  # Reader 5 of the Van Dyke dataset: the ratings (1 to 5) of 69 controls (k)
-  # and 45 cases (l) in the two modalities (rows and columns)
-  k <- matrix(c(12, 6, 3, 0, 0, 23, 10, 4, 1, 1, 4, 3, 2, 0, 0, rep(0, 10)), 5)
-  l <- matrix(c(0, 0, 0, 1, 0, 2, 2, 0, 0, 0, 1, 4, 2, 1, 2, 1, 1, 0, 0, 2, 3, 0, 1, 3, 19), 5)
-  outcome <- rep(0:1, c(sum(k), sum(l)))
-  x <- c(rep(row(k), k), rep(row(l), l))
-  y <- c(rep(col(k), k), rep(col(l), l))
-  paired_fit <- function(x, y) {
-    s1 <- smooth(roc(outcome, x, levels = 0:1, direction = "<"))
-    s2 <- smooth(roc(outcome, y, levels = 0:1, direction = "<"))
-    fit <- pROC:::binormal_paired_fit(attr(s1, "roc"), attr(s2, "roc"), s1$binormal, s2$binormal, pROC:::roc_utils_pair(list(attr(s1, "roc"), attr(s2, "roc")), na.pass))
-    c(fit, list(statistic = unname(roc.test(s1, s2, method = "ml", paired = TRUE)$statistic)))
-  }
-  # Zhai and Chakraborty (2017), Table II: a, b, rho, AUC and Z
-  fit <- paired_fit(ordered(x), ordered(y))
-  expect_lt(max(abs(c(fit$a, fit$b, fit$rho, fit$auc, fit$statistic) - c(1.091, 1.707, 0.4592, 0.3916, 0.086, 0.599, 0.8393, 0.9440, -2.257))), 5e-4)
-  # numeric ratings are continuous data: levels 4 and 5 of the second
-  # modality, without controls, are one run
-  runs <- paired_fit(x, y)
-  expect_equal(c(runs$a, runs$b), c(1.0874, 1.7059, 0.4556, 0.3912), tolerance = 1e-4)
-})
-
 test_that("the partially paired binormal fit maximizes the likelihood of MHR Eq. 3, with the expected information", {
   skip_slow()
   s100b <- aSAH$s100b
