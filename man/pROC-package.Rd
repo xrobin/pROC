@@ -151,8 +151,11 @@ aSAH \%>\%
   with \code{boot.stratified}. In stratified bootstrap (the default), each replicate
   contains the same number of cases and controls as the original
   sample. This is the two-sample bootstrap described by Efron and Tibshirani
-  (1993, section 8.3): cases and controls are treated as two independent
-  samples, and each is resampled separately with its original size.
+  (1993, section 8.3) and Davison and Hinkley (1997, section 3.2): cases and
+  controls are treated as two independent samples, and each is resampled
+  separately with its original size. The empirical distribution of each group
+  estimates its own population, so resampling within each group reproduces
+  the sampling process.
   This reflects studies where the numbers of cases and controls are fixed by
   design, such as case-control studies, and is consistent with the DeLong
   method, whose variance is also conditional on the group sizes.
@@ -165,9 +168,9 @@ aSAH \%>\%
   unbalanced), as non-stratified replicates may then contain few or no
   cases or controls.
 
-  The number of bootstrap replicates is controlled by \code{boot.n}. Higher numbers will give a more precise estimate of the significance tests and confidence intervals
-  but take more time to compute. 2000 is recommended by Carpenter and Bithell (2000) for confidence intervals. In our experience this is sufficient for a good estimation of the 
-  first significant digit only, so we recommend the use of 10000 bootstrap replicates to obtain a good estimate of the second significant digit whenever possible.
+  The number of bootstrap replicates is controlled by \code{boot.n}. Higher numbers give more reproducible significance tests and confidence intervals,
+  but take more time to compute. The default of 2000 is sufficient to explore the data. We recommend at least 10000 replicates for the results you report,
+  especially if a p-value is close to the significance level. See \code{vignette("FAQ", package = "pROC")} for the precision to expect.
 
 	\subsection{Speed}{
 	  Bootstrap is the slow way to quantify uncertainty, because it recomputes
@@ -250,6 +253,10 @@ Maintainer: Xavier Robin <pROC-cran@xavamail.net>
   when, which, what? A practical guide for medical statisticians''.
   \emph{Statistics in Medicine} \bold{19}, 1141--1164.
   DOI: \doi{10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F}.
+
+  Anthony C. Davison and David V. Hinkley (1997) \emph{Bootstrap Methods and
+  their Application}. Cambridge University Press, Cambridge.
+  DOI: \doi{10.1017/CBO9780511802843}.
 
   Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
   ``Comparing the areas under two or more correlated receiver operating
