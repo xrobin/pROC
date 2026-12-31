@@ -80,7 +80,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   }
   # The asymptotic intervals are those of rates of empirical curves of a
   # numeric predictor.
-  asymptotic <- isTRUE(pmatch(method, "asymptotic") == 1)
+  asymptotic <- isTRUE(method == "asymptotic")
   rates <- parm$points && parm$of %in% c("se", "sp")
   smoothed <- inherits(curve, "smooth.roc")
   if (asymptotic) {
@@ -94,12 +94,9 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   }
   if (rates && !asymptotic) {
     method <- ci_rates_method(curve, parm$of, method, sys.call(), asymptotic = !smoothed)
-    if (!is.null(scale)) {
-      warning(if (method == "ml") {
-        sprintf("'scale' is ignored with the ML method for the confidence intervals of '%s'.", parm$of)
-      } else {
-        "'scale' is ignored with the bootstrap method."
-      })
+    roc_utils_warn_scale_bootstrap(method, !is.null(scale), sys.call())
+    if (method == "ml" && !is.null(scale)) {
+      warning(sprintf("'scale' is ignored with the ML method for the confidence intervals of '%s'.", parm$of))
     }
   } else if (parm$points && !rates && !is.null(method) && is.null(binomial) && method != "bootstrap") {
     stop(sprintf(

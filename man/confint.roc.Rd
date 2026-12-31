@@ -326,7 +326,8 @@
   narrow, with a coverage below \code{level}, mostly near the ends of the
   curve, when the log-likelihood is flat in one direction (where
   \code{\link[=vcov.smooth.roc]{vcov}} is \code{NA}): the variance in that
-  direction is left out.
+  direction is left out. The bounds are \code{NA} for a curve through a
+  single point.
 
   With \code{method="clopper.pearson"} or \code{"wilson"}, the intervals
   of \dQuote{thresholds}, and of \dQuote{coords} at thresholds
