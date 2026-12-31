@@ -393,7 +393,9 @@ binormal_gauss_legendre <- function(n) {
 # with rho = sin(angle):
 # F(h, k; rho) = pnorm(h) pnorm(k) + 1 / (2 pi) integral from 0 to asin(rho)
 #   of exp(-(h^2 + k^2 - 2 h k sin(angle)) / (2 cos(angle)^2)) d angle.
-# 64 nodes compute it to machine precision for |rho| up to 0.999.
+# 64 nodes compute it to machine precision for |rho| up to 0.999, and
+# within 1e-10 at the largest correlation of the fit
+# (binormal_paired_max_cor).
 binormal_pbivnorm <- function(h, k, rho) {
   quadrature <- binormal_gauss_legendre(64)
   hk <- outer(h, k)
@@ -598,6 +600,10 @@ binormal_information <- function(d) {
   info
 }
 
+# Largest absolute value of the correlations of the paired fit
+# (binormal_paired_fit)
+binormal_paired_max_cor <- 0.9999
+
 # Maximize from theta by the method of scoring (MHR p. 119), with the step
 # halved until the log-likelihood does not decrease (their damped method),
 # until a full step gains (score . step) no more than the rounding slack
@@ -605,17 +611,19 @@ binormal_information <- function(d) {
 # predictors the expected information differs from the curvature of the
 # log-likelihood and the method of scoring stalls close to the maximum:
 # BFGS steps finish.
-binormal_paired_scoring <- function(theta, data) {
+# fixed: the positions in theta of the parameters that keep their value.
+binormal_paired_scoring <- function(theta, data, fixed = integer(0)) {
+  free <- setdiff(seq_along(theta), fixed)
   ll <- binormal_paired_loglik(theta, data)
   tolerance <- tolerance_loglik * max(1, abs(ll))
   # the step information^-1 score and its gain; NULL if it fails
   scoring_step <- function(theta) {
     d <- binormal_paired_derivatives(theta, data)
-    step <- tryCatch(solve(d$info, d$score), error = function(e) NULL)
+    step <- tryCatch(solve(d$info[free, free], d$score[free]), error = function(e) NULL)
     if (is.null(step) || !all(is.finite(step))) {
       return(NULL)
     }
-    list(step = step, gain = sum(d$score * step))
+    list(step = replace(numeric(length(theta)), free, step), gain = sum(d$score[free] * step))
   }
   for (iteration in 1:50) {
     st <- scoring_step(theta)
@@ -639,11 +647,11 @@ binormal_paired_scoring <- function(theta, data) {
     }
   }
   if (is.finite(ll)) {
-    bfgs <- optim(theta, function(theta) -binormal_paired_loglik(theta, data),
-      function(theta) -binormal_paired_derivatives(theta, data)$score,
+    bfgs <- optim(theta[free], function(par) -binormal_paired_loglik(replace(theta, free, par), data),
+      function(par) -binormal_paired_derivatives(replace(theta, free, par), data)$score[free],
       method = "BFGS", control = list(reltol = tolerance_bfgs_paired, maxit = 1000)
     )
-    theta <- bfgs$par
+    theta[free] <- bfgs$par
     ll <- -bfgs$value
     st <- scoring_step(theta)
   }
@@ -711,7 +719,30 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   }, numeric(1))
   start <- unname(c(fit1$a, fit1$b, fit2$a, fit2$b, rho, fit1$cutpoints, fit2$cutpoints))
   undefined <- anyNA(binormal_vcov(fit1, warn)) || anyNA(binormal_vcov(fit2, warn))
-  fit <- if (undefined) list(theta = start, logLik = NA_real_, converged = TRUE) else binormal_paired_scoring(start, data)
+  # the positions in theta of the correlations at their bound
+  bound <- integer(0)
+  if (undefined) {
+    fit <- list(theta = start, logLik = NA_real_, converged = TRUE)
+  } else {
+    fit <- binormal_paired_scoring(start, data)
+    # Controls or cases that no pair of patients orders differently in the
+    # two curves have no maximum below a correlation of 1 (above -1 if all
+    # pairs do): the fit is that with their correlation at the bound of
+    # CORROC2 and CLABROC (IF (RHO.GT.0.9999) RHO=0.9999), where the other
+    # estimates are close to their limit.
+    while (length(beyond <- 4 + which(abs(fit$theta[5:6]) > binormal_paired_max_cor)) > 0) {
+      bound <- c(bound, beyond)
+      fit$theta[beyond] <- sign(fit$theta[beyond]) * binormal_paired_max_cor
+      fit <- binormal_paired_scoring(fit$theta, data, fixed = bound)
+    }
+    if (warn && length(bound) > 0) {
+      bound <- sort(bound)
+      warning(sprintf(
+        "The paired binormal fit is at its limit, with a correlation of %s.",
+        paste0(fit$theta[bound], " (", names(groups)[bound - 4], ")", collapse = " and ")
+      ), call. = FALSE)
+    }
+  }
   if (!fit$converged) {
     stop("The paired binormal fit did not converge. Use method=\"bootstrap\" instead.", call. = FALSE)
   }
@@ -729,7 +760,10 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   if (undefined) {
     vcov.auc <- matrix(NA_real_, 2, 2)
   } else {
-    vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
+    # of the parameters that are estimated: a correlation at its bound is
+    # not
+    free <- setdiff(seq_along(fit$theta), bound)
+    vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info[free, free])[1:4, 1:4]
     gradient <- cbind(
       c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
       c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
