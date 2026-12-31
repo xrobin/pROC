@@ -76,6 +76,10 @@ test_that("power.roc.test with method = 'hanley.mcneil.exp' gives Table III", {
   expect_equal(power$ncases, n)
   expect_equal(power$ncontrols, n)
   expect_equal(floor(n), 176)
+  # From the expected AUCs alone
+  power <- power.roc.test(auc1 = 0.825, auc2 = 0.9, method = "hanley.mcneil.exp", power = 0.8, alternative = "one.sided")
+  expect_equal(power$ncases, n)
+  expect_equal(power$ncontrols, n)
 })
 
 test_that("power.roc.test of one AUC with method = 'hanley.mcneil.exp'", {
