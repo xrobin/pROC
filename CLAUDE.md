@@ -95,7 +95,8 @@ testthat edition with helpers in `tests/testthat/helper-*.R`:
   - no mocking of foreign classes or of `interactive()`;
   - no `recordPlot` internals;
   - restore any global state a test changes (e.g. `RNGkind`, via `on.exit`);
-  - never use a random seed such as `sample.int()`; for seeds, see below.
+  - never use a random seed such as `sample.int()`; for seeds, see below;
+  - match only pROC's own messages in `expect_error()`/`expect_warning()`: R translates its own (e.g. "NaNs produced", "matched by multiple actual arguments"), so expect those without a pattern.
 
 ### Bootstrap tests
 
