@@ -65,6 +65,74 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
   return(ci)
 }
 
+# The asymptotic CI of ci_rates() on an empirical curve of a numeric
+# predictor without observation weights, for confint: a normal interval of
+# the rate, on the scale 'scale' (roc_utils_auc_ci), with the variance of
+# Pepe MS (2003) The Statistical Evaluation of Medical Tests for
+# Classification and Prediction, Oxford University Press, pp. 100-101:
+# - "se": the sensitivity ROC(t) at a fixed false positive rate t, Eq. 5.2,
+#   ROC(t) (1 - ROC(t)) / n_cases + LR^2 t (1 - t) / n_controls;
+# - "sp": the specificity at a fixed sensitivity, Eq. 5.3, the same with the
+#   classes exchanged, hence with 1 / LR.
+# LR is the likelihood ratio at the threshold c* of that fixed rate in the
+# class it is fixed in, the quantile of that class; the first term is the
+# binomial variance at a fixed threshold, and the second that of estimating
+# the threshold. LR is estimated with kernel densities of the two classes
+# (p. 101) on the scale of the predictor, as Pepe's Stata program emroc.ado
+# does (roc_utils_kernel_density): the CI changes with a monotone
+# transformation of the predictor, unlike the curve. Where the rate is fixed
+# at 0 or 1 the threshold is beyond the data and the second term is null.
+# Errors name 'call', the call of the caller.
+ci_rates_asymptotic <- function(curve, of, at, conf.level, scale, sides, call = sys.call(-1)) {
+  force(call)
+  scale <- match.arg(scale, c("auc", "logit"))
+  one <- if (curve$percent) 100 else 1
+  points <- if (of == "se") "specificities" else "sensitivities"
+  if (!is.numeric(at) || length(at) == 0 || any(at < 0 | at > one, na.rm = TRUE)) {
+    stop(simpleError(sprintf("'%s' must be numbers within the interval [0,%s].", points, one), call))
+  }
+  if (of == "se") {
+    rate <- coords(curve, x = at, input = "specificity", ret = "sensitivity")[, 1] / one
+    fixed <- curve$controls
+    varying <- curve$cases
+    # the controls are below the threshold of a specificity, unless reversed
+    lower <- curve$direction == "<"
+  } else {
+    rate <- coords(curve, x = at, input = "sensitivity", ret = "specificity")[, 1] / one
+    fixed <- curve$cases
+    varying <- curve$controls
+    lower <- curve$direction == ">"
+  }
+  at.fraction <- at / one
+  threshold <- quantile(fixed, if (lower) at.fraction else 1 - at.fraction, names = FALSE)
+  # the slope of the rate against the fixed one: LR for "se", 1 / LR for "sp"
+  slope <- roc_utils_kernel_density(varying, threshold) / roc_utils_kernel_density(fixed, threshold)
+  threshold.variance <- at.fraction * (1 - at.fraction) / length(fixed)
+  variance <- rate * (1 - rate) / length(varying) + ifelse(threshold.variance == 0, 0, slope^2 * threshold.variance)
+
+  ci <- t(mapply(roc_utils_auc_ci, rate, sqrt(variance), MoreArgs = list(conf.level = conf.level, scale = scale, sides = sides))) * one
+  rownames(ci) <- paste(at, ifelse(curve$percent, "%", ""), sep = "")
+
+  attr(ci, "conf.level") <- conf.level
+  attr(ci, "sides") <- sides
+  attr(ci, "method") <- "asymptotic"
+  attr(ci, "scale") <- scale
+  attr(ci, points) <- at
+  attr(ci, "roc") <- roc_utils_bare_curve(curve)
+  ci
+}
+
+# The Gaussian kernel density estimate of the observations 'x' at 'at', with
+# the bandwidth bw.nrd0(x) of density(). NA with fewer than 2 observations,
+# which have no bandwidth.
+roc_utils_kernel_density <- function(x, at) {
+  if (length(x) < 2) {
+    return(rep(NA_real_, length(at)))
+  }
+  bw <- bw.nrd0(x)
+  vapply(at, function(value) mean(dnorm(value, x, bw)), numeric(1))
+}
+
 # The CI of the specificities and sensitivities at 'thresholds' of an
 # empirical curve, for ci.thresholds and confint. 'auc' is the AUC whose
 # partial range the special thresholds ("best", ...) are searched in, or NULL
