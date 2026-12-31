@@ -1351,6 +1351,25 @@ binormal_singular <- function(info, tolerance = tolerance_singular) {
   values[2] <= tolerance * values[1]
 }
 
+# The normal deviates of the sensitivities of binormal curves (parameters a
+# and b) at the fixed specificity x (at = "specificity"): a + b z with
+# z = qnorm(1 - x), McNeil and Hanley (1984) Eq. 2 (p. 140; their Z are
+# upper-tail deviates, of the opposite sign). Or of their specificities at
+# the fixed sensitivity x (at = "sensitivity"): (a - t) / b with
+# t = qnorm(x), the line of the curve with parameters (a / b, 1 / b) of Ma
+# and Hall (1993) Eq. 8' (p. 194). With their derivatives with respect to a
+# and b (one row per curve), which give their variances from those of a and
+# b: McNeil and Hanley's Eq. 3, and the matrix of Ma and Hall under Eq. 8'.
+binormal_deviate <- function(a, b, at, x) {
+  if (at == "specificity") {
+    z <- qnorm(1 - x)
+    list(deviate = a + b * z, gradient = cbind(rep(1, length(a)), z))
+  } else {
+    deviate <- (a - qnorm(x)) / b
+    list(deviate = deviate, gradient = cbind(1, -deviate) / b)
+  }
+}
+
 roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
 
 # The parameters of a curve smoothed by maximum likelihood, for vcov and

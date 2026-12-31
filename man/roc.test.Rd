@@ -25,7 +25,8 @@
   more unpaired, binormal curves have the same parameters. The sensitivity and specificity
   methods test if the sensitivity (respectively specificity) of two ROC
   curves are different at the given level of specificity (respectively
-  sensitivity).
+  sensitivity), as does the ML method of two binormal curves when a
+  \code{specificity} or \code{sensitivity} is given.
 }
 \usage{
 # roc.test(...)
@@ -128,7 +129,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   }
   \item{sensitivity, specificity}{if \code{method="sensitivity"} or
     \code{method="specificity"}, the respective level where the test
-    must be assessed as a numeric of length 1. }
+    must be assessed as a numeric of length 1. With \code{method="ml"},
+    giving one of them tests the two curves at that level instead of
+    their AUC. On the scale of the curves (\code{percent}). }
   \item{alternative}{specifies the alternative hypothesis. Either of
     \dQuote{two.sided}, \dQuote{less}, \dQuote{greater} or
     \dQuote{equivalence} (see the \dQuote{Non-inferiority and
@@ -144,8 +147,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     With \code{alternative="equivalence"}, the lower and upper
     equivalence bounds, or a single value \eqn{\delta}{delta} for the bounds
     \eqn{-|\delta|}{-|delta|} and \eqn{|\delta|}{|delta|}. Not available with
-    \code{method="venkatraman"} and \code{"metz.kronman"}, and with
-    several contrasts.
+    \code{method="venkatraman"} and \code{"metz.kronman"}, with
+    \code{method="ml"} at a given \code{sensitivity} or
+    \code{specificity}, and with several contrasts.
   }
   \item{paired}{a logical indicating whether you want a paired roc.test.
     If \code{NULL}, the paired status will be auto-detected by \code{\link{are.paired}}.
@@ -236,7 +240,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \dQuote{ml}, \dQuote{hanley.mcneil} and \dQuote{hanley.mcneil.exp}
   methods test the AUC, \dQuote{venkatraman} and
   \dQuote{metz.kronman} the ROC curves themselves, and
-  \dQuote{sensitivity} and \dQuote{specificity} one point of the curves
+  \dQuote{sensitivity} and \dQuote{specificity} one point of the curves,
+  as \dQuote{ml} when \code{sensitivity} or \code{specificity} is given
   (see the \dQuote{Computation details} section below). Only the first
   six and \dQuote{metz.kronman} are available for one curve, and only
   the first four and \dQuote{metz.kronman} for a list of curves.
@@ -260,7 +265,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \dQuote{unbiased} does not support partially paired curves (but by
   default compares the patients in every curve), and \dQuote{ml} only supports the full AUC of
   binormal or proper smoothed curves if they are unpaired, and of two
-  binormal smoothed curves if they are paired. \dQuote{metz.kronman} only
+  binormal smoothed curves if they are paired; at a given
+  \code{sensitivity} or \code{specificity}, it only supports two
+  binormal smoothed curves. \dQuote{metz.kronman} only
   supports curves smoothed with \code{method="binormal"}, unpaired if
   there are more than two. \dQuote{hanley.mcneil} and
   \dQuote{hanley.mcneil.exp} only support the full AUC of unpaired
@@ -611,6 +618,34 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   The \code{method="sensitivity"} is very similar, but assesses if the specificity of
   the ROC curves are different at the level of sensitivity given by the
   \code{sensitivity} argument.
+
+  With \code{method="ml"} and a \code{specificity}, the sensitivities
+  of two curves smoothed with \code{method="binormal"} are compared at
+  that specificity on the scale of normal deviates, where their
+  distribution is more symmetric (McNeil and Hanley, 1984, p. 141).
+  With \var{a} and \var{b} the binormal parameters of a curve (see
+  \code{\link[=smooth.roc]{smooth}}) and \eqn{z = \Phi^{-1}(1 -
+  specificity)}{z = qnorm(1 - specificity)}, the deviate of its
+  sensitivity is \eqn{u = a + b z}, with variance
+  \eqn{V = var(a) + z^2 var(b) + 2 z cov(a, b)} (their Eqs. 2--3, whose
+  deviates have the opposite sign). The statistic
+  \deqn{
+    Z=\frac{u^r - u^s}{\sqrt{V^r + V^s - 2 C^{rs}}}
+  }{
+    Z=(u^r - u^s) / sqrt(V^r + V^s - 2 C^rs)
+  }
+  is compared to the normal distribution (their Eqs. 4--5). The
+  covariance \eqn{C^{rs}}{C^rs} of the two deviates is 0 for unpaired
+  curves. For paired curves, the parameters, their variances and their
+  covariances between the curves are those of the bivariate binormal
+  fit described above, as in the CORROC2 program of Metz. With a
+  \code{sensitivity}, the specificities are compared in the same way
+  on their deviates \eqn{(a - \Phi^{-1}(sensitivity)) / b}{(a -
+  qnorm(sensitivity)) / b}, whose variances (Ma and Hall, 1993, p. 194)
+  and covariance derive from those of the parameters by the delta
+  method. \code{estimate} holds the sensitivities (or specificities) of
+  the fit. The test is not that of their difference on its own scale:
+  no \code{conf.int} is returned, and \code{mu} is not available.
 }
 
 \section{Warnings}{
@@ -653,7 +688,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   }
   \item{conf.int}{the confidence interval of the difference or contrast tested,
     or of the AUC of one curve
-    (not returned with \code{method="venkatraman"} or \code{"metz.kronman"}, or with several contrasts). Has an attribute \code{conf.level} specifying the level of the test.
+    (not returned with \code{method="venkatraman"} or \code{"metz.kronman"}, with \code{method="ml"} at a
+    given \code{sensitivity} or \code{specificity}, or with several contrasts). Has an attribute \code{conf.level} specifying the level of the test.
     Two-sided with \code{alternative="equivalence"}.}
   \item{alternative}{the alternative hypothesis.}
   \item{method}{a character string describing the test, such as
@@ -672,9 +708,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \code{method="metz.kronman"}.}
   \item{estimate}{the AUC of the ROC curve or curves (with two paired curves,
     the curves rebuilt on the observations complete in both, see
-    Details), or the specificities (\code{method="sensitivity"}) or
-    sensitivities (\code{method="specificity"}) of the two curves at
-    the given value, or the binormal parameters \var{a} and \var{b} of
+    Details), or the specificities (at a given \code{sensitivity}) or
+    sensitivities (at a given \code{specificity}) of the two curves, or the binormal parameters \var{a} and \var{b} of
     the curves (\code{method="metz.kronman"}). Not returned with \code{method="venkatraman"}.}
   \item{data.name}{the names of the data that was used.}
   \item{roc1, roc2}{the ROC curve that was tested (\code{roc1} only),
@@ -732,6 +767,15 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   equivalence and non-inferiority for diagnostic accuracy based on the
   paired areas under ROC curves''. \emph{Statistics in Medicine}
   \bold{25}, 1219--1238. DOI: \doi{10.1002/sim.2358}.
+
+  Guangqin Ma and W. J. Hall (1993) ``Confidence bands for receiver
+  operating characteristic curves''. \emph{Medical Decision Making}
+  \bold{13}, 191--197. DOI: \doi{10.1177/0272989X9301300304}.
+
+  Barbara J. McNeil and James A. Hanley (1984) ``Statistical approaches
+  to the analysis of receiver operating characteristic (ROC) curves''.
+  \emph{Medical Decision Making} \bold{4}, 137--150.
+  DOI: \doi{10.1177/0272989X8400400203}.
 
   Charles E. Metz and Helen B. Kronman (1980) ``Statistical significance
   tests for binormal ROC curves''. \emph{Journal of Mathematical
@@ -859,6 +903,8 @@ roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
 # Two paired binormal smoothed curves: ML method
 roc.test(smooth(roc1), smooth(roc2))
 roc.test(smooth(roc1), smooth(roc2), method = "metz.kronman")
+# Do they have the same sensitivity at 90\% specificity?
+roc.test(smooth(roc1), smooth(roc2), method = "ml", specificity = 0.9)
 
 # Other smoothed curves are bootstrapped, and smoothing is redone at each
 # replicate
