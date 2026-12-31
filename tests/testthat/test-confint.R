@@ -778,3 +778,82 @@ test_that("errors of confint name the call of confint", {
     "No coordinates found"
   )
 })
+
+test_that("ML confint of the se and sp of a proper curve matches ROC-kit", {
+  skip_if_not_installed("mvtnorm")
+  # ROC-kit (roc.jar, libroc 1.0.3, 2011) on the same data: standard errors of
+  # TPF at the FPF 0.05, 0.1, 0.2, 0.5, 0.8 (rocVarFpfFindTpfProproc) and of
+  # FPF at the TPF 0.05, 0.2, 0.5, 0.8, 0.95 (rocVarTpfFindFpfProproc)
+  sp <- 1 - c(0.05, 0.1, 0.2, 0.5, 0.8)
+  se <- c(0.05, 0.2, 0.5, 0.8, 0.95)
+  # singular information (s100b) and not
+  expected <- list(
+    s100b = list(
+      tpf = c(0.0821369688, 0.0771417695, 0.0667790827, 0.0395336305, 0.0154355583),
+      fpf = c(3.73907415e-05, 0.00628588348, 0.0662201587, 0.0666772998, 0.0192137535)
+    ),
+    ndka = list(
+      tpf = c(0.0573072871, 0.0686428144, 0.0759830900, 0.0750326829, 0.0529618806),
+      fpf = c(0.0127084543, 0.0440665772, 0.0791908936, 0.0877242308, 0.0410858029)
+    )
+  )
+  # the standard error of the rate, by the delta method, and the point
+  check <- function(x, rate, sd) {
+    z <- cbind(qnorm(x$lower), qnorm(x$upper))
+    expect_equal(rowMeans(z), qnorm(rate), tolerance = 1e-4)
+    expect_equal((z[, 2] - z[, 1]) / (2 * qnorm(0.95)) * dnorm(qnorm(rate)), sd, tolerance = 1e-4)
+  }
+  curves <- list(s100b = proper.s100b, ndka = proper.ndka)
+  for (marker in names(curves)) {
+    s <- curves[[marker]]
+    x <- confint(s, "se", 0.9, specificities = sp)
+    expect_identical(attr(x, "method"), "ml")
+    v <- pROC:::proper_binormal_invert(pROC:::proper_binormal_fpf, 1 - sp, s$proper$da, s$proper$c)
+    check(x, pROC:::proper_binormal_tpf(v, s$proper$da, s$proper$c), expected[[marker]]$tpf)
+    x <- confint(s, "sp", 0.9, sensitivities = se)
+    v <- pROC:::proper_binormal_invert(pROC:::proper_binormal_tpf, se, s$proper$da, s$proper$c)
+    check(x, 1 - pROC:::proper_binormal_fpf(v, s$proper$da, s$proper$c), expected[[marker]]$fpf)
+  }
+})
+
+test_that("ML confint of the se and sp of proper curves without a regular fit", {
+  skip_on_cran()
+  skip_if_not_installed("mvtnorm")
+  at <- c(0, 0.5, NA, 1)
+  # a single point: no variance, but the ends of the curve
+  expect_warning(s <- smooth(roc(controls = c(1, 1, 1, 2, 2), cases = c(1, 2, 2, 2, 2), quiet = TRUE), method = "proper"), "single point")
+  for (parm in c("se", "sp")) {
+    expect_warning(
+      x <- confint(s, parm, specificities = at, sensitivities = at),
+      "The ML variance of a proper curve through a single point is undefined.",
+      fixed = TRUE
+    )
+    expect_identical(x$lower, c(1, NA, NA, 0))
+    expect_identical(x$upper, c(1, NA, NA, 0))
+  }
+  # perfect performance: the curve has no variance
+  expect_warning(s <- smooth(roc(controls = 1:3, cases = 4:6, quiet = TRUE), method = "proper"), "Perfect performance")
+  expect_warning(x <- confint(s, "se", specificities = at), "AUC == 1", fixed = TRUE)
+  expect_identical(x$lower, c(1, 1, NA, 1))
+  expect_identical(x$upper, c(1, 1, NA, 1))
+  # the chance line
+  s <- smooth(roc(rep(0:1, each = 20), rep(rep(1:4, each = 5), 2), quiet = TRUE), method = "proper")
+  expect_warning(x <- confint(s, "se", specificities = 0.4), "The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading.", fixed = TRUE)
+  expect_true(x$lower < 0.6 && x$upper > 0.6)
+})
+
+test_that("the variance of the points of proper curves is computed up to the ends", {
+  skip_on_cran()
+  skip_if_not_installed("mvtnorm")
+  fpf <- c(1e-4, 0.05, 0.5, 0.95, 0.9999)
+  z <- function(da, c) pROC:::proper_binormal_probit_tpf(fpf, da, c)$z
+  h <- 1e-5
+  # with c > 0, TPF is 1 to machine precision at FPF = 0.9999
+  for (theta in list(c(0.3, -0.5), c(1.2, 0.3), c(1, 0.5), c(0.5, 0), c(2, -0.05))) {
+    rates <- pROC:::proper_binormal_probit_tpf(fpf, theta[1], theta[2])
+    expect_equal(rates$gradient[, 1], (z(theta[1] + h, theta[2]) - z(theta[1] - h, theta[2])) / (2 * h), tolerance = 1e-6)
+    expect_equal(rates$gradient[, 2], (z(theta[1], theta[2] + h) - z(theta[1], theta[2] - h)) / (2 * h), tolerance = 1e-6)
+  }
+  expect_identical(pnorm(z(1, 0.5))[5], 1)
+  expect_true(all(is.finite(z(1, 0.5))))
+})

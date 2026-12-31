@@ -72,11 +72,11 @@ ci_rates <- function(curve, of, at, conf.level, method, boot.n, boot.stratified,
   return(ci)
 }
 
-# The method of ci_rates(): by maximum likelihood on a binormal smoothed curve
-# by default, and the bootstrap otherwise. 'asymptotic' is TRUE where
+# The method of ci_rates(): by maximum likelihood on a binormal or proper
+# smoothed curve by default, and the bootstrap otherwise. 'asymptotic' is TRUE where
 # ci_rates_asymptotic() is available too, for the error message.
 ci_rates_method <- function(curve, of, method, call, asymptotic = FALSE) {
-  ml <- !is.null(curve$binormal)
+  ml <- !is.null(curve$binormal) || !is.null(curve$proper)
   if (is.null(method)) {
     return(if (ml) "ml" else "bootstrap")
   }
@@ -92,47 +92,31 @@ ci_rates_method <- function(curve, of, method, call, asymptotic = FALSE) {
   methods[matched]
 }
 
-# The pointwise CI of ci_rates() on a binormal smoothed curve, from the
-# variance-covariance matrix of its a and b (binormal_vcov). The
-# curve is the line Z(TPF) = a + b Z(FPF), with Z = qnorm: the CI is a normal
-# interval on that scale, back-transformed.
-# - "se": Z(TPF) at a fixed FPF, of variance
-#   var(a) + 2 Z(FPF) cov(a, b) + Z(FPF)^2 var(b) (McNeil BJ, Hanley JA (1984)
-#   Med Decis Making 4:137-150, Eq. 3 p. 140, where Z is the upper-tail
-#   deviate, hence a minus sign);
-# - "sp": Z(FPF) = (Z(TPF) - a) / b at a fixed TPF, the line of parameters
-#   a / b and 1 / b of Ma G, Hall WJ (1993) Med Decis Making 13:191-197,
-#   Eq. 8' p. 194. Its variance with their covariance matrix is the one above
-#   at that Z(FPF), divided by b^2.
-# Errors name 'call', the call of the caller.
+# The pointwise CI of ci_rates() on a binormal or proper smoothed curve: a
+# normal interval on the scale of qnorm, back-transformed, with the standard
+# errors of binormal_rates() or proper_binormal_rates(). Errors name 'call',
+# the call of the caller.
 ci_rates_ml <- function(curve, of, at, conf.level, sides, call) {
   one <- if (curve$percent) 100 else 1
   points <- if (of == "se") "specificities" else "sensitivities"
   if (!is.numeric(at) || length(at) == 0 || any(at < 0 | at > one, na.rm = TRUE)) {
     stop(simpleError(sprintf("'%s' must be numbers within the interval [0,%s].", points, one), call))
   }
-  a <- curve$binormal$a
-  b <- curve$binormal$b
-  vcov <- binormal_vcov(curve$binormal)
-  z <- qnorm(at / one)
-  z.fpf <- if (of == "se") -z else (z - a) / b
-  sd <- sqrt(vcov["a", "a"] + 2 * z.fpf * vcov["a", "b"] + z.fpf^2 * vcov["b", "b"])
-  if (of == "se") {
-    z.rate <- a + b * z.fpf
+  rates <- if (!is.null(curve$binormal)) {
+    binormal_rates(curve$binormal, of, at / one)
   } else {
-    z.rate <- -z.fpf
-    sd <- sd / b
+    proper_binormal_rates(curve$proper, of, at / one)
   }
 
   # the probabilities of the bounds and the estimate, as in ci_parameters()
   tail <- roc_utils_ci_tail(conf.level, sides)
   probs <- c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail)
-  ci <- pnorm(z.rate + outer(sd, qnorm(probs)))
-  ci[, 2] <- pnorm(z.rate)
-  # Every binormal curve goes through (0, 0) and (1, 1): these points have no
+  ci <- pnorm(rates$z + outer(rates$sd, qnorm(probs)))
+  ci[, 2] <- pnorm(rates$z)
+  # Every curve goes through (0, 0) and (1, 1): these points have no
   # variance, and a one-sided interval extends to the limit of the range
-  ends <- which(is.infinite(z))
-  ci[ends, ] <- pnorm(z.rate[ends])
+  ends <- which(is.infinite(rates$z))
+  ci[ends, ] <- pnorm(rates$z[ends])
   if (sides == "lower") {
     ci[ends, 3] <- 1
   } else if (sides == "upper") {

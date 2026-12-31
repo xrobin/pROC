@@ -128,7 +128,7 @@
       \item{\dQuote{parameters}}{\dQuote{ml} only.}
       \item{\dQuote{se} and \dQuote{sp}}{\dQuote{bootstrap};
         \dQuote{ml}, only for curves smoothed with
-        \code{method="binormal"} and their default; or
+        \code{method="binormal"} or \code{"proper"} and their default; or
         \dQuote{asymptotic}, not for smoothed curves (see \sQuote{Points
         of the curve}).}
       \item{\dQuote{thresholds} and \dQuote{coords}}{\dQuote{bootstrap},
@@ -170,7 +170,8 @@
     \code{method="asymptotic"}, is computed: \dQuote{auc},
     the value itself, or \dQuote{logit}, its logit. See
     \sQuote{Areas under the ROC curve}. Ignored with
-    \code{method="bootstrap"}, with a warning. The default will change
+    \code{method="bootstrap"}, and for \dQuote{se} and \dQuote{sp} with
+    \code{method="ml"}, with a warning. The default will change
     to \dQuote{logit} in \pkg{pROC} 1.21.
   }
   \item{specificities, sensitivities}{the specificities where the
@@ -299,7 +300,7 @@
   With \code{method="bootstrap"}, the coordinates are computed on \code{boot.n} bootstrap
   replicates of the curve, and the intervals are given by their
   percentiles (see \sQuote{Bootstrap}). This is the default, except for
-  \dQuote{se} and \dQuote{sp} on a binormal smoothed curve, where it is
+  \dQuote{se} and \dQuote{sp} on a binormal or proper smoothed curve, where it is
   \dQuote{ml}.
 
   With \code{method="ml"}, the intervals of \dQuote{se} and \dQuote{sp}
@@ -317,6 +318,15 @@
   \eqn{\Phi^{-1}(FPR) = -a/b + \Phi^{-1}(TPR)/b}{qnorm(FPR) = -a/b + qnorm(TPR)/b}
   (Ma and Hall, 1993, p. 194). The confidence level applies to each point
   separately, not to the whole curve.
+
+  On a proper smoothed curve, they are normal intervals on the same scale,
+  with the variance of the sensitivity or specificity computed by the delta
+  method from those of \eqn{d_a} and \eqn{c} (Pesce and Metz, 2007, pp.
+  820--821), as in the ROC-kit software of these authors. They can be too
+  narrow, with a coverage below \code{level}, mostly near the ends of the
+  curve, when the log-likelihood is flat in one direction (where
+  \code{\link[=vcov.smooth.roc]{vcov}} is \code{NA}): the variance in that
+  direction is left out.
 
   With \code{method="clopper.pearson"} or \code{"wilson"}, the intervals
   of \dQuote{thresholds}, and of \dQuote{coords} at thresholds
@@ -587,6 +597,11 @@
   Margaret Sullivan Pepe (2003) \emph{The Statistical Evaluation of
   Medical Tests for Classification and Prediction}. Oxford University
   Press, Oxford. DOI: \doi{10.1093/oso/9780198509844.001.0001}.
+
+  Lorenzo L. Pesce and Charles E. Metz (2007) ``Reliable and
+  computationally efficient maximum-likelihood estimation of "proper"
+  binormal ROC curves''. \emph{Academic Radiology} \bold{14}, 814--829.
+  DOI: \doi{10.1016/j.acra.2007.03.012}.
 
   Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
   for Comparing the Areas Under Correlated Receiver Operating

@@ -157,3 +157,18 @@ test_that("ci.se takes the method of confint", {
   r$ci <- ci.se(r, 0.9, boot.n = 10)
   expect_identical(attr(smooth(r, reuse.ci = TRUE)$ci, "method"), "bootstrap")
 })
+
+test_that("ci.se of a proper curve is by maximum likelihood by default", {
+  skip_on_cran()
+  skip_if_not_installed("mvtnorm")
+  at <- c(0.5, 0.9)
+  ci <- ci.se(proper.ndka, at)
+  x <- confint(proper.ndka, "se", specificities = at)
+  expect_identical(attr(ci, "method"), "ml")
+  expect_identical(unname(ci[, 1]), x$lower)
+  expect_identical(unname(ci[, 3]), x$upper)
+  expect_equal(unname(ci[, 2]), coords(proper.ndka, at, input = "specificity", ret = "sensitivity")[, 1], tolerance = 1e-4)
+  # the bootstrap is still available
+  set.seed(42)
+  expect_identical(attr(ci.se(proper.ndka, at, method = "bootstrap", boot.n = 2, progress = "none"), "boot.n"), 2)
+})
