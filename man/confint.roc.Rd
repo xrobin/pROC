@@ -329,6 +329,13 @@
   the logit scale, a bound is \code{NaN} where the sensitivity or
   specificity is 0 or 1 with a variance that is not null.
 
+  The variance is a large-sample approximation. With small samples, or
+  at sensitivities and specificities close to 0 or 1, the coverage of
+  these intervals can be below \code{level}, and that of the bootstrap
+  intervals is closer to it. The intervals with \code{scale="auc"} work
+  poorly there, and those on the logit scale have better properties
+  (Pepe, 2003, p. 102).
+
   The two densities are estimated on the values of the predictor, with
   the Gaussian kernel and the bandwidth (\code{\link[stats]{bw.nrd0}})
   of \code{\link[stats]{density}}. \strong{These intervals therefore
