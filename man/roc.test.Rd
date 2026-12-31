@@ -504,9 +504,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   fitted by maximum likelihood to the categories of binormal smoothing
   (see \code{\link[=smooth.roc]{smooth}}) of the two predictors, with
   the method of scoring. Ratings are merged into these categories as
-  well, so the estimates can differ slightly from those of programs
-  that fit every rating category, such as CORROC2. With different
-  missing values in the two
+  well, so the estimates can differ from those of programs that fit
+  every rating category. With different missing values in the two
   curves, the observations of only one predictor follow its own binormal
   model, and their log-likelihood is added to that of the paired
   observations (Metz \emph{et al.}, 1998, Eq. 3); the categories of

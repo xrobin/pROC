@@ -281,9 +281,9 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   parameters can be estimated from perfectly separated controls and
   cases (Metz and Pan, 1999, p. 27), nor, more generally, from a curve
   whose points all have a sensitivity of 1 or a specificity of 1: the
-  likelihood is maximal only in the limit of an AUC of 1. As PROPROC,
-  the curve is then this limit, \eqn{d_a = 0} and \eqn{c = 1}, with an
-  AUC of 1, and a warning is issued.
+  likelihood is maximal only in the limit of an AUC of 1. The curve is
+  then this limit, \eqn{d_a = 0} and \eqn{c = 1}, with an AUC of 1, and
+  a warning is issued.
 
   A curve with a single point above the chance line (such as that of a
   binary predictor) gives two rates for the three parameters of a proper
