@@ -137,7 +137,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \dQuote{equivalence} (see the \dQuote{Non-inferiority and
     equivalence} section). The first letter is
     sufficient. Default: \dQuote{two.sided}. Only \dQuote{two.sided} is available
-    with \code{method="venkatraman"} and \code{"metz.kronman"}, and with several contrasts.
+    with \code{method="venkatraman"} and \code{"metz.kronman"}, and with several contrasts;
+    \dQuote{equivalence} is not available with \code{method="ml"} at a
+    given \code{sensitivity} or \code{specificity}.
   }
   \item{mu}{the value under the null hypothesis of the difference
     between the AUCs of \code{roc1} and \code{roc2}, of the

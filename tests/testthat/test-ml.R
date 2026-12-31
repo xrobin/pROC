@@ -1233,7 +1233,7 @@ test_that("the ML test at a fixed specificity is the TPF test of CORROC2", {
   # the output of CORROC2 (Metz, January 1994) on these data at FPF = 0.1,
   # which prints 4 decimals (its statistic has the opposite sign)
   expect_equal(t$statistic, c(Z = 1.0403), tolerance = 1e-4)
-  expect_equal(t$p.value, 0.2982, tolerance = 1e-4)
+  expect_equal(round(t$p.value, 4), 0.2982)
   expect_identical(t$method, "Wald specificity test for two correlated binormal ROC curves")
   expect_identical(t$null.value, c("difference in sensitivity at 0.9 specificity" = 0))
   # the sensitivities of the bivariate fit
@@ -1271,9 +1271,9 @@ test_that("the ML test at a fixed specificity reproduces the paired example of M
   patients <- function(counts, outcome) {
     data.frame(without = rep(6 - row(counts), counts), with = rep(col(counts), counts), outcome = outcome)
   }
-  d <- rbind(patients(nondiseased, 0), patients(diseased, 1))
-  s1 <- smooth(roc(d$outcome, d$with, direction = "<", quiet = TRUE))
-  s2 <- smooth(roc(d$outcome, d$without, direction = "<", quiet = TRUE))
+  ratings <- rbind(patients(nondiseased, 0), patients(diseased, 1))
+  s1 <- smooth(roc(ratings$outcome, ratings$with, direction = "<", quiet = TRUE))
+  s2 <- smooth(roc(ratings$outcome, ratings$without, direction = "<", quiet = TRUE))
   # the correlation of the cases is above 0.9
   expect_warning(
     t <- roc.test(s1, s2, method = "ml", specificity = 0.9, paired = TRUE),
@@ -1325,7 +1325,6 @@ test_that("the ML test at a fixed specificity of unpaired curves is Eq. 4 of McN
   skip_on_cran()
   # paired curves tested as unpaired
   u <- roc.test(s.s100b, s.ndka, method = "ml", specificity = 0.8, paired = FALSE)
-  deviate <- function(s) coef(s)[["a"]] + coef(s)[["b"]] * z
   expect_equal(u$statistic, c(Z = (deviate(s.s100b) - deviate(s.ndka)) / sqrt(variance(s.s100b) + variance(s.ndka))))
   # the bounds of the specificity leave nothing to test
   expect_identical(roc.test(s1, s2, method = "ml", specificity = 1)$statistic, c(Z = NaN))
@@ -1432,17 +1431,20 @@ test_that("the ML test at a fixed specificity or sensitivity is refused where it
     "The ML test at a fixed specificity requires two ROC curves on the same scale (both with or both without percent = TRUE).",
     fixed = TRUE
   )
-  number <- "Argument 'specificity' must be a single number between 0 and 1."
-  expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = 90), number, fixed = TRUE)
-  expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = -0.1), number, fixed = TRUE)
-  expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = c(0.8, 0.9)), number, fixed = TRUE)
-  expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = "0.9"), number, fixed = TRUE)
-  expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = NA_real_), number, fixed = TRUE)
+  range <- "Argument 'specificity' must be between 0 and 1."
+  expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = 90), range, fixed = TRUE)
+  expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = -0.1), range, fixed = TRUE)
   expect_error(
     roc.test(smooth(r.s100b.percent), s.ndka.percent, method = "ml", sensitivity = 101),
-    "Argument 'sensitivity' must be a single number between 0 and 100.",
+    "Argument 'sensitivity' must be between 0 and 100.",
     fixed = TRUE
   )
+  # a single number, checked before the curves are paired
+  number <- "Argument 'specificity' must be a single number."
+  expect_no_message(expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = c(0.8, 0.9)), number, fixed = TRUE))
+  expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = "0.9"), number, fixed = TRUE)
+  expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = NA_real_), number, fixed = TRUE)
+  expect_error(roc.test(s.s100b, method = "ml", sensitivity = TRUE), "Argument 'sensitivity' must be a single number.", fixed = TRUE)
   # proper curves
   skip_slow()
   expect_error(roc.test(proper.s100b, proper.ndka, method = "ml", specificity = 0.9, paired = FALSE), binormal, fixed = TRUE)

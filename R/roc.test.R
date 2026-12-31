@@ -620,8 +620,8 @@ roc.test.roc <- function(roc1, roc2,
       }
       roc_test_stop_if_mu(mu, sprintf("the ML test at a fixed %s", at$rate))
       roc_test_stop_if_scales_differ(scale, sprintf("The ML test at a fixed %s", at$rate))
-      if (!is.numeric(at$value) || length(at$value) != 1 || is.na(at$value) || at$value < 0 || at$value > scale[1]) {
-        stop(sprintf("Argument '%s' must be a single number between 0 and %s.", at$rate, scale[1]))
+      if (at$value < 0 || at$value > scale[1]) {
+        stop(sprintf("Argument '%s' must be between 0 and %s.", at$rate, scale[1]), call. = FALSE)
       }
     } else if (method == "ml") {
       roc_utils_stop_if_no_ml(input1, roc1$auc)
@@ -856,17 +856,21 @@ roc.test.roc <- function(roc1, roc2,
 }
 
 # The rate held fixed by the ML test of one point of two curves: the one
-# given of 'sensitivity' and 'specificity' (its name, and its value on the
-# scale of the curves), NULL if neither is
+# given of 'sensitivity' and 'specificity' (its name, and its value, a single
+# number on the scale of the curves), NULL if neither is
 roc_test_ml_at <- function(sensitivity, specificity) {
   if (!is.null(sensitivity) && !is.null(specificity)) {
     stop("Only one of 'sensitivity' and 'specificity' can be given with method=\"ml\".", call. = FALSE)
   }
-  if (!is.null(sensitivity)) {
+  at <- if (!is.null(sensitivity)) {
     list(rate = "sensitivity", value = sensitivity)
   } else if (!is.null(specificity)) {
     list(rate = "specificity", value = specificity)
   }
+  if (!is.null(at) && (!is.numeric(at$value) || length(at$value) != 1 || is.na(at$value))) {
+    stop(sprintf("Argument '%s' must be a single number.", at$rate), call. = FALSE)
+  }
+  at
 }
 
 # 'sensitivity' and 'specificity' are on the scale of the curves ('scale':

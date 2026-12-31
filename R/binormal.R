@@ -1352,8 +1352,8 @@ binormal_singular <- function(info, tolerance = tolerance_singular) {
 }
 
 # The normal deviates of the sensitivities of binormal curves (parameters a
-# and b) at the fixed specificity x (at = "specificity"): a + b z with
-# z = qnorm(1 - x), McNeil and Hanley (1984) Eq. 2 (p. 140; their Z are
+# and b) at the fixed specificity x (at = "specificity"): a + b z with z the
+# deviate of 1 - x, McNeil and Hanley (1984) Eq. 2 (p. 140; their Z are
 # upper-tail deviates, of the opposite sign). Or of their specificities at
 # the fixed sensitivity x (at = "sensitivity"): (a - t) / b with
 # t = qnorm(x), the line of the curve with parameters (a / b, 1 / b) of Ma
@@ -1362,7 +1362,7 @@ binormal_singular <- function(info, tolerance = tolerance_singular) {
 # b: McNeil and Hanley's Eq. 3, and the matrix of Ma and Hall under Eq. 8'.
 binormal_deviate <- function(a, b, at, x) {
   if (at == "specificity") {
-    z <- qnorm(1 - x)
+    z <- qnorm(x, lower.tail = FALSE)
     list(deviate = a + b * z, gradient = cbind(rep(1, length(a)), z))
   } else {
     deviate <- (a - qnorm(x)) / b
