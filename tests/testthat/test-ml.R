@@ -1258,6 +1258,8 @@ test_that("the ML test at a fixed specificity is the TPF test of CORROC2", {
   expect_equal(percent$statistic, t$statistic)
   expect_equal(unname(percent$estimate), unname(t$estimate) * 100)
   expect_identical(names(percent$estimate), sprintf("sensitivity of roc%d at 90 specificity", 1:2))
+  # a single number in a matrix, as the bootstrap test takes it
+  expect_identical(roc.test(s1, s2, method = "ml", specificity = matrix(0.9))$statistic, t$statistic)
   # only with method = "ml": the AUCs are tested otherwise
   expect_identical(roc.test(s1, s2, specificity = 0.9)$method, "Wald test for two correlated binormal ROC curves")
 })

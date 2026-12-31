@@ -870,6 +870,8 @@ roc_test_ml_at <- function(sensitivity, specificity) {
   if (!is.null(at) && (!is.numeric(at$value) || length(at$value) != 1 || is.na(at$value))) {
     stop(sprintf("Argument '%s' must be a single number.", at$rate), call. = FALSE)
   }
+  # without the dimensions of a 1 x 1 matrix
+  at$value <- as.vector(at$value)
   at
 }
 
