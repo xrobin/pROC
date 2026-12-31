@@ -84,14 +84,12 @@ test_that("confint takes only its own arguments", {
   expect_identical(x$x, seq(0, 100, 10) / 100)
   # the warning names the call
   expect_warning(confint(r.s100b, foo = 1), "In confint.roc(r.s100b, foo = 1)", fixed = TRUE)
-  # the CIs of se and sp are only bootstrapped, except on binormal curves
-  for (curve in list(r.s100b, smooth(r.s100b, method = "density"))) {
-    expect_error(
-      confint(curve, "se", method = "ml"),
-      "Only method = \"bootstrap\" is available for the confidence intervals of 'se'.",
-      fixed = TRUE
-    )
-  }
+  # the methods of se and sp depend on the curve
+  expect_error(
+    confint(smooth(r.s100b, method = "density"), "se", method = "ml"),
+    "Only method = \"bootstrap\" is available for the confidence intervals of 'se'.",
+    fixed = TRUE
+  )
   expect_error(
     confint(s.s100b, "sp", method = "delong"),
     "Only method = \"bootstrap\" and \"ml\" are available for the confidence intervals of 'sp'.",
@@ -99,7 +97,7 @@ test_that("confint takes only its own arguments", {
   )
   expect_error(
     confint(r.s100b, "se", method = "delong"),
-    "Only method = \"bootstrap\" is available for the confidence intervals of 'se'.",
+    "Only method = \"bootstrap\" and \"asymptotic\" are available for the confidence intervals of 'se'.",
     fixed = TRUE
   )
   expect_error(

@@ -674,14 +674,15 @@ binormal_paired_observations <- function(roc1, roc2, pairing) {
 # not (fit1 and fit2, the 'binormal' element of the smoothed curves), and
 # from the product-moment correlations of the paired controls and cases.
 # Returns the estimates a, b and rho (of the controls and of the cases),
-# the AUCs (binormal_var_auc) and their covariance matrix by the delta
-# method, from the inverse of the expected information (MHR p. 120), as
-# fractions, and the numbers n of controls and cases in either curve.
+# the covariance matrix vcov.parameters of (a1, b1, a2, b2), from the
+# inverse of the expected information, the AUCs (binormal_var_auc) and their
+# covariance matrix by the delta method (MHR p. 120), as fractions, and the
+# numbers n of controls and cases in either curve.
 # pairing: the positions of the observations of each patient in the curves
 # (roc_utils_pair).
 # Where the variance of fit1 or fit2 is undefined (binormal_vcov), the pair
 # is not fitted: a, b and the AUCs are those of fit1 and fit2, and the
-# covariance matrix is NA.
+# covariance matrices are NA.
 # warn: FALSE to fit again what a caller already fitted, and warned about.
 binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   observations <- binormal_paired_observations(roc1, roc2, pairing)
@@ -726,17 +727,19 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
     warning("The ML method can be misleading with highly correlated ROC curves and few controls or cases.", call. = FALSE)
   }
   if (undefined) {
+    vcov.parameters <- matrix(NA_real_, 4, 4)
     vcov.auc <- matrix(NA_real_, 2, 2)
   } else {
-    vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
+    vcov.parameters <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
     gradient <- cbind(
       c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
       c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
     )
-    vcov.auc <- crossprod(gradient, vcov %*% gradient)
+    vcov.auc <- crossprod(gradient, vcov.parameters %*% gradient)
   }
   list(
-    a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = vcov.auc, logLik = fit$logLik,
+    a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = vcov.auc,
+    vcov.parameters = vcov.parameters, logLik = fit$logLik,
     n = c(
       controls = sum(data$controls, data$unpaired[[1]]$controls, data$unpaired[[2]]$controls),
       cases = sum(data$cases, data$unpaired[[1]]$cases, data$unpaired[[2]]$cases)

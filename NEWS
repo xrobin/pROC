@@ -5,6 +5,7 @@
     - The formula methods of 'plot.roc' and 'lines.roc' take 'subset' and 'na.action' after '...'
     - The unpaired DeLong test of 'roc.test' no longer  returns a 'parameter'
     - 'power.roc.test' takes an 'auc' object as its curve: pass 'as.numeric(auc)' for an expected AUC
+    - 'power.roc.test' takes the expected AUCs of one or two unpaired curves in 'auc1' (formerly 'auc') and 'auc2', its second argument instead of 'ncontrols' (issue #256)
     - Binormal smoothed curves hold 'binormal' (a, b) instead of the 'lm' 'model'
     - Curves built from 'controls' and 'cases' are no longer paired automatically in 'are.paired', 'roc.test', 'cov' and 'power.roc.test' (pass 'paired = TRUE')
     - 'power.roc.test' with a single ROC curve gives the power of 'roc.test'
@@ -33,8 +34,8 @@
     - Added 'plot', 'lines' and 'ggroc' methods (issue #56)
     - Added 'confint', 'var', 'cov', 'roc.test' and 'are.paired' methods, with the bootstrap or the DeLong-type variance of Xu (2024) (issue #38)
   * Smoothing:
-    - 'smooth(method = "binormal")' fits by maximum likelihood
-    - Added Metz and Kronman's tests of binormal smoothed curves with 'roc.test(method = "metz.kronman")': one curve against the chance line, and two or more unpaired curves (issues #191 and #218)
+    - 'smooth(method = "binormal")' fits by maximum likelihood, and 'print' shows where the curve is hooked
+    - Added Metz and Kronman's tests of binormal smoothed curves with 'roc.test(method = "metz.kronman")': one curve against the chance line, two paired curves, and two or more unpaired curves (issues #191, #218 and #264)
     - Added proper binormal curves with 'smooth(method = "proper")' (issue #152)
     - Added 'coef', 'vcov' and 'confint' methods for binormal and proper smoothed curves (issue #190)
     - More accurate AUC of 'logcondens' smoothed curves
@@ -53,6 +54,7 @@
     - 'confint' computes one-sided CIs with the 'sides' argument (issue #107)
     - 'confint' computes binomial (Clopper-Pearson and Wilson) CIs of the sensitivities and specificities at fixed thresholds (issue #241)
     - 'confint', 'ci.se' and 'ci.sp' compute maximum-likelihood CIs of the sensitivities and specificities of binormal smoothed curves by default (issue #261)
+    - 'confint' computes asymptotic CIs of the sensitivities at fixed specificities and of the specificities at fixed sensitivities, which depend on the scale of the predictor (issue #260)
     - DeLong, bootstrap and ML 'roc.test', 'cov' and 'power.roc.test' use all the observations of partially paired ROC curves (added 'paired.na.action' to control)
     - Added 'confint' methods, returning confidence intervals as data frames (issue #192), superseding 'ci' and the 'ci.*' functions, as described in the new '?ci_to_confint' help page (issue #203)
   * Ordered predictors are no longer converted to numeric (issue #63, https://xavier.robin.info/en/blog/2026/10/06/breaking-changes-for-ordered-predictors-in-upcoming-proc-1.20.0).
