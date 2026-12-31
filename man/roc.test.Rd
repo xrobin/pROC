@@ -506,9 +506,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   the method of scoring. Ratings are merged into these categories as
   well, so the estimates can differ from those of programs that fit
   every rating category. The correlations are at most 0.9999 in
-  absolute value: if the likelihood still increases at this bound, as
-  when no two controls (or no two cases) are ordered differently by the
-  two predictors, the fit is that at the bound, with a warning.
+  absolute value: if the likelihood still increases at this bound, which
+  can happen when no two controls (or no two cases) are ordered
+  differently by the two predictors, the fit is that at the bound, with
+  a warning.
   With different missing values in the two
   curves, the observations of only one predictor follow its own binormal
   model, and their log-likelihood is added to that of the paired

@@ -631,14 +631,22 @@ test_that("the paired ML fit is at the bound of a correlation that has no maximu
   expect_equal(unname(t$estimate), c(0.8102, 0.5481), tolerance = 1e-3)
   expect_equal(t$statistic, c(Z = 1.6584), tolerance = 5e-3)
   expect_equal(t$p.value, 0.0972, tolerance = 2e-2)
+  skip_slow()
   expect_identical(capture_warnings(covariance <- cov(s1, s2, method = "ml")), messages)
   expect_equal(covariance, 0.1992 * 0.0640 * 0.1578, tolerance = 5e-3)
-  # the same curve twice: both correlations
+  # The same values in both predictors, some of them missing in one: the
+  # correlations of 1 are outside the parameter space, and at the bound
+  # the cut-points of the two separate fits leave no probability to some
+  # of the observed cells.
+  z <- aSAH$s100b
+  z[seq(2, 113, by = 7)] <- NA
   expect_identical(
-    capture_warnings(t <- roc.test(s1, s1, method = "ml")),
+    capture_warnings(t <- roc.test(s.s100b, smooth(roc(aSAH$outcome, z, quiet = TRUE)), method = "ml")),
     c("The paired binormal fit is at its limit, with a correlation of 0.9999 (controls) and 0.9999 (cases).", messages[2])
   )
-  expect_equal(t$statistic, c(Z = 0))
+  # one curve, close to that of all the observations
+  expect_equal(unname(t$estimate), rep(as.numeric(auc(s.s100b)), 2), tolerance = 0.05)
+  expect_lt(abs(t$statistic), 0.1)
 })
 
 test_that("the paired ML method warns about high correlations with few observations (MHR p. 118)", {

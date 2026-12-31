@@ -600,9 +600,11 @@ binormal_information <- function(d) {
   info
 }
 
-# Largest absolute value of the correlations of the paired fit
+# Largest absolute value of the correlations of the paired fit, and the
+# distances to 1 of the starting correlations that are tried in turn
 # (binormal_paired_fit)
 binormal_paired_max_cor <- 0.9999
+binormal_paired_start_margins <- c(1e-4, 1e-3, 1e-2, 1e-1)
 
 # Maximize from theta by the method of scoring (MHR p. 119), with the step
 # halved until the log-likelihood does not decrease (their damped method),
@@ -615,9 +617,16 @@ binormal_paired_max_cor <- 0.9999
 binormal_paired_scoring <- function(theta, data, fixed = integer(0)) {
   free <- setdiff(seq_along(theta), fixed)
   ll <- binormal_paired_loglik(theta, data)
+  if (!is.finite(ll)) {
+    return(list(theta = theta, logLik = ll, converged = FALSE))
+  }
   tolerance <- tolerance_loglik * max(1, abs(ll))
-  # the step information^-1 score and its gain; NULL if it fails
+  # the step information^-1 score and its gain; NULL if it fails, or
+  # outside the range of the correlations (where BFGS can stop)
   scoring_step <- function(theta) {
+    if (any(abs(theta[5:6]) >= 1)) {
+      return(NULL)
+    }
     d <- binormal_paired_derivatives(theta, data)
     step <- tryCatch(solve(d$info[free, free], d$score[free]), error = function(e) NULL)
     if (is.null(step) || !all(is.finite(step))) {
@@ -724,27 +733,36 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   if (undefined) {
     fit <- list(theta = start, logLik = NA_real_, converged = TRUE)
   } else {
+    # The product-moment correlations can be outside the parameter space
+    # (1 or -1), or leave no probability to an observed cell between the
+    # cut-points of the two separate fits: they are brought closer to 0
+    # until the starting log-likelihood is finite (not from a source).
+    for (margin in binormal_paired_start_margins) {
+      start[5:6] <- sign(rho) * pmin(abs(rho), 1 - margin)
+      if (is.finite(binormal_paired_loglik(start, data))) {
+        break
+      }
+    }
     fit <- binormal_paired_scoring(start, data)
-    # Controls or cases that no pair of patients orders differently in the
-    # two curves have no maximum below a correlation of 1 (above -1 if all
-    # pairs do): the fit is that with their correlation at the bound of
-    # CORROC2 and CLABROC (IF (RHO.GT.0.9999) RHO=0.9999), where the other
-    # estimates are close to their limit.
+    # A likelihood that increases up to a correlation of 1 or -1 (as it can
+    # when no pair of controls, or of cases, is ordered differently by the
+    # two curves) has no maximum: the fit is that with this correlation at
+    # the bound of CORROC2 and CLABROC (IF (RHO.GT.0.9999) RHO=0.9999).
     while (length(beyond <- 4 + which(abs(fit$theta[5:6]) > binormal_paired_max_cor)) > 0) {
       bound <- c(bound, beyond)
       fit$theta[beyond] <- sign(fit$theta[beyond]) * binormal_paired_max_cor
       fit <- binormal_paired_scoring(fit$theta, data, fixed = bound)
     }
-    if (warn && length(bound) > 0) {
-      bound <- sort(bound)
-      warning(sprintf(
-        "The paired binormal fit is at its limit, with a correlation of %s.",
-        paste0(fit$theta[bound], " (", names(groups)[bound - 4], ")", collapse = " and ")
-      ), call. = FALSE)
-    }
   }
   if (!fit$converged) {
     stop("The paired binormal fit did not converge. Use method=\"bootstrap\" instead.", call. = FALSE)
+  }
+  if (warn && length(bound) > 0) {
+    bound <- sort(bound)
+    warning(sprintf(
+      "The paired binormal fit is at its limit, with a correlation of %s.",
+      paste0(fit$theta[bound], " (", names(groups)[bound - 4], ")", collapse = " and ")
+    ), call. = FALSE)
   }
   a <- fit$theta[c(1, 3)]
   b <- fit$theta[c(2, 4)]
@@ -760,8 +778,9 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   if (undefined) {
     vcov.auc <- matrix(NA_real_, 2, 2)
   } else {
-    # of the parameters that are estimated: a correlation at its bound is
-    # not
+    # of the parameters that are estimated: the information of a
+    # correlation at its bound can be numerically 0, and the full matrix
+    # singular (not from a source: CORROC2 inverts the full matrix)
     free <- setdiff(seq_along(fit$theta), bound)
     vcov <- solve(binormal_paired_derivatives(fit$theta, data)$info[free, free])[1:4, 1:4]
     gradient <- cbind(
