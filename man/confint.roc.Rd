@@ -322,8 +322,7 @@
   On a proper smoothed curve, they are normal intervals on the same scale,
   with the variance of the sensitivity or specificity computed by the delta
   method from those of \eqn{d_a} and \eqn{c} (Pesce and Metz, 2007, pp.
-  820--821), as in the ROC-kit software of these authors. They can be too
-  narrow, with a coverage below \code{level}, mostly near the ends of the
+  820--821). They can be too narrow, with a coverage below \code{level}, mostly near the ends of the
   curve, when the log-likelihood is flat in one direction (where
   \code{\link[=vcov.smooth.roc]{vcov}} is \code{NA}): the variance in that
   direction is left out. The bounds are \code{NA} for a curve through a
