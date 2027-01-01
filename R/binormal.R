@@ -371,7 +371,8 @@ binormal_no_ls <- function(df) {
 # p. 2220). Each curve alone follows the model of binormal_probs.
 # The parameters are theta = c(a1, b1, a2, b2, rho, t, u), with t and u the
 # cut-points of the categories of the two curves (binormal_categories: the
-# truth-state runs of MHR p. 113).
+# truth-state runs that MHR p. 113 use for continuous data, here for
+# ratings as well).
 # Partially paired data (MHR p. 112): the observations of only one curve
 # follow its univariate binormal model, the margin of the bivariate one
 # (p_i. = sum_j p_ij, Eq. 2), and the log-likelihood adds their terms to
@@ -392,7 +393,9 @@ binormal_gauss_legendre <- function(n) {
 # with rho = sin(angle):
 # F(h, k; rho) = pnorm(h) pnorm(k) + 1 / (2 pi) integral from 0 to asin(rho)
 #   of exp(-(h^2 + k^2 - 2 h k sin(angle)) / (2 cos(angle)^2)) d angle.
-# 64 nodes compute it to machine precision for |rho| up to 0.999.
+# 64 nodes compute it to machine precision for |rho| up to 0.999, and
+# within 1e-10 at the largest correlation of the fit
+# (binormal_paired_max_cor).
 binormal_pbivnorm <- function(h, k, rho) {
   quadrature <- binormal_gauss_legendre(64)
   hk <- outer(h, k)
@@ -597,6 +600,12 @@ binormal_information <- function(d) {
   info
 }
 
+# Largest absolute value of the correlations of the paired fit, and the
+# distances to 1 of the starting correlations that are tried in turn
+# (binormal_paired_fit)
+binormal_paired_max_cor <- 0.9999
+binormal_paired_start_margins <- c(1e-4, 1e-3, 1e-2, 1e-1)
+
 # Maximize from theta by the method of scoring (MHR p. 119), with the step
 # halved until the log-likelihood does not decrease (their damped method),
 # until a full step gains (score . step) no more than the rounding slack
@@ -604,17 +613,26 @@ binormal_information <- function(d) {
 # predictors the expected information differs from the curvature of the
 # log-likelihood and the method of scoring stalls close to the maximum:
 # BFGS steps finish.
-binormal_paired_scoring <- function(theta, data) {
+# fixed: the positions in theta of the parameters that keep their value.
+binormal_paired_scoring <- function(theta, data, fixed = integer(0)) {
+  free <- setdiff(seq_along(theta), fixed)
   ll <- binormal_paired_loglik(theta, data)
+  if (!is.finite(ll)) {
+    return(list(theta = theta, logLik = ll, converged = FALSE))
+  }
   tolerance <- tolerance_loglik * max(1, abs(ll))
-  # the step information^-1 score and its gain; NULL if it fails
+  # the step information^-1 score and its gain; NULL if it fails, or
+  # outside the range of the correlations (where BFGS can stop)
   scoring_step <- function(theta) {
+    if (any(abs(theta[5:6]) >= 1)) {
+      return(NULL)
+    }
     d <- binormal_paired_derivatives(theta, data)
-    step <- tryCatch(solve(d$info, d$score), error = function(e) NULL)
+    step <- tryCatch(solve(d$info[free, free], d$score[free]), error = function(e) NULL)
     if (is.null(step) || !all(is.finite(step))) {
       return(NULL)
     }
-    list(step = step, gain = sum(d$score * step))
+    list(step = replace(numeric(length(theta)), free, step), gain = sum(d$score[free] * step))
   }
   for (iteration in 1:50) {
     st <- scoring_step(theta)
@@ -638,11 +656,11 @@ binormal_paired_scoring <- function(theta, data) {
     }
   }
   if (is.finite(ll)) {
-    bfgs <- optim(theta, function(theta) -binormal_paired_loglik(theta, data),
-      function(theta) -binormal_paired_derivatives(theta, data)$score,
+    bfgs <- optim(theta[free], function(par) -binormal_paired_loglik(replace(theta, free, par), data),
+      function(par) -binormal_paired_derivatives(replace(theta, free, par), data)$score[free],
       method = "BFGS", control = list(reltol = tolerance_bfgs_paired, maxit = 1000)
     )
-    theta <- bfgs$par
+    theta[free] <- bfgs$par
     ll <- -bfgs$value
     st <- scoring_step(theta)
   }
@@ -711,9 +729,41 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   }, numeric(1))
   start <- unname(c(fit1$a, fit1$b, fit2$a, fit2$b, rho, fit1$cutpoints, fit2$cutpoints))
   undefined <- anyNA(binormal_vcov(fit1, warn)) || anyNA(binormal_vcov(fit2, warn))
-  fit <- if (undefined) list(theta = start, logLik = NA_real_, converged = TRUE) else binormal_paired_scoring(start, data)
+  # the positions in theta of the correlations at their bound
+  bound <- integer(0)
+  if (undefined) {
+    fit <- list(theta = start, logLik = NA_real_, converged = TRUE)
+  } else {
+    # The product-moment correlations can be outside the parameter space
+    # (1 or -1), or leave no probability to an observed cell between the
+    # cut-points of the two separate fits: they are brought closer to 0
+    # until the starting log-likelihood is finite (not from a source).
+    for (margin in binormal_paired_start_margins) {
+      start[5:6] <- sign(rho) * pmin(abs(rho), 1 - margin)
+      if (is.finite(binormal_paired_loglik(start, data))) {
+        break
+      }
+    }
+    fit <- binormal_paired_scoring(start, data)
+    # A likelihood that increases up to a correlation of 1 or -1 (as it can
+    # when no pair of controls, or of cases, is ordered differently by the
+    # two curves) has no maximum: the fit is that with this correlation at
+    # the bound of CORROC2 and CLABROC (IF (RHO.GT.0.9999) RHO=0.9999).
+    while (length(beyond <- 4 + which(abs(fit$theta[5:6]) > binormal_paired_max_cor)) > 0) {
+      bound <- c(bound, beyond)
+      fit$theta[beyond] <- sign(fit$theta[beyond]) * binormal_paired_max_cor
+      fit <- binormal_paired_scoring(fit$theta, data, fixed = bound)
+    }
+  }
   if (!fit$converged) {
     stop("The paired binormal fit did not converge. Use method=\"bootstrap\" instead.", call. = FALSE)
+  }
+  if (warn && length(bound) > 0) {
+    bound <- sort(bound)
+    warning(sprintf(
+      "The paired binormal fit is at its limit, with a correlation of %s.",
+      paste0(fit$theta[bound], " (", names(groups)[bound - 4], ")", collapse = " and ")
+    ), call. = FALSE)
   }
   a <- fit$theta[c(1, 3)]
   b <- fit$theta[c(2, 4)]
@@ -730,7 +780,11 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
     vcov.parameters <- matrix(NA_real_, 4, 4)
     vcov.auc <- matrix(NA_real_, 2, 2)
   } else {
-    vcov.parameters <- solve(binormal_paired_derivatives(fit$theta, data)$info)[1:4, 1:4]
+    # of the parameters that are estimated: the information of a
+    # correlation at its bound can be numerically 0, and the full matrix
+    # singular (not from a source: CORROC2 inverts the full matrix)
+    free <- setdiff(seq_along(fit$theta), bound)
+    vcov.parameters <- solve(binormal_paired_derivatives(fit$theta, data)$info[free, free])[1:4, 1:4]
     gradient <- cbind(
       c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
       c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
@@ -1072,7 +1126,8 @@ proper_binormal_auc <- function(da, c) {
 # partial.auc (decreasing): the integral of TPF dFPF (M&P Eqs. 33-34)
 # between the cut-points v of the bounds. With w one of the two Phi
 # arguments of FPF, each Phi argument of TPF is linear in w, with the slope
-# b = (1 + c) / (1 - c) of M&P Eq. 32: every product is a binormal_area().
+# b = (1 + c) / (1 - c) (M&P Eq. 26, inverted): every product is a
+# binormal_area().
 # Mirrored across the negative diagonal, the curve is the PBM with -c: the
 # sensitivity focus is the area of that curve between the FPF 1 - se.
 proper_binormal_partial_auc <- function(da, c, partial.auc, focus) {
@@ -1120,7 +1175,8 @@ proper_binormal_isopleth <- function(auc, c) {
 # region), is kept "for historical compatibility" (?nlminb), and BFGS was
 # 1.5-4x faster than the two-subspace scheme first implemented. A step that
 # leaves d_a >= 0, |c| < 1 or the range of Eq. 35, or makes the cut-points
-# cross, is rejected (P&M pp. 819-820): the objective is Inf there, and BFGS
+# cross, is rejected (P&M pp. 819-820, with d_a > 0): the objective is Inf
+# there, and BFGS
 # backtracks. da and c are searched as |x| and tanh(y). Starts: the
 # least-squares estimate
 # (proper_binormal_start, NULL if there is none; P&M p. 818), and a
@@ -1433,8 +1489,8 @@ ci_parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", 
 # The limit of perfect performance (no maximum: smooth_roc_proper) has an AUC
 # of 1, of variance 0 as the empirical curve (DeLong) and its bootstrap.
 # At the chance line (AUC 0.5, da = 0 and c = 0, proper_binormal_fit) the
-# AUC of Eq. 36 has a cusp and the variance is unstable (P&M p. 828): it is
-# returned with a warning, as PROPROC returns it.
+# log-likelihood is "cusp-like" and the variance is unstable (P&M p. 828):
+# it is returned with a warning, as PROPROC returns it.
 proper_binormal_var_auc <- function(fit) {
   if (is.na(fit$logLik)) {
     return(0)

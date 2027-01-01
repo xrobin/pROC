@@ -3,8 +3,8 @@
   fit](#validation-of-the-proper-binormal-fit)
   - [AUC (M&P Eq. 36)](#auc-mp-eq-36)
   - [Continuous data (P&M Tables 2–4)](#continuous-data-pm-tables-24)
-  - [Five-category data (M&P Tables
-    1–3)](#five-category-data-mp-tables-13)
+  - [Five-category data (M&P Tables 1 and
+    3)](#five-category-data-mp-tables-1-and-3)
   - [Perfect performance](#perfect-performance)
   - [Comparison with PROPROC fits](#comparison-with-proproc-fits)
   - [Local maxima](#local-maxima)
@@ -262,7 +262,7 @@ knitr::kable(bias, digits = c(2, 0, 4, 3, 4, 4, 4, 4, 4, 0))
 | 0.95 | medium    |      0.0014 |          0.001 | -0.0042 |         0.0006 |      0.0208 |  0.0217 |         0.0214 |           2 |
 | 0.95 | symmetric |      0.0010 |          0.001 | -0.0049 |         0.0004 |      0.0192 |  0.0205 |         0.0195 |           1 |
 
-## Five-category data (M&P Tables 1–3)
+## Five-category data (M&P Tables 1 and 3)
 
 M&P sample 1000 datasets of 30 negative and 40 positive cases (p. 21)
 from the conventional binormal model with $a = 1.5$ and $b = 0.8$, in 5
@@ -643,7 +643,7 @@ symmetric and medium skew). Its advantage is largest at AUC 0.95 with
 high skew, where the least-squares fit also refuses 10 datasets.
 
 **Five-category data.** The mean TPFs agree with M&P Table 1 within
-0.002, their RMSEs with Table 2 within 2%, and the area with Table 3.
+0.002, their RMSEs with the same table within 2%, and the area with Table 3.
 The least-squares fit refuses 768 of the 2000 datasets, and
 underestimates the area of the others.
 

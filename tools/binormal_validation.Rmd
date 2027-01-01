@@ -75,7 +75,7 @@ pROC 1.19, and the start of the fit) is shown for comparison.
 
 ROCFIT gives an exact fit with infinite parameters for degenerate datasets
 and "does not compute diagnostic accuracy in such situations" (D&B p. 907);
-D&B report its means on the non-degenerate datasets only. pROC refuses the
+D&B report its means on the non-degenerate datasets separately. pROC refuses the
 same data with an error (a single point, or points all on one horizontal
 or vertical binormal curve), so its means are taken over the datasets it
 fits.
@@ -262,7 +262,7 @@ non-degenerate datasets within `r sprintf("%.1f", max(abs(z.small)))` SE
 (counting the simulation error of both, and the rounding of the published
 means). With so few cases both
 overestimate $a$ and $b$ and slightly underestimate the area. The RMSEs of
-$a$, $b$ and the area are within `r round(100 * max(abs(rmse.ratio - 1)))`% of
+$a$, $b$ and the area are within `r ceiling(100 * max(abs(rmse.ratio - 1)))`% of
 ROCFIT's.
 
 **Large datasets.** The means and RMSEs agree with ROCFIT's.
@@ -277,7 +277,7 @@ LABROC4's mean is
 `r sprintf("%.0f", 100 * (1 - table1$published.mean[6] / table1$mean[6]))`%
 lower and its SD twice as large. MH&S give no reason for either, and these
 datasets are far from the 400 runs above which LABROC4 would use LABROC5
-and its 20 categories (p. 1039; at most `r max.runs` runs here). Table II
+and its 20 categories (pp. 1039–1040; at most `r max.runs` runs here). Table II
 only matches 90% of cases, where the means are within
 `r sprintf("%.1f", max(abs(z.categories(table2.cases90))))` SE; they are
 `r sprintf("%.0f", 100 * min(1 - table2.cases10$mean / table2))`% to

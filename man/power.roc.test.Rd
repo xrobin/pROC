@@ -190,7 +190,7 @@ alternative = c("two.sided", "one.sided"), ...)
   the significance level (if \code{sig.level=NULL} and \code{power} is
   supplied) or the power of a test of a difference between to AUCs
   according to the formula by Obuchowski and McClish, 1997
-  (formulas 2 and 3, p. 1530--1531). The null hypothesis is that the AUC
+  (formulas 2 and 3, p. 1530). The null hypothesis is that the AUC
   of \code{roc1} is the same than the AUC of \code{roc2}.
 
   With \code{method="delong"}, \code{"bootstrap"} or \code{"ml"}, the
