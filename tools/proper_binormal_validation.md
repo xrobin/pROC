@@ -49,6 +49,9 @@ library(pROC)
 #> The following objects are masked from 'package:stats':
 #> 
 #>     cov, smooth, var
+#> The following objects are masked from 'package:graphics':
+#> 
+#>     arrows, polygon
 library(parallel)
 B <- params$B
 cores <- params$cores
@@ -68,9 +71,9 @@ ls.auc <- function(r) {
 }
 c(pROC = as.character(packageVersion("pROC")), mvtnorm = as.character(packageVersion("mvtnorm")), R = R.version.string)
 #>                           pROC                        mvtnorm 
-#>                    "1.19.9999"                        "1.4.2" 
+#>                    "1.19.9999"                        "1.5.0" 
 #>                              R 
-#> "R version 4.6.1 (2026-06-24)"
+#> "R version 4.3.3 (2024-02-29)"
 ```
 
 ## AUC (M&P Eq. 36)
@@ -180,17 +183,17 @@ summary.continuous$z <- (summary.continuous$mean - summary.continuous$published)
 knitr::kable(summary.continuous, digits = c(2, 0, 4, 4, 3, 4, 3, 0, 0, 1))
 ```
 
-|  auc | shape     |   mean |     se | published |     sd | published.sd | perfect | failures |    z |
-|-----:|:----------|-------:|-------:|----------:|-------:|-------------:|--------:|---------:|-----:|
-| 0.60 | high      | 0.6180 | 0.0011 |     0.617 | 0.0476 |        0.049 |       0 |        0 |  0.9 |
-| 0.60 | medium    | 0.6118 | 0.0012 |     0.610 | 0.0514 |        0.050 |       0 |        0 |  1.5 |
-| 0.60 | symmetric | 0.6093 | 0.0012 |     0.608 | 0.0516 |        0.051 |       0 |        0 |  1.1 |
-| 0.85 | high      | 0.8612 | 0.0008 |     0.860 | 0.0347 |        0.034 |       0 |        0 |  1.6 |
-| 0.85 | medium    | 0.8527 | 0.0009 |     0.852 | 0.0383 |        0.038 |       0 |        0 |  0.8 |
-| 0.85 | symmetric | 0.8531 | 0.0008 |     0.852 | 0.0374 |        0.038 |       0 |        0 |  1.3 |
-| 0.95 | high      | 0.9581 | 0.0004 |     0.957 | 0.0185 |        0.018 |       0 |        0 |  2.6 |
-| 0.95 | medium    | 0.9514 | 0.0005 |     0.951 | 0.0208 |        0.021 |       0 |        0 |  0.8 |
-| 0.95 | symmetric | 0.9510 | 0.0004 |     0.951 | 0.0191 |        0.019 |       0 |        0 | -0.1 |
+|  auc | shape     |   mean |     se | published |     sd | published.sd | perfect | failures |   z |
+|-----:|:----------|-------:|-------:|----------:|-------:|-------------:|--------:|---------:|----:|
+| 0.60 | high      | 0.6178 | 0.0011 |     0.617 | 0.0483 |        0.049 |       0 |        0 | 0.7 |
+| 0.60 | medium    | 0.6120 | 0.0011 |     0.610 | 0.0511 |        0.050 |       0 |        0 | 1.7 |
+| 0.60 | symmetric | 0.6095 | 0.0011 |     0.608 | 0.0513 |        0.051 |       0 |        0 | 1.3 |
+| 0.85 | high      | 0.8617 | 0.0008 |     0.860 | 0.0336 |        0.034 |       0 |        0 | 2.3 |
+| 0.85 | medium    | 0.8533 | 0.0008 |     0.852 | 0.0380 |        0.038 |       0 |        0 | 1.5 |
+| 0.85 | symmetric | 0.8536 | 0.0008 |     0.852 | 0.0375 |        0.038 |       0 |        0 | 2.0 |
+| 0.95 | high      | 0.9576 | 0.0004 |     0.957 | 0.0187 |        0.018 |       1 |        0 | 1.4 |
+| 0.95 | medium    | 0.9514 | 0.0005 |     0.951 | 0.0213 |        0.021 |       0 |        0 | 0.9 |
+| 0.95 | symmetric | 0.9511 | 0.0004 |     0.951 | 0.0195 |        0.019 |       0 |        0 | 0.3 |
 
 ### Standard error (delta method)
 
@@ -220,15 +223,15 @@ knitr::kable(se.continuous, digits = c(2, 0, 4, 3, 4, 3, 4, 3))
 
 |  auc | shape     |     sd | published.sd | mean.se | published.se | median.se | coverage |
 |-----:|:----------|-------:|-------------:|--------:|-------------:|----------:|---------:|
-| 0.60 | high      | 0.0476 |        0.049 |  0.0489 |        0.050 |    0.0458 |    0.952 |
-| 0.60 | medium    | 0.0514 |        0.050 |  0.0504 |        0.051 |    0.0520 |    0.944 |
-| 0.60 | symmetric | 0.0516 |        0.051 |  0.0510 |        0.052 |    0.0530 |    0.955 |
-| 0.85 | high      | 0.0347 |        0.034 |  0.0327 |        0.033 |    0.0325 |    0.941 |
-| 0.85 | medium    | 0.0383 |        0.038 |  0.0364 |        0.037 |    0.0367 |    0.946 |
-| 0.85 | symmetric | 0.0374 |        0.038 |  0.0368 |        0.037 |    0.0371 |    0.953 |
-| 0.95 | high      | 0.0185 |        0.018 |  0.0170 |        0.018 |    0.0172 |    0.959 |
-| 0.95 | medium    | 0.0208 |        0.021 |  0.0199 |        0.021 |    0.0201 |    0.953 |
-| 0.95 | symmetric | 0.0191 |        0.019 |  0.0197 |        0.020 |    0.0198 |    0.966 |
+| 0.60 | high      | 0.0483 |        0.049 |  0.0487 |        0.050 |    0.0458 |    0.949 |
+| 0.60 | medium    | 0.0511 |        0.050 |  0.0504 |        0.051 |    0.0519 |    0.950 |
+| 0.60 | symmetric | 0.0513 |        0.051 |  0.0510 |        0.052 |    0.0531 |    0.949 |
+| 0.85 | high      | 0.0336 |        0.034 |  0.0328 |        0.033 |    0.0325 |    0.946 |
+| 0.85 | medium    | 0.0380 |        0.038 |  0.0363 |        0.037 |    0.0364 |    0.947 |
+| 0.85 | symmetric | 0.0375 |        0.038 |  0.0367 |        0.037 |    0.0368 |    0.951 |
+| 0.95 | high      | 0.0187 |        0.018 |  0.0171 |        0.018 |    0.0173 |    0.957 |
+| 0.95 | medium    | 0.0213 |        0.021 |  0.0197 |        0.021 |    0.0199 |    0.950 |
+| 0.95 | symmetric | 0.0195 |        0.019 |  0.0197 |        0.020 |    0.0197 |    0.964 |
 
 ### Bias, and comparison with the least-squares fit
 
@@ -252,15 +255,15 @@ knitr::kable(bias, digits = c(2, 0, 4, 3, 4, 4, 4, 4, 4, 0))
 
 |  auc | shape     | bias.proper | bias.published | bias.lm | bias.empirical | rmse.proper | rmse.lm | rmse.empirical | failures.lm |
 |-----:|:----------|------------:|---------------:|--------:|---------------:|------------:|--------:|---------------:|------------:|
-| 0.60 | high      |      0.0180 |          0.017 |  0.0026 |         0.0020 |      0.0508 |  0.0534 |         0.0547 |           0 |
-| 0.60 | medium    |      0.0118 |          0.010 |  0.0013 |         0.0026 |      0.0527 |  0.0560 |         0.0577 |           0 |
-| 0.60 | symmetric |      0.0093 |          0.008 |  0.0012 |         0.0026 |      0.0525 |  0.0557 |         0.0574 |           0 |
-| 0.85 | high      |      0.0112 |          0.010 | -0.0015 |         0.0011 |      0.0365 |  0.0396 |         0.0406 |           0 |
-| 0.85 | medium    |      0.0027 |          0.002 | -0.0033 |         0.0011 |      0.0384 |  0.0379 |         0.0383 |           0 |
-| 0.85 | symmetric |      0.0031 |          0.002 | -0.0035 |         0.0012 |      0.0375 |  0.0373 |         0.0375 |           0 |
-| 0.95 | high      |      0.0081 |          0.007 | -0.0038 |         0.0007 |      0.0202 |  0.0244 |         0.0242 |          10 |
-| 0.95 | medium    |      0.0014 |          0.001 | -0.0042 |         0.0006 |      0.0208 |  0.0217 |         0.0214 |           2 |
-| 0.95 | symmetric |      0.0010 |          0.001 | -0.0049 |         0.0004 |      0.0192 |  0.0205 |         0.0195 |           1 |
+| 0.60 | high      |      0.0178 |          0.017 |  0.0013 |         0.0006 |      0.0515 |  0.0547 |         0.0562 |           0 |
+| 0.60 | medium    |      0.0120 |          0.010 |  0.0019 |         0.0030 |      0.0524 |  0.0557 |         0.0571 |           0 |
+| 0.60 | symmetric |      0.0095 |          0.008 |  0.0015 |         0.0028 |      0.0522 |  0.0555 |         0.0569 |           0 |
+| 0.85 | high      |      0.0117 |          0.010 | -0.0010 |         0.0017 |      0.0356 |  0.0378 |         0.0389 |           0 |
+| 0.85 | medium    |      0.0033 |          0.002 | -0.0028 |         0.0017 |      0.0381 |  0.0379 |         0.0384 |           0 |
+| 0.85 | symmetric |      0.0036 |          0.002 | -0.0030 |         0.0017 |      0.0377 |  0.0375 |         0.0377 |           0 |
+| 0.95 | high      |      0.0076 |          0.007 | -0.0044 |         0.0001 |      0.0202 |  0.0244 |         0.0242 |          12 |
+| 0.95 | medium    |      0.0014 |          0.001 | -0.0041 |         0.0006 |      0.0213 |  0.0224 |         0.0223 |           1 |
+| 0.95 | symmetric |      0.0011 |          0.001 | -0.0047 |         0.0006 |      0.0196 |  0.0207 |         0.0199 |           0 |
 
 ## Five-category data (M&P Tables 1 and 3)
 
@@ -304,20 +307,20 @@ knitr::kable(data.frame(
 
 |  FPF | true.TPF | mean.TPF | published.mean |   RMSE | published.RMSE |
 |-----:|---------:|---------:|---------------:|-------:|---------------:|
-| 0.05 |    0.573 |    0.615 |          0.615 | 0.1549 |         0.1557 |
-| 0.10 |    0.683 |    0.707 |          0.705 | 0.1139 |         0.1150 |
-| 0.20 |    0.796 |    0.804 |          0.802 | 0.0795 |         0.0795 |
-| 0.30 |    0.860 |    0.858 |          0.857 | 0.0642 |         0.0639 |
-| 0.50 |    0.933 |    0.922 |          0.921 | 0.0458 |         0.0459 |
-| 0.70 |    0.973 |    0.961 |          0.960 | 0.0294 |         0.0297 |
-| 0.90 |    0.994 |    0.989 |          0.988 | 0.0109 |         0.0111 |
+| 0.05 |    0.573 |    0.617 |          0.615 | 0.1527 |         0.1557 |
+| 0.10 |    0.683 |    0.707 |          0.705 | 0.1128 |         0.1150 |
+| 0.20 |    0.796 |    0.803 |          0.802 | 0.0788 |         0.0795 |
+| 0.30 |    0.860 |    0.857 |          0.857 | 0.0638 |         0.0639 |
+| 0.50 |    0.933 |    0.921 |          0.921 | 0.0460 |         0.0459 |
+| 0.70 |    0.973 |    0.960 |          0.960 | 0.0297 |         0.0297 |
+| 0.90 |    0.994 |    0.988 |          0.988 | 0.0111 |         0.0111 |
 
-The area under the proper fits averages 0.8804 (RMSE 0.0441), for a true
-area of 0.8793 (M&P Table 3, p. 23: 0.879, RMSE 0.0437); 3 of 2000
+The area under the proper fits averages 0.8799 (RMSE 0.0438), for a true
+area of 0.8793 (M&P Table 3, p. 23: 0.879, RMSE 0.0437); 1 of 2000
 datasets had perfect performance (AUC = 1), and 0 could not be fitted.
-The least-squares fit refuses 768 of them (fewer than two points inside
+The least-squares fit refuses 777 of them (fewer than two points inside
 the unit square, or points with one sensitivity or one specificity),
-with an area of 0.8676 (RMSE 0.0453) on the others.
+with an area of 0.8674 (RMSE 0.0463) on the others.
 
 ## Perfect performance
 
@@ -426,8 +429,9 @@ proproc <- do.call(rbind, lapply(datasets, function(d) {
     )
   }))
 }))
-#> Warning: Perfect performance: the proper binormal fit is the limit of AUC = 1
-#> (d_a = 0, c = 1).
+#> Warning: All the points of the curve have a sensitivity of 1 or a specificity
+#> of 1: the proper binormal fit is the limit of AUC = 1 (d_a = 0, c = 1),
+#> whatever the empirical AUC.
 proproc$ll.diff <- proproc$ll - proproc$ll.proproc
 proproc$auc.diff <- proproc$auc - proproc$auc.proproc
 c(
@@ -441,15 +445,15 @@ c(
 #>              ll.lower             ll.higher da.below.0.01.proproc 
 #>                     0                     0                    73 
 #>         da.below.0.01 
-#>                    10
+#>                     9
 summary(proproc$ll.diff)
-#>       Min.    1st Qu.     Median       Mean    3rd Qu.       Max.        NAs 
-#> -1.684e-06 -1.913e-08  3.000e-14 -4.503e-08  1.480e-12  9.630e-09          1
+#>     Min.  1st Qu.   Median     Mean  3rd Qu.     Max.     NA's 
+#> -1.3e-06  0.0e+00  0.0e+00  0.0e+00  0.0e+00  0.0e+00        1
 summary(abs(proproc$auc.diff))
 #>      Min.   1st Qu.    Median      Mean   3rd Qu.      Max. 
-#> 0.000e+00 7.061e-09 4.231e-08 2.339e-07 1.068e-07 1.227e-05
+#> 0.000e+00 5.814e-09 5.090e-08 2.415e-07 1.168e-07 1.242e-05
 mean(proproc$auc.diff)
-#> [1] -1.528832e-07
+#> [1] -1.514289e-07
 ```
 
 Eq. 36 (pROC’s AUC) at PROPROC’s own estimates, against PROPROC’s AUC:
@@ -551,12 +555,12 @@ c(
   higher.than.reference = sum(local.maxima$ll.diff > 1e-4, na.rm = TRUE)
 )
 #>                  fits                failed                missed 
-#>                   897                     0                     0 
+#>                   893                     0                     0 
 #> higher.than.reference 
 #>                     0
 summary(local.maxima$ll.diff)
 #>       Min.    1st Qu.     Median       Mean    3rd Qu.       Max. 
-#> -2.200e-06 -7.269e-10 -1.000e-13  2.394e-08  0.000e+00  6.090e-06
+#> -2.557e-05 -7.970e-10  0.000e+00 -4.195e-08  0.000e+00  9.655e-07
 ```
 
 DOB3 (modality 3, reader 5) of the reader-study data has two local
@@ -583,12 +587,12 @@ knitr::kable(dob3.starts, digits = c(3, 3, 3, 3, 4, 4))
 |    1.059 |   0.070 | 1.204 | 0.141 | -128.5244 | 0.8028 |
 |    0.512 |   0.000 | 1.204 | 0.141 | -128.5244 | 0.8028 |
 |    0.274 |  -0.203 | 1.204 | 0.141 | -128.5244 | 0.8028 |
-|    0.274 |   0.203 | 0.413 | 0.590 | -128.5223 | 0.8467 |
+|    0.274 |   0.203 | 0.403 | 0.591 | -128.5223 | 0.8467 |
 
 ``` r
 c(ll = dob3$proper$logLik, auc = as.numeric(auc(dob3)))
 #>           ll          auc 
-#> -128.5222794    0.8466963
+#> -128.5222794    0.8466962
 ```
 
 The fits more than 1e-4 below the reference in log-likelihood:
@@ -606,15 +610,15 @@ knitr::kable(local.maxima[which(local.maxima$ll.diff < -1e-4), ], digits = c(0, 
 the rounding of their parameters, and the closed form at $d_a = 0$ to
 machine precision.
 
-**Continuous data.** 8 of the 9 means are above the published ones; the
-differences range from -0.00003 to 0.00177 (-0.1 to 2.6 SE; combined
-$z = \sum z / \sqrt{9} =$ 3.5). The published means come from 20,000
+**Continuous data.** 9 of the 9 means are above the published ones; the
+differences range from 0.00015 to 0.00198 (0.3 to 2.3 SE; combined
+$z = \sum z / \sqrt{9} =$ 4.1). The published means come from 20,000
 datasets each (P&M p. 826, note to Table 2) and are rounded to 3
-decimals. With their simulation error, the combined $z$ is 3.4; adding
-the rounding as a uniform error of $\pm 0.0005$, 3.1; and if all the
-published means were rounded down by 0.0005, 1.3.
+decimals. With their simulation error, the combined $z$ is 3.9; adding
+the rounding as a uniform error of $\pm 0.0005$, 3.6; and if all the
+published means were rounded down by 0.0005, 1.8.
 
-The difference may still be systematic, but it is at most 0.06 SD of the
+The difference may still be systematic, but it is at most 0.05 SD of the
 estimates. It is unlikely to come from the fit: on the reader-study data
 below, pROC reproduces the fits of a later PROPROC, with a mean AUC
 difference of -2e-07. Nor from the AUC: Eq. 36 at PROPROC’s estimates
@@ -625,12 +629,12 @@ cases give at most 100, as in pROC. The original PROPROC collapsed them
 into at most 10 or 20, which P&M found “biases the estimates in a
 complicated, almost unpredictable, way” (p. 817). What remains is a
 detail of the data generation that P&M do not give, or chance. The SDs
-agree with the published ones within 3%.
+agree with the published ones within 4%.
 
-**Standard error.** The mean SEs of the delta method are within 0.0011
-of P&M’s (rounded to 3 decimals), and within 8% of the empirical SDs.
+**Standard error.** The mean SEs of the delta method are within 0.0013
+of P&M’s (rounded to 3 decimals), and within 9% of the empirical SDs.
 The coverage of the 95% CI (normal on the logit scale, Pepe p. 107)
-ranges from 0.941 to 0.966.
+ranges from 0.946 to 0.964.
 
 **Bias.** The proper fit overestimates the AUC by up to 0.018, most at
 low AUC and high skew, like the published fits. P&M (pp. 825–826)
@@ -640,15 +644,15 @@ empirical AUC are nearly unbiased on these data (within 0.005). The
 proper fit nevertheless has the lowest RMSE in 7 of the 9 populations,
 and is within 1% of the least-squares fit in the others (AUC 0.85,
 symmetric and medium skew). Its advantage is largest at AUC 0.95 with
-high skew, where the least-squares fit also refuses 10 datasets.
+high skew, where the least-squares fit also refuses 12 datasets.
 
 **Five-category data.** The mean TPFs agree with M&P Table 1 within
-0.002, their RMSEs with the same table within 2%, and the area with Table 3.
-The least-squares fit refuses 768 of the 2000 datasets, and
+0.002, their RMSEs with the same table within 2%, and the area with
+Table 3. The least-squares fit refuses 777 of the 2000 datasets, and
 underestimates the area of the others.
 
 **Perfect performance and failures.** The proper fit returned the limit
-AUC = 1 for 0 of the 18,000 continuous datasets and for 3 of the 2000
+AUC = 1 for 1 of the 18,000 continuous datasets and for 1 of the 2000
 five-category datasets, about the numbers expected above. It failed on 0
 continuous and 0 five-category datasets.
 
@@ -658,7 +662,7 @@ fit at the chance line and the limit AUC = 1 of the perfectly separated
 data (return code 3, which PROPROC also uses for these data with a tie
 straddling the separation). PROPROC’s estimates of $d_a$ are below 0.01
 in 73 fits (mostly about 1e-4, the fits with return code 6), pROC’s in
-10: there the log-likelihood is nearly flat in $d_a$ (P&M p. 820), and
+9: there the log-likelihood is nearly flat in $d_a$ (P&M p. 820), and
 both reach the same maximum. A maximum higher by more than 1e-4 in
 log-likelihood is found by PROPROC in 0 fits, and by pROC in 0.
 
@@ -666,5 +670,5 @@ log-likelihood is found by PROPROC in 0 fits, and by pROC in 0.
 has two local maxima. Of the 4 starts, the one at $c = 0.20$ reaches the
 higher one, which PROPROC finds (AUC 0.847), and the others a lower one
 (AUC 0.803). On the small or unbalanced samples, the fit is more than
-1e-4 below the reference in log-likelihood in 0 of 897 datasets, and the
+1e-4 below the reference in log-likelihood in 0 of 893 datasets, and the
 fit failed on 0.
