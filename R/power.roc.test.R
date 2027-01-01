@@ -56,7 +56,8 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
                                reuse.auc = TRUE, method = c("delong", "bootstrap", "obuchowski", "ml", "hanley.mcneil", "hanley.mcneil.exp"),
                                paired = NULL, ncontrols = NULL, ncases = NULL,
                                paired.na.action = NULL,
-                               ...) {
+                               thresholds = NULL, rate = c("sensitivity", "specificity"),
+                               width = NULL, prevalence = NULL, ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
   power_roc_test_stop_if_numeric_density(roc1)
@@ -71,13 +72,71 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   if (!is.null(kappa) && (!roc_utils_is_single_number(kappa) || kappa < 0)) {
     stop("'kappa' must be a single positive number")
   }
-  if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases <= 0)) {
-    stop("'ncases' must be a single positive number")
-  }
-  if (!is.null(ncontrols) && (!roc_utils_is_single_number(ncontrols) || ncontrols <= 0)) {
-    stop("'ncontrols' must be a single positive number")
-  }
   alternative <- match.arg(alternative)
+  if (is.null(thresholds)) {
+    given <- c(rate = !missing(rate), width = !missing(width), prevalence = !is.null(prevalence))
+    if (any(given)) {
+      stop(sprintf("%s can only be given with 'thresholds'.", paste0("'", names(given)[given], "'", collapse = ", ")))
+    }
+    if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases <= 0)) {
+      stop("'ncases' must be a single positive number")
+    }
+    if (!is.null(ncontrols) && (!roc_utils_is_single_number(ncontrols) || ncontrols <= 0)) {
+      stop("'ncontrols' must be a single positive number")
+    }
+  } else {
+    # The sensitivities or specificities at fixed thresholds
+    rate <- match.arg(rate)
+    given <- c(
+      kappa = !is.null(kappa), method = !missing(method) && !is.null(method),
+      ncontrols = rate == "sensitivity" && !is.null(ncontrols), ncases = rate == "specificity" && !is.null(ncases)
+    )
+    if (any(given)) {
+      stop(sprintf("%s cannot be given for the %s at 'thresholds'.", paste0("'", names(given)[given], "'", collapse = ", "), rate))
+    }
+    if (alternative == "equivalence") {
+      stop("alternative = \"equivalence\" is not available with 'thresholds'.")
+    }
+    power_roc_test_warn_ignored(...)
+    rocs <- list(roc1)
+    if (!missing(roc2) && !is.null(roc2)) {
+      if (inherits(roc2, "auc")) {
+        roc2 <- roc_utils_with_auc(roc2, keep.curve = TRUE)
+      }
+      roc_utils_stop_if_not_curve(roc2, "roc2")
+      roc_utils_stop_if_weighted(roc2, "power.roc.test")
+      rocs[[2]] <- roc2
+    } else if (isTRUE(paired)) {
+      stop("'roc2' is missing for paired test")
+    }
+    if (any(vapply(rocs, inherits, logical(1), "smooth.roc"))) {
+      stop("'thresholds' are not available for smoothed ROC curves.")
+    }
+    thresholds <- as.list(thresholds)
+    if (length(thresholds) != length(rocs)) {
+      stop("'thresholds' must give one threshold for each ROC curve.")
+    }
+    thresholds <- lapply(seq_along(rocs), function(i) power_roc_test_threshold(rocs[[i]], thresholds[[i]], i))
+    rocs.are.paired <- FALSE
+    if (length(rocs) == 2) {
+      rocs.are.paired <- roc_utils_paired(roc1, roc2, paired, paired.na.action)
+    }
+    rates <- power_roc_test_curve_rates(rocs, rocs.are.paired, thresholds, rate)
+    n <- if (rate == "sensitivity") ncases else ncontrols
+    ci <- !missing(width)
+    # Without planned numbers, those of the curves, or the sample size for
+    # a given 'width', or 'power' and 'sig.level'
+    if (is.null(n) && (if (ci) is.null(width) else is.null(power) || is.null(sig.level))) {
+      n <- rates$n
+    }
+    # 'mu' and 'width' are on the scale of roc1
+    scale <- if (roc1$percent) 100 else 1
+    result <- power_roc_test_rates(rate, rates$rates, n, sig.level, power, alternative,
+      mu = if (is.numeric(mu)) mu / scale else mu, disagreement = rates$disagreement,
+      width = if (is.numeric(width)) width / scale else width, ci = ci, prevalence = prevalence
+    )
+    return(result)
+  }
   mu <- roc_test_check_mu(mu, alternative)
   # A planned study with 'ncases' and 'ncontrols' for each curve
   planned <- !is.null(ncases) || !is.null(ncontrols)
@@ -290,7 +349,53 @@ var_per_case_delong <- function(roc, kappa) {
 }
 
 power.roc.test.numeric <- function(auc1 = NULL, auc2 = NULL, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL,
-                                   method = c("obuchowski", "hanley.mcneil.exp"), ..., auc = NULL) {
+                                   method = c("obuchowski", "hanley.mcneil.exp"), ..., auc = NULL,
+                                   sensitivity1 = NULL, sensitivity2 = NULL, specificity1 = NULL, specificity2 = NULL,
+                                   disagreement = NULL, width = NULL, prevalence = NULL) {
+  # The arguments after '...' are matched by their exact names only: the
+  # abbreviations of 'sig.level' and 'power' stay unambiguous
+  rates <- list(sensitivity1 = sensitivity1, sensitivity2 = sensitivity2, specificity1 = specificity1, specificity2 = specificity2)
+  rates <- rates[!vapply(rates, is.null, logical(1))]
+  if (length(rates) == 0) {
+    given <- c(disagreement = !is.null(disagreement), width = !missing(width), prevalence = !is.null(prevalence))
+    if (any(given)) {
+      stop(sprintf("%s can only be given with sensitivities or specificities.", paste0("'", names(given)[given], "'", collapse = ", ")))
+    }
+  } else {
+    # Expected sensitivities or specificities
+    rate <- unique(sub("[12]$", "", names(rates)))
+    if (length(rate) == 2) {
+      stop("Sensitivities and specificities cannot both be given: the cases and the controls are computed separately.")
+    }
+    first <- paste0(rate, 1)
+    if (!first %in% names(rates)) {
+      stop(sprintf("'%s' must be provided with '%s2'.", first, rate))
+    }
+    given <- c(
+      auc1 = !is.null(auc1), auc2 = !is.null(auc2), auc = !is.null(auc), kappa = !missing(kappa), method = !missing(method),
+      ncontrols = rate == "sensitivity" && !is.null(ncontrols), ncases = rate == "specificity" && !is.null(ncases)
+    )
+    if (any(given)) {
+      stop(sprintf("%s cannot be given with '%s'.", paste0("'", names(given)[given], "'", collapse = ", "), first))
+    }
+    for (name in names(rates)) {
+      if (!roc_utils_is_single_number(rates[[name]]) || rates[[name]] < 0 || rates[[name]] > 1) {
+        stop(sprintf("'%s' must be a single number ranging from 0 to 1", name))
+      }
+    }
+    power_roc_test_warn_ignored(...)
+    if (!is.null(power) && (!roc_utils_is_single_number(power) || power < 0 || power > 1)) {
+      stop("'power' must be a single number ranging from 0 to 1")
+    }
+    if (!is.null(sig.level) && (!roc_utils_is_single_number(sig.level) || sig.level < 0 || sig.level > 1)) {
+      stop("'sig.level' must be a single number ranging from 0 to 1")
+    }
+    result <- power_roc_test_rates(rate, unlist(rates, use.names = FALSE), if (rate == "sensitivity") ncases else ncontrols,
+      sig.level, power, match.arg(alternative),
+      mu = mu, disagreement = disagreement, width = width, ci = !missing(width), prevalence = prevalence
+    )
+    return(result)
+  }
   # Superseded 'auc': after '...', it is matched by its exact name only
   if (!is.null(auc)) {
     if (!is.null(auc1)) {
@@ -475,6 +580,210 @@ var_theta_power <- function(theta, kappa, method) {
   if (method == "obuchowski") var_theta_obuchowski(theta, kappa) else var_theta_hanley_mcneil(theta, kappa)
 }
 
+# Warns of the arguments in '...' where nothing takes them
+power_roc_test_warn_ignored <- function(...) {
+  if (length(list(...)) > 0) {
+    warning(paste("The following arguments were ignored:", paste(names(list(...)), collapse = ", ")), call. = FALSE)
+  }
+}
+
+# The power of tests of sensitivities or specificities at fixed thresholds
+# (rate = "sensitivity" or "specificity"), which are proportions of the cases
+# or of the controls, or the sample size of their confidence interval.
+# rates: the expected rate of one test, or those of two tests
+# n: the number of cases (sensitivity) or controls (specificity)
+# The one of n, sig.level and power that is NULL is solved with
+# power_roc_test_solve(), from the variances per observation under the null
+# (v0) and alternative (va) hypotheses:
+# - one rate against the value 'mu': v0 = mu (1 - mu) and
+#   va = rate (1 - rate), the binomial variance V = theta (1 - theta) in
+#   formula T1 of Obuchowski (1998, pp. 373 and 377);
+# - two unpaired rates, with n for each test: v0 = 2 m (1 - m) with m their
+#   mean, and va = rate1 (1 - rate1) + rate2 (1 - rate2) (Obuchowski, 1998,
+#   Eq. 4.2, p. 378: the sample size without continuity correction). With
+#   the numbers n1 and n2 of the two tests in n (one of them NA to compute
+#   it), n of the formula is such that n2 = n n1 / (2 n1 - n) (Eq. 4.3,
+#   p. 378, where n has the continuity correction; without it in Eq. 6.17
+#   of Zhou et al., 2011, p. 206), i.e. n = 2 n1 n2 / (n1 + n2);
+# - two paired rates, with the probability 'disagreement' (psi) that the
+#   two tests disagree: v0 = psi and va = psi - delta^2, for McNemar's test
+#   (Connor, 1987, Eqs. 2 and 3, p. 208). psi ranges from |delta| to
+#   rate1 + rate2 or 2 - rate1 - rate2, whichever is smaller (p. 209).
+# ci = TRUE: n or the half-width 'width' of the confidence interval of level
+# 1 - sig.level of one rate instead, whichever is NULL:
+# n = z^2 rate (1 - rate) / width^2 (Buderer, 1996, Steps 2 and 4,
+# pp. 897-898).
+# 'prevalence' adds the total number of patients: n / prevalence for a
+# sensitivity, n / (1 - prevalence) for a specificity (Steps 3 and 5,
+# p. 898).
+power_roc_test_rates <- function(rate, rates, n, sig.level, power, alternative,
+                                 mu = NULL, disagreement = NULL, width = NULL, ci = FALSE, prevalence = NULL) {
+  two <- length(rates) == 2
+  n.name <- if (rate == "sensitivity") "ncases" else "ncontrols"
+  plural <- if (rate == "sensitivity") "sensitivities" else "specificities"
+  if (!is.null(prevalence) && (!roc_utils_is_single_number(prevalence) || prevalence <= 0 || prevalence >= 1)) {
+    stop("'prevalence' must be a single number between 0 and 1.", call. = FALSE)
+  }
+  if (!two && !is.null(disagreement)) {
+    stop(sprintf("'disagreement' needs two %s.", plural), call. = FALSE)
+  }
+  unpaired <- two && is.null(disagreement)
+  # The numbers of two unpaired tests
+  numbers <- if (unpaired && length(n) == 2) n
+  if (!is.null(numbers)) {
+    if (!is.numeric(n) || sum(is.na(n)) > 1 || any(n <= 0, na.rm = TRUE)) {
+      stop(sprintf("'%s' must be one positive number, or two for unpaired tests, of which one can be NA.", n.name), call. = FALSE)
+    }
+    n <- if (anyNA(n)) NULL else 2 / sum(1 / n)
+  } else if (!is.null(n) && (!roc_utils_is_single_number(n) || n <= 0)) {
+    stop(sprintf(
+      if (unpaired) "'%s' must be one positive number, or two for unpaired tests, of which one can be NA." else "'%s' must be a single positive number",
+      n.name
+    ), call. = FALSE)
+  }
+  values <- if (two) stats::setNames(as.list(rates), paste0(rate, 1:2)) else stats::setNames(list(rates), rate)
+  note <- NULL
+  if (ci) {
+    if (two) {
+      stop(sprintf("'width' is only available for one %s.", rate), call. = FALSE)
+    }
+    if (!is.null(mu) || !is.null(power)) {
+      stop("'mu' and 'power' must be NULL with 'width'.", call. = FALSE)
+    }
+    if (is.null(sig.level)) {
+      stop("'sig.level' must be provided with 'width'.", call. = FALSE)
+    }
+    if (is.null(n) == is.null(width)) {
+      stop(sprintf("Exactly one of '%s' and 'width' must be NULL.", n.name), call. = FALSE)
+    }
+    if (!is.null(width) && (!roc_utils_is_single_number(width) || width <= 0)) {
+      stop("'width' must be a single positive number", call. = FALSE)
+    }
+    z <- qnorm(1 - sig.level / if (alternative == "two.sided") 2 else 1)
+    # A one-sided interval of level below 0.5 has no width
+    z[which(z < 0)] <- NaN
+    if (is.null(n)) {
+      n <- z^2 * rates * (1 - rates) / width^2
+    } else {
+      width <- z * sqrt(rates * (1 - rates) / n)
+    }
+    values$width <- width
+    title <- sprintf("Confidence interval of one %s sample size calculation", rate)
+  } else {
+    if (!two) {
+      if (is.null(mu)) {
+        stop(sprintf("'mu' (the %s under the null hypothesis) or 'width' must be provided for one %s.", rate, rate), call. = FALSE)
+      }
+      if (!roc_utils_is_single_number(mu) || mu < 0 || mu > 1) {
+        stop(sprintf("'mu' must be a single %s.", rate), call. = FALSE)
+      }
+      v0 <- mu * (1 - mu)
+      va <- rates * (1 - rates)
+      d <- rates
+      values$mu <- mu
+      title <- sprintf("Test of a proportion for one %s power calculation", rate)
+    } else {
+      roc_test_stop_if_mu(mu, paste("two", plural))
+      d <- rates[1] - rates[2]
+      if (is.null(disagreement)) {
+        v0 <- 2 * mean(rates) * (1 - mean(rates))
+        va <- sum(rates * (1 - rates))
+        title <- sprintf("Test of two proportions for two unpaired %s power calculation", plural)
+        if (is.null(numbers)) {
+          note <- sprintf("%s is the number for *each* test", n.name)
+        }
+      } else {
+        bounds <- c(abs(d), min(sum(rates), 2 - sum(rates)))
+        if (!roc_utils_is_single_number(disagreement) ||
+          disagreement < bounds[1] - tolerance_disagreement || disagreement > bounds[2] + tolerance_disagreement) {
+          stop(sprintf(
+            "'disagreement' must be a single number ranging from %s to %s for these %s.",
+            format(bounds[1]), format(bounds[2]), plural
+          ), call. = FALSE)
+        }
+        v0 <- disagreement
+        va <- disagreement - d^2
+        values$disagreement <- disagreement
+        title <- sprintf("McNemar's test for two paired %s power calculation", plural)
+      }
+    }
+    if (sum(is.null(n), is.null(power), is.null(sig.level)) != 1) {
+      stop(sprintf("Exactly one of '%s', 'power' and 'sig.level' must be NULL.", n.name), call. = FALSE)
+    }
+    solved <- power_roc_test_solve(n, sig.level, power, v0 = v0, va = va, d = d, null = if (two) 0 else mu, alternative = alternative)
+    sig.level <- solved$sig.level
+    power <- solved$power
+    if (!is.null(solved$nd)) {
+      n <- solved$nd
+    }
+    if (!is.null(numbers)) {
+      if (anyNA(numbers)) {
+        fixed <- numbers[!is.na(numbers)]
+        other <- 1 / (2 / n - 1 / fixed)
+        # No number for the other test reaches the power
+        other[which(other < 0)] <- NaN
+        numbers[is.na(numbers)] <- other
+      }
+      n <- numbers
+    }
+  }
+  total <- if (!is.null(prevalence)) {
+    list(n = n / if (rate == "sensitivity") prevalence else 1 - prevalence, prevalence = prevalence)
+  }
+  structure(c(
+    stats::setNames(list(n), n.name), total, values,
+    list(sig.level = sig.level), if (!ci) list(power = power), list(alternative = alternative, method = title),
+    if (!is.null(note)) list(note = note)
+  ), class = "power.htest")
+}
+
+# The threshold of the curve number i of power.roc.test, checked, as the
+# value that its observations are compared to: the threshold of a numeric
+# predictor, or the rank of that of an ordered predictor
+power_roc_test_threshold <- function(roc, threshold, i) {
+  if (roc_utils_is_ordered_roc(roc)) {
+    if (length(threshold) != 1 || is.na(threshold) || !(is.character(threshold) || is.ordered(threshold))) {
+      stop(sprintf("The threshold of roc%d must be a single level of its ordered predictor, as character or ordered.", i), call. = FALSE)
+    }
+    return(roc_utils_threshold_rank(roc$thresholds[roc_utils_thr_idx(roc, threshold)], roc$direction))
+  }
+  if (!is.numeric(threshold) || length(threshold) != 1 || is.na(threshold)) {
+    stop(sprintf("The threshold of roc%d must be a single number.", i), call. = FALSE)
+  }
+  threshold
+}
+
+# The sensitivities or specificities ('rate') of the one or two empirical
+# curves 'rocs' at the fixed 'thresholds' (power_roc_test_threshold), with the
+# number n of cases or controls they come from (that of each curve if it
+# differs between unpaired curves). Paired curves (are.paired, from roc_utils_paired) are
+# compared on the patients in both curves, with the proportion of them on
+# which the two tests disagree.
+power_roc_test_curve_rates <- function(rocs, are.paired, thresholds, rate) {
+  class <- if (rate == "sensitivity") "cases" else "controls"
+  # Whether the test is positive for the observations of the curve i
+  positive <- function(i, observations) {
+    if (roc_utils_is_ordered_roc(rocs[[i]])) {
+      observations <- as.integer(observations)
+    }
+    if (rocs[[i]]$direction == "<") observations >= thresholds[[i]] else observations <= thresholds[[i]]
+  }
+  if (are.paired) {
+    rocs <- attributes(are.paired)[c("roc1", "roc2")]
+    pairing <- attr(are.paired, "pairing")[[class]]
+    pairing <- pairing[stats::complete.cases(pairing), , drop = FALSE]
+    results <- lapply(1:2, function(i) positive(i, rocs[[i]][[class]][pairing[, i]]))
+  } else {
+    results <- lapply(seq_along(rocs), function(i) positive(i, rocs[[i]][[class]]))
+  }
+  n <- lengths(results)
+  list(
+    rates = vapply(results, function(result) mean(result == (rate == "sensitivity")), numeric(1)),
+    disagreement = if (are.paired) mean(results[[1]] != results[[2]]),
+    n = unique(n)
+  )
+}
+
 power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL, kappa = 1, alternative = c("two.sided", "one.sided"), ...) {
   if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases < 0)) {
     stop("'ncases' must be a single positive number")
@@ -499,9 +808,7 @@ power.roc.test.list <- function(parslist, ncontrols = NULL, ncases = NULL, sig.l
     ncases <- ncontrols / kappa
   }
 
-  if (length(list(...)) > 0) {
-    warning(paste("The following arguments were ignored:", paste(names(list(...)), collapse = ", ")))
-  }
+  power_roc_test_warn_ignored(...)
 
   alternative <- match.arg(alternative)
   if (alternative == "two.sided" && !is.null(sig.level)) {

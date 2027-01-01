@@ -50,6 +50,7 @@
     - Added 'delong_placements' (issue #254)
     - 'roc.test' tests a single ROC curve (issue #39)
     - 'roc.test' and 'power.roc.test' test against a null value 'mu' (non-inferiority) and equivalence with 'alternative = "equivalence"' (issue #240)
+    - 'power.roc.test' computes the power and sample size of tests of sensitivities and specificities, and the sample size of their confidence interval, from expected values or ROC curves at thresholds (issue #242)
     - 'power.roc.test' supports smoothed (issue #196) and unpaired (issue #201) ROC curves, takes 'ncases' and 'ncontrols' with ROC curves, and names the test in its title
     - 'confint' computes one-sided CIs with the 'sides' argument (issue #107)
     - 'confint' computes binomial (Clopper-Pearson and Wilson) CIs of the sensitivities and specificities at fixed thresholds (issue #241)
