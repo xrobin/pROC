@@ -20,7 +20,7 @@ method=c("binormal", "density", "fitdistr", "logcondens",
 "logcondens.smooth", "proper"), n=512, bw = "nrd0", density=NULL,
 density.controls=density, density.cases=density,
 start=NULL, start.controls=start, start.cases=start, 
-reuse.auc=TRUE, reuse.ci=FALSE, ...)
+reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
 \S3method{smooth}{smooth.roc}(smooth.roc, ...)
 }
 
@@ -80,6 +80,10 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
     \dQuote{auc} or \dQuote{ci} fields. Superseded by calling \code{\link{auc}}
     and \code{\link[=confint.roc]{confint}} on the smoothed curve (see \link{all_in_one_calls}).
   }
+  \item{reltol}{if \code{method="proper"}, the relative tolerance
+    (\code{reltol}) of \code{\link{optim}}, at which the search of the
+    maximum of the likelihood stops. See the Details.
+  }
   \item{\dots}{further arguments passed to or from other methods, and
     especially to \code{\link{density}} (only \code{cut}, \code{adjust},
     and \code{kernel}, plus \code{window} for compatibility with S+) and
@@ -120,6 +124,11 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   likelihood over \eqn{d_a}{d_a}, \eqn{c}{c} and the category boundaries
   together, as described by Pesce and Metz (2007), with
   \code{\link{optim}}'s BFGS method.
+  Where the log-likelihood is nearly flat in one direction (at small
+  \eqn{d_a}{d_a}), the search stops before the end of that direction:
+  the curve is then fitted, but \eqn{d_a}{d_a} is not determined. A
+  smaller \code{reltol} continues the search further, and takes longer,
+  in particular with 3 or 4 categories.
   Its full AUC is computed with Metz and Pan's Eq. 36. It
   can smooth curves that binormal smoothing cannot, such as degenerate
   data, but it is much slower: the time of a fit grows about with the

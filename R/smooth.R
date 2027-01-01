@@ -38,9 +38,15 @@ smooth.smooth.roc <- function(smooth.roc, ...) {
 smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logcondens", "logcondens.smooth", "proper"), n = 512, bw = "nrd0",
                        density = NULL, density.controls = density, density.cases = density,
                        start = NULL, start.controls = start, start.cases = start,
-                       reuse.auc = TRUE, reuse.ci = FALSE,
+                       reuse.auc = TRUE, reuse.ci = FALSE, reltol = 1e-12,
                        ...) {
   method <- match.arg(method)
+  if (method != "proper" && !missing(reltol)) {
+    stop("'reltol' is only available with method=\"proper\".")
+  }
+  if (!is.numeric(reltol) || length(reltol) != 1 || is.na(reltol) || reltol < 0) {
+    stop("'reltol' must be a single non-negative number.")
+  }
   roc_utils_stop_if_weighted(roc, "Smoothing")
 
   if (roc_utils_is_ordered_roc(roc) && !method %in% c("binormal", "proper")) {
@@ -50,7 +56,7 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
   if (method == "binormal") {
     sesp <- smooth_roc_binormal(roc, n)
   } else if (method == "proper") {
-    sesp <- smooth_roc_proper(roc, n)
+    sesp <- smooth_roc_proper(roc, n, reltol)
   } else if (method == "fitdistr") {
     sesp <- smooth_roc_fitdistr(roc, n, density.controls, density.cases, start.controls, start.cases, ...)
   } else if (method == "density") {
@@ -84,6 +90,10 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
   sesp$smoothing.args$density.controls <- density.controls
   sesp$smoothing.args$density.cases <- density.cases
   sesp$smoothing.args$bw <- bw
+  # (stored for the proper fit only: the replay would be refused otherwise)
+  if (method == "proper") {
+    sesp$smoothing.args$reltol <- reltol
+  }
   # complete fit.controls/cases if a function was passed as densfun
   if (method == "fitdistr") {
     if (is.null(sesp$fit.controls$densfun)) {

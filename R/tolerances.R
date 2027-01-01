@@ -42,9 +42,8 @@ tolerance_scoring_gain <- 1e-6
 # above which they reached different maxima (proper_binormal_fit)
 tolerance_distinct_maxima <- 1e-6
 
-# Relative tolerance (reltol) of optim's BFGS
-tolerance_bfgs_paired <- 1e-14 # binormal_paired_scoring
-tolerance_bfgs_proper <- 1e-12 # proper_binormal_fit_from
+# Relative tolerance (reltol) of optim's BFGS (binormal_paired_scoring)
+tolerance_bfgs_paired <- 1e-14
 
 # Smallest gap between the starting cut-points of a proper fit, and to the
 # bounds of their range, times the width of the range

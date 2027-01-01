@@ -815,7 +815,7 @@ binormal_cor <- function(x, y) {
 # Maximum-likelihood fit of the "proper" binormal model (PBM). References:
 # - Metz CE, Pan X (1999) J Math Psychol 43:1-33 (M&P)
 # - Pesce LL, Metz CE (2007) Acad Radiol 14:814-829 (P&M)
-smooth_roc_proper <- function(roc, n) {
+smooth_roc_proper <- function(roc, n, reltol) {
   load.suggested.package("mvtnorm")
   categories <- binormal_categories(roc)
   k <- categories$controls
@@ -848,7 +848,7 @@ smooth_roc_proper <- function(roc, n) {
       warning("A proper curve through a single point is arbitrary: the symmetric one (c = 0) is returned.", call. = FALSE)
     }
   } else {
-    fit <- proper_binormal_fit(k, l, proper_binormal_start(k, l))
+    fit <- proper_binormal_fit(k, l, proper_binormal_start(k, l), reltol)
   }
   if (fit$convergence != 0) {
     stop("ROC curve not smoothable (the proper binormal fit did not converge).")
@@ -1177,10 +1177,10 @@ proper_binormal_isopleth <- function(auc, c) {
 # call quasi-Newton methods unreliable on the ridge the log-likelihood can
 # have at small d_a, where d_a is "essentially redundant" (P&M p. 820): the
 # search stops on that ridge, at a curve within 1e-5 of the maximum in
-# sensitivity on simulations, but with a d_a that is not determined. A
-# smaller reltol follows the ridge further, and tables of 3 or 4 categories
-# then take thousands of iterations (up to maxit with reltol = 0). The
-# gradient is the analytic score. A step that
+# sensitivity on simulations with the default reltol of smooth.roc (1e-12),
+# but with a d_a that is not determined. A smaller reltol follows the ridge
+# further, and tables of 3 or 4 categories then take thousands of iterations
+# (up to maxit with reltol = 0). The gradient is the analytic score. A step that
 # leaves d_a >= 0, |c| < 1 or the range of Eq. 35, or makes the cut-points
 # cross, is rejected (P&M pp. 819-820, with d_a > 0): the objective is Inf
 # there, and BFGS
@@ -1194,9 +1194,9 @@ proper_binormal_isopleth <- function(auc, c) {
 # and they discarded the grid search of M&P (P&M p. 818). If the starts
 # reach different maxima, 5 more are spread on the isopleth of the best one,
 # between its smallest and largest c.
-proper_binormal_fit <- function(k, l, start) {
+proper_binormal_fit <- function(k, l, start, reltol) {
   starts <- c(if (!is.null(start)) list(start), proper_binormal_isopleth_starts(k, l))
-  fits <- lapply(unique(starts), proper_binormal_fit_from, k = k, l = l)
+  fits <- lapply(unique(starts), proper_binormal_fit_from, k = k, l = l, reltol = reltol)
   loglik <- vapply(fits, `[[`, numeric(1), "logLik")
   reached <- is.finite(loglik)
   if (sum(reached) > 1 && diff(range(loglik[reached])) > tolerance_distinct_maxima * max(1, abs(max(loglik)))) {
@@ -1205,7 +1205,7 @@ proper_binormal_fit <- function(k, l, start) {
     cs <- seq(min(cs), max(cs), length.out = 7)[2:6]
     auc <- proper_binormal_auc(best$da, best$c)
     more <- lapply(cs, function(c) c(da = proper_binormal_isopleth(auc, c), c = c))
-    fits <- c(fits, lapply(more, proper_binormal_fit_from, k = k, l = l))
+    fits <- c(fits, lapply(more, proper_binormal_fit_from, k = k, l = l, reltol = reltol))
     loglik <- vapply(fits, `[[`, numeric(1), "logLik")
   }
   best <- fits[[which.max(loglik)]]
@@ -1266,7 +1266,7 @@ proper_binormal_isopleth_starts <- function(k, l) {
   lapply(c(0, -0.9, 0.9) * c.max, function(c) c(da = proper_binormal_isopleth(auc, c), c = c))
 }
 
-proper_binormal_fit_from <- function(start, k, l) {
+proper_binormal_fit_from <- function(start, k, l, reltol) {
   I <- length(k)
   minus.loglik <- function(par) {
     da <- abs(par[1])
@@ -1303,7 +1303,7 @@ proper_binormal_fit_from <- function(start, k, l) {
     }
     value
   }
-  o <- optim(par, objective, gradient, method = "BFGS", control = list(maxit = 5000, reltol = tolerance_bfgs_proper))
+  o <- optim(par, objective, gradient, method = "BFGS", control = list(maxit = 5000, reltol = reltol))
   list(
     da = abs(best$par[1]), c = tanh(best$par[2]), logLik = -best$value,
     cutpoints = best$par[-(1:2)], convergence = o$convergence

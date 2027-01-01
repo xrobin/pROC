@@ -171,7 +171,7 @@ test_that("a fit started at d_a = 0 can leave it", {
   s <- smooth(r.wfns, method = "proper")
   k <- s$proper$categories$controls
   l <- s$proper$categories$cases
-  from0 <- pROC:::proper_binormal_fit_from(c(da = 0, c = s$proper$c), k, l)
+  from0 <- pROC:::proper_binormal_fit_from(c(da = 0, c = s$proper$c), k, l, reltol = 1e-12)
   expect_equal(from0$logLik, s$proper$logLik, tolerance = 1e-8)
   expect_true(from0$da > 1)
 })
@@ -190,6 +190,35 @@ test_that("the score is the gradient of the log-likelihood", {
   }
 })
 
+test_that("reltol sets the tolerance of the search and is replayed", {
+  skip_slow()
+  # The log-likelihood of these data has a ridge towards d_a = 0, on which
+  # the search stops: further with a smaller tolerance
+  k <- c(6, 25, 15, 12, 2)
+  l <- c(6, 4, 3, 12, 35)
+  r <- roc(controls = rep(seq_along(k), k), cases = rep(seq_along(l), l), direction = "<", quiet = TRUE)
+  default <- smooth(r, method = "proper")
+  tight <- smooth(r, method = "proper", reltol = 1e-15)
+  expect_identical(default$smoothing.args$reltol, 1e-12)
+  expect_identical(smooth(r, method = "proper", reltol = 1e-12)$proper, default$proper)
+  expect_gt(tight$proper$logLik, default$proper$logLik)
+  expect_lt(tight$proper$da, default$proper$da)
+  expect_equal(as.numeric(auc(tight)), as.numeric(auc(default)), tolerance = 1e-5)
+  # the replays of the smoothing use the tolerance of the curve
+  expect_identical(tight$smoothing.args$reltol, 1e-15)
+  expect_identical(pROC:::roc_utils_resmooth(r, tight$smoothing.args)$proper, tight$proper)
+})
+
+test_that("reltol is checked, and refused with the other methods", {
+  skip_on_cran()
+  expect_error(smooth(r.s100b, method = "proper", reltol = -1), "'reltol' must be a single non-negative number")
+  expect_error(smooth(r.s100b, method = "proper", reltol = c(1e-12, 1e-13)), "'reltol' must be a single non-negative number")
+  expect_error(smooth(r.s100b, method = "proper", reltol = NA_real_), "'reltol' must be a single non-negative number")
+  expect_error(smooth(r.s100b, method = "proper", reltol = "1e-12"), "'reltol' must be a single non-negative number")
+  expect_error(smooth(r.s100b, reltol = 1e-12), "'reltol' is only available with method=\"proper\"")
+  expect_error(smooth(r.s100b, method = "density", reltol = 1e-12), "'reltol' is only available with method=\"proper\"")
+})
+
 test_that("the fit lies inside the range of Eq. 35, with its logLik", {
   # The maximum is about c = 0: a step of optim moved atanh(c) across 0 by
   # about 1e-16, below optim's test for an unchanged parameter, and optim
@@ -204,7 +233,7 @@ test_that("the fit lies inside the range of Eq. 35, with its logLik", {
   k <- p$categories$controls
   l <- p$categories$cases
   for (c in c(-1.1e-16, 1e-16, 3e-16)) {
-    fit <- pROC:::proper_binormal_fit_from(c(da = 1e-16, c = c), k, l)
+    fit <- pROC:::proper_binormal_fit_from(c(da = 1e-16, c = c), k, l, reltol = 1e-12)
     expect_identical(pROC:::proper_binormal_loglik(fit$cutpoints, fit$da, fit$c, k, l), fit$logLik)
   }
 })

@@ -431,7 +431,7 @@ reference <- function(k, l, aucs) {
     c.max <- uniroot(function(c) pROC:::proper_binormal_auc(0, c) - auc, c(0, 1), tol = 1e-10)$root
     max(vapply(c.max * seq(-0.95, 0.95, by = 0.1), function(c) {
       start <- c(da = pROC:::proper_binormal_isopleth(auc, c), c = c)
-      pROC:::proper_binormal_fit_from(start, k, l)$logLik
+      pROC:::proper_binormal_fit_from(start, k, l, reltol = 1e-12)$logLik
     }, numeric(1)))
   }, numeric(1)))
 }
@@ -479,7 +479,7 @@ l <- c(66, 4, 16, 20)
 dob3 <- smooth(roc(controls = rep(seq_along(k), k), cases = rep(seq_along(l), l), quiet = TRUE), method = "proper")
 starts <- c(list(pROC:::proper_binormal_start(k, l)), pROC:::proper_binormal_isopleth_starts(k, l))
 dob3.starts <- do.call(rbind, lapply(starts, function(start) {
-  fit <- pROC:::proper_binormal_fit_from(start, k, l)
+  fit <- pROC:::proper_binormal_fit_from(start, k, l, reltol = 1e-12)
   data.frame(
     da.start = start[["da"]], c.start = start[["c"]], da = fit$da, c = fit$c,
     ll = fit$logLik, auc = pROC:::proper_binormal_auc(fit$da, fit$c)
