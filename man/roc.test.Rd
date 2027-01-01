@@ -408,6 +408,13 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \eqn{\delta > 0}{delta > 0} (\eqn{H_0: d \le -\delta}{H0: d <= -delta})
   is tested with \code{alternative="greater"} and
   \code{mu = -delta}.
+  This is the one-sided test at level \eqn{\alpha}{alpha} (Liu
+  \emph{et al.}, 2006, p. 1222). Chen \emph{et al.} (2012, p. 1160)
+  compare the statistic to the \eqn{1 - \alpha/2}{1 - alpha/2} quantile:
+  their test at level \eqn{\alpha}{alpha} is this one at level
+  \eqn{\alpha/2}{alpha/2} (\code{conf.level = 0.975} for
+  \eqn{\alpha = 0.05}{alpha = 0.05}, and \code{sig.level = 0.025} in
+  \code{\link{power.roc.test}}).
 
   With \code{alternative="equivalence"}, \code{mu} holds the
   equivalence bounds \eqn{\delta_L < \delta_U}{deltaL < deltaU}, and the
