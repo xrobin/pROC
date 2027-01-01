@@ -21,8 +21,11 @@
 # through the ranks of both predictors. The only tie-breaking they use is
 # random: the ties created by the permutation are "re-ranked by
 # randomisation" (J(.), p. 838), which venkatraman.paired.permutation() does
-# with its jitter. Ties in the data themselves are outside the method (their
-# section 5); with ties.method = "random" they are broken in one random order
+# with its jitter. For ties in the data themselves, their Example 4.2
+# (p. 844) computes the statistic only at the ranks where "neither [test]
+# spans the rank with a tie". That is not done here: the method "is directly
+# applicable only to continuous data" (their section 5, p. 844), and with
+# ties.method = "random" the ties are broken in one random order
 # of the observations, shared by both predictors, so that an observation tied
 # in both is ranked the same way in both (identical predictors give E = 0).
 venkatraman.paired.test <- function(roc1, roc2, boot.n, ties.method = "random") {
