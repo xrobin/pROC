@@ -127,8 +127,9 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
   Where the log-likelihood is nearly flat in one direction (at small
   \eqn{d_a}{d_a}), the search stops before the end of that direction:
   the curve is then fitted, but \eqn{d_a}{d_a} is not determined. A
-  smaller \code{reltol} continues the search further, and takes longer,
-  in particular with 3 or 4 categories.
+  smaller \code{reltol} continues the search further and takes longer,
+  in particular with 3 or 4 categories, where the search can then end
+  without converging.
   Its full AUC is computed with Metz and Pan's Eq. 36. It
   can smooth curves that binormal smoothing cannot, such as degenerate
   data, but it is much slower: the time of a fit grows about with the

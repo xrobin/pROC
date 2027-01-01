@@ -190,6 +190,32 @@ test_that("the score is the gradient of the log-likelihood", {
   }
 })
 
+test_that("the gradient of the search is that of its objective", {
+  # da = |x| and c = tanh(y)
+  k <- c(6, 25, 15, 12, 2)
+  l <- c(6, 4, 3, 12, 35)
+  objective <- function(par) -pROC:::proper_binormal_loglik(par[-(1:2)], abs(par[1]), tanh(par[2]), k, l)
+  for (xy in list(c(1, -0.3), c(-1, -0.3), c(0.8, 0.25), c(-0.8, 0.25))) {
+    par <- c(xy, pROC:::proper_binormal_start_v(abs(xy[1]), tanh(xy[2]), k, l))
+    differences <- vapply(seq_along(par), function(i) {
+      h <- replace(numeric(length(par)), i, 1e-6)
+      (objective(par + h) - objective(par - h)) / 2e-6
+    }, numeric(1))
+    expect_equal(pROC:::proper_binormal_search_gradient(par, k, l), differences, tolerance = 1e-6)
+  }
+})
+
+test_that("reltol is used by the fit", {
+  skip_on_cran()
+  k <- c(6, 25, 15, 12, 2)
+  l <- c(6, 4, 3, 12, 35)
+  r <- roc(controls = rep(seq_along(k), k), cases = rep(seq_along(l), l), direction = "<", quiet = TRUE)
+  # one line search from each start: not the maximum (logLik -158.359006)
+  loose <- smooth(r, method = "proper", reltol = 1)
+  expect_identical(loose$smoothing.args$reltol, 1)
+  expect_lt(loose$proper$logLik, -158.36)
+})
+
 test_that("reltol sets the tolerance of the search and is replayed", {
   skip_slow()
   # The log-likelihood of these data has a ridge towards d_a = 0, on which

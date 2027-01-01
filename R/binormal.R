@@ -1176,7 +1176,7 @@ proper_binormal_isopleth <- function(auc, c) {
 # 1.5-4x faster than the two-subspace scheme first implemented. M&P p. 18
 # call quasi-Newton methods unreliable on the ridge the log-likelihood can
 # have at small d_a, where d_a is "essentially redundant" (P&M p. 820): the
-# search stops on that ridge, at a curve within 1e-5 of the maximum in
+# search stops on that ridge, at a curve within 1e-4 of the maximum in
 # sensitivity on simulations with the default reltol of smooth.roc (1e-12),
 # but with a d_a that is not determined. A smaller reltol follows the ridge
 # further, and tables of 3 or 4 categories then take thousands of iterations
@@ -1278,13 +1278,6 @@ proper_binormal_fit_from <- function(start, k, l, reltol) {
     }
     -proper_binormal_loglik(v, da, c, k, l)
   }
-  gradient <- function(par) {
-    # da = |x| and c = tanh(y): at x = 0 the derivative is that of da >= 0,
-    # or the search could never leave da = 0
-    c <- tanh(par[2])
-    score <- proper_binormal_score(abs(par[1]), c, par[-(1:2)], k, l)
-    -c(if (par[1] < 0) -score[1] else score[1], (1 - c^2) * score[2], score[-(1:2)])
-  }
   par <- c(start[["da"]], atanh(start[["c"]]), proper_binormal_start_v(start[["da"]], start[["c"]], k, l))
   best <- list(par = par, value = minus.loglik(par))
   if (!is.finite(best$value)) { # the start does not fit the data
@@ -1296,14 +1289,14 @@ proper_binormal_fit_from <- function(start, k, l, reltol) {
   # 0), or the objective of another point. The fit is the best point with a
   # finite objective that optim evaluated, so that its parameters and logLik
   # come from the same evaluation; convergence is optim's.
-  objective <- function(par) {
+  objective <- function(par, ...) {
     value <- minus.loglik(par)
     if (value < best$value) {
       best <<- list(par = par, value = value)
     }
     value
   }
-  o <- optim(par, objective, gradient, method = "BFGS", control = list(maxit = 5000, reltol = reltol))
+  o <- optim(par, objective, proper_binormal_search_gradient, k = k, l = l, method = "BFGS", control = list(maxit = 5000, reltol = reltol))
   list(
     da = abs(best$par[1]), c = tanh(best$par[2]), logLik = -best$value,
     cutpoints = best$par[-(1:2)], convergence = o$convergence
@@ -1689,14 +1682,14 @@ proper_binormal_vcov <- function(fit) {
 # For the controls, then the cases: the counts n of the categories, their
 # probabilities p (M&P Eqs. 24-25: the difference of FPF, or TPF, at the two
 # cut-points of the category) and the derivatives of p with respect to
-# (da, c, v), one row per category. FPF and TPF are 1 and 0 at the ends of
-# the range of Eq. 35 for any (da, c).
-proper_binormal_category_gradients <- function(da, c, v, k, l) {
+# (da, c, v), or of (da, c) only without 'cutpoints', one row per category.
+# FPF and TPF are 1 and 0 at the ends of the range of Eq. 35 for any (da, c).
+proper_binormal_category_gradients <- function(da, c, v, k, l, cutpoints = TRUE) {
   range <- proper_binormal_range(da, c)
   groups <- list(list(n = k, slope = 1 - c, sign = -1), list(n = l, slope = 1 + c, sign = 1))
   lapply(groups, function(g) {
     p <- proper_binormal_probs(proper_binormal_args(c(range[1], v, range[2]), da, c, g$slope, g$sign))
-    rate <- proper_binormal_rate_gradient(v, da, c, g$slope, g$sign)
+    rate <- proper_binormal_rate_gradient(v, da, c, g$slope, g$sign, cutpoints)
     zero <- numeric(ncol(rate))
     list(n = g$n, p = p, gradient = rbind(zero, rate) - rbind(rate, zero))
   })
@@ -1715,18 +1708,31 @@ proper_binormal_information <- function(da, c, v, k, l) {
 # Score of the PBM, the gradient of the log-likelihood (M&P Eq. 2) with
 # respect to (da, c, v): the sum over the categories of n p' / p.
 proper_binormal_score <- function(da, c, v, k, l) {
-  Reduce(`+`, lapply(proper_binormal_category_gradients(da, c, v, k, l), function(g) {
+  curve <- Reduce(`+`, lapply(proper_binormal_category_gradients(da, c, v, k, l, cutpoints = FALSE), function(g) {
     colSums(g$gradient * ifelse(g$n > 0, g$n / g$p, 0))
   }))
+  # each cut-point is in two categories only: their derivatives are computed
+  # without the matrix of the categories by the parameters
+  c(curve, proper_binormal_loglik(v, da, c, k, l, gradient = TRUE))
+}
+
+# Gradient of the objective of proper_binormal_fit_from (minus the
+# log-likelihood), with respect to its parameters par = (x, y, v), where
+# da = |x| and c = tanh(y). At x = 0 the derivative is that of da >= 0, or
+# the search could never leave da = 0.
+proper_binormal_search_gradient <- function(par, k, l) {
+  c <- tanh(par[2])
+  score <- proper_binormal_score(abs(par[1]), c, par[-(1:2)], k, l)
+  -c(if (par[1] < 0) -score[1] else score[1], (1 - c^2) * score[2], score[-(1:2)])
 }
 
 # Derivatives of FPF (slope 1 - c, sign -1) or TPF (slope 1 + c, sign 1),
-# Eqs. 33-34, with respect to da, c and the cut-points v, at each cut-point
-# (one row each). The rate is Phi(A) + Phi(B) up to the constant H(c) (B
+# Eqs. 33-34, with respect to da, c and the cut-points v (or da and c only
+# without 'cutpoints'), at each cut-point (one row each). The rate is Phi(A) + Phi(B) up to the constant H(c) (B
 # vanishes for c = 0), with s = da sqrt(1 + c^2), A = -slope v + sign s / 2
 # and B = -slope v + s / (2 c) (proper_binormal_args), so that
 # d/dx = phi(A) dA/dx + phi(B) dB/dx.
-proper_binormal_rate_gradient <- function(v, da, c, slope, sign) {
+proper_binormal_rate_gradient <- function(v, da, c, slope, sign, cutpoints = TRUE) {
   args <- proper_binormal_args(v, da, c, slope, sign)
   root <- sqrt(1 + c^2)
   phi.A <- dnorm(args$A)
@@ -1737,6 +1743,9 @@ proper_binormal_rate_gradient <- function(v, da, c, slope, sign) {
     # phi(B) underflows to 0 as c tends to 0, where dB/dc diverges
     dda <- dda + ifelse(phi.B > 0, phi.B * root / (2 * c), 0)
     dc <- dc + ifelse(phi.B > 0, phi.B * (-sign * v - da / (2 * c^2 * root)), 0)
+  }
+  if (!cutpoints) {
+    return(cbind(dda, dc, deparse.level = 0))
   }
   cbind(dda, dc, diag(proper_binormal_rate_dv(args, c, slope), length(v)), deparse.level = 0)
 }
