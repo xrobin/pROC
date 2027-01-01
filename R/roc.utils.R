@@ -1627,7 +1627,7 @@ roc_utils_has_binormal_fits <- function(roc1, roc2) {
 # hours (roc_utils_stop_if_paired_proper)
 roc_utils_stop_if_no_paired_ml <- function(roc1, roc2) {
   if (!roc_utils_has_binormal_fits(roc1, roc2)) {
-    stop("The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\".", call. = FALSE)
+    stop("The ML method is only supported for paired ROC curves smoothed with method=\"binormal\".", call. = FALSE)
   }
 }
 

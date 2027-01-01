@@ -578,7 +578,7 @@ test_that("paired roc.test and cov of binormal fits default to the ML method", {
 
 test_that("the paired ML method is refused where it does not apply", {
   skip_on_cran()
-  message <- "The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\"."
+  message <- "The ML method is only supported for paired ROC curves smoothed with method=\"binormal\"."
   expect_error(cov(r.s100b, r.ndka, method = "ml"), "The ML method is only supported for the full AUC of curves smoothed", fixed = TRUE)
   expect_error(roc.test(smooth(r.s100b.partial1), smooth(r.ndka.partial1), method = "ml"), "The ML method is only supported for the full AUC", fixed = TRUE)
   skip_if_not_installed("mvtnorm")
