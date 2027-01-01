@@ -1264,7 +1264,8 @@ test_that("Metz and Kronman's test of a list of curves is refused where it does 
   expect_error(roc.test(curves, contrast = rbind(c(1, -1, 0), c(1, 0, 0)), method = "metz.kronman", paired = FALSE), no.contrast, fixed = TRUE)
   expect_error(roc.test(curves, contrast = c(1, -1 + 1e-10, 0), method = "metz.kronman", paired = FALSE), no.contrast, fixed = TRUE)
   # but one that does on paper is not refused for its rounding
-  for (contrast in list(c(0.1, 0.2, -0.3), c(1 / 3, 1 / 3, -2 / 3))) {
+  for (contrast in list(c(0.1, 0.2, -0.3), c(0.7, -0.4, -0.3))) {
+    expect_false(sum(contrast) == 0)
     expect_equal(
       roc.test(curves, contrast = contrast, method = "metz.kronman", paired = FALSE)$statistic,
       roc.test(curves, contrast = round(contrast * 30), method = "metz.kronman", paired = FALSE)$statistic
