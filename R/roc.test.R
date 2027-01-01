@@ -284,7 +284,12 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     # are the estimates
     calcs <- roc_test_metz_kronman_calcs(x)
     htest$estimate <- stats::setNames(calcs$theta, paste(c("a", "b"), "of", rep(roc.names, each = 2)))
-    tested <- roc_test_contrasts(kronecker(contrast, diag(2)), calcs$theta, calcs$W, calcs$absW)
+    # A sum accepted as 0 above is made 0, in proportion to the coefficients:
+    # among redundant rows, what is left of it would otherwise be one more
+    # contrast, of the sum of the parameters
+    size <- rowSums(abs(contrast))
+    L <- contrast - abs(contrast) * (rowSums(contrast) / ifelse(size == 0, 1, size))
+    tested <- roc_test_contrasts(kronecker(L, diag(2)), calcs$theta, calcs$W, calcs$absW)
   } else {
     calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
     if (method == "ml" && x$paired) {

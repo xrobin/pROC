@@ -1273,6 +1273,15 @@ test_that("Metz and Kronman's test of a list of curves is refused where it does 
       roc.test(curves, contrast = round(contrast * 30), method = "metz.kronman", paired = FALSE)$statistic
     )
   }
+  # nor is what is left of its sum a contrast of its own among redundant rows
+  overall <- roc.test(curves, method = "metz.kronman", paired = FALSE)
+  redundant <- roc.test(
+    curves,
+    contrast = rbind(c(0.333333333, 0.333333333, -0.666666667), c(1, -1, 0), c(0, 1, -1)),
+    method = "metz.kronman", paired = FALSE
+  )
+  expect_equal(redundant$statistic, overall$statistic)
+  expect_equal(redundant$parameter, overall$parameter)
   one.sided <- "Only two-sided tests are available for Metz and Kronman's test."
   expect_error(roc.test(list(s1, s2, s.ndka), method = "metz.kronman", paired = FALSE, alternative = "less"), one.sided, fixed = TRUE)
   expect_error(roc.test(list(s1, s2, s.ndka), contrast = c(1, -1, 0), method = "metz.kronman", paired = FALSE, alternative = "less"), one.sided, fixed = TRUE)
