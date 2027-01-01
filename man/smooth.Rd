@@ -106,7 +106,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   1969), finished with Newton steps.
   Smoothed sensitivities and specificities are then generated from this
   model on \code{n} points. The curve may be hooked when \eqn{b} is far
-  from 1: it then crosses the chance line (see Figure 4 of Hanley, 1988).
+  from 1: it then crosses the chance line (see Figure 3 of Hanley, 1988).
 
   With \code{method="proper"}, the \dQuote{proper} binormal model of Metz
   and Pan (1999) is fitted by maximum likelihood. Its decision
