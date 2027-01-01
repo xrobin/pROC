@@ -715,6 +715,20 @@ test_that("interpolate = \"conservative\" gives the test of Pepe et al. (2009)",
     pairing = NULL, smoothing.args = list(), interpolate = "conservative"
   )
   expect_equal(sensitivities * 41, round(sensitivities * 41))
+  specificities <- vapply(1:20, bootstrap.test.replicate, numeric(2),
+    roc1 = r.s100b, roc2 = r.wfns.num, stratified = TRUE, test = "se", x = 0.7,
+    pairing = NULL, smoothing.args = list(), interpolate = "conservative"
+  )
+  expect_equal(specificities * 72, round(specificities * 72))
+  # and these replicates give the standard error of the test
+  set.seed(42)
+  t.unpaired <- roc.test(r.s100b, r.wfns.num, method = "specificity", specificity = 0.6, interpolate = "conservative", paired = FALSE, boot.n = 20)
+  set.seed(42)
+  sensitivities <- vapply(1:20, bootstrap.test.replicate, numeric(2),
+    roc1 = roc_utils_sort_for_resampling(r.s100b, TRUE), roc2 = roc_utils_sort_for_resampling(r.wfns.num, TRUE),
+    stratified = TRUE, test = "sp", x = 0.6, pairing = NULL, smoothing.args = list(), interpolate = "conservative"
+  )
+  expect_equal(diff(t.unpaired$conf.int) / (2 * qnorm(0.975)), sd(sensitivities[1, ] - sensitivities[2, ]))
 
   skip_on_cran()
   expect_error(
