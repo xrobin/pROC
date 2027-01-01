@@ -282,7 +282,9 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
         stop(roc_utils_no_obuchowski_smooth)
       }
       if (ci) {
-        v <- var_theta_power(as.numeric(power_roc_test_expected_auc(roc1$auc, two = FALSE)), kappa, method)
+        # Assigned first: its error names the function that evaluates it
+        expected <- power_roc_test_expected_auc(roc1$auc, two = FALSE)
+        v <- var_theta_power(as.numeric(expected), kappa, method)
         return(power_roc_test_auc_ci(roc1$auc, v, ncases, ncontrols, kappa, width, sig.level, alternative, method))
       }
       return(power.roc.test.numeric(ncontrols = ncontrols, ncases = ncases, auc1 = roc1$auc, auc2 = NULL, auc = NULL, sig.level = sig.level, power = power, alternative = alternative, kappa = kappa, method = method, ...))

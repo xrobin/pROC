@@ -1580,6 +1580,9 @@ test_that("power.roc.test checks the arguments of the confidence interval of an 
   expect_error(power.roc.test(auc1 = 0.8, width = NULL), "Exactly one of 'ncases' (or 'ncontrols') and 'width' must be NULL.", fixed = TRUE)
   expect_error(power.roc.test(auc1 = 0.8, width = 0.1, kappa = NULL), "'kappa' must be provided.", fixed = TRUE)
   expect_error(power.roc.test(auc1 = 0.8, width = NULL, ncases = 50, kappa = NULL), "'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.", fixed = TRUE)
+  # The error names power.roc.test
+  error <- expect_error(power.roc.test(auc(r.s100b, partial.auc = c(1, 0.9)), width = 0.01, method = "obuchowski"), "Power calculation for one ROC curve is only available for the full AUC.", fixed = TRUE)
+  expect_identical(as.character(conditionCall(error)[[1]]), "power.roc.test.roc")
   # Both with and without a curve
   for (args in list(list(auc1 = 0.8), list(r.s100b))) {
     test <- function(...) do.call(power.roc.test, c(args, list(...)))

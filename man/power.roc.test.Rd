@@ -243,7 +243,7 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{method}, as in the previous section. With DeLong's method, this is
   the interval of \code{\link[=confint.auc]{confint}} with
   \code{scale="auc"}. \code{ncontrols} is deduced from \code{ncases} with
-  \code{kappa}.
+  \code{kappa}. The result is given as fractions.
 }
 
 \section{Two paired ROC curves power calculation}{
