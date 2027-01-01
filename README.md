@@ -81,7 +81,7 @@ plot(roc1, panel.first = {
        text(confint(roc1))
      })
 
-# Confidence interval of the curve
+# Confidence intervals of the sensitivity
 plot(roc1, panel.first = polygon(ci_se, col = "lightblue"))
 ```
 ### ggplot2

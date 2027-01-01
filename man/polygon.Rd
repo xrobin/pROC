@@ -91,6 +91,11 @@ max_polygon(x, ...)
 }
 
 \section{Confidence bands}{
+  The band is pointwise: it joins the intervals of each point. The
+  confidence level is that of each point, and so of the part of the true
+  curve that the band contains on average, not the probability that it
+  contains the whole curve.
+
   The band of a result of \code{\link[=confint.roc]{confint}} is drawn
   from its rows, according to what its columns hold:
   \itemize{
