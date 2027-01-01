@@ -559,6 +559,8 @@ roc.test.roc <- function(roc1, roc2,
   scale <- ifelse(c(roc1$percent, roc2$percent), 100, 1)
   reported1 <- roc1
   reported2 <- roc2
+  # on the scale of 'sensitivity' and 'specificity', for their tests
+  at.level <- list(roc1, roc2)
   roc1 <- roc_test_unpercent(roc1)
   roc2 <- roc_test_unpercent(roc2)
 
@@ -779,7 +781,7 @@ roc.test.roc <- function(roc1, roc2,
       if (!is.numeric(specificity) || length(specificity) != 1 || is.na(specificity)) {
         stop("Argument 'specificity' must be numeric of length 1 for a specificity test.")
       }
-      boot <- bootstrap.test(roc1, roc2, "sp", specificity / scale[1], pairing, boot.n, boot.stratified, smoothing.args,
+      boot <- roc_test_at_level(at.level, "sp", specificity, scale[1], pairing, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl, interpolate = interpolate
       )
       if (paired) {
@@ -791,13 +793,13 @@ roc.test.roc <- function(roc1, roc2,
         "difference in sensitivity at %s specificity",
         specificity
       )
-      htest$estimate <- boot$estimate * scale
+      htest$estimate <- boot$estimate
       names(htest$estimate) <- sprintf("sensitivity of roc%d at %s specificity", 1:2, specificity)
     } else if (method == "sensitivity") {
       if (!is.numeric(sensitivity) || length(sensitivity) != 1 || is.na(sensitivity)) {
         stop("Argument 'sensitivity' must be numeric of length 1 for a sensitivity test.")
       }
-      boot <- bootstrap.test(roc1, roc2, "se", sensitivity / scale[1], pairing, boot.n, boot.stratified, smoothing.args,
+      boot <- roc_test_at_level(at.level, "se", sensitivity, scale[1], pairing, boot.n, boot.stratified, smoothing.args,
         progress = progress, cl = cl, interpolate = interpolate
       )
       if (paired) {
@@ -810,7 +812,7 @@ roc.test.roc <- function(roc1, roc2,
         "difference in specificity at %s sensitivity",
         sensitivity
       )
-      htest$estimate <- boot$estimate * scale
+      htest$estimate <- boot$estimate
       names(htest$estimate) <- sprintf("specificity of roc%d at %s sensitivity", 1:2, sensitivity)
     } else {
       boot <- bootstrap.test(roc1, roc2, "boot", NULL, pairing, boot.n, boot.stratified, smoothing.args,
@@ -958,6 +960,18 @@ roc_test_ci_normal <- function(d, sig, conf.level, alternative) {
 
 # A curve on fractions for the tests (roc_utils_unpercent), without its CI,
 # which they do not use
+# The bootstrap of the sensitivity and specificity tests, with the curves
+# read on their own scale, that of 'level': a level that is a point of a
+# curve is then equal to it (both are scale * k / n), which it is not always
+# once divided by 100. The difference and its standard error are returned
+# on fractions, as those of the other tests.
+roc_test_at_level <- function(rocs, test, level, scale, ...) {
+  boot <- bootstrap.test(rocs[[1]], rocs[[2]], test, level, ...)
+  boot$d <- boot$d / scale
+  boot$sig <- boot$sig / scale
+  boot
+}
+
 roc_test_unpercent <- function(roc) {
   roc$ci <- NULL
   roc_utils_unpercent(roc)

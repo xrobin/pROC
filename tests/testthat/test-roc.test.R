@@ -159,6 +159,29 @@ test_that("roc.test of an undefined corrected partial AUC is NA on percent curve
   }
 })
 
+test_that("sensitivity and specificity tests find a level that is a point of a percent curve", {
+  # 100 * k / n divided by 100 is not always k / n (here for 3 and 52 of the
+  # 72 controls, 12 and 24 of the 41 cases): the curves are read on their scale
+  for (k in c(3, 52)) {
+    specificity <- 100 * k / 72
+    expect_true(specificity %in% r.ndka.percent$specificities)
+    t.sp <- roc.test(r.s100b.percent, r.ndka.percent, method = "specificity", specificity = specificity, boot.n = 2)
+    expect_identical(unname(t.sp$estimate), c(
+      coords(r.s100b.percent, specificity, input = "specificity", ret = "sensitivity")[1, 1],
+      coords(r.ndka.percent, specificity, input = "specificity", ret = "sensitivity")[1, 1]
+    ))
+  }
+  for (k in c(12, 24)) {
+    sensitivity <- 100 * k / 41
+    expect_true(sensitivity %in% r.ndka.percent$sensitivities)
+    t.se <- roc.test(r.s100b.percent, r.ndka.percent, method = "sensitivity", sensitivity = sensitivity, boot.n = 2)
+    expect_identical(unname(t.se$estimate), c(
+      coords(r.s100b.percent, sensitivity, input = "sensitivity", ret = "specificity")[1, 1],
+      coords(r.ndka.percent, sensitivity, input = "sensitivity", ret = "specificity")[1, 1]
+    ))
+  }
+})
+
 test_that("roc.test of sensitivity or specificity takes curves on the same scale", {
   set.seed(42)
   fraction <- roc.test(r.s100b, r.ndka, method = "specificity", specificity = 0.9, boot.n = 20)
