@@ -1,22 +1,28 @@
 # Comparison of pROC with other ROC programs
 
 This report compares pROC with the programs that implemented the same
-methods before it: the Fortran programs of Charles Metz (ROCFIT, LABROC4,
-INDROC, CORROC2, CLABROC), the ROC-kit library that replaced them, and the
-programs distributed by the Cleveland Clinic (`delong.for`, PARTAREA,
-DESIGNROC, OBUMRM, `multivariateRoc.s`). Each program and pROC were run on
+methods before it: the Fortran programs of Charles Metz and colleagues at
+the University of Chicago (ROCFIT, LABROC4, INDROC, CORROC2, CLABROC), the
+ROC-kit library of the same group, and other programs from the download
+page of the Cleveland Clinic's Department of Quantitative Health Sciences
+(`delong.for`, PARTAREA, DESIGNROC, OBUMRM, `multivariateRoc.s`). Each program and pROC were run on
 the same simulated datasets, and on the example files of the programs.
 
 No difference was found that is an error in pROC. The differences that
 remain come from choices that are listed under
 [Differences](#differences).
 
-It is maintainer-only, and it is not generated from code in this
-package: the programs are not public. The numbers below were obtained on
+The report is not generated from code in this package. The numbers below
+were obtained on
 2026-12-31 with pROC 1.19.9999 (the `develop` branch with the paired fit
 at the bound of a correlation), R 4.3.3, gfortran 13.3.0 and OpenJDK 21
-on Linux x86-64. The Fortran programs were compiled with gfortran, with
-edits outside the numerics only.
+on Linux x86-64. The Fortran programs were compiled with gfortran
+(`-std=legacy -fno-automatic -finit-local-zero`), after edits to a
+declaration, a routine name and a character constant of CORROC2 and
+CLABROC, the `OPEN` statements of CLABROC and the input format of
+`delong.for`. The ROC-kit library is
+compiled: it was called through a wrapper that prints 5 to 7 decimals,
+which limits the agreement reported for it.
 
 ## Comparisons
 
@@ -34,7 +40,8 @@ edits outside the numerics only.
 ## Results
 
 "Refuses" means that the program stops with a message instead of fitting
-(degenerate data, too few operating points). Differences are absolute,
+(degenerate data, too few operating points), or, for ROC-kit, returns no
+variance. Differences are absolute,
 and given as the largest over the datasets unless stated.
 
 ### Summary
@@ -46,7 +53,7 @@ and given as the largest over the datasets unless stated.
 | INDROC | 300 pairs | 220 | 80 | 0 | 0 | Z within 0.006 on the same categories |
 | CORROC2 | 396 paired rating | 285 | 107 | 4 | 0 | Z within 5e-4 on the same categories, 0.005 at the bound |
 | CLABROC | 300 paired continuous | 300 | 0 | 0 | 0 | Z within 0.005 on the same categories |
-| ROC-kit binormal | 150 | 131 | 11 | 8 | 0 | a, b within 2e-5, AUC 5e-6 |
+| ROC-kit binormal | 150 | 131 | 11 | 8 | 0 | a, b within 2e-5, AUC 5e-6 (compared at 5 decimals) |
 | ROC-kit proper | 70 | 68 | 0 | 2 | 0 | AUC within 5e-4 |
 
 "On the same categories" is explained in
@@ -88,8 +95,8 @@ tied or ratings).
 - Where both give a result (131): a within 1.4e-5, b 1.7e-5, AUC 5e-6,
   variance of the AUC 6e-8, partial areas over a range of FPF or of TPF
   6e-7.
-- pROC refuses 11 datasets, for which ROC-kit returns its "not computed"
-  values.
+- pROC refuses 11 datasets. For these, ROC-kit returns parameters (with
+  b = 0.0001, 10000 or 0) and −666 as their variances.
 - For the 8 fits with an AUC below 0.5, ROC-kit returns a variance of
   the AUC of 0 and no partial area. pROC returns both.
 - TPF at a given FPF: within 0.0018. This is the grid of `coords`
@@ -105,7 +112,8 @@ tied or ratings).
   the dataset with the largest difference, the log-likelihood of the two
   solutions is the same to 6 decimals (−184.457506).
 - ROC-kit returns no variance for the 2 other datasets (an AUC of 0.5,
-  and perfect performance); pROC returns one with a warning.
+  and perfect performance). pROC returns a variance of the AUC with a
+  warning (0 at perfect performance), and NA for `vcov`.
 
 ### Two curves
 
@@ -114,7 +122,8 @@ tied or ratings).
 - The 80 pairs that INDROC refuses are the 80 that pROC refuses.
 - Where pROC merges no category (50 pairs): Z of the area test within
   0.0060, chi-square of the bivariate test 0.021, p-values 0.0023.
-  INDROC prints a one-tailed p-value for Z; it was doubled.
+  INDROC prints a two-tailed and a one-tailed p-value for Z; the
+  comparison used twice the one-tailed value.
 - Where pROC merges categories (170 pairs): Z within 0.042, chi-square
   0.63, p-values 0.023.
 
@@ -144,7 +153,9 @@ class).
 
 - pROC on the categories that CLABROC forms (read from its output and
   reproduced for all 300), where pROC merges none (111 pairs): parameters
-  within 1.5e-4, AUCs 5e-5, Z 0.0047, p 1.4e-4.
+  within 1.5e-4, AUCs 5e-5, Z 0.0047, p 1.4e-4. Where pROC merges some
+  of them (189 pairs): the correlations differ by up to 0.58, Z by 0.17
+  and p by 0.085.
 - pROC on the raw values, as a user calls it: Z differs by 0.13 in median
   and by up to 0.69, p by up to 0.33, and the decision at 5% in 11 of the
   300 pairs ([Differences, 5](#5-clabroc-on-continuous-data)).
@@ -154,9 +165,14 @@ class).
 - **`delong.for`** (150 datasets of 2 to 6 tests): AUCs and covariance
   matrix equal to `var` and `cov` of pROC to the printed digits (4 and 6
   decimals).
-- **ROC-kit**, Zhou & Gatsonis and Gallas estimators (150 pairs, 100
-  with missing values): AUCs, variances and covariance equal to the
-  DeLong and `"unbiased"` values of pROC to machine precision (1e-15).
+- **ROC-kit**, functions `rocZhouAndGatsonis` and `rocGallas` (150
+  pairs, 100 with missing values): the AUCs, variances and covariance of
+  the first are equal to the DeLong values of pROC, and the variances of
+  the second to the `"unbiased"` variances, to machine precision (1e-15).
+  The covariance of the second is equal to the `"unbiased"` covariance on
+  the 50 complete pairs only: with missing values, `cov(method =
+  "unbiased")` uses the patients in both curves, as documented, and
+  differs.
 - **ROC-kit**, exact binomial interval (all counts for n up to 60):
   within 4.3e-4 of `binom.test`. ROC-kit reports an error for n = 1.
 - **`multivariateRoc.s`**: its prostate example (5 readers, chi-square
@@ -164,8 +180,9 @@ class).
   contrasts are equal to `roc.test(list, contrast = )` to machine
   precision.
 - **OBUMRM**: the reader-specific AUCs, standard errors and p-values of
-  its two published outputs (`formAordin`, `formAcont`) are equal to
-  those of pROC to the 4 printed decimals. Its multireader analysis has
+  its two example outputs (`formAordin`, `formAcont`) are within 5.3e-5
+  of those of pROC (4 printed decimals; one p-value differs by one unit
+  of the last). Its multireader analysis has
   no counterpart in pROC.
 
 ### Partial area and sample size
@@ -182,11 +199,13 @@ class).
 15 curves (the LABROC example, the two modalities of the ROCKIT example,
 6 readers with and without CAD of the LABMRMC example) and 7 pairs.
 
-- Binormal fits: parameters and AUC equal to the 5 decimals that ROC-kit
-  returns, SE within 1e-6.
-- Proper fits: equal for 10 curves; the 5 others have a flat likelihood
-  (AUC within 1e-5, different d_a, `vcov` NA in pROC).
-- Nonparametric estimates of the 7 pairs: equal to machine precision.
+- Binormal fits: parameters and AUC equal to 5 decimals, SE within 1e-6.
+- Proper fits: within 1e-5 for 10 curves; the 5 others have a flat
+  likelihood (AUC within 1e-5, different d_a, `vcov` NA in pROC).
+- Nonparametric estimates of the 7 pairs, which all have missing values:
+  AUCs, DeLong variances and covariance and `"unbiased"` variances equal
+  to machine precision; the `"unbiased"` covariance differs, as above
+  (reader 2: 0.00216 in pROC, 0.00127 in ROC-kit).
 - LABROC4 on the LABROC example gives A = 1.2801 and B = 0.5929, as
   pROC.
 
@@ -199,21 +218,23 @@ The programs do not fit the same categories:
 | Program | Categories |
 |---|---|
 | ROCFIT, INDROC, CORROC2 | every rating category, as entered |
-| LABROC4 | truth-state runs (neighbouring values of one truth state are one category; Metz, Herman & Shen 1998, pp. 1036–1037); 20 categories above 400 runs |
-| CLABROC | about 10 categories per test |
-| ROC-kit library | truth-state runs, at most 400 |
+| LABROC4 | truth-state runs (neighbouring values of one truth state are one category; Metz, Herman & Shen 1998, p. 1036); above 400 runs, 20 categories, or 10 unless both classes have more than 40 observations (pp. 1039–1040) |
+| CLABROC | 10 categories per test, or 20 when both classes have at least 100 observations (header of the program) |
+| ROC-kit library | truth-state runs (its user guide), with a maximum of 400 categories passed to the fit |
 | pROC | truth-state runs, for ratings as for continuous data, without limit |
 
 **One curve.** Merging the neighbouring categories of one truth state
-leaves a, b, the AUC and the maximum of the likelihood unchanged. Only
-the variance from the expected information changes. With every category,
-pROC reproduces ROCFIT (variance of a 0.36711 against 0.3671 in the
-table of the largest difference); with runs it gives the variance of
-ROC-kit (0.40509). The observed information gives the same variance both
-ways (0.38041).
+leaves a, b and the AUC unchanged (within 3.3e-4 of ROCFIT, above); the
+log-likelihoods are not comparable (they differ by up to 436). The
+variance from the expected information changes. In the table of the
+largest difference, pROC with every category reproduces ROCFIT (variance
+of a 0.36711 against 0.3671), and with runs it gives the variance that
+ROC-kit returns for this table (0.40509). The observed information gives
+the same variance both ways (0.38041). It was computed for three tables.
 
-**Two paired curves.** Merging discards information on the two
-correlations. A simulation measures it on ratings on an 8-point scale,
+**Two paired curves.** With merged categories, the two correlations are
+estimated less precisely. A simulation measures it on ratings on an
+8-point scale,
 fitted to every category by CORROC2 and to runs by pROC:
 
 | Scenario | RMSE of the correlations, every category | RMSE, runs | Rejection at 5%, every category | Rejection, runs | Decisions that differ |
@@ -233,9 +254,12 @@ category.
 
 ### 2. Paired fit when a correlation has no maximum
 
-When no two controls (or no two cases) are ordered differently by the two
-tests, the likelihood of the paired model increases up to a correlation
-of 1. CORROC2 and CLABROC hold the correlations at 0.9999
+The likelihood of the paired model can increase up to a correlation of 1
+or −1, and then has no maximum. In the simulation below, this happened
+only to controls or cases that no pair orders differently in the two
+tests (all 256 groups at the bound), but not to all of them (94 such
+groups have a maximum below the bound). CORROC2 and CLABROC hold the
+correlations at 0.9999 where they compute the likelihood
 (`IF (RHO.GT.0.9999) RHO=0.9999`). pROC stopped with "did not converge".
 
 **Decision:** pROC now also holds the correlations at 0.9999, and warns.
@@ -253,47 +277,53 @@ correlations of 0.9, 0.97 or −0.9):
 | "Did not converge" | 7 |
 
 CORROC2 answers for 151 of the 199 fits at the bound. Z is within 0.03
-for 95% of them, and within 0.28 for all; the largest difference is a
-dataset of 12 per class where the two programs stop at different points
-of a flat likelihood.
+for 95% of them, and within 0.28 for all. In the dataset of the largest
+difference (12 per class), the two fits differ (a of the first curve:
+1.57 in pROC, 1.37 in CORROC2) with nearly the same log-likelihood
+(−34.642 and −34.644). For the 209 fits below the bound that CORROC2
+answers, Z is within 0.14.
 
 Known limits:
 
-- A fit can still stop with "did not converge" when a correlation stalls
-  just below the bound (the 7 datasets above).
-- With continuous data, the bound is not close to the limit: a marker
-  paired with itself gives an AUC of 0.746, against 0.733 alone.
+- A fit can still stop with "did not converge" (the 7 datasets above).
+  In each of them, the last iteration has a correlation between 0.9990
+  and 0.99987 in absolute value, below the bound.
+- A predictor paired with itself (aSAH's s100b) is fitted at the bound
+  with an AUC of 0.746, against 0.733 alone.
 - At the bound, the variance is that of the parameters that are
-  estimated. CORROC2 inverts the full information matrix, which was
-  singular for 7 of the 600 datasets. This choice has no published
-  source.
+  estimated. CORROC2 inverts the matrix of all the parameters. An earlier
+  version of the fix did the same, and stopped on a numerically singular
+  matrix for 7 of the 600 datasets. This choice has no published source.
 
 ### 3. `vcov` of proper fits with d_a near 0
 
 `vcov()` of a proper fit is NA, with a warning, when the information
 matrix is singular: 40 of the 70 simulated datasets, 5 of the 15 example
-curves, and aSAH's s100b. It is the case of nearly all fits with d_a
-below 0.2 (38 of 39), where the curve hardly depends on d_a. ROC-kit
-prints a matrix for these fits.
+curves, and aSAH's s100b. 38 of the 40 have a d_a below 0.2: "When the
+d_a parameter is sufficiently small, it becomes essentially redundant"
+(Pesce & Metz 2007, p. 820). ROC-kit returns variances for these fits.
 
-- The matrix of ROC-kit is the block of the pseudo-inverse of Pesce &
-  Metz (2007, p. 821), which leaves out the flat direction. For the 38
-  fits, its var(c) is within 2% of the pseudo-inverse of the information
-  of pROC, and its var(d_a) within 22% (median 2.5%).
-- pROC uses the same pseudo-inverse for the variance of the AUC, which
-  agrees with ROC-kit (see above).
-- For the parameters, the matrix understates the uncertainty. For s100b
-  it gives a standard error of 0.09 for d_a, but the profile likelihood
-  of d_a is flat from 0 to 0.3 and falls by 1.92 (the 95% limit) only
-  near 1.3. Pesce & Metz note that "relying upon PBM curve parameters to
-  compare datasets may be ineffective".
+- The matrix of ROC-kit is close to the pseudo-inverse that Pesce & Metz
+  describe (2007, p. 821: the eigenvector of the smallest eigenvalue is
+  left out of the inverse). For the 38 fits, its var(c) is within 2% of
+  the pseudo-inverse of the information of pROC, and its var(d_a) within
+  22% (median 2.5%). The code of the library could not be read.
+- pROC uses this pseudo-inverse for the variance of the AUC, which agrees
+  with ROC-kit (see above).
+- For s100b, the matrix of ROC-kit gives a standard error of 0.09 for
+  d_a, but the profile likelihood of d_a is flat from 0 to 0.3 and falls
+  by 1.92 (the 95% limit) only near 1.3. Pesce & Metz (p. 821):
+  "Estimated variances of the ROC curve parameters themselves were less
+  reliable, however", and "relying upon PBM curve parameters to compare
+  datasets may be ineffective".
 
 **Decision:** pROC keeps NA.
 
 ### 4. `coords` of fitted curves
 
 `coords()` of a smoothed curve interpolates linearly between its `n = 512`
-points, which are equally spaced in sensitivity. On 139 binormal fits,
+points, which are equally spaced in sensitivity for a binormal curve. On
+139 binormal fits,
 against the value from a and b:
 
 | Request | Median error | 95% within | Largest |
@@ -305,14 +335,14 @@ against the value from a and b:
 | Specificity at a sensitivity of 0.001 | 1e-7 | 0.002 | 0.021 |
 
 The error is large only within one step of the grid from the ends of the
-curve. The release (1.19.1) does the same, and a larger `n` removes it.
+curve. The release (1.19.1) does the same, and a larger `n` reduces it.
 
 **Decision:** no change; computing these coordinates from the fitted
 parameters is the feature request of issue #270.
 
 ### 5. CLABROC on continuous data
 
-CLABROC bins continuous data into about 10 categories per test, and pROC
+CLABROC bins continuous data into 10 or 20 categories per test, and pROC
 fits the runs. On the categories of CLABROC the two agree (above); on the
 raw values, Z differs by 0.13 in median and the decision at 5% in 11 of
 300 pairs. The difference decreases with the sample size (largest
@@ -336,11 +366,13 @@ For the record, on data that pROC fits:
 - The SAS programs (`delong_sas.sas`, `rocpower.sas`,
   `Multireader_power.sas`, `create_roc.sas`, `roc_masterpiece.sas`) and
   `rocPlot.s`: no SAS or S-PLUS graphics here.
-- The tests of a TPF at a fixed FPF of INDROC, CORROC2 and CLABROC, which
-  pROC does not have for fitted curves.
+- The tests of a TPF at a fixed FPF of INDROC, CORROC2 and CLABROC. pROC
+  has this test by bootstrap only (`roc.test(method = "specificity")`).
 - The multireader analysis of OBUMRM, the programs for clustered data
   (`cluster.for`, `clusterbi.for`) and for a non-binary gold standard
   (`ROC_ORDGOLD.for`, `ROC_CONTGS.for`): no counterpart in pROC.
-- A paired fit to truth-state runs: no other program does it, so the
-  paired fit of pROC with merged categories has no reference beyond the
-  simulation of [1](#1-categories-of-the-fit).
+- ROCKIT, the program of Metz, Herman & Roe (1998), whose "analysis of
+  continuous data is based on [...] 'truth-state runs'" (p. 113): it was
+  not available. None of the programs compared fits paired data on runs,
+  so the paired fit of pROC with merged categories has no reference
+  beyond the simulation of [1](#1-categories-of-the-fit).
