@@ -442,6 +442,36 @@ confint(roc_b)
 roc.test(roc_a, roc_b)$p.value
 ```
 
+## How do I compare more than two ROC curves, and find which ones differ?
+
+Give `roc.test` a list of curves. It tests whether all the AUCs are equal:
+
+```{r roc-test-list}
+rocs <- roc(outcome ~ s100b + wfns + ndka, data = aSAH)
+roc.test(rocs)
+```
+
+This doesn't tell which curves differ. To find out, test each pair of curves,
+and adjust the p-values for multiple comparisons with `p.adjust`:
+
+```{r roc-test-pairwise}
+pairs <- combn(names(rocs), 2)
+p <- apply(pairs, 2, function(i) roc.test(rocs[[i[1]]], rocs[[i[2]]])$p.value)
+names(p) <- apply(pairs, 2, paste, collapse = " vs. ")
+p.adjust(p, method = "holm")
+```
+
+Without the adjustment, the more pairs you test, the more likely you are to find
+a significant difference by chance. If you planned only some of the comparisons
+before seeing the data, test and adjust for those only.
+
+For confidence intervals of the differences that hold together, divide the error
+rate by the number of pairs (Bonferroni), here 3:
+
+```{r roc-test-pairwise-ci}
+roc.test(rocs$wfns, rocs$ndka, conf.level = 1 - 0.05 / 3)$conf.int
+```
+
 ## How many bootstrap replicates (`boot.n`) should I use?
 
 The default of 2000 is fine to explore your data. For the results you report,
