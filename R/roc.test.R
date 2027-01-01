@@ -733,23 +733,23 @@ roc.test.roc <- function(roc1, roc2,
       deviate <- c(rates[[1]]$z, rates[[2]]$z)
       sig <- sqrt(rates[[1]]$sd^2 + rates[[2]]$sd^2)
     }
+    tested <- setdiff(c("sensitivity", "specificity"), at$rate)
     d <- deviate[1] - deviate[2]
     if (any(is.infinite(deviate))) {
-      # A rate of 0 or 1 without variance: at the ends of the curves, and
-      # for a proper fit at the limit of perfect performance
-      # (smooth_roc_proper). Two of them do not differ (roc_test_normal_stat);
-      # one has no test.
+      # A rate of 0 or 1 (to machine precision) without variance: at the
+      # ends of the curves, and for a proper fit at the limit of perfect
+      # performance (smooth_roc_proper). Two of them do not differ
+      # (roc_test_normal_stat); one has no test.
       sig <- 0
       d <- if (deviate[1] == deviate[2]) 0 else NaN
       if (is.nan(d)) {
-        warning(sprintf("The ML test at a fixed %s is undefined for a proper curve at the limit of perfect performance.", at$rate), call. = FALSE)
+        warning(sprintf("The ML test at a fixed %s is undefined: the %s of one of the curves is 0 or 1, without variance.", at$rate, tested), call. = FALSE)
       }
     }
     stat <- roc_test_normal_stat(d, sig)
     htest$statistic <- c(Z = stat)
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
     htest$method <- sprintf("Wald %s test for two %sbinormal ROC curves", at$rate, if (paired) "correlated " else "")
-    tested <- setdiff(c("sensitivity", "specificity"), at$rate)
     names(htest$null.value) <- sprintf("difference in %s at %s %s", tested, at$value, at$rate)
     htest$estimate <- stats::setNames(pnorm(deviate) * scale, sprintf("%s of roc%d at %s %s", tested, 1:2, at$value, at$rate))
   } else if (method == "ml") {

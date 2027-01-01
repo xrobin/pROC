@@ -1549,7 +1549,7 @@ test_that("the ML test at a fixed specificity or sensitivity compares unpaired p
   expect_warning(perfect <- smooth(ratings(c(20, 20, 0, 0, 0), c(0, 0, 0, 20, 20)), method = "proper"), "Perfect performance", fixed = TRUE)
   expect_warning(
     t <- roc.test(perfect, p2, method = "ml", specificity = 0.9, paired = FALSE),
-    "The ML test at a fixed specificity is undefined for a proper curve at the limit of perfect performance.",
+    "The ML test at a fixed specificity is undefined: the sensitivity of one of the curves is 0 or 1, without variance.",
     fixed = TRUE
   )
   expect_identical(t$statistic, c(Z = NaN))
