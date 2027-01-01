@@ -578,7 +578,7 @@ test_that("paired roc.test and cov of binormal fits default to the ML method", {
 
 test_that("the paired ML method is refused where it does not apply", {
   skip_on_cran()
-  message <- "The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Use method=\"bootstrap\" instead."
+  message <- "The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\"."
   expect_error(cov(r.s100b, r.ndka, method = "ml"), "The ML method is only supported for the full AUC of curves smoothed", fixed = TRUE)
   expect_error(roc.test(smooth(r.s100b.partial1), smooth(r.ndka.partial1), method = "ml"), "The ML method is only supported for the full AUC", fixed = TRUE)
   skip_if_not_installed("mvtnorm")
@@ -591,7 +591,7 @@ test_that("the paired ML method is refused where it does not apply", {
 test_that("no method is selected for paired proper curves", {
   skip_if_not_installed("mvtnorm")
   proper <- list(proper.s100b, proper.ndka)
-  message <- "No method is selected automatically for paired ROC curves smoothed with method=\"proper\": the bootstrap would take very long. Choose method=\"bootstrap\", test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\"."
+  message <- "No method is selected automatically for paired ROC curves smoothed with method=\"proper\": the bootstrap would take very long. Test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\"."
   expect_error(roc.test(proper[[1]], proper[[2]]), message, fixed = TRUE)
   expect_error(cov(proper[[1]], proper[[2]]), message, fixed = TRUE)
   expect_error(roc.test(proper), message, fixed = TRUE)
