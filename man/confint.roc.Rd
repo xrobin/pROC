@@ -385,7 +385,11 @@
   specificities of the replicates are taken at these thresholds. With
   \code{x="best"}, \dQuote{coords} determines the best threshold in
   each replicate instead, which assesses the choice of the \dQuote{best}
-  threshold itself.
+  threshold itself. The sensitivity, specificity and criterion at the best threshold are
+  optimistic, and so are their confidence intervals: they are estimated
+  on the data that chose the threshold (see Efron and Tibshirani, 1993,
+  p. 239, for prediction error in general). Use a threshold chosen in
+  advance or on other data for an unbiased estimate.
 
   An interval of the \code{threshold} needs a point of the curve in each
   replicate: \code{x="best"}, \code{input="threshold"}, or a numeric

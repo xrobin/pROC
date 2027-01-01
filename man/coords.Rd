@@ -256,6 +256,12 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   \code{best.weights}, \dQuote{best} returns every threshold that is
   exactly tied (the criterion is compared on the counts of true and false
   positives). With other weights, ties are decided in floating point.
+
+  The sensitivity, specificity and criterion at the best threshold are
+  optimistic, and so are their confidence intervals: they are estimated
+  on the data that chose the threshold (see Efron and Tibshirani, 1993,
+  p. 239, for prediction error in general). Use a threshold chosen in
+  advance or on other data for an unbiased estimate.
 }
 
 \subsection{Precision-recall curve}{
@@ -400,6 +406,9 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   Precision-Recall and ROC curves''. \emph{Proceedings of the 23rd
   International Conference on Machine Learning}, 233--240. DOI:
   \doi{10.1145/1143844.1143874}.
+
+  Bradley Efron and Robert J. Tibshirani (1993) \emph{An Introduction to
+  the Bootstrap}. Chapman & Hall, New York.
 
   Tom Fawcett (2006) ``An introduction to ROC analysis''.
   \emph{Pattern Recognition Letters} \bold{27}, 861--874. DOI:
