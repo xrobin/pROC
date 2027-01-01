@@ -205,7 +205,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
 
   The \code{method="logcondens"} and \code{method="logcondens.smooth"} use the
     \pkg{logcondens} package to generate a non smoothed or smoothed
-    (respectively) log-concave density estimate of of the control and case
+    (respectively) log-concave density estimate of the control and case
     observation with the \link[logcondens]{logConROC} function.
     With \code{method="logcondens.smooth"}, it evaluates the smoothed
     distribution function of the cases at the quantiles of the non
