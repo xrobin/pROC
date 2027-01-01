@@ -388,7 +388,8 @@ alternative = c("two.sided", "one.sided"), ...)
       \eqn{n_1}{n1} and \eqn{n_2}{n2} for the two tests, the number of
       the formula is \eqn{n = 2 n_1 n_2 / (n_1 + n_2)}{n = 2 n1 n2 / (n1
       + n2)}, so that \eqn{n_2 = n n_1 / (2 n_1 - n)}{n2 = n n1 / (2 n1 -
-      n)} (Obuchowski, 1998, Eq. 4.3, p. 378). This is \code{NaN} when
+      n)} (Obuchowski, 1998, Eq. 4.3, p. 378, applied here to the
+      number without continuity correction). This is \code{NaN} when
       \eqn{n_1}{n1} is too small for any \eqn{n_2}{n2}.}
     \item{Two paired tests}{for McNemar's test,
       \eqn{\psi}{psi} and \eqn{\psi - (\theta_1 - \theta_2)^2}{psi -
@@ -422,13 +423,12 @@ alternative = c("two.sided", "one.sided"), ...)
   With ROC curves, the sensitivities or specificities are those of the
   curves at \code{thresholds}. Paired curves are compared on the
   patients in both curves, with their observed proportion of
-  disagreement, and unpaired curves with the number of each curve. The thresholds must not have been chosen on the same
+  disagreement. The thresholds must not have been chosen on the same
   data (such as the \dQuote{best} threshold of
   \code{\link{coords}}): the sensitivity and specificity would be
   optimistic. By default, the power is that of the numbers of cases or
-  controls of the curves; unpaired curves with different numbers need
-  \code{ncases} or \code{ncontrols}. Smoothed curves have no
-  thresholds. The result is given as fractions.
+  controls of the curves, those of each curve if they are unpaired.
+  Smoothed curves have no thresholds. The result is given as fractions.
 }
 
 \section{AUC specification}{

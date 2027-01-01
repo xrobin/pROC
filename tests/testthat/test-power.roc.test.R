@@ -1654,6 +1654,7 @@ test_that("power.roc.test of unpaired sensitivities with different numbers for t
     power.roc.test(specificity1 = 0.7, specificity2 = 0.8, ncontrols = c(300, 300))$power,
     power.roc.test(specificity1 = 0.7, specificity2 = 0.8, ncontrols = 300)$power
   )
+  expect_equal(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, ncases = c(Inf, 300))$power, power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, ncases = 600)$power)
   # The patients of each test
   expect_equal(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, ncases = c(400, 200), prevalence = 0.2)$n, c(2000, 1000))
   # Unpaired curves are compared with their own numbers

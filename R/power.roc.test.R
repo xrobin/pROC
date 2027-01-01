@@ -603,7 +603,8 @@ power_roc_test_warn_ignored <- function(...) {
 #   Eq. 4.2, p. 378: the sample size without continuity correction). With
 #   the numbers n1 and n2 of the two tests in n (one of them NA to compute
 #   it), n of the formula is such that n2 = n n1 / (2 n1 - n) (Eq. 4.3,
-#   p. 378), i.e. n = 2 n1 n2 / (n1 + n2);
+#   p. 378, where n has the continuity correction; without it in Eq. 6.17
+#   of Zhou et al., 2011, p. 206), i.e. n = 2 n1 n2 / (n1 + n2);
 # - two paired rates, with the probability 'disagreement' (psi) that the
 #   two tests disagree: v0 = psi and va = psi - delta^2, for McNemar's test
 #   (Connor, 1987, Eqs. 2 and 3, p. 208). psi ranges from |delta| to
@@ -633,7 +634,7 @@ power_roc_test_rates <- function(rate, rates, n, sig.level, power, alternative,
     if (!is.numeric(n) || sum(is.na(n)) > 1 || any(n <= 0, na.rm = TRUE)) {
       stop(sprintf("'%s' must be one positive number, or two for unpaired tests, of which one can be NA.", n.name), call. = FALSE)
     }
-    n <- if (anyNA(n)) NULL else 2 * prod(n) / sum(n)
+    n <- if (anyNA(n)) NULL else 2 / sum(1 / n)
   } else if (!is.null(n) && (!roc_utils_is_single_number(n) || n <= 0)) {
     stop(sprintf(
       if (unpaired) "'%s' must be one positive number, or two for unpaired tests, of which one can be NA." else "'%s' must be a single positive number",
