@@ -126,9 +126,11 @@
         described in \sQuote{Areas under the ROC curve}.}
       \item{\dQuote{aupr} and \dQuote{auprg}}{\dQuote{bootstrap} only.}
       \item{\dQuote{parameters}}{\dQuote{ml} only.}
-      \item{\dQuote{se} and \dQuote{sp}}{\dQuote{bootstrap}, the
-        default, or \dQuote{asymptotic}, not for smoothed curves (see
-        \sQuote{Points of the curve}).}
+      \item{\dQuote{se} and \dQuote{sp}}{\dQuote{bootstrap};
+        \dQuote{ml}, only for curves smoothed with
+        \code{method="binormal"} or \code{"proper"} and their default; or
+        \dQuote{asymptotic}, not for smoothed curves (see \sQuote{Points
+        of the curve}).}
       \item{\dQuote{thresholds} and \dQuote{coords}}{\dQuote{bootstrap},
         the default, or the binomial \dQuote{clopper.pearson} and
         \dQuote{wilson}, not for smoothed curves (see \sQuote{Points of
@@ -168,7 +170,8 @@
     \code{method="asymptotic"}, is computed: \dQuote{auc},
     the value itself, or \dQuote{logit}, its logit. See
     \sQuote{Areas under the ROC curve}. Ignored with
-    \code{method="bootstrap"}, with a warning. The default will change
+    \code{method="bootstrap"}, and for \dQuote{se} and \dQuote{sp} with
+    \code{method="ml"}, with a warning. The default will change
     to \dQuote{logit} in \pkg{pROC} 1.21.
   }
   \item{specificities, sensitivities}{the specificities where the
@@ -294,9 +297,36 @@
   100 if \code{percent}) otherwise; and likewise for the
   \code{sensitivities} of \dQuote{sp}.
 
-  The coordinates are computed on \code{boot.n} bootstrap replicates of
-  the curve, and the intervals are given by their percentiles (see
-  \sQuote{Bootstrap}).
+  With \code{method="bootstrap"}, the coordinates are computed on \code{boot.n} bootstrap
+  replicates of the curve, and the intervals are given by their
+  percentiles (see \sQuote{Bootstrap}). This is the default, except for
+  \dQuote{se} and \dQuote{sp} on a binormal or proper smoothed curve, where it is
+  \dQuote{ml}.
+
+  With \code{method="ml"}, the intervals of \dQuote{se} and \dQuote{sp}
+  on a binormal smoothed curve,
+  \eqn{\Phi^{-1}(TPR) = a + b \Phi^{-1}(FPR)}{qnorm(TPR) = a + b * qnorm(FPR)},
+  are normal intervals on the \code{\link{qnorm}} scale, computed from
+  the variances and covariance of \eqn{a} and \eqn{b}
+  (\code{\link[=vcov.smooth.roc]{vcov}}) and back-transformed. At a fixed
+  specificity (McNeil and Hanley, 1984, pp. 140--141), with
+  \eqn{x = \Phi^{-1}(FPR)}{x = qnorm(FPR)}, the interval of the
+  sensitivity is
+  \deqn{\Phi\left(a + b x \pm z \sqrt{V(a) + 2 x C(a, b) + x^2 V(b)}\right)}{pnorm(a + b * x +- z * sqrt(V(a) + 2 * x * C(a, b) + x^2 * V(b)))}
+  At a fixed sensitivity, that of the specificity is computed in the same
+  way from the line
+  \eqn{\Phi^{-1}(FPR) = -a/b + \Phi^{-1}(TPR)/b}{qnorm(FPR) = -a/b + qnorm(TPR)/b}
+  (Ma and Hall, 1993, p. 194). The confidence level applies to each point
+  separately, not to the whole curve.
+
+  On a proper smoothed curve, they are normal intervals on the same scale,
+  with the variance of the sensitivity or specificity computed by the delta
+  method from those of \eqn{d_a} and \eqn{c} (Pesce and Metz, 2007, pp.
+  820--821). They can be too narrow, with a coverage below \code{level}, mostly near the ends of the
+  curve, when the log-likelihood is flat in one direction (where
+  \code{\link[=vcov.smooth.roc]{vcov}} is \code{NA}): the variance in that
+  direction is left out. The bounds are \code{NA} for a curve through a
+  single point.
 
   With \code{method="clopper.pearson"} or \code{"wilson"}, the intervals
   of \dQuote{thresholds}, and of \dQuote{coords} at thresholds
@@ -550,6 +580,15 @@
   curves: methods and an empirical study''. \emph{Proceedings of the
   First Workshop on ROC Analysis in AI (ROCAI-2004)}.
 
+  Guoqing Ma and W. J. Hall (1993) ``Confidence bands for receiver
+  operating characteristic curves''. \emph{Medical Decision Making}
+  \bold{13}, 191--197. DOI: \doi{10.1177/0272989X9301300304}.
+
+  Barbara J. McNeil and James A. Hanley (1984) ``Statistical approaches to
+  the analysis of receiver operating characteristic (ROC) curves''.
+  \emph{Medical Decision Making} \bold{4}, 137--150. DOI:
+  \doi{10.1177/0272989X8400400203}.
+
   Robert G. Newcombe (1998) ``Two-sided confidence intervals for the
   single proportion: comparison of seven methods''. \emph{Statistics in
   Medicine} \bold{17}, 857--872.
@@ -558,6 +597,11 @@
   Margaret Sullivan Pepe (2003) \emph{The Statistical Evaluation of
   Medical Tests for Classification and Prediction}. Oxford University
   Press, Oxford. DOI: \doi{10.1093/oso/9780198509844.001.0001}.
+
+  Lorenzo L. Pesce and Charles E. Metz (2007) ``Reliable and
+  computationally efficient maximum-likelihood estimation of "proper"
+  binormal ROC curves''. \emph{Academic Radiology} \bold{14}, 814--829.
+  DOI: \doi{10.1016/j.acra.2007.03.012}.
 
   Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
   for Comparing the Areas Under Correlated Receiver Operating
@@ -602,6 +646,8 @@ confint(auc(roc1, partial.auc = c(1, 0.8)), boot.n = 100)
 # The AUC and the parameters of a binormal smoothed curve
 confint(smooth(roc1))
 confint(smooth(roc1), c("a", "b"), level = 0.9)
+# Its sensitivities at given specificities
+confint(smooth(roc1), "se", specificities = c(0.9, 0.95))
 
 # The sensitivity at given specificities: asymptotic interval,
 # which depends on the scale of the predictor

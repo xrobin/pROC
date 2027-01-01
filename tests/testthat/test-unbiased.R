@@ -1,6 +1,6 @@
 # The unbiased variance of the AUC (Tcheuko, Gallas and Samuelson, 2016)
 
-# The R code of Tcheuko et al. (2016, sect. 8, pp. 94-95), as published: the
+# The R code of Tcheuko et al. (2016, sect. 8, pp. 94-95), restyled: the
 # AUC of cases y and controls x and its unbiased variance; with y0 and x0,
 # the difference of two paired AUCs and its unbiased variance
 tcheuko_auc_var <- function(y, x, y0 = NA, x0 = NA, DeLong = FALSE) {

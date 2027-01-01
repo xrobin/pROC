@@ -183,7 +183,7 @@ test_that("asymptotic CIs are refused where they are not available", {
     "method = \"wilson\" is only available for the confidence intervals of \"thresholds\" and \"coords\" of curves that are not smoothed.",
     fixed = TRUE
   )
-  # the bootstrap has no scale
+  # the bootstrap and the ML method of a smoothed curve have no scale
   set.seed(42)
   expect_warning(
     confint(r.s100b, "se", specificities = 0.9, scale = "logit", boot.n = 10, progress = "none"),
@@ -191,8 +191,8 @@ test_that("asymptotic CIs are refused where they are not available", {
     fixed = TRUE
   )
   expect_warning(
-    confint(smooth(r.s100b), "sp", sensitivities = 0.9, scale = "logit", boot.n = 10, progress = "none"),
-    "'scale' is ignored with the bootstrap method.",
+    confint(smooth(r.s100b), "sp", sensitivities = 0.9, scale = "logit"),
+    "'scale' is ignored with the ML method for the confidence intervals of 'sp'.",
     fixed = TRUE
   )
 })

@@ -145,7 +145,7 @@ aSAH \%>\%
 }
 
 \section{Bootstrap}{
-  All the bootstrap operations for \link[=roc.test]{significance testing}, \link[=confint.roc]{confidence interval}, \link[=var]{variance} and \link[=cov]{covariance} computation are performed with non-parametric stratified or non-stratified resampling (according to the \code{boot.stratified} argument) and with the percentile method, as described in Carpenter and Bithell (2000) sections 2.1 and 3.3.
+  All the bootstrap operations for \link[=roc.test]{significance testing}, \link[=confint.roc]{confidence interval}, \link[=var]{variance} and \link[=cov]{covariance} computation are performed with non-parametric stratified or non-stratified resampling (according to the \code{boot.stratified} argument), as described in Carpenter and Bithell (2000) section 2.1. Confidence intervals are computed with the percentile method (their section 3.3), from the quantiles of the replicates as \code{\link{quantile}} computes them by default.
 
   Stratification of bootstrap can be controlled
   with \code{boot.stratified}. In stratified bootstrap (the default), each replicate
@@ -181,10 +181,11 @@ aSAH \%>\%
 	  bootstrapping only 100 replicates.
 
 	  DeLong does not always apply. It covers the AUC of an empirical curve, so a
-	  smoothed curve (except the full AUC of binormal and proper smoothing,
-	  which has the \dQuote{ml} method), a partial AUC, or an interval of sensitivities,
-	  specificities, thresholds or coordinates is bootstrapped whatever you ask
-	  for. That is usually why a computation is slow.
+	  smoothed curve (except where the \dQuote{ml} method of binormal and
+	  proper smoothing applies), a partial AUC, or an interval of sensitivities,
+	  specificities, thresholds or coordinates is bootstrapped by default (see
+	  the \code{method} argument of \code{\link[=confint.roc]{confint}} for the
+	  alternatives). That is usually why a computation is slow.
 
 	  Within bootstrap, three things help. Prefer the specialised intervals of
 	  \code{\link[=confint.roc]{confint}}: \dQuote{thresholds} is the fastest and

@@ -606,6 +606,49 @@ test_that("no method is selected for paired proper curves", {
   expect_identical(cov(proper[[1]], proper[[2]], paired = FALSE), 0)
 })
 
+test_that("the paired ML fit is at the bound of a correlation that has no maximum", {
+  skip_on_cran()
+  # No two controls are ordered differently by x and y: the likelihood
+  # increases up to a correlation of 1.
+  tables <- list(
+    controls = rbind(c(8, 0, 0), c(4, 0, 0), c(4, 3, 1)),
+    cases = rbind(c(1, 0, 0, 0), c(8, 0, 0, 0), c(15, 5, 0, 2), c(3, 1, 1, 4))
+  )
+  d <- do.call(rbind, lapply(names(tables), function(group) {
+    counts <- tables[[group]]
+    data.frame(outcome = group, x = rep(row(counts), counts), y = rep(col(counts), counts))
+  }))
+  s1 <- smooth(roc(d$outcome, ordered(d$x), levels = c("controls", "cases"), direction = "<"))
+  s2 <- smooth(roc(d$outcome, ordered(d$y), levels = c("controls", "cases"), direction = "<"))
+  messages <- c(
+    "The paired binormal fit is at its limit, with a correlation of 0.9999 (controls).",
+    "The ML method can be misleading with highly correlated ROC curves and few controls or cases."
+  )
+  expect_identical(capture_warnings(t <- roc.test(s1, s2, method = "ml")), messages)
+  # CORROC2 prints AREA(X)= 0.8102, AREA(Y)= 0.5481, STD DEV 0.0640 and
+  # 0.1578, CORRELATION 0.1992, and a statistic of 1.6584 with a
+  # two-tailed p-level of 0.0972
+  expect_equal(unname(t$estimate), c(0.8102, 0.5481), tolerance = 1e-3)
+  expect_equal(t$statistic, c(Z = 1.6584), tolerance = 5e-3)
+  expect_equal(t$p.value, 0.0972, tolerance = 2e-2)
+  skip_slow()
+  expect_identical(capture_warnings(covariance <- cov(s1, s2, method = "ml")), messages)
+  expect_equal(covariance, 0.1992 * 0.0640 * 0.1578, tolerance = 5e-3)
+  # The same values in both predictors, some of them missing in one: the
+  # correlations of 1 are outside the parameter space, and at the bound
+  # the cut-points of the two separate fits leave no probability to some
+  # of the observed cells.
+  z <- aSAH$s100b
+  z[seq(2, 113, by = 7)] <- NA
+  expect_identical(
+    capture_warnings(t <- roc.test(s.s100b, smooth(roc(aSAH$outcome, z, quiet = TRUE)), method = "ml")),
+    c("The paired binormal fit is at its limit, with a correlation of 0.9999 (controls) and 0.9999 (cases).", messages[2])
+  )
+  # one curve, close to that of all the observations
+  expect_equal(unname(t$estimate), rep(as.numeric(auc(s.s100b)), 2), tolerance = 0.05)
+  expect_lt(abs(t$statistic), 0.1)
+})
+
 test_that("the paired ML method warns about high correlations with few observations (MHR p. 118)", {
   n <- 30
   d <- data.frame(

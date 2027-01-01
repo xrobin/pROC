@@ -328,8 +328,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     Z=(\theta - \theta0) / sqrt(S)
   }
   is compared to the normal distribution (DeLong \emph{et al.}, 1988,
-  p. 841, with \dQuote{delong} and \dQuote{unbiased}; Dorfman and Alf, 1969, p. 493--494, with
-  \dQuote{ml}; Hanley and McNeil, 1982, p. 34, with \dQuote{hanley.mcneil}
+  p. 841, with \dQuote{delong} and \dQuote{unbiased}; as the parameters
+  of the curve in Dorfman and Alf, 1969, p. 493--494, with
+  \dQuote{ml}; as the confidence interval of Hanley and McNeil, 1982,
+  p. 34, with \dQuote{hanley.mcneil}
   and \dQuote{hanley.mcneil.exp}). It is named \var{D} with \code{method="bootstrap"}.
   \eqn{\theta_0}{\theta0} is 0.5 (50 with \code{percent=TRUE}), or for a
   partial AUC the area under the diagonal in the same region (0.5 if
@@ -499,8 +501,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   }{
     Z=(\theta^r - \theta^s) / sqrt(V^r + V^s)
   }
-  is compared to the normal distribution (Dorfman and Alf, 1969, p. 494;
-  Pesce and Metz, 2007, p. 822).
+  is compared to the normal distribution (as the parameters of the curve
+  in Dorfman and Alf, 1969, p. 494; Pesce and Metz, 2007, p. 822).
 
   For two paired curves, \code{method="ml"} fits the bivariate binormal
   model of Metz \emph{et al.} (1998) to the two predictors together: the
@@ -510,7 +512,14 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   (Zhai and Chakraborty, 2017, Eqs. 14--15 and p. 2220). The model is
   fitted by maximum likelihood to the categories of binormal smoothing
   (see \code{\link[=smooth.roc]{smooth}}) of the two predictors, with
-  the method of scoring. With different missing values in the two
+  the method of scoring. Ratings are merged into these categories as
+  well, so the estimates can differ from those of programs that fit
+  every rating category. The correlations are at most 0.9999 in
+  absolute value: if the likelihood still increases at this bound, which
+  can happen when no two controls (or no two cases) are ordered
+  differently by the two predictors, the fit is that at the bound, with
+  a warning.
+  With different missing values in the two
   curves, the observations of only one predictor follow its own binormal
   model, and their log-likelihood is added to that of the paired
   observations (Metz \emph{et al.}, 1998, Eq. 3); the categories of
@@ -521,7 +530,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     Z=(\theta^r - \theta^s) / sqrt(V^r + V^s - 2 C^rs)
   }
   is compared to the normal distribution (Metz \emph{et al.}, 1998,
-  p. 120). The AUCs, their variances and their covariance
+  p. 120, with the opposite sign). The AUCs, their variances and their covariance
   \eqn{C^{rs}}{C^rs} (see \code{\link[=cov.roc]{cov}}) are those of this
   fit: the AUCs tested and returned as \code{estimate} differ slightly
   from those of the two curves, which are fitted separately. If the
@@ -798,7 +807,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   binormal ROC curves''. \emph{Academic Radiology} \bold{14}, 814--829.
   DOI: \doi{10.1016/j.acra.2007.03.012}.
 
-  Xavier Robin, Natacha Turck, Jean-Charles Sanchez and Markus Müller
+  Xavier Robin, Natacha Turck, Alexandre Hainard, \emph{et al.}
   (2009) ``Combination of protein biomarkers''. \emph{useR! 2009}, Rennes.
   \url{https://www.r-project.org/nosvn/conferences/useR-2009/abstracts/user_author.html}.
 

@@ -323,7 +323,7 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 		\code{fdr} \tab False Discovery Rate \tab fp / (tp + fp) \tab 1-ppv \tab No \cr
 		\code{lr_pos} \tab Positive Likelihood Ratio \tab se / (1 - sp) \tab - \tab No \cr
 		\code{lr_neg} \tab Negative Likelihood Ratio \tab (1 - se) / (sp) \tab - \tab No \cr
-		\code{youden} \tab Youden Index \tab 
+		\code{youden} \tab Youden Index + 1 \tab 
 			se + r * sp
 			\tab - \tab No \cr
 		\code{closest.topleft} \tab Weighted squared distance to the top left corner of the ROC space \tab 

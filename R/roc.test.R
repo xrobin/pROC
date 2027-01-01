@@ -725,7 +725,8 @@ roc.test.roc <- function(roc1, roc2,
     roc_test_check_conf_level(conf.level)
     if (paired) {
       # The AUCs of the bivariate binormal fit to all the observations:
-      # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120)
+      # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120, who print
+      # A_z2 - A_z1)
       fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing)
       theta <- fit$auc
       htest$estimate[] <- fit$auc * scale

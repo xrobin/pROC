@@ -62,7 +62,8 @@ print.smooth.roc <- function(x, digits = max(3, getOption("digits") - 3), call =
 
 # The hook of a binormal curve with an AUC above 0.5, if it is evident:
 # "Empirically, this occurs if d_a <~ 6 |c|" (Metz and Pan 1999, p. 16), with
-# d_a = a sqrt(2 / (1 + b^2)) and c = (b - 1) / (b + 1).
+# d_a = a sqrt(2 / (1 + b^2)) and c = (b - 1) / (b + 1). Their approximate
+# rule is taken as the cut d_a <= 6 |c|.
 # The curve crosses the chance line where a + b z = z, at FPF = pnorm(z): it
 # is below at higher FPF if b < 1, and at lower FPF if b > 1.
 print_hook <- function(a, b, percent, digits) {
@@ -252,8 +253,8 @@ print.ci.auc <- print.ci.aupr <- print.ci.auprg <- function(x, digits = max(3, g
   invisible(x)
 }
 
-# How a CI was computed, from its attributes. The bootstrapped CIs at
-# points of a curve record no method, only the bootstrap.
+# How a CI was computed, from its attributes. The bootstrapped CIs of
+# thresholds and coordinates record no method, only the bootstrap.
 print_ci_method <- function(x) {
   # The logit scale is shown; the AUC scale, the default, is not
   logit <- ifelse(identical(attr(x, "scale"), "logit"), ", logit scale", "")
@@ -304,7 +305,7 @@ print.ci.thresholds <- function(x, digits = max(3, getOption("digits") - 3), ...
 
 print.ci.sp <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   print_ci_level(x)
-  cat(" (", attr(x, "boot.n"), " ", ifelse(attr(x, "boot.stratified"), "stratified", "non-stratified"), " bootstrap replicates):\n", sep = "")
+  cat(" (", print_ci_method(x), "):\n", sep = "")
   signif.sp <- signif(x, digits = digits)
   print(data.frame(se = attr(x, "sensitivities"), sp.low = signif.sp[, 1], sp.median = signif.sp[, 2], sp.high = signif.sp[, 3]), row.names = FALSE)
   invisible(x)
@@ -312,7 +313,7 @@ print.ci.sp <- function(x, digits = max(3, getOption("digits") - 3), ...) {
 
 print.ci.se <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   print_ci_level(x)
-  cat(" (", attr(x, "boot.n"), " ", ifelse(attr(x, "boot.stratified"), "stratified", "non-stratified"), " bootstrap replicates):\n", sep = "")
+  cat(" (", print_ci_method(x), "):\n", sep = "")
   signif.se <- signif(x, digits = digits)
   print(data.frame(sp = attr(x, "specificities"), se.low = signif.se[, 1], se.median = signif.se[, 2], se.high = signif.se[, 3]), row.names = FALSE)
   invisible(x)

@@ -32,7 +32,7 @@ ci.sp.formula <- function(formula, data, ..., subset, na.action) {
   }
   response <- roc.data$response
   predictor <- roc.data$predictors[, 1]
-  roc <- roc(response, predictor, ci = FALSE, ...)
+  roc <- roc_utils_roc_ci(response, predictor, ci = FALSE, ...)
   if (!roc_utils_is_curve(roc)) {
     return(roc) # NA or NaN from roc(): propagate it
   }
@@ -48,7 +48,7 @@ ci.sp.default <- function(response, predictor, ...) {
   if (inherits(response, c("multiclass.roc", "multiclass.auc", "mv.multiclass.roc", "mv.multiclass.auc"))) {
     stop("'ci.sp' not available for multiclass ROC curves.")
   }
-  roc <- roc.default(response, predictor, ci = FALSE, ...)
+  roc <- roc_utils_roc_ci(response, predictor, ci = FALSE, ...)
   if (!roc_utils_is_curve(roc)) {
     return(roc) # NA or NaN from roc(): propagate it
   }
@@ -68,6 +68,7 @@ ci.sp.smooth.roc <- function(smooth.roc,
                              parallel = FALSE,
                              cl = NULL,
                              sides = c("two.sided", "lower", "upper"),
+                             method = NULL,
                              ...) {
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
     stop("'conf.level' must be a single number within the interval [0,1].")
@@ -78,7 +79,7 @@ ci.sp.smooth.roc <- function(smooth.roc,
     warning("ci.sp() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
   roc_utils_warn_deprecated_parallel(parallel)
-  ci <- ci_rates(smooth.roc, "sp", sensitivities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_rates(smooth.roc, "sp", sensitivities, conf.level, method, boot.n, boot.stratified, sides, progress, cl)
   roc_utils_as_ci(ci, "ci.sp")
 }
 
@@ -91,6 +92,7 @@ ci.sp.roc <- function(roc,
                       parallel = FALSE,
                       cl = NULL,
                       sides = c("two.sided", "lower", "upper"),
+                      method = NULL,
                       ...) {
   if (!roc_utils_is_single_number(conf.level) || conf.level > 1 || conf.level < 0) {
     stop("'conf.level' must be a single number within the interval [0,1].")
@@ -101,6 +103,6 @@ ci.sp.roc <- function(roc,
     warning("ci.sp() of a ROC curve with AUC == 1 is always a null interval and can be misleading.")
   }
   roc_utils_warn_deprecated_parallel(parallel)
-  ci <- ci_rates(roc, "sp", sensitivities, conf.level, boot.n, boot.stratified, sides, progress, cl)
+  ci <- ci_rates(roc, "sp", sensitivities, conf.level, method, boot.n, boot.stratified, sides, progress, cl)
   roc_utils_as_ci(ci, "ci.sp")
 }

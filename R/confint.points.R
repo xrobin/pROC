@@ -22,8 +22,14 @@
 
 # The CI of the sensitivities at the specificities 'at' (of = "se") or of
 # the specificities at the sensitivities 'at' ("sp") of a curve, for ci.se,
-# ci.sp and confint. 'conf.level' and 'sides' are checked by the callers.
-ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, progress, cl) {
+# ci.sp and confint. 'method' is NULL for the default, or one of
+# ci_rates_method(). 'conf.level' and 'sides' are checked by the callers.
+# Errors name 'call', the call of the caller.
+ci_rates <- function(curve, of, at, conf.level, method, boot.n, boot.stratified, sides, progress, cl, call = sys.call(-1)) {
+  force(call)
+  if (ci_rates_method(curve, of, method, call) == "ml") {
+    return(ci_rates_ml(curve, of, at, conf.level, sides, call))
+  }
   progress <- roc_utils_normalise_progress(progress)
   if (inherits(curve, "smooth.roc")) {
     roc_utils_stop_if_numeric_density(curve, "CI of")
@@ -58,11 +64,73 @@ ci_rates <- function(curve, of, at, conf.level, boot.n, boot.stratified, sides, 
 
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
+  attr(ci, "method") <- "bootstrap"
   attr(ci, "boot.n") <- boot.n
   attr(ci, "boot.stratified") <- boot.stratified
   attr(ci, if (of == "se") "specificities" else "sensitivities") <- at
   attr(ci, "roc") <- roc_utils_bare_curve(curve)
   return(ci)
+}
+
+# The method of ci_rates(): by maximum likelihood on a binormal or proper
+# smoothed curve by default, and the bootstrap otherwise. 'asymptotic' is TRUE where
+# ci_rates_asymptotic() is available too, for the error message.
+ci_rates_method <- function(curve, of, method, call, asymptotic = FALSE) {
+  ml <- !is.null(curve$binormal) || !is.null(curve$proper)
+  if (is.null(method)) {
+    return(if (ml) "ml" else "bootstrap")
+  }
+  methods <- c("bootstrap", if (ml) "ml")
+  matched <- pmatch(method, methods)
+  if (length(matched) != 1 || is.na(matched)) {
+    available <- sprintf("\"%s\"", c(methods, if (asymptotic) "asymptotic"))
+    stop(simpleError(sprintf(
+      "Only method = %s %s available for the confidence intervals of '%s'.",
+      paste(available, collapse = " and "), if (length(available) == 1) "is" else "are", of
+    ), call))
+  }
+  methods[matched]
+}
+
+# The pointwise CI of ci_rates() on a binormal or proper smoothed curve: a
+# normal interval on the scale of qnorm, back-transformed, with the standard
+# errors of binormal_rates() or proper_binormal_rates(). Errors name 'call',
+# the call of the caller.
+ci_rates_ml <- function(curve, of, at, conf.level, sides, call) {
+  one <- if (curve$percent) 100 else 1
+  points <- if (of == "se") "specificities" else "sensitivities"
+  if (!is.numeric(at) || length(at) == 0 || any(at < 0 | at > one, na.rm = TRUE)) {
+    stop(simpleError(sprintf("'%s' must be numbers within the interval [0,%s].", points, one), call))
+  }
+  rates <- if (!is.null(curve$binormal)) {
+    binormal_rates(curve$binormal, of, at / one)
+  } else {
+    proper_binormal_rates(curve$proper, of, at / one)
+  }
+
+  # the probabilities of the bounds and the estimate, as in ci_parameters()
+  tail <- roc_utils_ci_tail(conf.level, sides)
+  probs <- c(if (sides == "upper") 0 else tail, .5, if (sides == "lower") 1 else 1 - tail)
+  ci <- pnorm(rates$z + outer(rates$sd, qnorm(probs)))
+  ci[, 2] <- pnorm(rates$z)
+  # Every curve goes through (0, 0) and (1, 1): these points have no
+  # variance, and a one-sided interval extends to the limit of the range
+  ends <- which(is.infinite(rates$z))
+  ci[ends, ] <- pnorm(rates$z[ends])
+  if (sides == "lower") {
+    ci[ends, 3] <- 1
+  } else if (sides == "upper") {
+    ci[ends, 1] <- 0
+  }
+  ci <- ci * one
+  dimnames(ci) <- list(paste(at, if (curve$percent) "%" else "", sep = ""), names(quantile(0, probs)))
+
+  attr(ci, "conf.level") <- conf.level
+  attr(ci, "sides") <- sides
+  attr(ci, "method") <- "ml"
+  attr(ci, points) <- at
+  attr(ci, "roc") <- roc_utils_bare_curve(curve)
+  ci
 }
 
 # The asymptotic CI of ci_rates() on an empirical curve of a numeric

@@ -92,20 +92,17 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
       stop("method = \"asymptotic\" is not supported for ROC curves of an ordered predictor.")
     }
   }
-  if (parm$points && !is.null(method) && is.null(binomial) && !asymptotic && method != "bootstrap") {
+  if (rates && !asymptotic) {
+    method <- ci_rates_method(curve, parm$of, method, sys.call(), asymptotic = !smoothed)
+    roc_utils_warn_scale_bootstrap(method, !is.null(scale), sys.call())
+    if (method == "ml" && !is.null(scale)) {
+      warning(sprintf("'scale' is ignored with the ML method for the confidence intervals of '%s'.", parm$of))
+    }
+  } else if (parm$points && !rates && !is.null(method) && is.null(binomial) && method != "bootstrap") {
     stop(sprintf(
       "Only method = %s available for the confidence intervals of '%s'.",
-      if (fixed) {
-        "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are"
-      } else if (rates && !smoothed) {
-        "\"bootstrap\" and \"asymptotic\" are"
-      } else {
-        "\"bootstrap\" is"
-      }, parm$of
+      if (fixed) "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are" else "\"bootstrap\" is", parm$of
     ))
-  }
-  if (rates && !asymptotic) {
-    roc_utils_warn_scale_bootstrap("bootstrap", !is.null(scale), sys.call())
   }
   if ("parameters" %in% parm$of) {
     ci_parameters_method(method, sys.call())
@@ -128,7 +125,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
         if (asymptotic) {
           ci_rates_asymptotic(curve, of, at, level, scale, sides)
         } else {
-          ci_rates(curve, of, at, level, boot.n, boot.stratified, sides, progress, cl)
+          ci_rates(curve, of, at, level, method, boot.n, boot.stratified, sides, progress, cl)
         }
       },
       thresholds = ci_thresholds_curve(curve, area, thresholds, level, boot.n, boot.stratified, sides, progress, cl,

@@ -193,7 +193,7 @@ auc.basic.roc <- function(roc,
     auc <- auc / 100
   }
 
-  # Correction according to McClish DC, 1989
+  # Correction according to McClish DK, 1989
   if (all(!identical(partial.auc, FALSE), partial.auc.correct)) {
     min <- roc_utils_min_partial_auc(partial.auc, percent)
     max <- roc_utils_max_partial_auc(partial.auc, percent)
