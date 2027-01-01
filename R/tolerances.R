@@ -23,6 +23,11 @@
 # (roc_utils_best_smoothed)
 tolerance_best <- 1e-10
 
+# Relative gain of the criterion under which that point is not better than
+# those of the curve: the error of its coordinates, of the order of
+# tolerance_root_cutpoints (roc_utils_best_smoothed)
+tolerance_best_gain <- 1e-12
+
 # Relative tolerance of the integral of binormal_area
 tolerance_integrate <- 1e-12
 

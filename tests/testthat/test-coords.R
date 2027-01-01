@@ -1640,6 +1640,12 @@ test_that("coords 'best' of fitted curves is found between the points", {
   topleft <- coords(s, "best", best.method = "closest.topleft", ret = "closest.topleft")$closest.topleft
   sp <- seq(0, 1, 0.001)
   expect_true(all(topleft <= (1 - sp)^2 + (1 - pnorm(a - b * qnorm(sp)))^2))
+  # a corner is the best of the points, but not of the curve
+  hooked <- smooth(r.s100b, n = 22)
+  hooked$binormal[c("a", "b")] <- list(1.253366, 1.293928)
+  hooked$specificities <- pnorm((1.253366 - qnorm(hooked$sensitivities)) / 1.293928)
+  expect_equal(max(hooked$sensitivities + 4 * hooked$specificities), 4)
+  expect_gt(coords(hooked, "best", best.weights = c(1, 0.2), ret = "youden")$youden, 4.0001)
   # in a range without any of the 10 points, the best is at its limit
   expect_equal(coords(auc(s, partial.auc = c(0.901, 0.9)), "best"), coords(s, 0.9, input = "specificity"))
 })
@@ -1650,6 +1656,9 @@ test_that("coords 'best' returns all the points of the chance line, and the corn
   chance <- smooth(roc(controls = c(2, 4, 6, 8), cases = c(1, 3, 5, 7), direction = "<", quiet = TRUE), method = "proper", n = 10)
   expect_identical(c(chance$proper$da, chance$proper$c), c(0, 0))
   expect_equal(nrow(coords(chance, "best")), 12)
+  # in percent the ties are decided by rounding, but still among the points
+  percent <- smooth(roc(controls = c(2, 4, 6, 8), cases = c(1, 3, 5, 7), direction = "<", percent = TRUE, quiet = TRUE), method = "proper")
+  expect_true(all(coords(percent, "best")$specificity %in% percent$specificities))
   expect_equal(coords(chance, "best", best.method = "closest.topleft"), data.frame(specificity = 0.5, sensitivity = 0.5), tolerance = 1e-6)
 
   expect_warning(perfect <- smooth(roc(controls = 1:5, cases = 6:10, quiet = TRUE), method = "proper", n = 10), "Perfect performance")

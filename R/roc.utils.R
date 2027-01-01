@@ -990,24 +990,20 @@ roc_utils_in_partial_auc <- function(roc, ignore = FALSE) {
 
 # The "best" of the points (se, sp) of a smoothed curve, given in the order of
 # the curve: all those of largest criterion. A curve that
-# has_fitted_parameters() is searched between its points too, around the best
-# ones.
+# has_fitted_parameters() is searched between its points too, around each
+# local maximum of the criterion.
 roc_utils_best_smoothed <- function(roc, se, sp, weights, method) {
   one <- if (roc$percent) 100 else 1
   crit <- roc_utils_optim_crit(se, sp, one, weights, method)
-  best <- crit == max(crit)
+  top <- max(crit)
+  best <- crit == top
   points <- list(se = se[best], sp = sp[best])
   if (!has_fitted_parameters(roc) || !all(is.finite(crit))) {
     return(points)
   }
-  idx <- which(best)
-  for (run in split(idx, cumsum(c(TRUE, diff(idx) != 1)))) {
-    if (length(run) > 2) {
-      # The criterion is flat (a maximum is between 2 tied points at most),
-      # as the Youden index of the chance line: all the points are best
-      next
-    }
-    range <- c(max(run[1] - 1, 1), min(run[length(run)] + 1, length(se)))
+  n <- length(crit)
+  for (i in which(crit >= c(-Inf, crit[-n]) & crit >= c(crit[-1], -Inf))) {
+    range <- c(max(i - 1, 1), min(i + 1, n))
     # along the coordinate that changes most, where the curve is not steep
     along.se <- abs(diff(se[range])) > abs(diff(sp[range]))
     interval <- sort(if (along.se) se[range] else sp[range])
@@ -1023,9 +1019,11 @@ roc_utils_best_smoothed <- function(roc, se, sp, weights, method) {
     }
     criterion <- function(at) with(point(at), roc_utils_optim_crit(se, sp, one, weights, method))
     o <- optimize(criterion, interval, maximum = TRUE, tol = tolerance_best * one)
-    if (o$objective > max(crit)) {
+    # Rounding errors are not a gain: where the criterion is flat (the Youden
+    # index of the chance line), the best points are the tied ones
+    if (o$objective - top > tolerance_best_gain * abs(top)) {
       points <- point(o$maximum)
-      crit <- o$objective
+      top <- o$objective
     }
   }
   points

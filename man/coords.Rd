@@ -258,7 +258,7 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   positives). With other weights, ties are decided in floating point.
 
   On curves smoothed with \code{method="binormal"} or \code{"proper"}, the
-  optimum is that of the fitted curve, not only of its \code{n} points.
+  optimum is searched between the \code{n} points of the curve too.
 }
 
 \subsection{Precision-recall curve}{
