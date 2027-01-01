@@ -30,7 +30,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
 	\code{\link[=smooth.roc]{smooth}} function.
   }
   \item{method}{\dQuote{binormal}, \dQuote{density}, \dQuote{fitdistr},
-    \dQuote{logcondens}, \dQuote{"logcondens.smooth"}, \dQuote{proper}.
+    \dQuote{logcondens}, \dQuote{logcondens.smooth}, \dQuote{proper}.
   }
   \item{n}{
     the number of equally spaced points where the smoothed curve will be
@@ -40,7 +40,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
     if \code{method="density"} and \code{density.controls} and
     \code{density.cases} are not provided, \code{bw} is passed to
     \code{\link{density}} to determine the bandwidth of the
-    density Can be a character string (\dQuote{nrd0}, \dQuote{nrd},
+    density. Can be a character string (\dQuote{nrd0}, \dQuote{nrd},
     \dQuote{ucv}, \dQuote{bcv} or \dQuote{SJ}, but any name
     \link[base:match.fun]{matching} a function prefixed with \dQuote{bw.} is
     supported) or a numeric value, as described in \code{\link{density}}.
@@ -182,7 +182,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
   If \code{method="fitdistr"}, the \code{\link[MASS]{fitdistr}}
   function from the \pkg{MASS} package is employed to fit parameters for
   the density function \code{density} with start parameters
-  \code{start} (required when \code{density} is a function). The density function are fitted
+  \code{start} (required when \code{density} is a function). The density functions are fitted
   separately in control (\code{density.controls}, \code{start.controls})
   and case observations (\code{density.cases},
   \code{start.cases}). \code{density} can be one of the character values
@@ -207,7 +207,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
   The \code{method="logcondens"} and \code{method="logcondens.smooth"} use the
     \pkg{logcondens} package to generate a non smoothed or smoothed
     (respectively) log-concave density estimate of the control and case
-    observation with the \link[logcondens]{logConROC} function.
+    observations with the \link[logcondens]{logConROC} function.
     With \code{method="logcondens.smooth"}, it evaluates the smoothed
     distribution function of the cases at the quantiles of the non
     smoothed estimate of the controls.
@@ -311,7 +311,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
     vector or a list with a 'y' item.} will be displayed if the
   \code{density} function did not return a valid output. The message
   \dQuote{Length of 'density.controls' and 'density.cases' differ.}
-  will be displayed if the returned value differ in length.
+  will be displayed if the returned values differ in length.
 
   Binormal smoothing cannot smooth a ROC curve defined by only one
   point, nor degenerate data, which a binormal curve made of horizontal

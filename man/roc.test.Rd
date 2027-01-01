@@ -190,7 +190,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \item{boot.stratified}{for \code{method="bootstrap"},
     \code{"sensitivity"} and \code{"specificity"} only:
     should the bootstrap be stratified (same number 
-    of cases/controls in each replicate than in the original sample) or
+    of cases/controls in each replicate as in the original sample) or
     not. Ignored with \code{method="venkatraman"}. Default: \var{TRUE}.
   }
   \item{ties.method}{for \code{method="venkatraman"} only: argument for
@@ -453,11 +453,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   curves; see the \dQuote{Test of one ROC curve} section for a single
   curve.
 
-  With \code{method="bootstrap"}, the processing is done as follow:
+  With \code{method="bootstrap"}, the processing is done as follows:
   \enumerate{
     \item \code{boot.n} bootstrap replicates are drawn from the
     data. If \code{boot.stratified} is \var{TRUE}, each replicate contains
-    exactly the same number of controls and cases than the original
+    exactly the same number of controls and cases as the original
     sample, otherwise if \var{FALSE} the numbers can vary.
     \item for each bootstrap replicate, the AUC of the two ROC curves
     are computed and the difference is stored.

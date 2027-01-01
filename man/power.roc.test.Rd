@@ -192,10 +192,10 @@ alternative = c("two.sided", "one.sided"), ...)
   If two ROC curves are passed to \code{power.roc.test}, the function
   will compute either the required sample size (if \code{power} is supplied),
   the significance level (if \code{sig.level=NULL} and \code{power} is
-  supplied) or the power of a test of a difference between to AUCs
+  supplied) or the power of a test of a difference between two AUCs
   according to the formula by Obuchowski and McClish, 1997
   (formulas 2 and 3, p. 1530). The null hypothesis is that the AUC
-  of \code{roc1} is the same than the AUC of \code{roc2}.
+  of \code{roc1} is the same as the AUC of \code{roc2}.
 
   With \code{method="delong"}, \code{"bootstrap"} or \code{"ml"}, the
   variance of the AUC difference estimated from the curves is used for
@@ -390,11 +390,6 @@ alternative = c("two.sided", "one.sided"), ...)
   for Comparing the Areas Under Correlated Receiver Operating
   Characteristic Curves''. \emph{IEEE Signal Processing Letters}
   \bold{21}, 1389--1393. DOI: \doi{10.1109/LSP.2014.2337313}.
-
-  Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
-  comparing correlated ROC curves using incomplete data''.
-  \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
-  \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
 }
 
 \seealso{

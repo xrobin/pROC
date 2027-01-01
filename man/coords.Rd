@@ -229,7 +229,7 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   negative predictions are not equivalent: a numeric vector of length 2
   to the \code{best.weights} argument. The elements define
   \enumerate{
-    \item the relative cost of of a false negative classification (as compared with a false positive classification)
+    \item the relative cost of a false negative classification (as compared with a false positive classification)
     \item the prevalence, or the proportion of cases in the population (\eqn{\frac{n_{cases}}{n_{controls}+n_{cases}}}{n.cases/(n.controls+n.cases)}). 
   }
 

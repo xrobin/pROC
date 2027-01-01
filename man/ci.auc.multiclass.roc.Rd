@@ -169,7 +169,8 @@
   Two multiclass curves are paired if they were built on the same
   response with the same levels and the same weights, and share
   observations of every class. As for two ROC curves, they are then
-  compared on all their observations: paired curves are resampled
+  compared on all their observations, with the same assumption on the
+  missing values (see \code{\link{roc.test}}): paired curves are resampled
   together, on the patients of either curve, each curve with those it
   holds. With \code{paired.na.action = na.omit}, they are compared on
   the observations they share: if one has observations that are missing

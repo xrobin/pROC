@@ -56,7 +56,7 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   }
   \item{boot.stratified}{for \code{method="bootstrap"} only:
     should the bootstrap be stratified (same number 
-    of cases/controls in each replicate than in the original sample) or
+    of cases/controls in each replicate as in the original sample) or
     not. Default: \var{TRUE}.
   }
   \item{progress}{whether to display a text progress bar during the
@@ -134,11 +134,11 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
 
 
 \section{Computation details}{
-  With \code{method="bootstrap"}, the processing is done as follow:
+  With \code{method="bootstrap"}, the processing is done as follows:
   \enumerate{
     \item \code{boot.n} bootstrap replicates are drawn from the
     data. If \code{boot.stratified} is \var{TRUE}, each replicate contains
-    exactly the same number of controls and cases than the original
+    exactly the same number of controls and cases as the original
     sample, otherwise if \var{FALSE} the numbers can vary.
     \item for each bootstrap replicate, the AUC of the ROC curve
     is computed and stored.

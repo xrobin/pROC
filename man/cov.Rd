@@ -78,7 +78,7 @@ cov(...)
   }
   \item{boot.stratified}{for \code{method="bootstrap"} only:
     should the bootstrap be stratified (same number 
-    of cases/controls in each replicate than in the original sample) or
+    of cases/controls in each replicate as in the original sample) or
     not. Default: \var{TRUE}.
   }
   \item{boot.return}{
@@ -178,11 +178,11 @@ cov(...)
 
 
 \section{Computation details}{
-  With \code{method="bootstrap"}, the processing is done as follow:
+  With \code{method="bootstrap"}, the processing is done as follows:
   \enumerate{
     \item \code{boot.n} bootstrap replicates are drawn from the
     data. If \code{boot.stratified} is \var{TRUE}, each replicate contains
-    exactly the same number of controls and cases than the original
+    exactly the same number of controls and cases as the original
     sample, otherwise if \var{FALSE} the numbers can vary.
     \item for each bootstrap replicate, the AUC of the two ROC curves
     are computed and stored.
@@ -293,7 +293,7 @@ cov(...)
   \code{boot.stratified=TRUE}.
   
   When both ROC curves have an \code{\link{auc}} of 1 (or 100\%), their covariance will always be null.
-  This is true for both \dQuote{delong} and \dQuote{bootstrap} and methods. This result is misleading,
+  This is true for both \dQuote{delong} and \dQuote{bootstrap} methods. This result is misleading,
   as the covariance is of course not null.
   A \code{\link{warning}} will be displayed to inform of this condition, and of the misleading output.
 }
@@ -328,11 +328,6 @@ cov(...)
   curve indices''. \emph{Statistics in Medicine} \bold{16}, 1529--1542.
   DOI:
   \doi{10.1002/(SICI)1097-0258(19970715)16:13<1529::AID-SIM565>3.0.CO;2-H}.
-
-  Xiao H. Zhou and Constantine A. Gatsonis (1996) ``A simple method for
-  comparing correlated ROC curves using incomplete data''.
-  \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
-  \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
 
   Xu Sun and Weichao Xu (2014) ``Fast Implementation of DeLong's Algorithm
   for Comparing the Areas Under Correlated Receiver Operating

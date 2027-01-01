@@ -193,10 +193,6 @@ allow.invalid.partial.auc.correct = FALSE, ...)
     curves. Not with \code{average="micro"}.}
 }
 \references{
-  Tom Fawcett (2006) ``An introduction to ROC analysis''. \emph{Pattern
-    Recognition Letters} \bold{27}, 861--874. DOI:
-  \doi{10.1016/j.patrec.2005.10.010}.
-
   David J. Hand and Robert J. Till (2001) ``A Simple Generalisation of the
   Area Under the ROC Curve for Multiple Class Classification Problems''.
   \emph{Machine Learning} \bold{45}, 171--186. DOI:
