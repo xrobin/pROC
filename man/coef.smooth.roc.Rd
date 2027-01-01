@@ -55,6 +55,10 @@
   and Metz, 2007, p. 828) and \code{vcov} warns. Pesce and Metz
   (2007, p. 821) found the estimated variances of the parameters less
   reliable than that of the AUC.
+  In small samples the estimates of \eqn{d_a}{d_a} and \eqn{c} can be
+  biased while the curve stays close to the true one (Metz and Pan,
+  1999, p. 30): interpret the curve and its AUC rather than the
+  parameters.
 
   The category boundaries are not included.
   \code{confint(smooth.roc, "parameters")} gives the confidence intervals
