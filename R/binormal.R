@@ -1173,7 +1173,14 @@ proper_binormal_isopleth <- function(auc, c) {
 # Fisher scoring with the trust-region code TOMS 611. A maintainer decision:
 # base R's nearest equivalent, nlminb() (Gay's PORT library, also a trust
 # region), is kept "for historical compatibility" (?nlminb), and BFGS was
-# 1.5-4x faster than the two-subspace scheme first implemented. A step that
+# 1.5-4x faster than the two-subspace scheme first implemented. M&P p. 18
+# call quasi-Newton methods unreliable on the ridge the log-likelihood can
+# have at small d_a, where d_a is "essentially redundant" (P&M p. 820): the
+# search stops on that ridge, at a curve within 1e-5 of the maximum in
+# sensitivity on simulations, but with a d_a that is not determined. A
+# smaller reltol follows the ridge further, and tables of 3 or 4 categories
+# then take thousands of iterations (up to maxit with reltol = 0). The
+# gradient is the analytic score. A step that
 # leaves d_a >= 0, |c| < 1 or the range of Eq. 35, or makes the cut-points
 # cross, is rejected (P&M pp. 819-820, with d_a > 0): the objective is Inf
 # there, and BFGS
@@ -1272,31 +1279,11 @@ proper_binormal_fit_from <- function(start, k, l) {
     -proper_binormal_loglik(v, da, c, k, l)
   }
   gradient <- function(par) {
-    # analytic for the cut-points; central differences for (x, y), one-sided
-    # next to a rejected point
-    g <- -proper_binormal_loglik(par[-(1:2)], abs(par[1]), tanh(par[2]), k, l, gradient = TRUE)
-    f <- minus.loglik(par)
-    h <- tolerance_difference_step
-    numerical <- vapply(1:2, function(i) {
-      up <- par
-      up[i] <- up[i] + h
-      down <- par
-      down[i] <- down[i] - h
-      f.up <- minus.loglik(up)
-      # at x = 0, da = |x| is symmetric: the central difference is 0 and the
-      # search could never leave da = 0
-      f.down <- if (i == 1 && par[1] == 0) Inf else minus.loglik(down)
-      if (is.finite(f.up) && is.finite(f.down)) {
-        (f.up - f.down) / (2 * h)
-      } else if (is.finite(f.up)) {
-        (f.up - f) / h
-      } else if (is.finite(f.down)) {
-        (f - f.down) / h
-      } else {
-        0
-      }
-    }, numeric(1))
-    c(numerical, g)
+    # da = |x| and c = tanh(y): at x = 0 the derivative is that of da >= 0,
+    # or the search could never leave da = 0
+    c <- tanh(par[2])
+    score <- proper_binormal_score(abs(par[1]), c, par[-(1:2)], k, l)
+    -c(if (par[1] < 0) -score[1] else score[1], (1 - c^2) * score[2], score[-(1:2)])
   }
   par <- c(start[["da"]], atanh(start[["c"]]), proper_binormal_start_v(start[["da"]], start[["c"]], k, l))
   best <- list(par = par, value = minus.loglik(par))
@@ -1699,21 +1686,37 @@ proper_binormal_vcov <- function(fit) {
   vcov
 }
 
-# Expected information of the PBM over (da, c, v): for the controls and the
-# cases, the sum over the categories of n p' p'^T / p (as for the binormal
-# fit, binormal_derivatives), with p the probability of a category (M&P
-# Eqs. 24-25), the difference of FPF (or TPF) at its two cut-points.
-# FPF and TPF are 1 and 0 at the ends of the range of Eq. 35 for any (da, c).
-proper_binormal_information <- function(da, c, v, k, l) {
+# For the controls, then the cases: the counts n of the categories, their
+# probabilities p (M&P Eqs. 24-25: the difference of FPF, or TPF, at the two
+# cut-points of the category) and the derivatives of p with respect to
+# (da, c, v), one row per category. FPF and TPF are 1 and 0 at the ends of
+# the range of Eq. 35 for any (da, c).
+proper_binormal_category_gradients <- function(da, c, v, k, l) {
   range <- proper_binormal_range(da, c)
   groups <- list(list(n = k, slope = 1 - c, sign = -1), list(n = l, slope = 1 + c, sign = 1))
-  Reduce(`+`, lapply(groups, function(g) {
+  lapply(groups, function(g) {
     p <- proper_binormal_probs(proper_binormal_args(c(range[1], v, range[2]), da, c, g$slope, g$sign))
     rate <- proper_binormal_rate_gradient(v, da, c, g$slope, g$sign)
     zero <- numeric(ncol(rate))
-    gradient <- rbind(zero, rate) - rbind(rate, zero)
-    w <- ifelse(p > 0, sum(g$n) / p, 0)
-    crossprod(gradient * sqrt(w))
+    list(n = g$n, p = p, gradient = rbind(zero, rate) - rbind(rate, zero))
+  })
+}
+
+# Expected information of the PBM over (da, c, v): for the controls and the
+# cases, the sum over the categories of n p' p'^T / p (as for the binormal
+# fit, binormal_derivatives).
+proper_binormal_information <- function(da, c, v, k, l) {
+  Reduce(`+`, lapply(proper_binormal_category_gradients(da, c, v, k, l), function(g) {
+    w <- ifelse(g$p > 0, sum(g$n) / g$p, 0)
+    crossprod(g$gradient * sqrt(w))
+  }))
+}
+
+# Score of the PBM, the gradient of the log-likelihood (M&P Eq. 2) with
+# respect to (da, c, v): the sum over the categories of n p' / p.
+proper_binormal_score <- function(da, c, v, k, l) {
+  Reduce(`+`, lapply(proper_binormal_category_gradients(da, c, v, k, l), function(g) {
+    colSums(g$gradient * ifelse(g$n > 0, g$n / g$p, 0))
   }))
 }
 

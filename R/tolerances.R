@@ -51,8 +51,7 @@ tolerance_bfgs_proper <- 1e-12 # proper_binormal_fit_from
 # (proper_binormal_start_v)
 tolerance_cutpoint_gap <- 1e-8
 
-# Step of the finite differences (proper_binormal_fit_from,
-# proper_binormal_var_auc)
+# Step of the finite differences (proper_binormal_var_auc)
 tolerance_difference_step <- 1e-6
 
 # The information of a proper fit is singular if its smallest eigenvalue is

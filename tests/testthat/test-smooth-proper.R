@@ -167,13 +167,27 @@ test_that("data with an empirical AUC of exactly 0.5 are not fitted with the cha
 
 test_that("a fit started at d_a = 0 can leave it", {
   skip_on_cran()
-  # d_a = |x|: the central difference in x is 0 at x = 0
+  # d_a = |x| has no derivative at x = 0
   s <- smooth(r.wfns, method = "proper")
   k <- s$proper$categories$controls
   l <- s$proper$categories$cases
   from0 <- pROC:::proper_binormal_fit_from(c(da = 0, c = s$proper$c), k, l)
   expect_equal(from0$logLik, s$proper$logLik, tolerance = 1e-8)
   expect_true(from0$da > 1)
+})
+
+test_that("the score is the gradient of the log-likelihood", {
+  k <- c(6, 25, 15, 12, 2)
+  l <- c(6, 4, 3, 12, 35)
+  loglik <- function(theta) pROC:::proper_binormal_loglik(theta[-(1:2)], theta[1], theta[2], k, l)
+  for (curve in list(c(1, -0.3), c(1.2, 0), c(0.8, 0.25), c(0.05, -0.5))) {
+    theta <- c(curve, pROC:::proper_binormal_start_v(curve[1], curve[2], k, l))
+    differences <- vapply(seq_along(theta), function(i) {
+      h <- replace(numeric(length(theta)), i, 1e-6)
+      (loglik(theta + h) - loglik(theta - h)) / 2e-6
+    }, numeric(1))
+    expect_equal(pROC:::proper_binormal_score(theta[1], theta[2], theta[-(1:2)], k, l), differences, tolerance = 1e-6)
+  }
 })
 
 test_that("the fit lies inside the range of Eq. 35, with its logLik", {
