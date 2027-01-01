@@ -803,14 +803,16 @@ test_that("ML confint of the se and sp of a proper curve matches ROC-kit", {
     expect_equal(rowMeans(z), qnorm(rate), tolerance = 1e-4)
     expect_equal((z[, 2] - z[, 1]) / (2 * qnorm(0.95)) * dnorm(qnorm(rate)), sd, tolerance = 1e-4)
   }
+  flat <- "The ML confidence intervals can be too narrow: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0."
   curves <- list(s100b = proper.s100b, ndka = proper.ndka)
   for (marker in names(curves)) {
     s <- curves[[marker]]
-    x <- confint(s, "se", 0.9, specificities = sp)
+    expect_ml <- if (marker == "s100b") function(x) expect_warning(x, flat, fixed = TRUE) else expect_no_warning
+    expect_ml(x <- confint(s, "se", 0.9, specificities = sp))
     expect_identical(attr(x, "method"), "ml")
     v <- pROC:::proper_binormal_invert(pROC:::proper_binormal_fpf, 1 - sp, s$proper$da, s$proper$c)
     check(x, pROC:::proper_binormal_tpf(v, s$proper$da, s$proper$c), expected[[marker]]$tpf)
-    x <- confint(s, "sp", 0.9, sensitivities = se)
+    expect_ml(x <- confint(s, "sp", 0.9, sensitivities = se))
     v <- pROC:::proper_binormal_invert(pROC:::proper_binormal_tpf, se, s$proper$da, s$proper$c)
     check(x, 1 - pROC:::proper_binormal_fpf(v, s$proper$da, s$proper$c), expected[[marker]]$fpf)
   }

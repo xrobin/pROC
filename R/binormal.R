@@ -1501,7 +1501,7 @@ proper_binormal_delta <- function(e, gradient) {
 # Metz ROC library (ROC-kit), checked by running it.
 # Where the information is singular, an eigenvector is left out as for the
 # AUC (proper_binormal_var_auc), and as ROC-kit does. For the points this can
-# leave out a part of the variance that is not negligible (confint.roc.Rd).
+# leave out a part of the variance that is not negligible: with a warning.
 # "sp": mirrored across the negative diagonal, the curve is the PBM with -c,
 # and its TPF at the FPF 1 - sensitivity is the specificity.
 proper_binormal_rates <- function(fit, of, at) {
@@ -1523,6 +1523,9 @@ proper_binormal_rates <- function(fit, of, at) {
     e <- proper_binormal_eigen(fit)
     if (!proper_binormal_warn_chance(fit)) {
       proper_binormal_warn_nearly_singular(e)
+      if (e$singular) {
+        warning("The ML confidence intervals can be too narrow: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0.", call. = FALSE)
+      }
     }
     gradient <- rates$gradient
     gradient[, 2] <- sign * gradient[, 2]
