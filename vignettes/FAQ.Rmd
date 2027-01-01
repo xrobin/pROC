@@ -594,7 +594,9 @@ cases and controls. The usual normal interval (DeLong's variance, the default of
 
 The comparison of two AUCs holds up much better: the intervals of the difference
 had adequate coverage with as few as 10 cases and 10 controls (p. 570), so
-`roc.test` remains usable in small samples. When the AUC is 1, no method gives a
+`roc.test` remains usable in small samples. With few cases among many
+controls (10% of cases in 100 or 200 observations), DeLong's test rejects
+somewhat too often (Jung, 2024, p. 564). When the AUC is 1, no method gives a
 proper interval: both bounds are 1 (p. 571), and pROC warns about it.
 
 The variance itself has a small-sample bias. DeLong's variance is too large on
@@ -1080,6 +1082,10 @@ James A. Hanley and Barbara J. McNeil (1982) "The meaning and use of the area
 under a receiver operating characteristic (ROC) curve". *Radiology* **143**,
 29--36. DOI:
 [10.1148/radiology.143.1.7063747](https://doi.org/10.1148/radiology.143.1.7063747).
+
+Sin-Ho Jung (2024) "Sample size calculation for comparing two ROC curves".
+*Pharmaceutical Statistics* **23**, 557--569. DOI:
+[10.1002/pst.2371](https://doi.org/10.1002/pst.2371).
 
 Jens Keilwagen, Ivo Grosse and Jan Grau (2014) "Area under Precision-Recall
 Curves for Weighted and Unweighted Data". *PLoS ONE* **9**, e92209. DOI:
