@@ -1176,12 +1176,12 @@ proper_binormal_isopleth <- function(auc, c) {
 # 1.5-4x faster than the two-subspace scheme first implemented. M&P p. 18
 # call quasi-Newton methods unreliable on the ridge the log-likelihood can
 # have at small d_a, where d_a is "essentially redundant" (P&M p. 820): the
-# search stops on that ridge, at a curve within 1e-4 of the maximum in
-# sensitivity on simulations with the default reltol of smooth.roc (1e-12),
-# but with a d_a that is not determined. A smaller reltol follows the ridge
-# further, and tables of 3 or 4 categories then take thousands of iterations
-# (up to maxit with reltol = 0). The gradient is the analytic score. A step that
-# leaves d_a >= 0, |c| < 1 or the range of Eq. 35, or makes the cut-points
+# search stops on that ridge with the default reltol of smooth.roc (1e-12),
+# at a curve close to the maximum (up to 2e-4 away in sensitivity on
+# simulated tables) but with a d_a that is not determined. A smaller reltol
+# follows the ridge further, and tables of 3 or 4 categories then take
+# thousands of iterations (up to maxit with reltol = 0). The gradient is the
+# analytic score. A step that leaves d_a >= 0, |c| < 1 or the range of Eq. 35, or makes the cut-points
 # cross, is rejected (P&M pp. 819-820, with d_a > 0): the objective is Inf
 # there, and BFGS
 # backtracks. da and c are searched as |x| and tanh(y). Starts: the
@@ -1728,8 +1728,8 @@ proper_binormal_search_gradient <- function(par, k, l) {
 
 # Derivatives of FPF (slope 1 - c, sign -1) or TPF (slope 1 + c, sign 1),
 # Eqs. 33-34, with respect to da, c and the cut-points v (or da and c only
-# without 'cutpoints'), at each cut-point (one row each). The rate is Phi(A) + Phi(B) up to the constant H(c) (B
-# vanishes for c = 0), with s = da sqrt(1 + c^2), A = -slope v + sign s / 2
+# without 'cutpoints'), at each cut-point (one row each). The rate is
+# Phi(A) + Phi(B) up to the constant H(c) (B vanishes for c = 0), with s = da sqrt(1 + c^2), A = -slope v + sign s / 2
 # and B = -slope v + s / (2 c) (proper_binormal_args), so that
 # d/dx = phi(A) dA/dx + phi(B) dB/dx.
 proper_binormal_rate_gradient <- function(v, da, c, slope, sign, cutpoints = TRUE) {
