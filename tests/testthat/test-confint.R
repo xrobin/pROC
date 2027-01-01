@@ -84,7 +84,17 @@ test_that("confint takes only its own arguments", {
   expect_identical(x$x, seq(0, 100, 10) / 100)
   # the warning names the call
   expect_warning(confint(r.s100b, foo = 1), "In confint.roc(r.s100b, foo = 1)", fixed = TRUE)
-  # the CIs of se and sp, and at points of smoothed curves, are only bootstrapped
+  # the methods of se and sp depend on the curve
+  expect_error(
+    confint(smooth(r.s100b, method = "density"), "se", method = "ml"),
+    "Only method = \"bootstrap\" is available for the confidence intervals of 'se'.",
+    fixed = TRUE
+  )
+  expect_error(
+    confint(s.s100b, "sp", method = "delong"),
+    "Only method = \"bootstrap\" and \"ml\" are available for the confidence intervals of 'sp'.",
+    fixed = TRUE
+  )
   expect_error(
     confint(r.s100b, "se", method = "delong"),
     "Only method = \"bootstrap\" and \"asymptotic\" are available for the confidence intervals of 'se'.",
@@ -445,6 +455,73 @@ test_that("confint has one row per point and coordinate of the other CIs", {
   expect_frame(x, cbind(input = "specificity", x = 90, parm = "sensitivity", bounds(expected)))
 })
 
+test_that("ML confint of the se and sp of a binormal curve matches McNeil & Hanley and ROCFIT", {
+  # McNeil & Hanley (1984), Table 1, p. 143: rating 1 is definitely abnormal
+  r <- roc(controls = rep(1:5, c(2, 11, 6, 6, 33)), cases = rep(1:5, c(33, 11, 2, 2, 3)), direction = ">")
+  s <- smooth(r)
+  x <- confint(s, "se", specificities = c(0.95, 0.9, 0.8, 0.5), method = "ml")
+  expect_identical(names(x), c("input", "x", "parm", "lower", "upper"))
+  # p. 144: 49-84% at 5% FP. All the digits: output of ROCFIT on these data
+  expect_equal(x$lower, c(0.4910, 0.6168, 0.7318, 0.8520), tolerance = 2e-4)
+  expect_equal(x$upper, c(0.8389, 0.8827, 0.9326, 0.9884), tolerance = 2e-4)
+  expect_identical(attr(x, "method"), "ml")
+  expect_null(attr(x, "boot.n"))
+  expect_output(print(x), "95% CI (maximum likelihood):", fixed = TRUE)
+
+  # Ma & Hall (1993), p. 194: the line a' - b' y of the horizontal band, with
+  # y = qnorm(q), and the covariance matrix of a' = a / b and b' = 1 / b
+  a <- coef(s)[["a"]]
+  b <- coef(s)[["b"]]
+  v <- vcov(s)
+  v.aa <- v[1, 1] / b^2 - 2 * a * v[1, 2] / b^3 + a^2 * v[2, 2] / b^4
+  v.ab <- a * v[2, 2] / b^4 - v[1, 2] / b^3
+  v.bb <- v[2, 2] / b^4
+  q <- c(0.1, 0.5, 0.8, 0.95)
+  y <- qnorm(q)
+  sp <- a / b - y / b
+  se <- sqrt(v.aa - 2 * y * v.ab + y^2 * v.bb)
+  x <- confint(s, "sp", 0.9, sensitivities = q, method = "ml")
+  expect_equal(x$lower, pnorm(sp - qnorm(0.95) * se))
+  expect_equal(x$upper, pnorm(sp + qnorm(0.95) * se))
+})
+
+test_that("ML confint of se and sp takes the arguments of the bootstrap", {
+  skip_on_cran()
+  at <- c(0, 0.5, NA, 0.9, 1)
+  for (parm in c("se", "sp")) {
+    ci <- function(curve, at, ...) {
+      points <- setNames(list(at), if (parm == "se") "specificities" else "sensitivities")
+      do.call(confint, c(list(curve, parm, method = "ml", ...), points))
+    }
+    x <- ci(s.s100b, at)
+    # the ends of the curve are fixed
+    expect_identical(x$lower[c(1, 5)], c(1, 0))
+    expect_identical(x$upper[c(1, 5)], c(1, 0))
+    expect_identical(is.na(x$lower), is.na(at))
+    expect_identical(is.na(x$upper), is.na(at))
+    x1 <- ci(s.s100b, c(0, 1), level = 1)
+    expect_identical(c(x1$lower, x1$upper), c(1, 0, 1, 0))
+    # one-sided
+    lower <- ci(s.s100b, at, level = 0.975, sides = "lower")
+    expect_equal(lower$lower, x$lower)
+    expect_identical(lower$upper, c(1, 1, NA, 1, 1))
+    upper <- ci(s.s100b, at, level = 0.975, sides = "upper")
+    expect_identical(upper$lower, c(0, 0, NA, 0, 0))
+    expect_equal(upper$upper, x$upper)
+    # percent
+    percent <- ci(smooth(r.s100b.percent), at * 100)
+    expect_equal(percent$lower, x$lower * 100)
+    expect_equal(percent$upper, x$upper * 100)
+    # out of range
+    name <- if (parm == "se") "specificities" else "sensitivities"
+    expect_error(ci(s.s100b, c(0.5, 1.5)), sprintf("'%s' must be numbers within the interval [0,1].", name), fixed = TRUE)
+    expect_error(ci(s.s100b, "a"), sprintf("'%s' must be numbers", name), fixed = TRUE)
+  }
+  # the default points are those of the bootstrap, partial AUC included
+  expect_identical(confint(s.s100b, "se", method = "ml")$x, seq(0, 100, 10) / 100)
+  expect_equal(confint(auc(s.s100b, partial.auc = c(1, 0.9)), "se", method = "ml")$x, seq(0.9, 1, 0.01))
+})
+
 test_that("confint matches parm partially, an exact match first", {
   skip_on_cran()
   x <- confint(s.s100b)
@@ -700,4 +777,85 @@ test_that("errors of confint name the call of confint", {
     ),
     "No coordinates found"
   )
+})
+
+test_that("ML confint of the se and sp of a proper curve matches ROC-kit", {
+  skip_if_not_installed("mvtnorm")
+  # ROC-kit (roc.jar, libroc 1.0.3, 2011) on the same data: standard errors of
+  # TPF at the FPF 0.05, 0.1, 0.2, 0.5, 0.8 (rocVarFpfFindTpfProproc) and of
+  # FPF at the TPF 0.05, 0.2, 0.5, 0.8, 0.95 (rocVarTpfFindFpfProproc)
+  sp <- 1 - c(0.05, 0.1, 0.2, 0.5, 0.8)
+  se <- c(0.05, 0.2, 0.5, 0.8, 0.95)
+  # singular information (s100b) and not
+  expected <- list(
+    s100b = list(
+      tpf = c(0.0821369688, 0.0771417695, 0.0667790827, 0.0395336305, 0.0154355583),
+      fpf = c(3.73907415e-05, 0.00628588348, 0.0662201587, 0.0666772998, 0.0192137535)
+    ),
+    ndka = list(
+      tpf = c(0.0573072871, 0.0686428144, 0.0759830900, 0.0750326829, 0.0529618806),
+      fpf = c(0.0127084543, 0.0440665772, 0.0791908936, 0.0877242308, 0.0410858029)
+    )
+  )
+  # the standard error of the rate, by the delta method, and the point
+  check <- function(x, rate, sd) {
+    z <- cbind(qnorm(x$lower), qnorm(x$upper))
+    expect_equal(rowMeans(z), qnorm(rate), tolerance = 1e-4)
+    expect_equal((z[, 2] - z[, 1]) / (2 * qnorm(0.95)) * dnorm(qnorm(rate)), sd, tolerance = 1e-4)
+  }
+  flat <- "The ML confidence intervals can be too narrow: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0."
+  curves <- list(s100b = proper.s100b, ndka = proper.ndka)
+  for (marker in names(curves)) {
+    s <- curves[[marker]]
+    expect_ml <- if (marker == "s100b") function(x) expect_warning(x, flat, fixed = TRUE) else expect_no_warning
+    expect_ml(x <- confint(s, "se", 0.9, specificities = sp))
+    expect_identical(attr(x, "method"), "ml")
+    v <- pROC:::proper_binormal_invert(pROC:::proper_binormal_fpf, 1 - sp, s$proper$da, s$proper$c)
+    check(x, pROC:::proper_binormal_tpf(v, s$proper$da, s$proper$c), expected[[marker]]$tpf)
+    expect_ml(x <- confint(s, "sp", 0.9, sensitivities = se))
+    v <- pROC:::proper_binormal_invert(pROC:::proper_binormal_tpf, se, s$proper$da, s$proper$c)
+    check(x, 1 - pROC:::proper_binormal_fpf(v, s$proper$da, s$proper$c), expected[[marker]]$fpf)
+  }
+})
+
+test_that("ML confint of the se and sp of proper curves without a regular fit", {
+  skip_on_cran()
+  skip_if_not_installed("mvtnorm")
+  at <- c(0, 0.5, NA, 1)
+  # a single point: no variance, but the ends of the curve
+  expect_warning(s <- smooth(roc(controls = c(1, 1, 1, 2, 2), cases = c(1, 2, 2, 2, 2), quiet = TRUE), method = "proper"), "single point")
+  for (parm in c("se", "sp")) {
+    expect_warning(
+      x <- confint(s, parm, specificities = at, sensitivities = at),
+      "The ML variance of a proper curve through a single point is undefined.",
+      fixed = TRUE
+    )
+    expect_identical(x$lower, c(1, NA, NA, 0))
+    expect_identical(x$upper, c(1, NA, NA, 0))
+  }
+  # perfect performance: the curve has no variance
+  expect_warning(s <- smooth(roc(controls = 1:3, cases = 4:6, quiet = TRUE), method = "proper"), "Perfect performance")
+  expect_warning(x <- confint(s, "se", specificities = at), "AUC == 1", fixed = TRUE)
+  expect_identical(x$lower, c(1, 1, NA, 1))
+  expect_identical(x$upper, c(1, 1, NA, 1))
+  # the chance line
+  s <- smooth(roc(rep(0:1, each = 20), rep(rep(1:4, each = 5), 2), quiet = TRUE), method = "proper")
+  expect_warning(x <- confint(s, "se", specificities = 0.4), "The ML variance of a proper curve with AUC == 0.5 is unstable and can be misleading.", fixed = TRUE)
+  expect_true(x$lower < 0.6 && x$upper > 0.6)
+})
+
+test_that("the variance of the points of proper curves is computed up to the ends", {
+  skip_on_cran()
+  skip_if_not_installed("mvtnorm")
+  fpf <- c(1e-4, 0.05, 0.5, 0.95, 0.9999)
+  z <- function(da, c) pROC:::proper_binormal_probit_tpf(fpf, da, c)$z
+  h <- 1e-5
+  # with c > 0, TPF is 1 to machine precision at FPF = 0.9999
+  for (theta in list(c(0.3, -0.5), c(1.2, 0.3), c(1, 0.5), c(0.5, 0), c(2, -0.05))) {
+    rates <- pROC:::proper_binormal_probit_tpf(fpf, theta[1], theta[2])
+    expect_equal(rates$gradient[, 1], (z(theta[1] + h, theta[2]) - z(theta[1] - h, theta[2])) / (2 * h), tolerance = 1e-6)
+    expect_equal(rates$gradient[, 2], (z(theta[1], theta[2] + h) - z(theta[1], theta[2] - h)) / (2 * h), tolerance = 1e-6)
+  }
+  expect_identical(pnorm(z(1, 0.5))[5], 1)
+  expect_true(all(is.finite(z(1, 0.5))))
 })

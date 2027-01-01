@@ -1371,6 +1371,32 @@ binormal_var_auc <- function(fit) {
   sum(fg * (binormal_vcov(fit) %*% fg))
 }
 
+# The sensitivities at the specificities 'at' (of = "se") of the binormal
+# fit, or the specificities at the sensitivities 'at' ("sp"), as fractions:
+# z = qnorm(rate), and its standard error sd from the variance-covariance
+# matrix of a and b (binormal_vcov). The curve is the line
+# Z(TPF) = a + b Z(FPF), with Z = qnorm.
+# - "se": Z(TPF) at a fixed FPF, of variance
+#   var(a) + 2 Z(FPF) cov(a, b) + Z(FPF)^2 var(b) (McNeil BJ, Hanley JA (1984)
+#   Med Decis Making 4:137-150, Eq. 3 p. 140, where Z is the upper-tail
+#   deviate, hence a minus sign);
+# - "sp": Z(FPF) = (Z(TPF) - a) / b at a fixed TPF, the line of parameters
+#   a / b and 1 / b of Ma G, Hall WJ (1993) Med Decis Making 13:191-197,
+#   Eq. 8' p. 194. Its variance with their covariance matrix is the one above
+#   at that Z(FPF), divided by b^2.
+binormal_rates <- function(fit, of, at) {
+  a <- fit$a
+  b <- fit$b
+  vcov <- binormal_vcov(fit)
+  z.fpf <- if (of == "se") -qnorm(at) else (qnorm(at) - a) / b
+  sd <- sqrt(vcov["a", "a"] + 2 * z.fpf * vcov["a", "b"] + z.fpf^2 * vcov["b", "b"])
+  if (of == "se") {
+    list(z = a + b * z.fpf, sd = sd)
+  } else {
+    list(z = -z.fpf, sd = sd / b)
+  }
+}
+
 # Variance-covariance matrix of a and b of the binormal fit: the (a, b)
 # block of A^-1, the inverse of the expected information at the maximum
 # (D&A p. 490, with the elements of G&M Eq. 4: binormal_derivatives),
@@ -1505,15 +1531,107 @@ proper_binormal_var_auc <- function(fit) {
   if (!chance) {
     proper_binormal_warn_nearly_singular(e)
   }
-  n <- length(e$values)
-  keep <- seq_len(n - e$singular)
   h <- tolerance_difference_step
-  gradient <- c(
+  gradient <- cbind(
     proper_binormal_auc(fit$da + h, fit$c) - proper_binormal_auc(fit$da - h, fit$c),
-    proper_binormal_auc(fit$da, fit$c + h) - proper_binormal_auc(fit$da, fit$c - h),
-    numeric(n - 2)
+    proper_binormal_auc(fit$da, fit$c + h) - proper_binormal_auc(fit$da, fit$c - h)
   ) / (2 * h)
-  sum(crossprod(e$vectors[, keep], gradient)^2 / e$values[keep])
+  proper_binormal_delta(e, gradient)
+}
+
+# Variance by the delta method of functions of da and c, from their
+# derivatives 'gradient' (one row each) and the eigen-decomposition of the
+# information (proper_binormal_eigen), without the eigenvector left out
+# (proper_binormal_var_auc)
+proper_binormal_delta <- function(e, gradient) {
+  keep <- seq_len(length(e$values) - e$singular)
+  colSums(tcrossprod(t(e$vectors[1:2, keep]), gradient)^2 / e$values[keep])
+}
+
+# As binormal_rates(), for the proper fit. With the FPF F and the TPF T of
+# M&P Eqs. 33-34, functions of theta = (da, c) and of the cut-point v,
+# F(v, theta) = FPF defines v at a fixed FPF, hence
+#   dTPF / dtheta = dT / dtheta - (dT / dv) / (dF / dv) dF / dtheta
+# and the variance is that of the delta method (P&M p. 820). The same
+# standard errors as var_fpf_find_tpf_pbm and var_tpf_find_fpf_pbm of the
+# Metz ROC library (ROC-kit), checked by running it.
+# Where the information is singular, an eigenvector is left out as for the
+# AUC (proper_binormal_var_auc), and as ROC-kit does. For the points this can
+# leave out a part of the variance that is not negligible: with a warning.
+# "sp": mirrored across the negative diagonal, the curve is the PBM with -c,
+# and its TPF at the FPF 1 - sensitivity is the specificity.
+proper_binormal_rates <- function(fit, of, at) {
+  if (is.na(fit$logLik)) { # perfect performance (smooth_roc_proper)
+    return(list(z = ifelse(is.na(at), NA, Inf), sd = 0 * at))
+  }
+  z <- -qnorm(at) # the ends of the curve, (0, 0) and (1, 1)
+  inside <- which(at > 0 & at < 1)
+  sign <- if (of == "se") 1 else -1
+  rates <- proper_binormal_probit_tpf(1 - at[inside], fit$da, sign * fit$c)
+  z[inside] <- rates$z
+  sd <- 0 * at
+  if (nrow(fit$categories) == 2) {
+    # The direction left out is the one along which the curves through the
+    # point change
+    warning("The ML variance of a proper curve through a single point is undefined.", call. = FALSE)
+    sd[inside] <- NA
+  } else {
+    e <- proper_binormal_eigen(fit)
+    if (!proper_binormal_warn_chance(fit)) {
+      proper_binormal_warn_nearly_singular(e)
+      if (e$singular) {
+        warning("The ML confidence intervals can be too narrow: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0.", call. = FALSE)
+      }
+    }
+    gradient <- rates$gradient
+    gradient[, 2] <- sign * gradient[, 2]
+    sd[inside] <- sqrt(proper_binormal_delta(e, gradient))
+  }
+  list(z = z, sd = sd)
+}
+
+# z = qnorm(TPF) at the false positive fractions fpf, between 0 and 1, and its
+# derivatives with respect to da and c (proper_binormal_rates), one row each.
+# They are computed from the tail of TPF that is not rounded to 1, and from
+# ratios of densities: TPF can be 1 to machine precision, and its density 0,
+# far from the ends of the curve.
+proper_binormal_probit_tpf <- function(fpf, da, c) {
+  v <- proper_binormal_invert(proper_binormal_fpf, fpf, da, c)
+  args.f <- proper_binormal_args(v, da, c, 1 - c, -1)
+  args.t <- proper_binormal_args(v, da, c, 1 + c, 1)
+  A <- args.t$A
+  B <- args.t$B
+  if (c == 0) {
+    z <- A
+  } else {
+    # TPF and 1 - TPF (proper_binormal_rate)
+    lower <- if (c < 0) pnorm(A) + pnorm(B) else pnorm(A) - pnorm(-B)
+    upper <- if (c < 0) pnorm(-A) - pnorm(B) else pnorm(-A) + pnorm(-B)
+    z <- ifelse(lower <= 0.5, qnorm(pmax(lower, 0)), -qnorm(pmax(upper, 0)))
+  }
+  # phi(A) / phi(z) and phi(B) / phi(z) of TPF, and phi(A) and phi(B) of FPF
+  # over their sum
+  t.A <- exp((z^2 - A^2) / 2)
+  t.B <- if (c != 0) exp((z^2 - B^2) / 2) else 0
+  f.B <- if (c != 0) plogis((args.f$A^2 - args.f$B^2) / 2) else 0
+  f.A <- 1 - f.B
+  # the derivatives of A and B (proper_binormal_rate_gradient)
+  root <- sqrt(1 + c^2)
+  derivatives <- function(sign, w.A, w.B) {
+    dda <- w.A * sign * root / 2
+    dc <- w.A * sign * (da * c / (2 * root) - v)
+    if (c != 0) {
+      # w.B underflows to 0 as c tends to 0, where dB/dc diverges
+      dda <- dda + ifelse(w.B > 0, w.B * root / (2 * c), 0)
+      dc <- dc + ifelse(w.B > 0, w.B * (-sign * v - da / (2 * c^2 * root)), 0)
+    }
+    cbind(dda, dc, deparse.level = 0)
+  }
+  slope <- (1 + c) / (1 - c) * (t.A + t.B)
+  gradient <- derivatives(1, t.A, t.B) - slope * derivatives(-1, f.A, f.B)
+  # the ends of the curve to machine precision: no variance
+  gradient[is.infinite(z), ] <- 0
+  list(z = z, gradient = gradient)
 }
 
 # At the chance line (AUC 0.5, da = 0 and c = 0, proper_binormal_fit) the
