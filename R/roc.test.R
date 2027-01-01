@@ -448,9 +448,10 @@ roc.test.roc <- function(roc1, roc2,
     method <- match.arg(method)
   }
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
-  # The rate that method = "ml" holds fixed to test one point of the curves
-  # instead of their AUC, if any
-  at <- if (identical(method, "ml")) roc_test_ml_at(sensitivity, specificity)
+  # The rate held fixed to test one point of the curves instead of their AUC,
+  # if any: with method = "ml", or without a method (the other methods are a
+  # test of the AUC, or read their own rate)
+  at <- if (missing(method) || is.null(method) || method == "ml") roc_test_at(sensitivity, specificity)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
   if (!missing(roc2) && is_multiclass(roc2)) {
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)
@@ -468,6 +469,9 @@ roc.test.roc <- function(roc1, roc2,
       roc_utils_stop_if_numeric_density(roc1, "the statistic on")
     }
     roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
+    if (!is.null(at)) {
+      stop(sprintf("The test at a fixed %s requires two ROC curves.", at$rate))
+    }
     if (missing(method) || is.null(method)) {
       # As var()
       method <- if (roc_utils_has_ml(roc1)) {
@@ -487,9 +491,6 @@ roc.test.roc <- function(roc1, roc2,
           stop(roc_utils_no_delong("smoothed ROCs", method))
         }
       } else if (method == "ml") {
-        if (!is.null(at)) {
-          stop(sprintf("The ML test at a fixed %s requires two ROC curves.", at$rate))
-        }
         roc_utils_stop_if_no_ml(roc1)
       } else if (method == "metz.kronman") {
         roc_test_stop_if_no_metz_kronman(list(roc1), FALSE, has.partial.auc(roc1$auc), alternative, mu)
@@ -565,6 +566,15 @@ roc.test.roc <- function(roc1, roc2,
 
   roc_utils_warn_different_specifications(list(roc1$auc, roc2$auc), list(smoothing.args$roc1, smoothing.args$roc2))
 
+  if (!is.null(at) && (missing(method) || is.null(method))) {
+    # One point of the curves is tested by ML if both have an ML fit, as
+    # their AUC, and with the bootstrap otherwise. The method is then checked
+    # as one given in the call.
+    # No bootstrap of a proper curve by default: it is fitted again at each
+    # replicate.
+    ml <- (!is.null(coef(input1)) && !is.null(coef(input2))) || !is.null(input1$proper) || !is.null(input2$proper)
+    method <- if (ml) "ml" else at$rate
+  }
   if (missing(method) | is.null(method)) {
     if (paired) {
       roc_utils_stop_if_paired_proper(list(input1, input2))
@@ -887,12 +897,12 @@ roc.test.roc <- function(roc1, roc2,
   return(htest)
 }
 
-# The rate held fixed by the ML test of one point of two curves: the one
+# The rate held fixed by the test of one point of two curves: the one
 # given of 'sensitivity' and 'specificity' (its name, and its value, a single
 # number on the scale of the curves), NULL if neither is
-roc_test_ml_at <- function(sensitivity, specificity) {
+roc_test_at <- function(sensitivity, specificity) {
   if (!is.null(sensitivity) && !is.null(specificity)) {
-    stop("Only one of 'sensitivity' and 'specificity' can be given with method=\"ml\".", call. = FALSE)
+    stop("Only one of 'sensitivity' and 'specificity' can be given.", call. = FALSE)
   }
   at <- if (!is.null(sensitivity)) {
     list(rate = "sensitivity", value = sensitivity)

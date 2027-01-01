@@ -1303,8 +1303,11 @@ test_that("the ML test at a fixed specificity is the TPF test of CORROC2", {
   expect_identical(names(percent$estimate), sprintf("sensitivity of roc%d at 90 specificity", 1:2))
   # a single number in a matrix, as the bootstrap test takes it
   expect_identical(roc.test(s1, s2, method = "ml", specificity = matrix(0.9))$statistic, t$statistic)
-  # only with method = "ml": the AUCs are tested otherwise
-  expect_identical(roc.test(s1, s2, specificity = 0.9)$method, "Wald test for two correlated binormal ROC curves")
+  # the default method of a test at a specificity, as of the AUC; the other
+  # methods of the AUC do not read it
+  expect_identical(roc.test(s1, s2, specificity = 0.9)[c("statistic", "p.value", "method")], t[c("statistic", "p.value", "method")])
+  expect_identical(roc.test(s1, s2, method = NULL, specificity = 0.9)$statistic, t$statistic)
+  expect_identical(roc.test(s1, s2, method = "metz.kronman", specificity = 0.9)$method, "Metz and Kronman's test for two correlated binormal ROC curves")
 })
 
 test_that("the ML test at a fixed specificity reproduces the paired example of McNeil and Hanley (1984)", {
@@ -1448,12 +1451,14 @@ test_that("the ML test at a fixed specificity uses all the observations of parti
 
 test_that("the ML test at a fixed specificity or sensitivity is refused where it does not apply", {
   skip_on_cran()
-  both <- "Only one of 'sensitivity' and 'specificity' can be given with method=\"ml\"."
+  both <- "Only one of 'sensitivity' and 'specificity' can be given."
   expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = 0.9, sensitivity = 0.9), both, fixed = TRUE)
   expect_error(roc.test(s.s100b, method = "ml", specificity = 0.9, sensitivity = 0.9), both, fixed = TRUE)
+  expect_error(roc.test(s.s100b, s.ndka, specificity = 0.9, sensitivity = 0.9), both, fixed = TRUE)
   # two curves only
-  expect_error(roc.test(s.s100b, method = "ml", specificity = 0.9), "The ML test at a fixed specificity requires two ROC curves.", fixed = TRUE)
-  expect_error(roc.test(s.s100b, method = "ml", sensitivity = 0.9), "The ML test at a fixed sensitivity requires two ROC curves.", fixed = TRUE)
+  expect_error(roc.test(s.s100b, method = "ml", specificity = 0.9), "The test at a fixed specificity requires two ROC curves.", fixed = TRUE)
+  expect_error(roc.test(s.s100b, method = "ml", sensitivity = 0.9), "The test at a fixed sensitivity requires two ROC curves.", fixed = TRUE)
+  expect_error(roc.test(s.s100b, sensitivity = 0.9), "The test at a fixed sensitivity requires two ROC curves.", fixed = TRUE)
   # curves smoothed by maximum likelihood only
   binormal <- "The ML test at a fixed specificity is only supported for curves smoothed with method=\"binormal\" or \"proper\". Use method=\"specificity\" instead."
   expect_error(roc.test(r.s100b, r.ndka, method = "ml", specificity = 0.9), binormal, fixed = TRUE)
@@ -1544,6 +1549,16 @@ test_that("the ML test at a fixed specificity or sensitivity compares unpaired p
     fixed = TRUE
   )
   expect_identical(conditionMessage(e), "The ML test at a fixed sensitivity is only supported for curves smoothed with method=\"binormal\" or \"proper\".")
+  # without a method: the ML test, and no bootstrap of a proper curve
+  expect_identical(
+    roc.test(p1, p2, sensitivity = 0.8, paired = FALSE)$statistic,
+    roc.test(p1, p2, method = "ml", sensitivity = 0.8, paired = FALSE)$statistic
+  )
+  expect_warning(
+    expect_error(roc.test(p1, r2, sensitivity = 0.8, paired = FALSE), conditionMessage(e), fixed = TRUE),
+    "Different smoothing parameters in the ROC curves.",
+    fixed = TRUE
+  )
   # the limit of perfect performance has a sensitivity of 1, without a
   # variance: no test against another curve
   expect_warning(perfect <- smooth(ratings(c(20, 20, 0, 0, 0), c(0, 0, 0, 20, 20)), method = "proper"), "Perfect performance", fixed = TRUE)

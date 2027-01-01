@@ -129,9 +129,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   }
   \item{sensitivity, specificity}{if \code{method="sensitivity"} or
     \code{method="specificity"}, the respective level where the test
-    must be assessed as a numeric of length 1. With \code{method="ml"},
-    giving one of them tests the two curves at that level instead of
-    their AUC. On the scale of the curves (\code{percent}). }
+    must be assessed as a numeric of length 1. With \code{method="ml"}
+    or without a \code{method}, giving one of them tests the two curves
+    at that level instead of their AUC. On the scale of the curves
+    (\code{percent}). }
   \item{alternative}{specifies the alternative hypothesis. Either of
     \dQuote{two.sided}, \dQuote{less}, \dQuote{greater} or
     \dQuote{equivalence} (see the \dQuote{Non-inferiority and
@@ -258,6 +259,12 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     observation weights and for curves with different \code{direction};
     \item \dQuote{delong}.
   }
+  If a \code{sensitivity} or \code{specificity} is given instead, it
+  is \dQuote{ml} for two curves smoothed with
+  \code{method="binormal"} or \code{"proper"}, and
+  \dQuote{sensitivity} or \dQuote{specificity} for other curves. A
+  curve smoothed with \code{method="proper"} is only tested with
+  \dQuote{ml} by default.
   No method is selected for paired curves of which one is smoothed with
   \code{method="proper"}: they have no \dQuote{ml} method, and the
   bootstrap, which fits the curves again at each replicate, can take
@@ -920,7 +927,7 @@ roc.test(smooth(roc(aSAH$outcome[male], aSAH$s100b[male])),
 roc.test(smooth(roc1), smooth(roc2))
 roc.test(smooth(roc1), smooth(roc2), method = "metz.kronman")
 # Do they have the same sensitivity at 90\% specificity?
-roc.test(smooth(roc1), smooth(roc2), method = "ml", specificity = 0.9)
+roc.test(smooth(roc1), smooth(roc2), specificity = 0.9)
 
 # Other smoothed curves are bootstrapped, and smoothing is redone at each
 # replicate
