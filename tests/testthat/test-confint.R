@@ -834,7 +834,7 @@ test_that("ML confint of the se and sp of proper curves without a regular fit", 
     expect_identical(x$upper, c(1, NA, NA, 0))
   }
   # perfect performance: the curve has no variance
-  expect_warning(s <- smooth(roc(controls = 1:3, cases = 4:6, quiet = TRUE), method = "proper"), "Perfect performance")
+  expect_warning(s <- smooth(roc(controls = 1:3, cases = 4:6, quiet = TRUE), method = "proper"), "the proper binormal fit is the limit of AUC = 1", fixed = TRUE)
   expect_warning(x <- confint(s, "se", specificities = at), "AUC == 1", fixed = TRUE)
   expect_identical(x$lower, c(1, 1, NA, 1))
   expect_identical(x$upper, c(1, 1, NA, 1))

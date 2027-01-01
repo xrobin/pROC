@@ -394,7 +394,9 @@ smoothable (degenerate data)". Data are degenerate when all the points of the
 empirical curve with a specificity other than 0 and 1 have the same sensitivity,
 or the reverse. This happens mostly with few observations or few levels. The
 binormal curve that fits them best is then a horizontal line (`b = 0`) or a
-vertical one (infinite `b`), not a usable ROC curve.
+vertical one (infinite `b`), not a usable ROC curve. When all the points of the
+curve have a sensitivity of 1 or a specificity of 1, the proper curve is not
+usable either: its AUC is 1, with a warning, whatever the empirical AUC.
 
 With few observations, see also [My sample is small. Can I use ROC
 analysis?](#my-sample-is-small.-can-i-use-roc-analysis)

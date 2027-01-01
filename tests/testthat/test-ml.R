@@ -768,7 +768,7 @@ test_that("the parameters of a proper fit have no variance where the information
   expect_warning(v <- vcov(s.point), "The variance of the parameters of the proper binormal fit is undefined for a curve through a single point.", fixed = TRUE)
   expect_identical(unname(v), matrix(NA_real_, 2, 2))
   # perfect performance: no maximum
-  expect_warning(s.perfect <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "Perfect performance")
+  expect_warning(s.perfect <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "the proper binormal fit is the limit of AUC = 1", fixed = TRUE)
   expect_identical(coef(s.perfect), c(da = 0, c = 1))
   expect_warning(v <- vcov(s.perfect), "The variance of the parameters of the proper binormal fit is undefined at the limit of perfect performance.", fixed = TRUE)
   expect_identical(unname(v), matrix(NA_real_, 2, 2))
@@ -856,7 +856,7 @@ test_that("the proper ML variance of a single point leaves out the singular dire
 test_that("the proper ML variance of perfect performance is 0", {
   skip_on_cran()
   skip_if_not_installed("mvtnorm")
-  expect_warning(s <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "Perfect performance")
+  expect_warning(s <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "the proper binormal fit is the limit of AUC = 1", fixed = TRUE)
   expect_warning(expect_identical(var(s), 0), "var() of a ROC curve with AUC == 1 is always 0 and can be misleading.", fixed = TRUE)
   expect_warning(ci <- ci.auc(s), "ci.auc() of a ROC curve with AUC == 1 is always 1-1 and can be misleading.", fixed = TRUE)
   expect_identical(as.numeric(ci), c(1, 1, 1))
@@ -865,8 +865,8 @@ test_that("the proper ML variance of perfect performance is 0", {
 test_that("unpaired roc.test of two perfect proper fits has Z = 0", {
   skip_on_cran()
   skip_if_not_installed("mvtnorm")
-  expect_warning(s1 <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "Perfect performance")
-  expect_warning(s2 <- smooth(roc(controls = c(1, 2), cases = c(4, 5, 6, 7), quiet = TRUE), method = "proper"), "Perfect performance")
+  expect_warning(s1 <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), "the proper binormal fit is the limit of AUC = 1", fixed = TRUE)
+  expect_warning(s2 <- smooth(roc(controls = c(1, 2), cases = c(4, 5, 6, 7), quiet = TRUE), method = "proper"), "the proper binormal fit is the limit of AUC = 1", fixed = TRUE)
   expect_warning(t <- roc.test(s1, s2), "roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.", fixed = TRUE)
   expect_identical(t$statistic, c(Z = 0))
   expect_identical(t$p.value, 1)

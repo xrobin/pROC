@@ -338,7 +338,7 @@ test_that("print shows the proper fit", {
 })
 
 test_that("perfect performance gives the limit AUC = 1 with a warning", {
-  perfect <- "Perfect performance: the proper binormal fit is the limit of AUC = 1 (d_a = 0, c = 1)."
+  perfect <- "All the points of the curve have a sensitivity of 1 or a specificity of 1: the proper binormal fit is the limit of AUC = 1 (d_a = 0, c = 1), whatever the empirical AUC."
   # Metz & Pan p. 27: perfect separation
   expect_warning(s <- smooth(roc(controls = c(1, 2, 3), cases = c(4, 5, 6), quiet = TRUE), method = "proper"), perfect, fixed = TRUE)
   expect_identical(s$proper[c("da", "c", "logLik")], list(da = 0, c = 1, logLik = NA_real_))

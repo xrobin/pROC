@@ -295,7 +295,8 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
   cases (Metz and Pan, 1999, p. 27), nor, more generally, from a curve
   whose points all have a sensitivity of 1 or a specificity of 1: the
   likelihood is maximal only in the limit of an AUC of 1. The curve is
-  then this limit, \eqn{d_a = 0} and \eqn{c = 1}, with an AUC of 1, and
+  then this limit, \eqn{d_a = 0} and \eqn{c = 1}, with an AUC of 1,
+  whatever the empirical AUC (Zhai and Chakraborty, 2017, p. 2220), and
   a warning is issued.
 
   A curve with a single point above the chance line (such as that of a
@@ -416,6 +417,11 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
   William N. Venables and Brian D. Ripley (2002) \emph{Modern Applied
   Statistics with S}. Springer, New York. DOI:
   \doi{10.1007/978-0-387-21706-2}.
+
+  Xuetong Zhai and Dev P. Chakraborty (2017) ``A bivariate contaminated
+  binormal model for robust fitting of proper ROC curves to a pair of
+  correlated, possibly degenerate, ROC datasets''. \emph{Medical
+  Physics} \bold{44}, 2207--2222. DOI: \doi{10.1002/mp.12263}.
 
   Kelly H. Zou, W. J. Hall and David E. Shapiro (1997) ``Smooth
   non-parametric receiver operating characteristic (ROC) curves for

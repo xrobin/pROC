@@ -833,7 +833,10 @@ smooth_roc_proper <- function(roc, n, reltol) {
   # (rho = 0, F = 1/4). There is no maximum, hence no logLik or cut-points.
   I <- length(k)
   if (all(rev(cumsum(rev(k)))[-1] == 0 | cumsum(l)[-I] == 0)) {
-    warning("Perfect performance: the proper binormal fit is the limit of AUC = 1 (d_a = 0, c = 1).", call. = FALSE)
+    warning(
+      "All the points of the curve have a sensitivity of 1 or a specificity of 1: the proper binormal fit is the limit of AUC = 1 (d_a = 0, c = 1), whatever the empirical AUC.",
+      call. = FALSE
+    )
     return(list(
       sensitivities = rep(1, n) * ifelse(roc$percent, 100, 1),
       specificities = seq(0, 1, length.out = n) * ifelse(roc$percent, 100, 1),
