@@ -11,45 +11,25 @@ No difference was found that is an error in pROC. The differences that
 remain come from choices that are listed under
 [Differences](#differences).
 
-It is maintainer-only. It is not knitted, because the programs are not
-public: their sources are in the private repository `pROC-references`
-(`code/`). The numbers below were obtained on 2026-12-31 with pROC
-1.19.9999 (the `develop` branch with the paired fit at the bound of a
-correlation), R 4.3.3, gfortran 13.3.0 and OpenJDK 21 on Linux x86-64.
+It is maintainer-only, and it is not generated from code in this
+package: the programs are not public. The numbers below were obtained on
+2026-12-31 with pROC 1.19.9999 (the `develop` branch with the paired fit
+at the bound of a correlation), R 4.3.3, gfortran 13.3.0 and OpenJDK 21
+on Linux x86-64. The Fortran programs were compiled with gfortran, with
+edits outside the numerics only.
 
-## How to run it
+## Comparisons
 
-```sh
-# from the package root, with pROC-references cloned next to it
-tools/program_comparison/build.sh ../pROC-references /tmp/programs
-export PROGRAMS=/tmp/programs PROC_REFERENCES=../pROC-references
-Rscript tools/program_comparison/rocfit.R
-```
-
-`build.sh` compiles the Fortran programs and unpacks the ROC-kit library
-into a folder outside the package; its comments list the edits the
-sources need for gfortran (none in the numerics). The scripts load pROC
-from the working tree, write their intermediate files to
-`$PROGRAMS/results`, and print the tables summarised here. Each takes
-from a few seconds to about ten minutes.
-
-| Script | Program | pROC |
-|---|---|---|
-| `rocfit.R` | ROCFIT: one curve, rating data | `smooth(method = "binormal")`, `vcov`, `var` |
-| `labroc4.R` | LABROC4: one curve, continuous data | same |
-| `indroc.R` | INDROC: two independent curves, rating data | unpaired `roc.test(method = "ml")` and `"metz.kronman"` |
-| `corroc2.R` | CORROC2: two paired curves, rating data | paired `roc.test(method = "ml")` |
-| `clabroc.R` | CLABROC: two paired curves, continuous data | same |
-| `rockit.R` | ROC-kit library: LabROC (binormal), PropROC (proper) | `smooth(method = "binormal")`, `"proper"`, partial AUC, `coords` |
-| `nonparametric.R` | `delong.for`, ROC-kit nonparametric functions, `multivariateRoc.s`, OBUMRM | `var`, `cov`, `roc.test` (DeLong, unbiased), `confint(method = "clopper.pearson")` |
-| `design.R` | PARTAREA, DESIGNROC | binormal partial AUC, `power.roc.test` |
-| `examples.R` | ROC-kit and LABROC4 on the example files of ROC-kit | the fits and tests above |
-| `merging.R` | CORROC2 | effect of the categories on the paired fit ([1](#1-categories-of-the-fit)) |
-| `bound.R` | CORROC2 | paired fit at the bound of a correlation ([2](#2-paired-fit-when-a-correlation-has-no-maximum)) |
-| `proper_vcov.R` | ROC-kit PropROC | `vcov` of proper fits ([3](#3-vcov-of-proper-fits-with-d_a-near-0)) |
-| `coords_grid.R` | — | `coords` of binormal fits ([4](#4-coords-of-fitted-curves)) |
-
-`proper_vcov.R` and `coords_grid.R` read the datasets saved by `rockit.R`.
+| Program | pROC |
+|---|---|
+| ROCFIT: one curve, rating data | `smooth(method = "binormal")`, `vcov`, `var` |
+| LABROC4: one curve, continuous data | same |
+| INDROC: two independent curves, rating data | unpaired `roc.test(method = "ml")` and `"metz.kronman"` |
+| CORROC2: two paired curves, rating data | paired `roc.test(method = "ml")` |
+| CLABROC: two paired curves, continuous data | same |
+| ROC-kit library: LabROC (binormal), PropROC (proper) | `smooth(method = "binormal")`, `"proper"`, partial AUC, `coords` |
+| `delong.for`, ROC-kit nonparametric functions, `multivariateRoc.s`, OBUMRM | `var`, `cov`, `roc.test` (DeLong, unbiased), `confint(method = "clopper.pearson")` |
+| PARTAREA, DESIGNROC | binormal partial AUC, `power.roc.test` |
 
 ## Results
 
@@ -230,10 +210,10 @@ the variance from the expected information changes. With every category,
 pROC reproduces ROCFIT (variance of a 0.36711 against 0.3671 in the
 table of the largest difference); with runs it gives the variance of
 ROC-kit (0.40509). The observed information gives the same variance both
-ways (0.38041). `rocfit.R` prints this for three tables.
+ways (0.38041).
 
 **Two paired curves.** Merging discards information on the two
-correlations. `merging.R` measures it on ratings on an 8-point scale,
+correlations. A simulation measures it on ratings on an 8-point scale,
 fitted to every category by CORROC2 and to runs by pROC:
 
 | Scenario | RMSE of the correlations, every category | RMSE, runs | Rejection at 5%, every category | Rejection, runs | Decisions that differ |
@@ -262,7 +242,7 @@ of 1. CORROC2 and CLABROC hold the correlations at 0.9999
 It is what a proper fit already does at perfect performance (the fit is
 the limit, with a warning).
 
-`bound.R` fits 600 small datasets (12 to 30 per class, 4 categories,
+A simulation of 600 small datasets (12 to 30 per class, 4 categories,
 correlations of 0.9, 0.97 or −0.9):
 
 | Outcome in pROC | Datasets |
@@ -346,7 +326,8 @@ For the record, on data that pROC fits:
 
 - LABROC4 does not end on one dataset, and does not converge on another.
 - ROCFIT does not converge on 3 tables.
-- CORROC2 fails on 4 pairs, and on 3 of the 3600 pairs of `merging.R`.
+- CORROC2 fails on 4 pairs, and on 3 of the 3600 pairs of the simulation
+  of [1](#1-categories-of-the-fit).
 - PARTAREA is accurate to 3 decimals only.
 - ROC-kit returns a variance of 0 for a binormal AUC below 0.5.
 
