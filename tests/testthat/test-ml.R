@@ -1342,7 +1342,7 @@ test_that("the ML test at a fixed specificity reproduces the paired example of M
     0.1712, 0.0542, 0.1552, 0.0681,
     0.0757, 0.0378, 0.0681, 0.0533
   ), 4)
-  point <- pROC:::binormal_deviate(a, b, "specificity", pnorm(1.28))
+  point <- pROC:::binormal_deviate(a, b, "se", pnorm(1.28))
   expect_equal(-point$deviate, c(-1.95, -1.05), tolerance = 5e-3)
   contrast <- as.vector(t(point$gradient * c(1, -1)))
   expect_equal(sum(contrast * (vcov %*% contrast)), 0.1630, tolerance = 1e-3)
@@ -1452,8 +1452,8 @@ test_that("the ML test at a fixed specificity or sensitivity is refused where it
   # two curves only
   expect_error(roc.test(s.s100b, method = "ml", specificity = 0.9), "The ML test at a fixed specificity requires two ROC curves.", fixed = TRUE)
   expect_error(roc.test(s.s100b, method = "ml", sensitivity = 0.9), "The ML test at a fixed sensitivity requires two ROC curves.", fixed = TRUE)
-  # binormal smoothed curves only
-  binormal <- "The ML test at a fixed specificity is only supported for curves smoothed with method=\"binormal\". Use method=\"specificity\" instead."
+  # curves smoothed by maximum likelihood only
+  binormal <- "The ML test at a fixed specificity is only supported for curves smoothed with method=\"binormal\" or \"proper\". Use method=\"specificity\" instead."
   expect_error(roc.test(r.s100b, r.ndka, method = "ml", specificity = 0.9), binormal, fixed = TRUE)
   expect_warning(
     expect_error(roc.test(s.s100b, r.ndka, method = "ml", specificity = 0.9), binormal, fixed = TRUE),
@@ -1462,7 +1462,7 @@ test_that("the ML test at a fixed specificity or sensitivity is refused where it
   )
   expect_error(
     roc.test(r.s100b, r.ndka, method = "ml", sensitivity = 0.9),
-    "The ML test at a fixed sensitivity is only supported for curves smoothed with method=\"binormal\". Use method=\"sensitivity\" instead.",
+    "The ML test at a fixed sensitivity is only supported for curves smoothed with method=\"binormal\" or \"proper\". Use method=\"sensitivity\" instead.",
     fixed = TRUE
   )
   # no null value to set
@@ -1490,7 +1490,72 @@ test_that("the ML test at a fixed specificity or sensitivity is refused where it
   expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = "0.9"), number, fixed = TRUE)
   expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = NA_real_), number, fixed = TRUE)
   expect_error(roc.test(s.s100b, method = "ml", sensitivity = TRUE), "Argument 'sensitivity' must be a single number.", fixed = TRUE)
-  # proper curves
+})
+
+test_that("the ML test at a fixed specificity or sensitivity compares unpaired proper curves", {
+  skip_on_cran()
+  skip_if_not_installed("mvtnorm")
+  ratings <- function(controls, cases) roc(controls = rep(1:5, controls), cases = rep(1:5, cases), direction = "<")
+  r1 <- ratings(c(33, 6, 6, 11, 2), c(3, 2, 2, 11, 33))
+  r2 <- ratings(c(25, 10, 8, 10, 5), c(6, 4, 5, 12, 24))
+  p1 <- smooth(r1, method = "proper")
+  p2 <- smooth(r2, method = "proper")
+  # the deviates and the standard errors of the ML intervals of confint
+  deviates <- function(s, ...) {
+    ci <- confint(s, ..., method = "ml")
+    z <- qnorm(c(ci$lower, ci$upper))
+    c(z = mean(z), sd = diff(z) / (2 * qnorm(0.975)))
+  }
+  z <- function(d1, d2) c(Z = (d1[["z"]] - d2[["z"]]) / sqrt(d1[["sd"]]^2 + d2[["sd"]]^2))
+  d1 <- deviates(p1, "se", specificities = 0.9)
+  d2 <- deviates(p2, "se", specificities = 0.9)
+  t <- roc.test(p1, p2, method = "ml", specificity = 0.9, paired = FALSE)
+  expect_equal(t$statistic, z(d1, d2))
+  expect_equal(t$statistic, c(Z = 2.220625), tolerance = 1e-5)
+  expect_equal(t$p.value, 2 * pnorm(-t$statistic[[1]]))
+  expect_equal(unname(t$estimate), pnorm(c(d1[["z"]], d2[["z"]])))
+  expect_equal(unname(t$estimate[1]), coords(p1, 0.9, input = "specificity", ret = "sensitivity")[[1]], tolerance = 1e-4)
+  expect_identical(t$method, "Wald specificity test for two binormal ROC curves")
+  expect_identical(names(t$estimate), sprintf("sensitivity of roc%d at 0.9 specificity", 1:2))
+  expect_null(t$conf.int)
+  # the specificities at a fixed sensitivity
+  t <- roc.test(p1, p2, method = "ml", sensitivity = 0.8, paired = FALSE)
+  expect_equal(t$statistic, z(deviates(p1, "sp", sensitivities = 0.8), deviates(p2, "sp", sensitivities = 0.8)))
+  expect_equal(t$statistic, c(Z = 2.167856), tolerance = 1e-5)
+  expect_identical(names(t$estimate), sprintf("specificity of roc%d at 0.8 sensitivity", 1:2))
+  # a proper and a binormal curve
+  expect_warning(
+    t <- roc.test(p1, smooth(r2), method = "ml", specificity = 0.9, paired = FALSE),
+    "Different smoothing parameters in the ROC curves.",
+    fixed = TRUE
+  )
+  expect_equal(t$statistic, z(d1, deviates(smooth(r2), "se", specificities = 0.9)))
+  # paired proper curves have no ML fit, and no bootstrap is suggested
+  expect_error(
+    roc.test(p1, p2, method = "ml", specificity = 0.9, paired = TRUE),
+    "The ML test at a fixed specificity is not supported for paired ROC curves smoothed with method=\"proper\". Test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\".",
+    fixed = TRUE
+  )
+  expect_warning(
+    expect_error(
+      roc.test(p1, r2, method = "ml", sensitivity = 0.8, paired = FALSE),
+      "The ML test at a fixed sensitivity is only supported for curves smoothed with method=\"binormal\" or \"proper\".",
+      fixed = TRUE
+    ),
+    "Different smoothing parameters in the ROC curves.",
+    fixed = TRUE
+  )
+  # the limit of perfect performance has a sensitivity of 1, without a deviate
+  expect_warning(perfect <- smooth(ratings(c(20, 20, 0, 0, 0), c(0, 0, 0, 20, 20)), method = "proper"), "Perfect performance", fixed = TRUE)
+  t <- roc.test(perfect, p2, method = "ml", specificity = 0.9, paired = FALSE)
+  expect_identical(t$statistic, c(Z = NaN))
+  expect_identical(t$estimate[[1]], 1)
+  # a flat log-likelihood (s100b), as for the intervals of confint
   skip_slow()
-  expect_error(roc.test(proper.s100b, proper.ndka, method = "ml", specificity = 0.9, paired = FALSE), binormal, fixed = TRUE)
+  expect_warning(
+    t <- roc.test(proper.s100b, proper.ndka, method = "ml", specificity = 0.9, paired = FALSE),
+    "The ML variance of the sensitivities and specificities can be too small: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0.",
+    fixed = TRUE
+  )
+  expect_equal(t$statistic, c(Z = 2.316669), tolerance = 1e-4)
 })

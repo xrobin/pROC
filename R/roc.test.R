@@ -615,8 +615,16 @@ roc.test.roc <- function(roc1, roc2,
         stop("Only two-sided tests are available for Venkatraman.")
       }
     } else if (method == "ml" && !is.null(at)) {
-      if (!roc_utils_has_binormal_fits(input1, input2)) {
-        stop(sprintf("The ML test at a fixed %s is only supported for curves smoothed with method=\"binormal\". Use method=\"%s\" instead.", at$rate, at$rate), call. = FALSE)
+      proper <- !is.null(input1$proper) || !is.null(input2$proper)
+      if (is.null(coef(input1)) || is.null(coef(input2))) {
+        # no bootstrap of proper curves: it fits them again at each replicate
+        stop(sprintf(
+          "The ML test at a fixed %s is only supported for curves smoothed with method=\"binormal\" or \"proper\".%s",
+          at$rate, if (proper) "" else sprintf(" Use method=\"%s\" instead.", at$rate)
+        ), call. = FALSE)
+      }
+      if (paired && proper) {
+        stop(sprintf("The ML test at a fixed %s is not supported for paired ROC curves smoothed with method=\"proper\". Test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\".", at$rate), call. = FALSE)
       }
       roc_test_stop_if_mu(mu, sprintf("the ML test at a fixed %s", at$rate))
       roc_test_stop_if_scales_differ(scale, sprintf("The ML test at a fixed %s", at$rate))
@@ -710,17 +718,30 @@ roc.test.roc <- function(roc1, roc2,
     # where the variance of Z1 - Z2 is var(Z1) + var(Z2) for unpaired curves
     # and that of Eq. 5, from the bivariate fit, for paired curves, as the
     # TPF test of Metz's INDROC and CORROC2. The same on the deviates of the
-    # specificities at a common sensitivity (binormal_deviate).
-    fits <- if (paired) roc_test_binormal_fits(input1, input2, pairing) else roc_test_binormal_fits(curve1, curve2)
-    point <- binormal_deviate(fits$a, fits$b, at$rate, at$value / scale[1])
-    contrast <- as.vector(t(point$gradient * c(1, -1)))
-    stat <- roc_test_normal_stat(point$deviate[1] - point$deviate[2], sqrt(sum(contrast * (fits$vcov %*% contrast))))
+    # specificities at a common sensitivity, and for unpaired proper curves
+    # (rates_roc_ml).
+    of <- if (at$rate == "specificity") "se" else "sp"
+    rate <- at$value / scale[1]
+    if (paired) {
+      fits <- roc_test_binormal_fits(input1, input2, pairing)
+      point <- binormal_deviate(fits$a, fits$b, of, rate)
+      contrast <- as.vector(t(point$gradient * c(1, -1)))
+      deviate <- point$deviate
+      sig <- sqrt(sum(contrast * (fits$vcov %*% contrast)))
+    } else {
+      rates <- lapply(list(curve1, curve2), rates_roc_ml, of, rate)
+      deviate <- c(rates[[1]]$z, rates[[2]]$z)
+      sig <- sqrt(rates[[1]]$sd^2 + rates[[2]]$sd^2)
+    }
+    # NaN where a deviate is infinite: at the ends of the curves, and for a
+    # proper fit at the limit of perfect performance (smooth_roc_proper)
+    stat <- if (all(is.finite(deviate))) roc_test_normal_stat(deviate[1] - deviate[2], sig) else NaN
     htest$statistic <- c(Z = stat)
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
     htest$method <- sprintf("Wald %s test for two %sbinormal ROC curves", at$rate, if (paired) "correlated " else "")
     tested <- setdiff(c("sensitivity", "specificity"), at$rate)
     names(htest$null.value) <- sprintf("difference in %s at %s %s", tested, at$value, at$rate)
-    htest$estimate <- stats::setNames(pnorm(point$deviate) * scale, sprintf("%s of roc%d at %s %s", tested, 1:2, at$value, at$rate))
+    htest$estimate <- stats::setNames(pnorm(deviate) * scale, sprintf("%s of roc%d at %s %s", tested, 1:2, at$value, at$rate))
   } else if (method == "ml") {
     roc_test_check_conf_level(conf.level)
     if (paired) {

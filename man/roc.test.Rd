@@ -25,8 +25,8 @@
   more unpaired, binormal curves have the same parameters. The sensitivity and specificity
   methods test if the sensitivity (respectively specificity) of two ROC
   curves are different at the given level of specificity (respectively
-  sensitivity), as does the ML method of two binormal curves when a
-  \code{specificity} or \code{sensitivity} is given.
+  sensitivity), as does the ML method of two binormal or proper curves
+  when a \code{specificity} or \code{sensitivity} is given.
 }
 \usage{
 # roc.test(...)
@@ -268,8 +268,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   default compares the patients in every curve), and \dQuote{ml} only supports the full AUC of
   binormal or proper smoothed curves if they are unpaired, and of two
   binormal smoothed curves if they are paired; at a given
-  \code{sensitivity} or \code{specificity}, it only supports two
-  binormal smoothed curves. \dQuote{metz.kronman} only
+  \code{sensitivity} or \code{specificity}, it only supports two such
+  curves. \dQuote{metz.kronman} only
   supports curves smoothed with \code{method="binormal"}, unpaired if
   there are more than two. \dQuote{hanley.mcneil} and
   \dQuote{hanley.mcneil.exp} only support the full AUC of unpaired
@@ -654,9 +654,14 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   on their deviates \eqn{(a - \Phi^{-1}(sensitivity)) / b}{(a -
   qnorm(sensitivity)) / b}, whose variances (Ma and Hall, 1993, p. 194)
   and covariance derive from those of the parameters by the delta
-  method. \code{estimate} holds the sensitivities (or specificities) of
-  the fit. The test is not that of their difference on its own scale:
-  no \code{conf.int} is returned, and \code{mu} is not available.
+  method. For unpaired curves smoothed with \code{method="proper"},
+  the deviates and their variances are those of the \dQuote{ml}
+  intervals of \code{\link[=confint.roc]{confint}}, with the same
+  warnings: the variance can be too small, and the p-value with it,
+  when the log-likelihood is flat in one direction. \code{estimate}
+  holds the sensitivities (or specificities) of the fit. The test is not
+  that of their difference on its own scale: no \code{conf.int} is
+  returned, and \code{mu} is not available.
 }
 
 \section{Warnings}{

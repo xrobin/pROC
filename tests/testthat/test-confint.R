@@ -803,7 +803,7 @@ test_that("ML confint of the se and sp of a proper curve matches ROC-kit", {
     expect_equal(rowMeans(z), qnorm(rate), tolerance = 1e-4)
     expect_equal((z[, 2] - z[, 1]) / (2 * qnorm(0.95)) * dnorm(qnorm(rate)), sd, tolerance = 1e-4)
   }
-  flat <- "The ML confidence intervals can be too narrow: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0."
+  flat <- "The ML variance of the sensitivities and specificities can be too small: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0."
   curves <- list(s100b = proper.s100b, ndka = proper.ndka)
   for (marker in names(curves)) {
     s <- curves[[marker]]

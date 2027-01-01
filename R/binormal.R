@@ -1371,29 +1371,45 @@ binormal_var_auc <- function(fit) {
   sum(fg * (binormal_vcov(fit) %*% fg))
 }
 
+# As var_roc_ml, for the sensitivities at the specificities 'at' (of = "se")
+# or the specificities at the sensitivities 'at' ("sp"), as fractions:
+# z = qnorm(rate) and its standard error sd
+rates_roc_ml <- function(smooth.roc, of, at) {
+  if (!is.null(smooth.roc$binormal)) {
+    binormal_rates(smooth.roc$binormal, of, at)
+  } else {
+    proper_binormal_rates(smooth.roc$proper, of, at)
+  }
+}
+
 # The sensitivities at the specificities 'at' (of = "se") of the binormal
 # fit, or the specificities at the sensitivities 'at' ("sp"), as fractions:
-# z = qnorm(rate), and its standard error sd from the variance-covariance
-# matrix of a and b (binormal_vcov). The curve is the line
-# Z(TPF) = a + b Z(FPF), with Z = qnorm.
-# - "se": Z(TPF) at a fixed FPF, of variance
-#   var(a) + 2 Z(FPF) cov(a, b) + Z(FPF)^2 var(b) (McNeil BJ, Hanley JA (1984)
-#   Med Decis Making 4:137-150, Eq. 3 p. 140, where Z is the upper-tail
-#   deviate, hence a minus sign);
-# - "sp": Z(FPF) = (Z(TPF) - a) / b at a fixed TPF, the line of parameters
+# z = qnorm(rate) (binormal_deviate), and its standard error sd by the delta
+# method from the variance-covariance matrix of a and b (binormal_vcov).
+binormal_rates <- function(fit, of, at) {
+  point <- binormal_deviate(fit$a, fit$b, of, at)
+  list(z = point$deviate, sd = sqrt(rowSums((point$gradient %*% binormal_vcov(fit)) * point$gradient)))
+}
+
+# z = qnorm(rate) of the points of binormal_rates() on curves of parameters a
+# and b (several curves, or several 'at'), and its derivatives with respect
+# to a and b (one row each). The curve is the line Z(TPF) = a + b Z(FPF),
+# with Z = qnorm.
+# - "se": Z(TPF) at a fixed FPF, of derivatives (1, Z(FPF)), hence of
+#   variance var(a) + 2 Z(FPF) cov(a, b) + Z(FPF)^2 var(b) (McNeil BJ,
+#   Hanley JA (1984) Med Decis Making 4:137-150, Eqs. 2-3 p. 140, where Z is
+#   the upper-tail deviate, hence a minus sign);
+# - "sp": -Z(FPF) = (a - Z(TPF)) / b at a fixed TPF, the line of parameters
 #   a / b and 1 / b of Ma G, Hall WJ (1993) Med Decis Making 13:191-197,
 #   Eq. 8' p. 194. Its variance with their covariance matrix is the one above
 #   at that Z(FPF), divided by b^2.
-binormal_rates <- function(fit, of, at) {
-  a <- fit$a
-  b <- fit$b
-  vcov <- binormal_vcov(fit)
-  z.fpf <- if (of == "se") -qnorm(at) else (qnorm(at) - a) / b
-  sd <- sqrt(vcov["a", "a"] + 2 * z.fpf * vcov["a", "b"] + z.fpf^2 * vcov["b", "b"])
+binormal_deviate <- function(a, b, of, at) {
   if (of == "se") {
-    list(z = a + b * z.fpf, sd = sd)
+    z.fpf <- qnorm(at, lower.tail = FALSE)
+    list(deviate = a + b * z.fpf, gradient = cbind(1, z.fpf + 0 * a, deparse.level = 0))
   } else {
-    list(z = -z.fpf, sd = sd / b)
+    deviate <- (a - qnorm(at)) / b
+    list(deviate = deviate, gradient = cbind(1, -deviate, deparse.level = 0) / b)
   }
 }
 
@@ -1431,25 +1447,6 @@ binormal_singular <- function(info, tolerance = tolerance_singular) {
   }
   values <- eigen(info, symmetric = TRUE, only.values = TRUE)$values
   values[2] <= tolerance * values[1]
-}
-
-# The normal deviates of the sensitivities of binormal curves (parameters a
-# and b) at the fixed specificity x (at = "specificity"): a + b z with z the
-# deviate of 1 - x, McNeil and Hanley (1984) Eq. 2 (p. 140; their Z are
-# upper-tail deviates, of the opposite sign). Or of their specificities at
-# the fixed sensitivity x (at = "sensitivity"): (a - t) / b with
-# t = qnorm(x), the line of the curve with parameters (a / b, 1 / b) of Ma
-# and Hall (1993) Eq. 8' (p. 194). With their derivatives with respect to a
-# and b (one row per curve), which give their variances from those of a and
-# b: McNeil and Hanley's Eq. 3, and the matrix of Ma and Hall under Eq. 8'.
-binormal_deviate <- function(a, b, at, x) {
-  if (at == "specificity") {
-    z <- qnorm(x, lower.tail = FALSE)
-    list(deviate = a + b * z, gradient = cbind(rep(1, length(a)), z))
-  } else {
-    deviate <- (a - qnorm(x)) / b
-    list(deviate = deviate, gradient = cbind(1, -deviate) / b)
-  }
 }
 
 roc_utils_no_parameters <- "Parameters are only available for curves smoothed with method=\"binormal\" or \"proper\"."
@@ -1599,7 +1596,7 @@ proper_binormal_rates <- function(fit, of, at) {
     if (!proper_binormal_warn_chance(fit)) {
       proper_binormal_warn_nearly_singular(e)
       if (e$singular) {
-        warning("The ML confidence intervals can be too narrow: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0.", call. = FALSE)
+        warning("The ML variance of the sensitivities and specificities can be too small: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0.", call. = FALSE)
       }
     }
     gradient <- rates$gradient
