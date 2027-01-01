@@ -579,10 +579,10 @@ roc.test.roc <- function(roc1, roc2,
     if (paired) {
       roc_utils_stop_if_paired_proper(list(input1, input2))
     }
-    if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
-      method <- "bootstrap"
-    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && (!paired || roc_utils_has_binormal_fits(input1, input2))) {
+    if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && (!paired || roc_utils_has_binormal_fits(input1, input2))) {
       method <- "ml"
+    } else if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
+      method <- "bootstrap"
     } else if (smooth1 || smooth2) {
       method <- "bootstrap"
     } else if (roc1$direction != roc2$direction) {
@@ -767,8 +767,8 @@ roc.test.roc <- function(roc1, roc2,
     if (paired) {
       # The AUCs of the bivariate binormal fit to all the observations:
       # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120, who print
-      # A_z2 - A_z1)
-      fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing)
+      # A_z2 - A_z1; Jiang et al., 1996, Eqs. 8-10 p. 747, for partial AUCs)
+      fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing, paired1$auc, paired2$auc)
       theta <- fit$auc
       htest$estimate[] <- fit$auc * scale
       variance <- sum(fit$vcov * tcrossprod(c(1, -1)))

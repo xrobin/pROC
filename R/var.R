@@ -79,10 +79,10 @@ var.roc <- function(roc,
   }
 
   if (missing(method) | is.null(method)) {
-    if (has.partial.auc(roc$auc)) {
-      method <- "bootstrap"
-    } else if (roc_utils_has_ml(roc)) {
+    if (roc_utils_has_ml(roc)) {
       method <- "ml"
+    } else if (has.partial.auc(roc$auc)) {
+      method <- "bootstrap"
     } else if (inherits(roc, "smooth.roc")) {
       method <- "bootstrap"
     } else if (!is.null(roc$weights)) {

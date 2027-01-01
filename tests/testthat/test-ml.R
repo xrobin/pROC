@@ -261,21 +261,27 @@ test_that("ML var and ci.auc of percent curves are rescaled", {
 
 test_that("the ML method is refused where it does not apply", {
   skip_on_cran()
-  msg <- "The ML method is only supported for the full AUC of curves smoothed with method=\"binormal\" or \"proper\". Use method=\"bootstrap\" instead."
+  msg <- "The ML method is only supported for curves smoothed with method=\"binormal\", and for the full AUC of curves smoothed with method=\"proper\". Use method=\"bootstrap\" instead."
   expect_error(var(r.s100b, method = "ml"), msg, fixed = TRUE)
   expect_error(ci.auc(r.s100b, method = "ml"), msg, fixed = TRUE)
   expect_error(ci(r.s100b, method = "ml"), msg, fixed = TRUE)
   expect_error(roc.test(r.s100b, r.ndka, method = "ml"), msg, fixed = TRUE)
-  # partial AUC: bootstrap by default
-  s.partial <- smooth(r.s100b.partial)
-  expect_error(var(s.partial, method = "ml"), msg, fixed = TRUE)
-  expect_error(ci.auc(s.partial, method = "ml"), msg, fixed = TRUE)
-  expect_identical(attr(ci.auc(s.partial, boot.n = 2, progress = "none"), "method"), "bootstrap")
+  expect_error(confint(auc(r.s100b, partial.auc = c(1, 0.8)), method = "ml"), msg, fixed = TRUE)
   # other smoothings
   s.density <- smooth(r.s100b, method = "density")
   expect_error(var(s.density, method = "ml"), msg, fixed = TRUE)
   expect_error(ci.auc(s.density, method = "ml"), msg, fixed = TRUE)
   expect_identical(attr(ci.auc(s.density, boot.n = 2, progress = "none"), "method"), "bootstrap")
+  # partial AUC of proper curves
+  skip_if_not_installed("mvtnorm")
+  pauc1 <- auc(proper.s100b, partial.auc = c(1, 0.8))
+  pauc2 <- auc(proper.ndka, partial.auc = c(1, 0.8))
+  expect_error(var(pauc1, method = "ml"), msg, fixed = TRUE)
+  expect_error(confint(pauc1, method = "ml"), msg, fixed = TRUE)
+  expect_error(roc.test(pauc1, method = "ml"), msg, fixed = TRUE)
+  expect_error(roc.test(pauc1, pauc2, method = "ml", paired = FALSE), msg, fixed = TRUE)
+  expect_error(roc.test(list(pauc1, pauc2), method = "ml", paired = FALSE), msg, fixed = TRUE)
+  expect_error(power.roc.test(pauc1, method = "ml"), msg, fixed = TRUE)
 })
 
 test_that("unpaired roc.test of binormal fits defaults to the ML method", {
@@ -579,8 +585,7 @@ test_that("paired roc.test and cov of binormal fits default to the ML method", {
 test_that("the paired ML method is refused where it does not apply", {
   skip_on_cran()
   message <- "The ML method is only supported for paired ROC curves smoothed with method=\"binormal\"."
-  expect_error(cov(r.s100b, r.ndka, method = "ml"), "The ML method is only supported for the full AUC of curves smoothed", fixed = TRUE)
-  expect_error(roc.test(smooth(r.s100b.partial1), smooth(r.ndka.partial1), method = "ml"), "The ML method is only supported for the full AUC", fixed = TRUE)
+  expect_error(cov(r.s100b, r.ndka, method = "ml"), "The ML method is only supported for curves smoothed", fixed = TRUE)
   skip_if_not_installed("mvtnorm")
   proper <- list(proper.s100b, proper.ndka)
   expect_error(roc.test(proper[[1]], proper[[2]], method = "ml"), message, fixed = TRUE)
@@ -1584,4 +1589,296 @@ test_that("the ML test at a fixed specificity or sensitivity compares unpaired p
     fixed = TRUE
   )
   expect_equal(t$statistic, c(Z = 2.316669), tolerance = 1e-4)
+})
+
+# Partial AUC of binormal curves
+
+test_that("the ML variance and CIs of a partial AUC are those of Zhou et al. (2011), Case Study 3", {
+  # Table 4.6, p. 117; a and b p. 123; partial AUC and its CIs pp. 132-133
+  s <- smooth(roc(controls = rep(1:5, c(38, 25, 15, 19, 4)), cases = rep(1:5, c(1, 2, 3, 14, 42)), direction = "<", quiet = TRUE))
+  expect_equal(round(coef(s), 4), c(a = 1.9070, b = 0.8217))
+  pauc <- auc(s, partial.auc = c(1, 0.9))
+  expect_equal(as.numeric(pauc), 0.06721, tolerance = 1e-3)
+  se <- sqrt(var(pauc))
+  expect_equal(se, 0.008392, tolerance = 1e-4)
+  ci <- confint(pauc)
+  expect_identical(attr(ci, "method"), "ml")
+  expect_equal(round(c(ci$lower, ci$upper), 4), c(0.0508, 0.0837))
+  # on the logit scale, the interval of the partial area index pAUC / max
+  # (Eqs. 4.67-4.69, p. 131). The example prints a logit of 0.7717 for the
+  # index 0.6721: it is 0.7177, hence not its bounds.
+  logit.se <- 0.1 * se / (pauc * (0.1 - pauc))
+  expect_equal(as.numeric(logit.se), 0.38079, tolerance = 2e-3)
+  ci <- confint(pauc, scale = "logit")
+  expect_equal(c(ci$lower, ci$upper), 0.1 * plogis(qlogis(as.numeric(pauc) / 0.1) + c(-1, 1) * qnorm(0.975) * as.numeric(logit.se)))
+})
+
+test_that("the delta method of two binormal partial AUCs gives the example of McClish (1989), p. 195", {
+  skip_on_cran()
+  spec <- auc(s.s100b, partial.auc = c(1, 0.9))
+  a <- c(3.60, 1.80)
+  b <- c(1.29, 0.59)
+  vcov <- matrix(c(
+    1.2288, 0.6495, 0.1712, 0.0757,
+    0.6495, 0.4043, 0.0542, 0.0378,
+    0.1712, 0.0542, 0.1552, 0.0681,
+    0.0757, 0.0378, 0.0681, 0.0533
+  ), 4)
+  gradient <- cbind(
+    c(pROC:::binormal_auc_gradient(a[1], b[1], spec), 0, 0),
+    c(0, 0, pROC:::binormal_auc_gradient(a[2], b[2], spec))
+  )
+  S <- t(gradient) %*% vcov %*% gradient
+  theta <- c(pROC:::binormal_auc(a[1], b[1], spec), pROC:::binormal_auc(a[2], b[2], spec))
+  expect_equal(theta, c(0.0883537, 0.0774144), tolerance = 5e-3)
+  expect_equal(diag(S), c(0.0000669, 0.0000718), tolerance = 5e-3)
+  expect_equal(round((theta[1] - theta[2]) / sqrt(S[1, 1] + S[2, 2] - 2 * S[1, 2]), 2), 1.24)
+})
+
+test_that("the derivatives of a binormal partial AUC in sensitivity are those of Jiang et al. (1996)", {
+  skip_on_cran()
+  # the partial area indexes of the ROC curves of Fig. 1 (p. 747)
+  curves <- list(
+    list(a = 4.7017, b = 3.2410, index = c(0.817, 0.852)),
+    list(a = 1.6857, b = 1.5049, index = c(0.484, 0.606)),
+    list(a = 1.2766, b = 0.6061, index = c(0.261, 0.523))
+  )
+  tpf <- c(0.9, 0.75)
+  for (curve in curves) {
+    a <- curve$a
+    b <- curve$b
+    for (i in 1:2) {
+      spec <- auc(s.s100b, partial.auc = c(1, tpf[i]), partial.auc.focus = "sensitivity")
+      width <- 1 - tpf[i]
+      expect_equal(pROC:::binormal_auc(a, b, spec) / width, curve$index[i], tolerance = 3e-3)
+      # Eqs. 7a-7c (pp. 746-747)
+      lambda <- sqrt(1 + b^2) / b * qnorm(tpf[i]) - a / (b * sqrt(1 + b^2))
+      e <- exp(-a^2 / (2 * (1 + b^2)))
+      da <- e / (width * sqrt(2 * pi * (1 + b^2))) * (1 - pnorm(lambda))
+      db <- e * exp(-lambda^2 / 2) / (2 * pi * (1 + b^2) * width) -
+        a * b * e / (sqrt(2 * pi) * (1 + b^2)^(3 / 2) * width) * (1 - pnorm(lambda))
+      expect_equal(pROC:::binormal_auc_gradient(a, b, spec), width * c(da, db))
+    }
+  }
+})
+
+test_that("the derivatives of a binormal partial AUC are the differences of auc()", {
+  skip_on_cran()
+  h <- 1e-5
+  for (parameters in list(c(1.2, 0.8), c(0.7, 1.4), c(3, 0.3), c(-0.5, 1))) {
+    a <- parameters[1]
+    b <- parameters[2]
+    for (focus in c("specificity", "sensitivity")) {
+      for (correct in c(FALSE, TRUE)) {
+        for (bounds in list(c(1, 0.8), c(0.9, 0.7), c(0.3, 0), c(1, 0))) {
+          for (percent in c(FALSE, TRUE)) {
+            scale <- if (percent) 100 else 1
+            s <- if (percent) smooth(r.s100b.percent) else s.s100b
+            area <- function(a, b) {
+              s$binormal[c("a", "b")] <- list(a, b)
+              auc(s, bounds * scale, focus, correct, allow.invalid.partial.auc.correct = TRUE)
+            }
+            differences <- as.numeric(c(area(a + h, b) - area(a - h, b), area(a, b + h) - area(a, b - h))) / (2 * h * scale)
+            spec <- area(a, b)
+            expect_equal(pROC:::binormal_auc(a, b, spec), as.numeric(spec) / scale)
+            expect_equal(pROC:::binormal_auc_gradient(a, b, spec), differences, tolerance = 1e-7)
+          }
+        }
+      }
+    }
+  }
+})
+
+test_that("var and confint of a binormal partial AUC default to the ML method", {
+  skip_on_cran()
+  s.percent <- smooth(r.s100b.percent)
+  for (focus in c("specificity", "sensitivity")) {
+    pauc <- auc(s.s100b, partial.auc = c(0.95, 0.75), partial.auc.focus = focus)
+    gradient <- pROC:::binormal_auc_gradient(coef(s.s100b)[["a"]], coef(s.s100b)[["b"]], pauc)
+    v <- drop(gradient %*% vcov(s.s100b) %*% gradient)
+    expect_equal(var(pauc), v)
+    expect_identical(var(pauc, method = "ml"), var(pauc))
+    ci <- confint(pauc)
+    expect_identical(attr(ci, "method"), "ml")
+    expect_equal(c(ci$lower, ci$upper), as.numeric(pauc) + c(-1, 1) * qnorm(0.975) * sqrt(v))
+    expect_equal(as.numeric(ci.auc(pauc)), c(ci$lower, as.numeric(pauc), ci$upper))
+    # McClish: a linear function of the partial AUC, of 0.5 on the diagonal
+    # and 1 at its maximum, and so are the bounds on both scales
+    corrected <- auc(s.s100b, partial.auc = c(0.95, 0.75), partial.auc.focus = focus, partial.auc.correct = TRUE)
+    min <- 0.2 * (0.05 + 0.25) / 2
+    expect_equal(var(corrected), v / (2 * (0.2 - min))^2)
+    for (scale in c("auc", "logit")) {
+      ci <- confint(pauc, scale = scale)
+      ci.corrected <- confint(corrected, scale = scale)
+      expect_equal(c(ci.corrected$lower, ci.corrected$upper), (1 + (c(ci$lower, ci$upper) - min) / (0.2 - min)) / 2)
+    }
+    # percent
+    percent <- auc(s.percent, partial.auc = c(95, 75), partial.auc.focus = focus)
+    expect_equal(var(percent), v * 100^2)
+    ci.percent <- confint(percent, scale = "logit")
+    expect_equal(c(ci.percent$lower, ci.percent$upper), 100 * c(ci$lower, ci$upper))
+  }
+  # the whole range is the full AUC
+  expect_equal(var(auc(s.s100b, partial.auc = c(1, 0))), var(s.s100b))
+  expect_equal(var(auc(s.s100b, partial.auc = c(1, 0), partial.auc.focus = "sensitivity")), var(s.s100b))
+  # the bootstrap on request
+  expect_identical(attr(confint(pauc, method = "bootstrap", boot.n = 2, progress = "none"), "method"), "bootstrap")
+})
+
+test_that("the ML CI of a partial AUC is within the range of the partial AUC", {
+  skip_on_cran()
+  # an area close to its maximum
+  s <- smooth(roc(controls = c(1:9, 14), cases = c(8, 11:20), direction = "<", quiet = TRUE))
+  for (correct in c(FALSE, TRUE)) {
+    pauc <- auc(s, partial.auc = c(0.5, 0.3), partial.auc.correct = correct)
+    max <- if (correct) 1 else 0.2
+    low <- if (correct) (1 - 0.12 / 0.08) / 2 else 0
+    expect_gt(as.numeric(pauc) + qnorm(0.975) * sqrt(var(pauc)), max)
+    expect_equal(confint(pauc)$upper, max)
+    expect_lt(confint(pauc, scale = "logit")$upper, max)
+    for (scale in c("auc", "logit")) {
+      expect_equal(confint(pauc, sides = "lower", scale = scale)$upper, max)
+      expect_equal(confint(pauc, sides = "upper", scale = scale)$lower, low)
+    }
+  }
+})
+
+test_that("roc.test of binormal partial AUCs defaults to the ML method", {
+  s.ndka <- smooth(r.ndka)
+  p1 <- auc(s.s100b, partial.auc = c(1, 0.8))
+  p2 <- auc(s.ndka, partial.auc = c(1, 0.8))
+  # paired: Jiang et al. (1996), Eqs. 8-10 (p. 747), with the parameters of
+  # the paired fit
+  expect_message(t <- roc.test(p1, p2), "Setting paired: TRUE")
+  expect_identical(t$method, "Wald test for two correlated binormal ROC curves")
+  # pinned within the convergence of the fit
+  expect_equal(t$statistic, c(Z = 2.264318), tolerance = 1e-5)
+  expect_equal(unname(t$estimate), c(0.08843246, 0.04019867), tolerance = 1e-5)
+
+  skip_on_cran()
+  fit <- pROC:::binormal_paired_fit(r.s100b, r.ndka, s.s100b$binormal, s.ndka$binormal, pROC:::roc_utils_pair(list(r.s100b, r.ndka), na.pass))
+  check_paired <- function(t, p1, p2, cov) {
+    gradient <- cbind(
+      c(pROC:::binormal_auc_gradient(fit$a[1], fit$b[1], p1), 0, 0),
+      c(0, 0, pROC:::binormal_auc_gradient(fit$a[2], fit$b[2], p2))
+    )
+    S <- t(gradient) %*% fit$vcov.parameters %*% gradient
+    theta <- c(pROC:::binormal_auc(fit$a[1], fit$b[1], p1), pROC:::binormal_auc(fit$a[2], fit$b[2], p2))
+    expect_equal(unname(t$estimate), theta)
+    se <- sqrt(S[1, 1] + S[2, 2] - 2 * S[1, 2])
+    expect_equal(t$statistic, c(Z = (theta[1] - theta[2]) / se))
+    expect_equal(as.numeric(t$conf.int), theta[1] - theta[2] + c(-1, 1) * qnorm(0.975) * se)
+    expect_equal(cov, S[1, 2])
+    S
+  }
+  S <- check_paired(t, p1, p2, cov(p1, p2))
+  expect_identical(cov(p1, p2, method = "ml"), cov(p1, p2))
+  # a list of two curves is the two-curve test
+  t.list <- roc.test(list(p1, p2))
+  expect_identical(t.list$method, "Wald test for 2 correlated binormal ROC curves")
+  for (field in c("statistic", "p.value", "conf.int")) {
+    expect_equal(t.list[[field]], t[[field]])
+  }
+  expect_equal(unname(t.list$estimate), unname(t$estimate))
+  expect_equal(unname(cov(list(p1, p2))), S)
+
+  skip_slow()
+  # corrected, in sensitivity
+  q1 <- auc(s.s100b, partial.auc = c(1, 0.7), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
+  q2 <- auc(s.ndka, partial.auc = c(1, 0.7), partial.auc.focus = "sensitivity", partial.auc.correct = TRUE)
+  check_paired(roc.test(q1, q2), q1, q2, cov(q1, q2))
+  # a partial and a full AUC
+  expect_warning(t.mixed <- roc.test(p1, s.ndka), "Different AUC specifications")
+  expect_warning(cov.mixed <- cov(p1, s.ndka), "Different AUC specifications")
+  check_paired(t.mixed, p1, auc(s.ndka), cov.mixed)
+  # percent, for one of the curves
+  p2.percent <- auc(smooth(r.ndka.percent), partial.auc = c(100, 80))
+  t.percent <- roc.test(p1, p2.percent)
+  expect_equal(t.percent$statistic, t$statistic)
+  expect_equal(unname(t.percent$estimate), unname(t$estimate) * c(1, 100))
+  expect_equal(cov(p1, p2.percent), S[1, 2] * 100)
+  expect_equal(unname(cov(list(p1, p2.percent))), S * c(1, 100, 100, 100^2))
+  # unpaired: the sum of the variances
+  z <- (as.numeric(p1) - as.numeric(p2)) / sqrt(var(p1) + var(p2))
+  t.unpaired <- roc.test(p1, p2, paired = FALSE)
+  expect_identical(t.unpaired$method, "Wald test for two binormal ROC curves")
+  expect_equal(t.unpaired$statistic, c(Z = z))
+  expect_equal(roc.test(list(p1, p2), paired = FALSE)$statistic, c(Z = z))
+  # one curve, against the area under the diagonal
+  t.one <- roc.test(p1)
+  expect_identical(t.one$method, "Wald test for one binormal ROC curve")
+  expect_equal(t.one$statistic, c(Z = (as.numeric(p1) - 0.02) / sqrt(var(p1))))
+  # more than two paired curves, and an empirical curve, keep the bootstrap
+  three <- list(p1, p2, auc(smooth(r.wfns), partial.auc = c(1, 0.8)))
+  expect_identical(roc.test(three, boot.n = 2, progress = "none")$method, "Bootstrap test for 3 correlated ROC curves")
+  empirical <- auc(r.ndka, partial.auc = c(1, 0.8))
+  expect_warning(t.empirical <- roc.test(p1, empirical, boot.n = 2, progress = "none"), "Different smoothing parameters")
+  expect_identical(t.empirical$method, "Bootstrap test for two correlated ROC curves")
+})
+
+test_that("the ML test of partial AUCs uses all the observations of partially paired curves", {
+  skip_on_cran()
+  s1 <- smooth(roc(aSAH$outcome, replace(aSAH$s100b, seq(1, 113, 7), NA), quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome, replace(aSAH$ndka, seq(3, 113, 9), NA), quiet = TRUE))
+  p1 <- auc(s1, partial.auc = c(1, 0.8))
+  p2 <- auc(s2, partial.auc = c(1, 0.8))
+  fit <- pROC:::binormal_paired_fit(attr(s1, "roc"), attr(s2, "roc"), s1$binormal, s2$binormal, pROC:::roc_utils_pair(list(attr(s1, "roc"), attr(s2, "roc")), na.pass), p1, p2)
+  t <- roc.test(p1, p2, paired = TRUE)
+  expect_equal(unname(t$estimate), fit$auc)
+  expect_equal(t$statistic, c(Z = (fit$auc[1] - fit$auc[2]) / sqrt(sum(fit$vcov * c(1, -1, -1, 1)))))
+  expect_equal(cov(p1, p2, paired = TRUE), fit$vcov[1, 2])
+  expect_equal(unname(roc.test(list(p1, p2), paired = TRUE)$statistic), unname(t$statistic))
+})
+
+test_that("power.roc.test of binormal partial AUCs is the power of the ML test", {
+  skip_on_cran()
+  p1 <- auc(s.s100b, partial.auc = c(1, 0.8))
+  p2 <- auc(smooth(r.ndka), partial.auc = c(1, 0.8))
+  power <- function(z) pnorm(abs(z) - qnorm(0.975))
+  for (paired in c(TRUE, FALSE)) {
+    t <- roc.test(p1, p2, paired = paired)
+    expected <- power(t$statistic[[1]])
+    p <- power.roc.test(p1, p2, paired = paired)
+    expect_equal(p$power, expected)
+    expect_match(p$method, "Wald test")
+    expect_equal(as.numeric(c(p$auc1, p$auc2)), unname(t$estimate))
+    expect_equal(power.roc.test(p1, p2, paired = paired, method = "ml")$power, expected)
+    # the sample size for the power of this one
+    expect_equal(power.roc.test(p1, p2, paired = paired, power = expected)$ncases, 41)
+  }
+  p <- power.roc.test(p1)
+  expect_equal(p$power, power(roc.test(p1)$statistic[[1]]))
+  expect_match(p$method, "Wald test")
+  expect_equal(power.roc.test(p1, method = "ml")$power, p$power)
+})
+
+test_that("the ML method of undefined and null partial AUCs has no error", {
+  skip_on_cran()
+  # corrected partial AUCs below the diagonal
+  s1 <- smooth(roc(aSAH$outcome, aSAH$s100b, direction = ">", quiet = TRUE))
+  s2 <- smooth(roc(aSAH$outcome, aSAH$ndka, direction = ">", quiet = TRUE))
+  undefined <- lapply(list(s1, s2), function(s) {
+    expect_warning(pauc <- auc(s, partial.auc = c(1, 0.8), partial.auc.correct = TRUE), "Partial AUC correction not defined")
+    pauc
+  })
+  expect_true(all(is.na(unlist(undefined))))
+  for (scale in c("auc", "logit")) {
+    ci <- confint(undefined[[1]], scale = scale)
+    expect_true(is.na(ci$lower) && is.na(ci$upper))
+    expect_equal(confint(undefined[[1]], sides = "lower", scale = scale)$upper, 1)
+  }
+  for (paired in c(TRUE, FALSE)) {
+    for (t in list(roc.test(undefined[[1]], undefined[[2]], paired = paired), roc.test(undefined, paired = paired))) {
+      expect_true(all(is.na(c(t$statistic, t$p.value, t$estimate))))
+    }
+  }
+  # no area
+  null <- lapply(list(s.s100b, smooth(r.ndka)), auc, partial.auc = c(0.8, 0.8))
+  expect_equal(var(null[[1]]), 0)
+  expect_equal(unlist(confint(null[[1]], scale = "logit")[c("lower", "upper")]), c(lower = 0, upper = 0))
+  for (paired in c(TRUE, FALSE)) {
+    for (t in list(roc.test(null[[1]], null[[2]], paired = paired), roc.test(null, paired = paired))) {
+      expect_equal(t$p.value, 1)
+    }
+  }
 })

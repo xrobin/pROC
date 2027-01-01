@@ -718,6 +718,12 @@ roc_utils_max_partial_auc <- function(partial.auc, percent) {
   return(max)
 }
 
+# The correction of McClish DK (1989) of the partial AUC 'auc', as a fraction
+roc_utils_mcclish_correct <- function(auc, partial.auc) {
+  min <- roc_utils_min_partial_auc(partial.auc, FALSE)
+  (1 + (auc - min) / (roc_utils_max_partial_auc(partial.auc, FALSE) - min)) / 2
+}
+
 # Partial AUC window: which points of `x` lie in [partial.auc[2], partial.auc[1]].
 # `x` is the coordinate along the partial.auc focus (specificities, or
 # sensitivities if the focus is sensitivity). Exact comparison, no tolerance.
@@ -1578,10 +1584,11 @@ roc_utils_threshold_labels <- function(pattern, threshold, specificity, sensitiv
   sprintf(pattern, threshold, specificity, sensitivity)
 }
 
-# The ML method (var_roc_ml) applies to the full AUC ('auc', that of the
-# curve by default) of curves smoothed with method = "binormal" or "proper"
+# The ML method (var_roc_ml) applies to the full and partial AUC ('auc', that
+# of the curve by default) of curves smoothed with method = "binormal", and to
+# the full AUC of those smoothed with method = "proper"
 roc_utils_has_ml <- function(roc, auc = roc$auc) {
-  inherits(roc, "smooth.roc") && !isTRUE(has.partial.auc.basic.auc(auc)) && (!is.null(roc$binormal) || !is.null(roc$proper))
+  inherits(roc, "smooth.roc") && (!is.null(roc$binormal) || (!is.null(roc$proper) && !isTRUE(has.partial.auc.basic.auc(auc))))
 }
 
 # The error of DeLong's method for 'what' it does not support
@@ -1604,7 +1611,7 @@ roc_utils_no_obuchowski_smooth <- "Obuchowski method is not supported for smooth
 
 roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc, call = sys.call()) {
   if (!roc_utils_has_ml(roc, auc)) {
-    stop(simpleError("The ML method is only supported for the full AUC of curves smoothed with method=\"binormal\" or \"proper\". Use method=\"bootstrap\" instead.", call))
+    stop(simpleError("The ML method is only supported for curves smoothed with method=\"binormal\", and for the full AUC of curves smoothed with method=\"proper\". Use method=\"bootstrap\" instead.", call))
   }
 }
 
@@ -1639,51 +1646,58 @@ roc_utils_warn_scale_bootstrap <- function(method, scale.given, call) {
 }
 
 # CI of an AUC with standard error sd, as (lower, AUC, upper), on the
-# given scale ("auc" or "logit")
-roc_utils_auc_ci <- function(auc, sd, conf.level, scale, sides) {
+# given scale ("auc" or "logit"). 'range': the values the AUC can take
+# (roc_utils_auc_range).
+roc_utils_auc_ci <- function(auc, sd, conf.level, scale, sides, range = c(0, 1)) {
   if (scale == "logit") {
-    roc_utils_logit_ci(auc, sd, conf.level, sides)
+    roc_utils_logit_ci(auc, sd, conf.level, sides, range)
   } else {
-    roc_utils_normal_ci(auc, sd, conf.level, sides)
+    roc_utils_normal_ci(auc, sd, conf.level, sides, range)
   }
 }
 
 # The standard confidence interval of an AUC, AUC +- z SE (Efron &
 # Tibshirani 1993, p. 154, Eq. 12.5), as (lower, AUC, upper), bounded to
-# [0, 1]: the bounds can go beyond in rare cases. Exactly the DeLong CI of
-# pROC 1.19 and before. A one-sided interval extends to 0 or 1.
-roc_utils_normal_ci <- function(auc, sd, conf.level, sides) {
+# 'range': the bounds can go beyond in rare cases. Exactly the DeLong CI of
+# pROC 1.19 and before. A one-sided interval extends to the limit of 'range'.
+roc_utils_normal_ci <- function(auc, sd, conf.level, sides, range = c(0, 1)) {
   tail <- roc_utils_ci_tail(conf.level, sides)
   ci <- qnorm(c(tail, .5, 1 - tail), mean = auc, sd = sd)
   if (sides == "upper") {
-    ci[1] <- 0
+    ci[1] <- range[1]
   } else if (sides == "lower") {
-    ci[3] <- 1
+    ci[3] <- range[2]
   }
-  ci[ci > 1] <- 1
-  ci[ci < 0] <- 0
+  ci[ci > range[2]] <- range[2]
+  ci[ci < range[1]] <- range[1]
   ci
 }
 
 # CI of an AUC with standard error sd, as (lower, AUC, upper): a normal
 # interval on the logit scale, which stays within (0, 1) (Pepe 2003, p. 107).
-# A one-sided interval extends to 0 or 1.
-roc_utils_logit_ci <- function(auc, sd, conf.level, sides) {
-  if (is.na(sd)) {
-    # undefined variance (binormal_vcov): no bound, as roc_utils_normal_ci
-    return(c(if (sides == "upper") 0 else NA_real_, auc, if (sides == "lower") 1 else NA_real_))
+# For a partial AUC, that of its position in its 'range': the partial area
+# index, the area divided by its maximum (Zhou et al. 2011, p. 131,
+# Eqs. 4.67-4.69), whether the area is corrected (a linear function) or not.
+# A one-sided interval extends to the limit of 'range'.
+roc_utils_logit_ci <- function(auc, sd, conf.level, sides, range = c(0, 1)) {
+  if (is.na(sd) || is.na(auc)) {
+    # undefined variance (binormal_vcov) or corrected partial AUC: no bound,
+    # as roc_utils_normal_ci
+    return(c(if (sides == "upper") range[1] else NA_real_, auc, if (sides == "lower") range[2] else NA_real_))
   }
   # sd == 0 (AUC of 0 or 1, or all values tied): no interval; the logit interval would be NaN.
   # conf.level == 0: no two-sided interval either, and plogis(qlogis(auc)) can be 1 ulp off auc
   if (sd == 0 || (conf.level == 0 && sides == "two.sided")) {
     half <- 0
   } else {
-    half <- qnorm(1 - roc_utils_ci_tail(conf.level, sides)) * sd / (auc * (1 - auc))
+    width <- range[2] - range[1]
+    index <- (auc - range[1]) / width
+    half <- qnorm(1 - roc_utils_ci_tail(conf.level, sides)) * (sd / width) / (index * (1 - index))
   }
   c(
-    if (sides == "upper") 0 else if (half == 0) auc else plogis(qlogis(auc) - half),
+    if (sides == "upper") range[1] else if (half == 0) auc else range[1] + width * plogis(qlogis(index) - half),
     auc,
-    if (sides == "lower") 1 else if (half == 0) auc else plogis(qlogis(auc) + half)
+    if (sides == "lower") range[2] else if (half == 0) auc else range[1] + width * plogis(qlogis(index) + half)
   )
 }
 
@@ -1735,8 +1749,7 @@ roc_utils_auc_range <- function(auc) {
   partial.auc <- attr(auc, "partial.auc")
   range <- c(0, roc_utils_max_partial_auc(partial.auc, FALSE))
   if (isTRUE(attr(auc, "partial.auc.correct"))) {
-    min <- roc_utils_min_partial_auc(partial.auc, FALSE)
-    range <- (1 + (range - min) / (range[2] - min)) / 2 # McClish, as in auc()
+    range <- roc_utils_mcclish_correct(range, partial.auc)
   }
   range
 }
@@ -1833,12 +1846,10 @@ roc_utils_list_method <- function(x, method, methods) {
     if (x$paired) {
       roc_utils_stop_if_paired_proper(x$curves)
     }
-    if (partial) {
-      method <- "bootstrap"
-    } else if ("ml" %in% methods && all(x$has.ml) && (!x$paired || x$paired.ml)) {
+    if ("ml" %in% methods && all(x$has.ml) && (!x$paired || x$paired.ml)) {
       method <- "ml"
-    } else if (smoothed || !same.direction || weighted) {
-      # other smoothings, or other paired curves, different directions and observation weights: bootstrap
+    } else if (partial || smoothed || !same.direction || weighted) {
+      # other partial AUCs and smoothings, or other paired curves, different directions and observation weights: bootstrap
       method <- "bootstrap"
     } else {
       method <- "delong"
@@ -1923,10 +1934,12 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
   if (method == "ml") {
     if (x$paired) {
       # Two paired curves: the AUCs and the covariance matrix of their paired fit
-      fit <- binormal_paired_fit(x$rocs[[1]], x$rocs[[2]], x$curves[[1]]$binormal, x$curves[[2]]$binormal, x$pairing)
+      fit <- binormal_paired_fit(x$rocs[[1]], x$rocs[[2]], x$curves[[1]]$binormal, x$curves[[2]]$binormal, x$pairing, x$curves[[1]]$auc, x$curves[[2]]$auc)
       theta <- fit$auc * scale
       S <- fit$vcov * tcrossprod(scale)
-      W <- if (anyNA(S)) S else chol(S) # NA: an undefined variance (binormal_vcov)
+      # from the factor of the covariance matrix of the parameters: a partial
+      # AUC can have no variance. NA: an undefined variance (binormal_vcov)
+      W <- if (anyNA(S)) S else chol(fit$vcov.parameters) %*% fit$gradient %*% diag(scale)
     } else {
       # Unpaired curves are independent: only their variances
       theta <- vapply(x$curves, function(curve) as.numeric(curve$auc), numeric(1))

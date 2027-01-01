@@ -105,7 +105,7 @@ test_that("bootstrap cov works with smooth and !reuse.auc", {
   suppressWarnings(RNGkind(sample.kind = "Rejection"))
 
   set.seed(42) # For reproducible CI
-  expected_cov <- cov(roc1, roc2, boot.n = 100)
+  expected_cov <- cov(roc1, roc2, method = "bootstrap", boot.n = 100)
   expect_equal(expected_cov, 1.03464461926563e-05)
 
   # Now with reuse.auc
@@ -113,7 +113,7 @@ test_that("bootstrap cov works with smooth and !reuse.auc", {
   obtained_cov <- cov(smooth(r.wfns), smooth(r.s100b),
     reuse.auc = FALSE,
     partial.auc = c(0.9, 1), partial.auc.focus = "sensitivity",
-    boot.n = 100
+    method = "bootstrap", boot.n = 100
   )
   expect_equal(expected_cov, obtained_cov)
 })

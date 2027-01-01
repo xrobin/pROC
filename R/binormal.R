@@ -109,6 +109,55 @@ binormal_partial_auc <- function(a, b, partial.auc, focus) {
   binormal_area(a, b, qnorm(partial.auc, lower.tail = FALSE))
 }
 
+# The AUC of the binormal curve of parameters a and b with the specification
+# (partial AUC and correction) of 'auc', an auc object, or the full AUC if it
+# is NULL, as a fraction. An undefined (NA) AUC stays NA.
+binormal_auc <- function(a, b, auc = NULL) {
+  if (is.null(auc) || identical(attr(auc, "partial.auc"), FALSE)) {
+    return(pnorm(a / sqrt(1 + b^2)))
+  }
+  if (is.na(auc)) {
+    return(NA_real_)
+  }
+  auc <- binormal_auc_unpercent(auc)
+  partial.auc <- attr(auc, "partial.auc")
+  area <- binormal_partial_auc(a, b, partial.auc, attr(auc, "partial.auc.focus"))
+  if (isTRUE(attr(auc, "partial.auc.correct"))) roc_utils_mcclish_correct(area, partial.auc) else area
+}
+
+# The derivatives of binormal_auc() with respect to a and b:
+# - of the full AUC, and of the partial AUC between two FPF: f and g of
+#   Table I of Obuchowski NA, McClish DK (1997) Stat Med 16:1529-1542,
+#   p. 1531, whose A and B are a and b;
+# - of the partial AUC between two TPF: as this area is that between two FPF
+#   with A = a / b and B = 1 / b (binormal_partial_auc), by the chain rule
+#   f / b and -(a f + g) / b^2. Between TPF_o and 1, they are (1 - TPF_o)
+#   times Eqs. 7a-7c of Jiang Y, Metz CE, Nishikawa RM (1996) Radiology
+#   201:745-750, pp. 746-747, whose area is divided by 1 - TPF_o;
+# - of a corrected partial AUC: these, times the slope of the correction.
+binormal_auc_gradient <- function(a, b, auc = NULL) {
+  if (is.null(auc) || identical(attr(auc, "partial.auc"), FALSE)) {
+    return(c(f.full(a, b), g.full(a, b)))
+  }
+  auc <- binormal_auc_unpercent(auc)
+  # the bounds, decreasing, give increasing FPF (or 1 - TPF)
+  bounds <- 1 - attr(auc, "partial.auc")
+  gradient <- if (attr(auc, "partial.auc.focus") == "sensitivity") {
+    f <- f.partial(a / b, 1 / b, bounds[2], bounds[1])
+    g <- g.partial(a / b, 1 / b, bounds[2], bounds[1])
+    c(f / b, -(a * f + g) / b^2)
+  } else {
+    c(f.partial(a, b, bounds[2], bounds[1]), g.partial(a, b, bounds[2], bounds[1]))
+  }
+  gradient * mcclish_slope(auc)
+}
+
+# The AUC 'auc' and its specification in fraction, without its curve
+binormal_auc_unpercent <- function(auc) {
+  attr(auc, "roc") <- NULL
+  roc_utils_unpercent(auc)
+}
+
 # Probabilities of the categories between the cut-points z (D&A Eqs. 1-2):
 # F(Z_j) - F(Z_j-1) for the controls, F(b Z_j - a) - F(b Z_j-1 - a) for
 # the cases, with Z_0 = -Inf and Z_I = Inf
@@ -693,16 +742,20 @@ binormal_paired_observations <- function(roc1, roc2, pairing) {
 # from the product-moment correlations of the paired controls and cases.
 # Returns the estimates a, b and rho (of the controls and of the cases),
 # the covariance matrix vcov.parameters of (a1, b1, a2, b2), from the
-# inverse of the expected information, the AUCs (binormal_var_auc) and their
-# covariance matrix by the delta method (MHR p. 120), as fractions, and the
-# numbers n of controls and cases in either curve.
+# inverse of the expected information, the AUCs (binormal_auc), their
+# 'gradient' (binormal_auc_gradient, a column per curve) and their covariance
+# matrix by the delta method (MHR p. 120; Jiang et al., 1996, Eq. 10 p. 747
+# for partial AUCs), as fractions, and the numbers n of controls and cases in
+# either curve.
 # pairing: the positions of the observations of each patient in the curves
 # (roc_utils_pair).
+# auc1, auc2: auc objects with the specifications of the AUCs of each curve
+# (NULL: the full AUC).
 # Where the variance of fit1 or fit2 is undefined (binormal_vcov), the pair
 # is not fitted: a, b and the AUCs are those of fit1 and fit2, and the
 # covariance matrices are NA.
 # warn: FALSE to fit again what a caller already fitted, and warned about.
-binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
+binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, auc1 = NULL, auc2 = NULL, warn = TRUE) {
   observations <- binormal_paired_observations(roc1, roc2, pairing)
   category1 <- observations$roc1$category
   category2 <- observations$roc2$category
@@ -776,23 +829,23 @@ binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
   if (warn && ((max(rho) > 0.9 && n <= 50) || (max(rho) > 0.85 && n <= 40))) {
     warning("The ML method can be misleading with highly correlated ROC curves and few controls or cases.", call. = FALSE)
   }
+  gradient <- cbind(
+    c(binormal_auc_gradient(a[1], b[1], auc1), 0, 0),
+    c(0, 0, binormal_auc_gradient(a[2], b[2], auc2))
+  )
   if (undefined) {
     vcov.parameters <- matrix(NA_real_, 4, 4)
-    vcov.auc <- matrix(NA_real_, 2, 2)
   } else {
     # of the parameters that are estimated: the information of a
     # correlation at its bound can be numerically 0, and the full matrix
     # singular (not from a source: CORROC2 inverts the full matrix)
     free <- setdiff(seq_along(fit$theta), bound)
     vcov.parameters <- solve(binormal_paired_derivatives(fit$theta, data)$info[free, free])[1:4, 1:4]
-    gradient <- cbind(
-      c(f.full(a[1], b[1]), g.full(a[1], b[1]), 0, 0),
-      c(0, 0, f.full(a[2], b[2]), g.full(a[2], b[2]))
-    )
-    vcov.auc <- crossprod(gradient, vcov.parameters %*% gradient)
   }
   list(
-    a = a, b = b, rho = rho, auc = pnorm(a / sqrt(1 + b^2)), vcov = vcov.auc,
+    a = a, b = b, rho = rho,
+    auc = c(binormal_auc(a[1], b[1], auc1), binormal_auc(a[2], b[2], auc2)),
+    gradient = gradient, vcov = crossprod(gradient, vcov.parameters %*% gradient),
     vcov.parameters = vcov.parameters, logLik = fit$logLik,
     n = c(
       controls = sum(data$controls, data$unpaired[[1]]$controls, data$unpaired[[2]]$controls),
@@ -1351,23 +1404,23 @@ proper_binormal_interval <- function(da, c) {
   c(max(range[1], -far), min(range[2], far))
 }
 
-# Variance of the AUC of a curve that roc_utils_has_ml(), as a fraction
+# Variance of the AUC in $auc of a curve that roc_utils_has_ml(), as a fraction
 var_roc_ml <- function(smooth.roc) {
   if (!is.null(smooth.roc$binormal)) {
-    binormal_var_auc(smooth.roc$binormal)
+    binormal_var_auc(smooth.roc$binormal, smooth.roc$auc)
   } else {
     proper_binormal_var_auc(smooth.roc$proper)
   }
 }
 
-# Variance of the AUC of the binormal fit by the delta method, O&M Eq. 6
-# (Obuchowski NA, McClish DK (1997) Stat Med 16:1529-1542, p. 1531):
+# Variance of the AUC of the binormal fit, with the specification of 'auc',
+# by the delta method, O&M Eq. 6 (Obuchowski NA, McClish DK (1997) Stat Med
+# 16:1529-1542, p. 1531) and Jiang et al. (1996), Eq. 6 (p. 746):
 # var = f^2 var(a) + g^2 var(b) + 2 f g cov(a, b), with f and g the
-# derivatives of the AUC with respect to a and b (O&M Table I, f.full and
-# g.full; their A and B are a and b), and the variance-covariance matrix of
-# a and b (binormal_vcov).
-binormal_var_auc <- function(fit) {
-  fg <- c(f.full(fit$a, fit$b), g.full(fit$a, fit$b))
+# derivatives of the AUC with respect to a and b (binormal_auc_gradient), and
+# the variance-covariance matrix of a and b (binormal_vcov).
+binormal_var_auc <- function(fit, auc) {
+  fg <- binormal_auc_gradient(fit$a, fit$b, auc)
   sum(fg * (binormal_vcov(fit) %*% fg))
 }
 

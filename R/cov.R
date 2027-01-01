@@ -152,10 +152,10 @@ cov.roc <- function(roc1, roc2,
 
   if (!method.given) {
     roc_utils_stop_if_paired_proper(list(input1, input2))
-    if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
-      method <- "bootstrap"
-    } else if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && roc_utils_has_binormal_fits(input1, input2)) {
+    if (roc_utils_has_ml(input1, roc1$auc) && roc_utils_has_ml(input2, roc2$auc) && roc_utils_has_binormal_fits(input1, input2)) {
       method <- "ml"
+    } else if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
+      method <- "bootstrap"
     } else if (smooth1 || smooth2) {
       method <- "bootstrap"
     } else if (roc1$direction != roc2$direction) {
@@ -220,8 +220,9 @@ cov.roc <- function(roc1, roc2,
     cov <- cov_roc_obuchowski(roc_utils_unpercent(roc1), roc_utils_unpercent(roc2)) / length(roc1$cases) * scale
   } else if (method == "ml") {
     # the fit to all the observations of the curves, paired or not
-    cov <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal,
-      attr(rocs.are.paired, "pairing")
+    cov <- binormal_paired_fit(
+      attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal,
+      attr(rocs.are.paired, "pairing"), roc1$auc, roc2$auc
     )$vcov[1, 2] * scale
   } else { # method == "bootstrap"
     cov <- bootstrap.cov(roc1, roc2, attr(rocs.are.paired, "pairing"), boot.n, boot.stratified, boot.return, smoothing.args,

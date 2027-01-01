@@ -496,9 +496,9 @@ test_that("roc.test keeps the partial AUC of auc objects of smoothed curves", {
   s1 <- smooth(roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, partial.auc = c(1, .8)))
   s2 <- smooth(roc(aSAH$outcome, aSAH$ndka, quiet = TRUE, partial.auc = c(1, .8)))
   set.seed(42)
-  t.auc <- roc.test(a1, a2, boot.n = 10)
+  t.auc <- roc.test(a1, a2, method = "bootstrap", boot.n = 10)
   set.seed(42)
-  t.smooth <- roc.test(s1, s2, boot.n = 10)
+  t.smooth <- roc.test(s1, s2, method = "bootstrap", boot.n = 10)
   expect_equal(unname(t.auc$estimate), c(as.numeric(a1), as.numeric(a2)))
   expect_equal(t.auc$estimate, t.smooth$estimate)
   expect_equal(t.auc$statistic, t.smooth$statistic)
@@ -620,11 +620,9 @@ test_that("roc.test of one binormal curve is a Wald test with the ML variance", 
   listed <- roc.test(list(s, smooth(r.s100b)), contrast = c(1, 0), paired = FALSE)
   expect_equal(ht$conf.int, listed$conf.int)
   expect_equal(roc.test(smooth(r.ndka.percent))$statistic, ht$statistic)
-  # Only for the full AUC of curves with a maximum-likelihood fit
+  # Only for curves with a maximum-likelihood fit
   expect_error(roc.test(r.ndka, method = "ml"), "The ML method is only supported")
   expect_error(roc.test(smooth(r.ndka, method = "density"), method = "ml"), "The ML method is only supported")
-  expect_error(roc.test(auc(s, partial.auc = c(1, 0.9)), method = "ml"), "The ML method is only supported")
-  expect_identical(roc.test(auc(s, partial.auc = c(1, 0.9)), boot.n = 10)$method, "Bootstrap test for one ROC curve")
 
   skip_if_not_installed("mvtnorm")
   proper <- proper.ndka
@@ -825,15 +823,15 @@ test_that("roc.test works on curves smoothed in roc() with a partial AUC", {
   s1 <- smooth(roc(aSAH$outcome, aSAH$s100b, partial.auc = c(1, .8), partial.auc.focus = "se", partial.auc.correct = TRUE, quiet = TRUE))
   s2 <- smooth(roc(aSAH$outcome, aSAH$ndka, partial.auc = c(1, .8), partial.auc.focus = "se", partial.auc.correct = TRUE, quiet = TRUE))
   set.seed(42)
-  expected <- roc.test(s1, s2, boot.n = 10)
+  expected <- roc.test(s1, s2, method = "bootstrap", boot.n = 10)
   set.seed(42)
-  t.roc <- roc.test(r1, r2, boot.n = 10)
+  t.roc <- roc.test(r1, r2, method = "bootstrap", boot.n = 10)
   set.seed(42)
-  t.mixed <- expect_warning(roc.test(r1, s2, boot.n = 10), NA)
+  t.mixed <- expect_warning(roc.test(r1, s2, method = "bootstrap", boot.n = 10), NA)
   set.seed(42)
-  t.default <- roc.test(aSAH$outcome, aSAH$s100b, aSAH$ndka, smooth = TRUE, partial.auc = c(1, .8), partial.auc.focus = "se", partial.auc.correct = TRUE, boot.n = 10, quiet = TRUE)
+  t.default <- roc.test(aSAH$outcome, aSAH$s100b, aSAH$ndka, smooth = TRUE, partial.auc = c(1, .8), partial.auc.focus = "se", partial.auc.correct = TRUE, method = "bootstrap", boot.n = 10, quiet = TRUE)
   set.seed(42)
-  t.formula <- roc.test(outcome ~ s100b + ndka, data = aSAH, smooth = TRUE, partial.auc = c(1, .8), partial.auc.focus = "se", partial.auc.correct = TRUE, boot.n = 10, quiet = TRUE)
+  t.formula <- roc.test(outcome ~ s100b + ndka, data = aSAH, smooth = TRUE, partial.auc = c(1, .8), partial.auc.focus = "se", partial.auc.correct = TRUE, method = "bootstrap", boot.n = 10, quiet = TRUE)
   expect_equal(unname(expected$estimate), c(as.numeric(r1$auc), as.numeric(r2$auc)))
   for (t in list(t.roc, t.mixed, t.default, t.formula)) {
     expect_equal(unname(t$estimate), unname(expected$estimate))
@@ -1542,7 +1540,7 @@ test_that("roc.test with a list of unpaired binormal curves uses the ml method",
   # Percent
   percent <- lapply(list(r.s100b.percent, roc(aSAH$outcome[-1], aSAH$ndka[-1], percent = TRUE, quiet = TRUE)), smooth)
   expect_equal(unname(roc.test(percent, paired = FALSE, method = "ml")[fields]), unname(roc.test(percent[[1]], percent[[2]], paired = FALSE, method = "ml")[fields]))
-  # Not for paired curves, other curves, partial AUCs or cov
+  # Not for more than two paired curves or other curves
   paired <- list(smooth(r.s100b), smooth(r.ndka), smooth(r.wfns.num))
   expect_identical(roc.test(paired, paired = TRUE, boot.n = 10, progress = FALSE)$method, "Bootstrap test for 3 correlated ROC curves")
   expect_error(roc.test(paired, paired = TRUE, method = "ml"), "not supported for more than two paired ROC curves")
@@ -1551,9 +1549,6 @@ test_that("roc.test with a list of unpaired binormal curves uses the ml method",
   expect_warning(ht <- roc.test(mixed, paired = FALSE, boot.n = 10, progress = FALSE), "Different smoothing parameters")
   expect_identical(ht$method, "Bootstrap test for 3 ROC curves")
   expect_error(roc.test(mixed, paired = FALSE, method = "ml"), "ML method is only supported")
-  partial <- lapply(list(smooth(r.s100b), smooth(u.ndka)), auc, partial.auc = c(1, 0.9))
-  expect_identical(roc.test(partial, paired = FALSE, boot.n = 10, progress = FALSE)$method, "Bootstrap test for 2 ROC curves")
-  expect_error(roc.test(partial, paired = FALSE, method = "ml"), "ML method is only supported")
   unpaired <- list(smooth(r.s100b), smooth(u.ndka))
   expect_equal(cov(unpaired, paired = FALSE, method = "ml"), diag(vapply(unpaired, var, numeric(1), method = "ml")))
   expect_identical(cov(unpaired, paired = FALSE), cov(unpaired, paired = FALSE, method = "ml"))
@@ -1587,9 +1582,9 @@ test_that("roc.test and cov pair smoothed curves with a corrected partial AUC wi
   s2$auc <- pa(s2)
   # the bootstrap uses all the observations
   expected <- c(s1$auc, s2$auc)
-  expect_no_warning(res <- roc.test(s1, s2, boot.n = 2, progress = "none", paired = TRUE))
+  expect_no_warning(res <- roc.test(s1, s2, method = "bootstrap", boot.n = 2, progress = "none", paired = TRUE))
   expect_equal(unname(res$estimate), as.numeric(expected))
-  expect_no_warning(cov(s1, s2, boot.n = 2, progress = "none", paired = TRUE))
+  expect_no_warning(cov(s1, s2, method = "bootstrap", boot.n = 2, progress = "none", paired = TRUE))
 })
 
 test_that("an invalid 'paired' stops in every two-curve function", {

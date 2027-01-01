@@ -97,14 +97,15 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   section below).
 
   The default is to use \dQuote{delong} method except for with
-  partial AUC, smoothed curves and curves with observation weights. The full AUC
-  of curves smoothed with \code{method="binormal"} or \code{"proper"}
-  uses \dQuote{ml}; partial AUC, other smoothed curves and curves with
+  partial AUC, smoothed curves and curves with observation weights. The full
+  and partial AUC of curves smoothed with \code{method="binormal"}, and the
+  full AUC of those smoothed with \code{method="proper"}, use \dQuote{ml};
+  other partial AUC, other smoothed curves and curves with
   observation weights use \dQuote{bootstrap}.
   Using \dQuote{delong} or \dQuote{unbiased} for partial AUC, smoothed
   ROCs or curves with observation weights is not supported, nor
-  \dQuote{ml} for anything else than the full AUC of binormal and proper
-  smoothed curves.
+  \dQuote{ml} for anything else than the AUC of binormal smoothed curves and
+  the full AUC of proper smoothed curves.
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.
@@ -198,8 +199,10 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   its maximum (Dorfman and Alf, 1969, p. 490):
   \itemize{
     \item for \code{method="binormal"}, with Equation 6 of Obuchowski and
-    McClish (1997, p. 1531) and the derivatives of the AUC with respect to
-    \eqn{a} and \eqn{b} in their Table I. When the log-likelihood is
+    McClish (1997, p. 1531) and the derivatives of the full or partial AUC
+    with respect to \eqn{a} and \eqn{b} in their Table I, or those of
+    Jiang \emph{et al.} (1996, Eqs. 6--7c, pp. 746--747) for a partial AUC
+    with \code{partial.auc.focus="sensitivity"}. When the log-likelihood is
     nearly flat in one direction (the smallest eigenvalue of the inverse
     of the variance-covariance matrix of \eqn{a} and \eqn{b} is not more
     than \eqn{10^{-6}}{1e-6} times the other one), the variance is
@@ -267,8 +270,8 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   partial AUC, or the ROC curve is smoothed, an error is issued. The same
   applies to \code{method="obuchowski"} with a smoothed curve or with
   \code{partial.auc.focus="sensitivity"}, and to \code{method="ml"}
-  with a partial AUC or a curve that was not smoothed with
-  \code{method="binormal"} or \code{"proper"}, and to
+  with a curve that was not smoothed with \code{method="binormal"} or
+  \code{"proper"} or with a partial AUC of the latter, and to
   \code{method="hanley.mcneil"} and \code{"hanley.mcneil.exp"} with a
   partial AUC, a smoothed curve or observation weights.
 }
@@ -295,6 +298,11 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   operating characteristic curves: An update''. \emph{Academic
   Radiology} \bold{4}, 49--58. DOI:
   \doi{10.1016/S1076-6332(97)80161-4}.
+
+  Yulei Jiang, Charles E. Metz and Robert M. Nishikawa (1996) ``A receiver
+  operating characteristic partial area index for highly sensitive
+  diagnostic tests''. \emph{Radiology} \bold{201}, 745--750. DOI:
+  \doi{10.1148/radiology.201.3.8939225}.
 
   Nancy A. Obuchowski and Donna K. McClish (1997) ``Sample size
   determination for diagnostic accuracy studies involving binormal ROC

@@ -251,11 +251,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 
   If \code{method} is not provided, it is the first that applies of:
   \enumerate{
-    \item \dQuote{bootstrap} for a partial AUC;
     \item \dQuote{ml} for unpaired curves all smoothed with
-    \code{method="binormal"} or \code{"proper"}, a single such
+    \code{method="binormal"} or \code{"proper"} (the latter with a full
+    AUC), a single such
     curve, or two paired curves smoothed with \code{method="binormal"};
-    \item \dQuote{bootstrap} for other smoothed curves, for curves with
+    \item \dQuote{bootstrap} for other partial AUCs and smoothed curves, for curves with
     observation weights and for curves with different \code{direction};
     \item \dQuote{delong}.
   }
@@ -272,8 +272,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \dQuote{delong}, \dQuote{unbiased} and \dQuote{venkatraman} do not
   support partial AUCs, smoothed curves nor observation weights,
   \dQuote{unbiased} does not support partially paired curves (but by
-  default compares the patients in every curve), and \dQuote{ml} only supports the full AUC of
-  binormal or proper smoothed curves if they are unpaired, and of two
+  default compares the patients in every curve), and \dQuote{ml} only supports the AUC of
+  binormal and the full AUC of proper smoothed curves if they are unpaired, and the AUC of two
   binormal smoothed curves if they are paired; at a given
   \code{sensitivity} or \code{specificity}, it only supports two such
   curves. \dQuote{metz.kronman} only
@@ -537,7 +537,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     Z=(\theta^r - \theta^s) / sqrt(V^r + V^s - 2 C^rs)
   }
   is compared to the normal distribution (Metz \emph{et al.}, 1998,
-  p. 120, with the opposite sign). The AUCs, their variances and their covariance
+  p. 120, with the opposite sign; Jiang \emph{et al.}, 1996, Eqs. 8--10,
+  p. 747, for partial AUCs). The AUCs, their variances and their covariance
   \eqn{C^{rs}}{C^rs} (see \code{\link[=cov.roc]{cov}}) are those of this
   fit: the AUCs tested and returned as \code{estimate} differ slightly
   from those of the two curves, which are fitted separately. If the
@@ -780,6 +781,11 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   areas under receiver operating characteristic curves derived from the
   same cases''. \emph{Radiology} \bold{148}, 839--843. DOI:
   \doi{10.1148/radiology.148.3.6878708}.
+
+  Yulei Jiang, Charles E. Metz and Robert M. Nishikawa (1996) ``A receiver
+  operating characteristic partial area index for highly sensitive
+  diagnostic tests''. \emph{Radiology} \bold{201}, 745--750. DOI:
+  \doi{10.1148/radiology.201.3.8939225}.
 
   Jens Keilwagen, Ivo Grosse and Jan Grau (2014) ``Area under
   Precision-Recall Curves for Weighted and Unweighted Data''.

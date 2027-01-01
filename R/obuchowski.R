@@ -106,17 +106,17 @@ var_roc_obuchowski <- function(roc, kappa = length(roc$controls) / length(roc$ca
   } else {
     va <- var_params_obuchowski(A, B, kappa)
   }
-  return(va * mcclish_slope_obuchowski(roc)^2)
+  return(va * mcclish_slope(roc$auc)^2)
 }
 
-# Slope of the McClish (1989) correction of the partial AUC of a 'roc' object
-# in fraction: (1 + (auc - min) / (max - min)) / 2 has slope 1 / (2 * (max - min)).
+# Slope of the McClish (1989) correction of the partial AUC 'auc', in
+# fraction: (1 + (auc - min) / (max - min)) / 2 has slope 1 / (2 * (max - min)).
 # 1 when the AUC is not corrected.
-mcclish_slope_obuchowski <- function(roc) {
-  if (!isTRUE(attr(roc$auc, "partial.auc.correct"))) {
+mcclish_slope <- function(auc) {
+  if (!isTRUE(attr(auc, "partial.auc.correct"))) {
     return(1)
   }
-  partial.auc <- attr(roc$auc, "partial.auc")
+  partial.auc <- attr(auc, "partial.auc")
   1 / (2 * (roc_utils_max_partial_auc(partial.auc, FALSE) - roc_utils_min_partial_auc(partial.auc, FALSE)))
 }
 
@@ -156,7 +156,7 @@ cov_roc_obuchowski <- function(roc1, roc2, kappa = length(roc1$controls) / lengt
   } else {
     co <- cov_params_obuchowski(A1, B1, A2, B2, rn, ra, kappa)
   }
-  return(co * mcclish_slope_obuchowski(roc1) * mcclish_slope_obuchowski(roc2))
+  return(co * mcclish_slope(roc1$auc) * mcclish_slope(roc2$auc))
 }
 
 # Covariance under the null hypothesis

@@ -149,8 +149,8 @@ cov(...)
 
   The default is to use \dQuote{delong} method except with
   partial AUC, smoothed curves and curves with observation weights where
-  \dQuote{bootstrap} is employed, and with the full AUC of two curves
-  smoothed with \code{method="binormal"} where \dQuote{ml} is employed.
+  \dQuote{bootstrap} is employed, and with the full or partial AUC of two
+  curves smoothed with \code{method="binormal"} where \dQuote{ml} is employed.
   Using \dQuote{delong} or \dQuote{unbiased} for partial AUC and smoothed
   ROCs is not supported, and \dQuote{ml} only supports the latter case. For a list of
   unpaired curves, \dQuote{ml} is available and selected as in
@@ -214,7 +214,8 @@ cov(...)
   \emph{et al.} (1998) is fitted to the two predictors together, as
   described in \code{\link{roc.test}}. The covariance of the two AUCs
   is computed by the delta method from the inverse of the expected
-  information of this fit (Metz \emph{et al.}, 1998, p. 120).
+  information of this fit (Metz \emph{et al.}, 1998, p. 120; Jiang
+  \emph{et al.}, 1996, Eq. 10, p. 747, for partial AUCs).
 }
 
 \section{Binormality assumption}{
@@ -315,6 +316,11 @@ cov(...)
   operating characteristic curves: An update''. \emph{Academic
   Radiology} \bold{4}, 49--58. DOI:
   \doi{10.1016/S1076-6332(97)80161-4}.
+
+  Yulei Jiang, Charles E. Metz and Robert M. Nishikawa (1996) ``A receiver
+  operating characteristic partial area index for highly sensitive
+  diagnostic tests''. \emph{Radiology} \bold{201}, 745--750. DOI:
+  \doi{10.1148/radiology.201.3.8939225}.
 
   Charles E. Metz, Benjamin A. Herman and Cheryl A. Roe (1998)
   ``Statistical comparison of two ROC-curve estimates obtained from

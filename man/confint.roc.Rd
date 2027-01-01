@@ -238,14 +238,16 @@
 
 \section{Areas under the ROC curve}{
   The default \code{method} is \dQuote{delong}, except for partial AUCs,
-  smoothed curves and curves with observation weights. The full AUC of
-  curves smoothed with \code{method="binormal"} or \code{"proper"} uses
-  \dQuote{ml}; partial AUCs, other smoothed curves and curves with
+  smoothed curves and curves with observation weights. The full and
+  partial AUC of curves smoothed with \code{method="binormal"}, and the
+  full AUC of those smoothed with \code{method="proper"}, use
+  \dQuote{ml}; other partial AUCs, other smoothed curves and curves with
   observation weights use \dQuote{bootstrap}. \dQuote{delong} and
   \dQuote{unbiased} are errors with a partial AUC or observation weights;
   with smoothed curves, \dQuote{delong} bootstraps instead, with a
   warning, and \dQuote{unbiased} is an error. \dQuote{ml} is an error for
-  anything else than the full AUC of binormal and proper smoothed curves.
+  anything else than the AUC of binormal smoothed curves and the full AUC
+  of proper smoothed curves.
   \dQuote{hanley.mcneil} and \dQuote{hanley.mcneil.exp} are an error for
   anything else than the full AUC of curves that are not smoothed and have
   no observation weights.
@@ -262,10 +264,13 @@
     \item{\code{scale="auc"}}{the standard interval
       \eqn{AUC \pm z \sqrt{V}}{AUC +/- z sqrt(V)} (Efron and Tibshirani,
       1993, p. 154, Eq. 12.5; Hanley and McNeil, 1982, p. 34), with \code{\link{qnorm}}. Its bounds can
-      go beyond 0 or 1, and are then truncated.}
+      go beyond 0 or 1, or beyond the minimum or maximum of a partial AUC,
+      and are then truncated.}
     \item{\code{scale="logit"}}{a normal interval on the logit scale,
       back-transformed to the AUC scale (Pepe, 2003, p. 107). It is
-      asymmetric and stays within (0, 1).}
+      asymmetric and stays within (0, 1). For a partial AUC, it is that of
+      the partial AUC divided by its maximum (Zhou \emph{et al.}, 2011,
+      p. 131, Eqs. 4.67--4.69).}
   }
 
   With \code{method="bootstrap"}, the AUC is computed on \code{boot.n}
@@ -618,6 +623,10 @@
   (2011) ``pROC: an open-source package for R and S+ to analyze and
   compare ROC curves''. \emph{BMC Bioinformatics} \bold{12}, 77.
   DOI: \doi{10.1186/1471-2105-12-77}.
+
+  Xiao-Hua Zhou, Nancy A. Obuchowski and Donna K. McClish (2011)
+  \emph{Statistical Methods in Diagnostic Medicine}, 2nd edition. Wiley,
+  Hoboken. DOI: \doi{10.1002/9780470906514}.
 }
 
 \seealso{

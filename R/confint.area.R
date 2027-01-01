@@ -51,7 +51,7 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
       }
     }
     if (method == "ml") {
-      ci <- roc_utils_auc_ci(as.numeric(area) / ifelse(percent, 100, 1), sqrt(var_roc_ml(curve)), conf.level, scale, sides)
+      ci <- roc_utils_auc_ci(as.numeric(area) / ifelse(percent, 100, 1), sqrt(var_roc_ml(curve)), conf.level, scale, sides, roc_utils_auc_range(curve$auc))
     } else {
       # The empirical curve, resampled and smoothed again
       roc <- attr(curve, "roc")

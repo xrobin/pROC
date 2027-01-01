@@ -149,7 +149,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     }
     kappa <- ncontrols / ncases
   }
-  # Let cov and var choose the method if missing (ie bootstrap for partial AUC)
+  # Let cov and var choose the method if missing
   if (missing(method) || is.null(method)) {
     method <- NULL
   } else {
@@ -1128,7 +1128,7 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, pairing, ..
     # roc.test compares the AUCs of the paired fit to all the observations,
     # with the covariance matrix that cov12 comes from: cov fitted the same
     # observations, and warned
-    fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing, warn = FALSE)
+    fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing, roc1$auc, roc2$auc, warn = FALSE)
     auc <- fit$auc
     # n * var is that of a study with the same proportions of paired and
     # unpaired controls and cases: the expected information is a sum of

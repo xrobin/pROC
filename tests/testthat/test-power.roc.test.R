@@ -875,12 +875,11 @@ test_that("power.roc.test refuses the methods that var and cov refuse for smooth
       "Different smoothing parameters"
     )
   }
-  # ML is for the full AUC of binormal and proper smoothed curves
+  # ML is for binormal and proper smoothed curves
   msg <- "The ML method is only supported"
   expect_error(power.roc.test(r.s100b, method = "ml"), msg, fixed = TRUE)
   expect_error(power.roc.test(r.s100b, r.ndka, method = "ml", paired = TRUE), msg, fixed = TRUE)
   expect_error(power.roc.test(smooth(r.s100b, method = "density"), method = "ml"), msg, fixed = TRUE)
-  expect_error(power.roc.test(auc(s1, partial.auc = c(1, 0.8)), method = "ml"), msg, fixed = TRUE)
   # Corrected partial AUCs, as with empirical curves
   corrected <- auc(s1, partial.auc = c(1, 0.8), partial.auc.correct = TRUE)
   expect_error(power.roc.test(corrected), "Cannot compute power with corrected partial AUCs", fixed = TRUE)
