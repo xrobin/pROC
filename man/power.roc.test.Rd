@@ -403,6 +403,9 @@ alternative = c("two.sided", "one.sided"), ...)
       independent tests, a conservative choice when it is unknown (p.
       210).}
   }
+  These are the tests of \code{\link{prop.test}} (one test against
+  \code{mu}, and two unpaired tests) and of \code{\link{mcnemar.test}}
+  (two paired tests), both with \code{correct=FALSE}.
   \code{alternative="equivalence"} is not available, nor \code{mu} for
   two tests.
 
