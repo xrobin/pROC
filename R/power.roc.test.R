@@ -72,17 +72,17 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   if (!is.null(kappa) && (!roc_utils_is_single_number(kappa) || kappa < 0)) {
     stop("'kappa' must be a single positive number")
   }
-  if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases <= 0)) {
-    stop("'ncases' must be a single positive number")
-  }
-  if (!is.null(ncontrols) && (!roc_utils_is_single_number(ncontrols) || ncontrols <= 0)) {
-    stop("'ncontrols' must be a single positive number")
-  }
   alternative <- match.arg(alternative)
   if (is.null(thresholds)) {
     given <- c(rate = !missing(rate), width = !missing(width), prevalence = !is.null(prevalence))
     if (any(given)) {
       stop(sprintf("%s can only be given with 'thresholds'.", paste0("'", names(given)[given], "'", collapse = ", ")))
+    }
+    if (!is.null(ncases) && (!roc_utils_is_single_number(ncases) || ncases <= 0)) {
+      stop("'ncases' must be a single positive number")
+    }
+    if (!is.null(ncontrols) && (!roc_utils_is_single_number(ncontrols) || ncontrols <= 0)) {
+      stop("'ncontrols' must be a single positive number")
     }
   } else {
     # The sensitivities or specificities at fixed thresholds
@@ -127,12 +127,6 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     # Without planned numbers, those of the curves, or the sample size for
     # a given 'width', or 'power' and 'sig.level'
     if (is.null(n) && (if (ci) is.null(width) else is.null(power) || is.null(sig.level))) {
-      if (is.null(rates$n)) {
-        stop(sprintf(
-          "The ROC curves have different numbers of %s: '%s' must give the number for each test.",
-          if (rate == "sensitivity") "cases" else "controls", if (rate == "sensitivity") "ncases" else "ncontrols"
-        ))
-      }
       n <- rates$n
     }
     # 'mu' and 'width' are on the scale of roc1
@@ -396,11 +390,8 @@ power.roc.test.numeric <- function(auc1 = NULL, auc2 = NULL, ncontrols = NULL, n
     if (!is.null(sig.level) && (!roc_utils_is_single_number(sig.level) || sig.level < 0 || sig.level > 1)) {
       stop("'sig.level' must be a single number ranging from 0 to 1")
     }
-    n <- if (rate == "sensitivity") ncases else ncontrols
-    if (!is.null(n) && (!roc_utils_is_single_number(n) || n <= 0)) {
-      stop(sprintf("'%s' must be a single positive number", if (rate == "sensitivity") "ncases" else "ncontrols"))
-    }
-    result <- power_roc_test_rates(rate, unlist(rates, use.names = FALSE), n, sig.level, power, match.arg(alternative),
+    result <- power_roc_test_rates(rate, unlist(rates, use.names = FALSE), if (rate == "sensitivity") ncases else ncontrols,
+      sig.level, power, match.arg(alternative),
       mu = mu, disagreement = disagreement, width = width, ci = !missing(width), prevalence = prevalence
     )
     return(result)
@@ -609,7 +600,10 @@ power_roc_test_warn_ignored <- function(...) {
 #   formula T1 of Obuchowski (1998, pp. 373 and 377);
 # - two unpaired rates, with n for each test: v0 = 2 m (1 - m) with m their
 #   mean, and va = rate1 (1 - rate1) + rate2 (1 - rate2) (Obuchowski, 1998,
-#   Eq. 4.2, p. 378: the sample size without continuity correction);
+#   Eq. 4.2, p. 378: the sample size without continuity correction). With
+#   the numbers n1 and n2 of the two tests in n (one of them NA to compute
+#   it), n of the formula is such that n2 = n n1 / (2 n1 - n) (Eq. 4.3,
+#   p. 378), i.e. n = 2 n1 n2 / (n1 + n2);
 # - two paired rates, with the probability 'disagreement' (psi) that the
 #   two tests disagree: v0 = psi and va = psi - delta^2, for McNemar's test
 #   (Connor, 1987, Eqs. 2 and 3, p. 208). psi ranges from |delta| to
@@ -631,6 +625,20 @@ power_roc_test_rates <- function(rate, rates, n, sig.level, power, alternative,
   }
   if (!two && !is.null(disagreement)) {
     stop(sprintf("'disagreement' needs two %s.", plural), call. = FALSE)
+  }
+  unpaired <- two && is.null(disagreement)
+  # The numbers of two unpaired tests
+  numbers <- if (unpaired && length(n) == 2) n
+  if (!is.null(numbers)) {
+    if (!is.numeric(n) || sum(is.na(n)) > 1 || any(n <= 0, na.rm = TRUE)) {
+      stop(sprintf("'%s' must be one positive number, or two for unpaired tests, of which one can be NA.", n.name), call. = FALSE)
+    }
+    n <- if (anyNA(n)) NULL else 2 * prod(n) / sum(n)
+  } else if (!is.null(n) && (!roc_utils_is_single_number(n) || n <= 0)) {
+    stop(sprintf(
+      if (unpaired) "'%s' must be one positive number, or two for unpaired tests, of which one can be NA." else "'%s' must be a single positive number",
+      n.name
+    ), call. = FALSE)
   }
   values <- if (two) stats::setNames(as.list(rates), paste0(rate, 1:2)) else stats::setNames(list(rates), rate)
   note <- NULL
@@ -680,7 +688,9 @@ power_roc_test_rates <- function(rate, rates, n, sig.level, power, alternative,
         v0 <- 2 * mean(rates) * (1 - mean(rates))
         va <- sum(rates * (1 - rates))
         title <- sprintf("Test of two proportions for two unpaired %s power calculation", plural)
-        note <- sprintf("%s is the number for *each* test", n.name)
+        if (is.null(numbers)) {
+          note <- sprintf("%s is the number for *each* test", n.name)
+        }
       } else {
         bounds <- c(abs(d), min(sum(rates), 2 - sum(rates)))
         if (!roc_utils_is_single_number(disagreement) ||
@@ -704,6 +714,16 @@ power_roc_test_rates <- function(rate, rates, n, sig.level, power, alternative,
     power <- solved$power
     if (!is.null(solved$nd)) {
       n <- solved$nd
+    }
+    if (!is.null(numbers)) {
+      if (anyNA(numbers)) {
+        fixed <- numbers[!is.na(numbers)]
+        other <- n * fixed / (2 * fixed - n)
+        # No number for the other test reaches the power
+        other[which(other < 0)] <- NaN
+        numbers[is.na(numbers)] <- other
+      }
+      n <- numbers
     }
   }
   total <- if (!is.null(prevalence)) {
@@ -734,8 +754,8 @@ power_roc_test_threshold <- function(roc, threshold, i) {
 
 # The sensitivities or specificities ('rate') of the one or two empirical
 # curves 'rocs' at the fixed 'thresholds' (power_roc_test_threshold), with the
-# number n of cases or controls they come from (NULL if it differs between
-# unpaired curves). Paired curves (are.paired, from roc_utils_paired) are
+# number n of cases or controls they come from (that of each curve if it
+# differs between unpaired curves). Paired curves (are.paired, from roc_utils_paired) are
 # compared on the patients in both curves, with the proportion of them on
 # which the two tests disagree.
 power_roc_test_curve_rates <- function(rocs, are.paired, thresholds, rate) {
@@ -756,14 +776,10 @@ power_roc_test_curve_rates <- function(rocs, are.paired, thresholds, rate) {
     results <- lapply(seq_along(rocs), function(i) positive(i, rocs[[i]][[class]]))
   }
   n <- lengths(results)
-  if (length(unique(n)) > 1) {
-    # The power of unpaired tests is that of as many patients for each
-    n <- NULL
-  }
   list(
     rates = vapply(results, function(result) mean(result == (rate == "sensitivity")), numeric(1)),
     disagreement = if (are.paired) mean(results[[1]] != results[[2]]),
-    n = n[1]
+    n = unique(n)
   )
 }
 

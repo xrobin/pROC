@@ -117,7 +117,8 @@ alternative = c("two.sided", "one.sided"), ...)
     curves, the numbers of a planned study, for each curve (default:
     those of the curves); one can be deduced from the other with
     \code{kappa}. For sensitivities, \code{ncases} only, and for
-    specificities \code{ncontrols} only.
+    specificities \code{ncontrols} only: one number, or two for unpaired
+    tests with different numbers, where the one to compute is \code{NA}.
   }
   \item{sig.level}{expected significance level (probability of type I
     error).
@@ -383,7 +384,12 @@ alternative = c("two.sided", "one.sided"), ...)
       theta1) + theta2 (1 - theta2)} (Obuchowski, 1998, Eq. 4.2, p.
       378), without continuity correction, as
       \code{\link{power.prop.test}}. \code{ncases} or \code{ncontrols}
-      is the number for each test.}
+      is the number for each test. With different numbers
+      \eqn{n_1}{n1} and \eqn{n_2}{n2} for the two tests, the number of
+      the formula is \eqn{n = 2 n_1 n_2 / (n_1 + n_2)}{n = 2 n1 n2 / (n1
+      + n2)}, so that \eqn{n_2 = n n_1 / (2 n_1 - n)}{n2 = n n1 / (2 n1 -
+      n)} (Obuchowski, 1998, Eq. 4.3, p. 378). This is \code{NaN} when
+      \eqn{n_1}{n1} is too small for any \eqn{n_2}{n2}.}
     \item{Two paired tests}{for McNemar's test,
       \eqn{\psi}{psi} and \eqn{\psi - (\theta_1 - \theta_2)^2}{psi -
       (theta1 - theta2)^2}, where \eqn{\psi}{psi} is the
@@ -416,7 +422,7 @@ alternative = c("two.sided", "one.sided"), ...)
   With ROC curves, the sensitivities or specificities are those of the
   curves at \code{thresholds}. Paired curves are compared on the
   patients in both curves, with their observed proportion of
-  disagreement. The thresholds must not have been chosen on the same
+  disagreement, and unpaired curves with the number of each curve. The thresholds must not have been chosen on the same
   data (such as the \dQuote{best} threshold of
   \code{\link{coords}}): the sensitivity and specificity would be
   optimistic. By default, the power is that of the numbers of cases or

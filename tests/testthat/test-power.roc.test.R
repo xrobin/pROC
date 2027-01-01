@@ -1629,7 +1629,6 @@ test_that("power.roc.test checks the arguments of ROC curves at thresholds", {
   expect_warning(res <- power.roc.test(r.s100b, r.ndka, thresholds = c(0.2, 12), paired = TRUE, disagreement = 0.1), "The following arguments were ignored: disagreement", fixed = TRUE)
   expect_equal(res$disagreement, power.roc.test(r.s100b, r.ndka, thresholds = c(0.2, 12), paired = TRUE)$disagreement)
   # Unpaired curves of different sizes have no common number of cases
-  expect_error(power.roc.test(u.s100b, u.ndka, thresholds = c(0.2, 12), paired = FALSE), "The ROC curves have different numbers of cases: 'ncases' must give the number for each test.", fixed = TRUE)
   expect_equal(
     power.roc.test(u.s100b, u.ndka, thresholds = c(0.2, 12), paired = FALSE, ncases = 30)$power,
     power.roc.test(sensitivity1 = coords(u.s100b, 0.2, input = "threshold")$sensitivity, sensitivity2 = coords(u.ndka, 12, input = "threshold")$sensitivity, ncases = 30)$power
@@ -1638,4 +1637,52 @@ test_that("power.roc.test checks the arguments of ROC curves at thresholds", {
   # Weighted curves are refused, as for the AUC
   weighted <- roc(aSAH$outcome, aSAH$ndka, weights = rep(1:2, length.out = nrow(aSAH)), quiet = TRUE)
   expect_error(power.roc.test(r.s100b, weighted, thresholds = c(0.2, 12)), "power.roc.test is not supported for ROC curves with observation weights.", fixed = TRUE)
+})
+
+test_that("power.roc.test of unpaired sensitivities with different numbers for the two tests", {
+  # Obuchowski (1998), Eq. 4.3, p. 378: n2 = n n1 / (2 n1 - n)
+  n <- power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8)$ncases
+  res <- power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8, ncases = c(400, NA))
+  expect_equal(res$ncases, c(400, n * 400 / (2 * 400 - n)))
+  expect_equal(res$ncases[2], 231.3521, tolerance = 1e-6)
+  expect_null(res$note)
+  expect_equal(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8, ncases = c(NA, 400))$ncases, rev(res$ncases))
+  # The power and the level of given numbers
+  expect_equal(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, ncases = res$ncases)$power, 0.8)
+  expect_equal(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, ncases = res$ncases, power = 0.8, sig.level = NULL)$sig.level, 0.05)
+  expect_equal(
+    power.roc.test(specificity1 = 0.7, specificity2 = 0.8, ncontrols = c(300, 300))$power,
+    power.roc.test(specificity1 = 0.7, specificity2 = 0.8, ncontrols = 300)$power
+  )
+  # The patients of each test
+  expect_equal(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, ncases = c(400, 200), prevalence = 0.2)$n, c(2000, 1000))
+  # Unpaired curves are compared with their own numbers
+  res <- power.roc.test(u.s100b, u.ndka, thresholds = c(0.2, 12), paired = FALSE)
+  se <- c(coords(u.s100b, 0.2, input = "threshold")$sensitivity, coords(u.ndka, 12, input = "threshold")$sensitivity)
+  expect_identical(res$ncases, c(length(u.s100b$cases), length(u.ndka$cases)))
+  expect_equal(res$power, power.roc.test(sensitivity1 = se[1], sensitivity2 = se[2], ncases = res$ncases)$power)
+  expect_equal(
+    power.roc.test(u.s100b, u.ndka, thresholds = c(0.2, 12), paired = FALSE, ncases = c(100, NA), power = 0.8)$ncases,
+    power.roc.test(sensitivity1 = se[1], sensitivity2 = se[2], ncases = c(100, NA), power = 0.8)$ncases
+  )
+})
+
+test_that("power.roc.test checks the numbers of unpaired sensitivities", {
+  skip_on_cran()
+  # A number too small for any number of the other test
+  n <- power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8)$ncases
+  expect_identical(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8, ncases = c(100, NA))$ncases, c(100, NaN))
+  expect_identical(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8, ncases = c(NA, n / 2))$ncases, c(Inf, n / 2))
+  msg <- "'ncases' must be one positive number, or two for unpaired tests, of which one can be NA."
+  for (ncases in list(c(NA, NA), c(100, 0), c(100, 200, 300), "a", c("a", "b"), NA)) {
+    expect_error(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, ncases = ncases, power = 0.8), msg, fixed = TRUE)
+  }
+  expect_error(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, ncases = c(100, NA)), "Exactly one of 'ncases', 'power' and 'sig.level' must be NULL.", fixed = TRUE)
+  # One number only for one test, or paired tests
+  msg <- "'ncases' must be a single positive number"
+  expect_error(power.roc.test(sensitivity1 = 0.7, mu = 0.5, ncases = c(100, 200)), msg, fixed = TRUE)
+  expect_error(power.roc.test(sensitivity1 = 0.7, width = NULL, ncases = c(100, 200)), msg, fixed = TRUE)
+  expect_error(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, disagreement = 0.3, ncases = c(100, 200)), msg, fixed = TRUE)
+  expect_error(power.roc.test(r.s100b, thresholds = 0.2, mu = 0.5, ncases = "a"), msg, fixed = TRUE)
+  expect_error(power.roc.test(r.s100b, r.ndka, thresholds = c(0.2, 12), paired = TRUE, ncases = c(10, 20)), msg, fixed = TRUE)
 })
