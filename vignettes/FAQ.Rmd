@@ -790,8 +790,8 @@ curve useful (Flach and Kull, 2015):
 - **Scale:** precision and recall are on a harmonic scale, as in the F1
   score, so averaging the precision arithmetically, as the area under the PR
   curve does, isn't justified. The precision-recall-gain curve (`auprg`, see
-  below) corrects this, and its area is 0 without discrimination whatever the
-  prevalence.
+  below) corrects this, and its area is 0 where the precision equals the
+  prevalence, whatever the prevalence.
 
 In practice:
 

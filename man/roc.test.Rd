@@ -386,6 +386,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   gain is 0, and the prevalence
   for the area under the precision-recall curve, which is approximately
   that of a random classifier (Keilwagen \emph{et al.}, 2014).
+  These are the values of the curve without discrimination, not the means
+  of the estimates: with few cases, the area under the
+  precision-recall-gain curve of a predictor without discrimination is
+  negative on average, and the tests reject too often.
 
   Both areas depend on the prevalence (see \code{\link{confint.roc}} for
   the bootstrap). Without discrimination, the area under the
