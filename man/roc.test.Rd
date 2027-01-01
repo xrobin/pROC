@@ -606,7 +606,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   \code{contrast} is the \eqn{k-1} differences between successive
   curves. A contrast without variance, for instance between curves that
   rank the observations identically, gives a statistic of 0 if it is 0
-  and an infinite statistic otherwise, as for two curves.
+  and an infinite statistic otherwise, as for two curves. The
+  coefficients of a contrast whose sum differs from 0 by rounding only
+  (as for \code{\link{all.equal}}, relative to the size of the
+  coefficients) are taken to sum to 0.
 
   With \code{method="metz.kronman"}, each contrast of a list of \var{k}
   binormal curves is tested on \var{a} and on \var{b}
@@ -623,9 +626,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   the chi-square distribution with the \eqn{2(k-1)} degrees of freedom
   of the overall test (p. 226). Contrasts that compare curves have
   coefficients that sum to 0: with \code{method="metz.kronman"} they
-  must (p. 225). With every method, a sum that differs from 0 by
-  rounding only (as for \code{\link{all.equal}}, relative to the size of
-  the coefficients) is taken as 0.
+  must (p. 225).
 
   With \code{method="venkatraman"}, the processing is done as described
   in Venkatraman and Begg (1996) (for paired ROC curves) and Venkatraman
@@ -722,7 +723,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     degrees of freedom.
   }
   \item{rocs, contrast}{for a list of curves: the ROC curves that were
-    compared, and the matrix of contrasts that was tested.}
+    compared, and the matrix of contrasts, as given.}
 }
 
 \section{Acknowledgements}{
