@@ -75,6 +75,13 @@ tolerance_nearly_singular <- 1e-4
 # contrast matrix (roc_test_contrasts)
 tolerance_contrasts <- 8 * .Machine$double.eps
 
+### power.roc.test (power.roc.test.R)
+
+# Rounding slack of the bounds of the probability of disagreement of two
+# paired tests, which come from differences and sums of their expected
+# sensitivities or specificities (power_roc_test_rates)
+tolerance_disagreement <- 1e-8
+
 ### Since before pROC 1.20
 
 # Distance of the best sensitivity + specificity from 2 under which a curve

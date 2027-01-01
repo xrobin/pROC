@@ -11,7 +11,9 @@
   Sample size and power computation for ROC curves
 }
 \description{
-  Computes sample size, power, significance level or minimum AUC for ROC curves.
+  Computes sample size, power, significance level or minimum AUC for ROC
+  curves, or sample size, power or significance level for sensitivities
+  and specificities at fixed thresholds.
 }
 \usage{
 power.roc.test(...)
@@ -22,14 +24,18 @@ power = NULL, kappa = NULL, alternative = c("two.sided", "one.sided",
 method = c("delong", "bootstrap", "obuchowski", "ml", "hanley.mcneil",
 "hanley.mcneil.exp"),
 paired = NULL, ncontrols = NULL, ncases = NULL,
-paired.na.action = NULL, ...)
+paired.na.action = NULL, thresholds = NULL,
+rate = c("sensitivity", "specificity"), width = NULL, prevalence = NULL,
+...)
 \S3method{power.roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{power.roc.test}{auc}(roc1, roc2, ...)
 # One or two unpaired ROC curves with given AUCs:
 \S3method{power.roc.test}{numeric}(auc1 = NULL, auc2 = NULL,
 ncontrols = NULL, ncases = NULL, sig.level = 0.05, power = NULL,
 kappa = 1, alternative = c("two.sided", "one.sided"), mu = NULL,
-method = c("obuchowski", "hanley.mcneil.exp"), ..., auc = NULL)
+method = c("obuchowski", "hanley.mcneil.exp"), ..., auc = NULL,
+sensitivity1 = NULL, sensitivity2 = NULL, specificity1 = NULL,
+specificity2 = NULL, disagreement = NULL, width = NULL, prevalence = NULL)
 # Two ROC curves with the given parameters:
 \S3method{power.roc.test}{list}(parslist, ncontrols = NULL, 
 ncases = NULL, sig.level = 0.05, power = NULL,  kappa = 1, 
@@ -52,6 +58,38 @@ alternative = c("two.sided", "one.sided"), ...)
   }
   \item{auc}{superseded name of \code{auc1}, matched by its exact name
     only.
+  }
+  \item{sensitivity1, sensitivity2, specificity1, specificity2}{
+    expected sensitivities or specificities of one or two tests, as
+    fractions, instead of AUCs (see the \dQuote{Sensitivity and
+    specificity} section). Without a ROC curve, they and
+    \code{disagreement}, \code{width} and \code{prevalence} are matched
+    by their exact names only.
+  }
+  \item{thresholds}{the thresholds at which the sensitivity or
+    specificity of the ROC curves is taken, one for each curve, as
+    \code{x} in \code{\link{coords}} with \code{input="threshold"}: a
+    vector, or a list if the curves have different types of predictors
+    (see the \dQuote{Sensitivity and specificity} section).
+  }
+  \item{rate}{with \code{thresholds}, whether the
+    \dQuote{sensitivity} (default) or the \dQuote{specificity} is
+    tested.
+  }
+  \item{disagreement}{for two paired tests, the expected probability
+    that they disagree on a case (sensitivity) or on a control
+    (specificity). Without it, two expected sensitivities or
+    specificities are those of unpaired tests.
+  }
+  \item{width}{the half-width of the confidence interval of level
+    1 - \code{sig.level} of one sensitivity or specificity, on the scale
+    of \code{roc1}, for the sample size that gives it. Pass
+    \code{width = NULL} with \code{ncases} or \code{ncontrols} to
+    compute it instead.
+  }
+  \item{prevalence}{the expected proportion of cases, as a fraction, to
+    compute the total number of patients \code{n} that provides
+    \code{ncases} or \code{ncontrols}.
   }
   \item{parslist}{
     a \code{\link{list}} of parameters for the two ROC curves test with
@@ -78,7 +116,8 @@ alternative = c("two.sided", "one.sided"), ...)
     number of controls and case observations available. With ROC
     curves, the numbers of a planned study, for each curve (default:
     those of the curves); one can be deduced from the other with
-    \code{kappa}.
+    \code{kappa}. For sensitivities, \code{ncases} only, and for
+    specificities \code{ncontrols} only.
   }
   \item{sig.level}{expected significance level (probability of type I
     error).
@@ -92,7 +131,8 @@ alternative = c("two.sided", "one.sided"), ...)
     \code{ncontrols} and \code{ncases}, or one of them from the other.
     The bootstrap, ML and \dQuote{hanley.mcneil} variances
     are those of the balance of the curves, with a warning if
-    \code{kappa} differs.
+    \code{kappa} differs. Not for sensitivities and specificities (see
+    \code{prevalence}).
   }
   \item{alternative}{whether a one or two-sided test is performed, or
     with ROC curves the two one-sided tests of equivalence (see the
@@ -104,8 +144,11 @@ alternative = c("two.sided", "one.sided"), ...)
     curve its value without discrimination. With
     \code{alternative="equivalence"}, the equivalence bounds, as in
     \code{\link{roc.test}}. Not available with
-    \code{method="obuchowski"} or \code{"hanley.mcneil.exp"}, or without a ROC curve. See the
-    \dQuote{Non-inferiority and equivalence} section.
+    \code{method="obuchowski"} or \code{"hanley.mcneil.exp"}, or with
+    expected AUCs. See the
+    \dQuote{Non-inferiority and equivalence} section. For one
+    sensitivity or specificity, its value under the null hypothesis,
+    which has no default.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the
@@ -143,7 +186,8 @@ alternative = c("two.sided", "one.sided"), ...)
     arguments \code{method}, \code{boot.n} and \code{boot.stratified}).
     Superseded: arguments for \code{\link{auc}} (with
     \code{reuse.auc=FALSE} or no AUC in the ROC curve, see
-    \link{all_in_one_calls}). Ignored (with a warning) with a \code{parslist}.
+    \link{all_in_one_calls}). Ignored (with a warning) with a
+    \code{parslist}, and with sensitivities or specificities.
   }
 }
 
@@ -317,6 +361,70 @@ alternative = c("two.sided", "one.sided"), ...)
   with the same AUC.
 }
 
+\section{Sensitivity and specificity}{
+  With expected sensitivities or specificities, or with ROC curves and
+  \code{thresholds}, the power is that of tests of binary tests, which
+  are positive or negative at a threshold fixed in advance. A
+  sensitivity is a proportion of the cases and a specificity a
+  proportion of the controls: a call computes \code{ncases} for
+  sensitivities, or \code{ncontrols} for specificities. The formula of
+  the previous sections (Obuchowski, 1998, T1 and T3, p. 373) is used
+  with the following variances for one case or control under the null
+  and the alternative hypotheses, where \eqn{\theta}{theta} is a
+  sensitivity or specificity:
+  \describe{
+    \item{One test against \code{mu}}{\eqn{\mu(1 - \mu)}{mu (1 - mu)}
+      and \eqn{\theta(1 - \theta)}{theta (1 - theta)} (Obuchowski,
+      1998, p. 377).}
+    \item{Two unpaired tests}{\eqn{2\bar\theta(1 -
+      \bar\theta)}{2 m (1 - m)} with \eqn{\bar\theta}{m} the mean of
+      \eqn{\theta_1}{theta1} and \eqn{\theta_2}{theta2}, and
+      \eqn{\theta_1(1 - \theta_1) + \theta_2(1 - \theta_2)}{theta1 (1 -
+      theta1) + theta2 (1 - theta2)} (Obuchowski, 1998, Eq. 4.2, p.
+      378), without continuity correction, as
+      \code{\link{power.prop.test}}. \code{ncases} or \code{ncontrols}
+      is the number for each test.}
+    \item{Two paired tests}{for McNemar's test,
+      \eqn{\psi}{psi} and \eqn{\psi - (\theta_1 - \theta_2)^2}{psi -
+      (theta1 - theta2)^2}, where \eqn{\psi}{psi} is the
+      \code{disagreement} (Connor, 1987, Eq. 3, p. 208). It ranges from
+      \eqn{|\theta_1 - \theta_2|}{|theta1 - theta2|} for the highest
+      agreement possible to the smaller of \eqn{\theta_1 +
+      \theta_2}{theta1 + theta2} and \eqn{2 - \theta_1 - \theta_2}{2 -
+      theta1 - theta2}, and is \eqn{\theta_1(1 - \theta_2) + \theta_2(1
+      - \theta_1)}{theta1 (1 - theta2) + theta2 (1 - theta1)} for
+      independent tests, a conservative choice when it is unknown (p.
+      210).}
+  }
+  \code{alternative="equivalence"} is not available, nor \code{mu} for
+  two tests.
+
+  With \code{width}, no test is involved: the sample size is that of
+  the Wald confidence interval of one sensitivity or specificity with
+  this half-width, \eqn{z^2\theta(1 - \theta) / width^2}{z^2 theta (1 -
+  theta) / width^2}, where \eqn{z}{z} is the quantile \eqn{1 -
+  }{1 - }\code{sig.level}\eqn{ / 2}{ / 2} of the normal distribution, or
+  \eqn{1 - }{1 - }\code{sig.level} with \code{alternative="one.sided"}
+  (Buderer, 1996, p. 897).
+
+  With \code{prevalence}, the total number of patients \code{n} is
+  \code{ncases} divided by the prevalence, or \code{ncontrols} divided
+  by 1 minus the prevalence (Buderer, 1996, p. 898). For both a
+  sensitivity and a specificity, use the larger \code{n} of the two
+  calls.
+
+  With ROC curves, the sensitivities or specificities are those of the
+  curves at \code{thresholds}. Paired curves are compared on the
+  patients in both curves, with their observed proportion of
+  disagreement. The thresholds must not have been chosen on the same
+  data (such as the \dQuote{best} threshold of
+  \code{\link{coords}}): the sensitivity and specificity would be
+  optimistic. By default, the power is that of the numbers of cases or
+  controls of the curves; unpaired curves with different numbers need
+  \code{ncases} or \code{ncontrols}. Smoothed curves have no
+  thresholds. The result is given as fractions.
+}
+
 \section{AUC specification}{
   For a partial AUC, pass an \code{auc} object from \code{\link{auc}}
   instead of a curve. With a curve, the \dQuote{auc} field of the curve is
@@ -337,7 +445,9 @@ alternative = c("two.sided", "one.sided"), ...)
   \code{\link{power.t.test}}) with the supplied and computed values.
   Its \code{method} names the test of \code{\link{roc.test}} whose
   power is computed, or Obuchowski's method, or Hanley and McNeil's
-  method with the exponential model (\code{method="hanley.mcneil.exp"}).
+  method with the exponential model (\code{method="hanley.mcneil.exp"}),
+  or the test or confidence interval of the sensitivities or
+  specificities.
 }
 
 \section{Acknowledgements}{
@@ -346,10 +456,20 @@ alternative = c("two.sided", "one.sided"), ...)
 }
 
 \references{
+  Nancy M. Fenn Buderer (1996) ``Statistical methodology: I.
+  Incorporating the prevalence of disease into the sample size
+  calculation for sensitivity and specificity''. \emph{Academic
+  Emergency Medicine} \bold{3}, 895--900. DOI:
+  \doi{10.1111/j.1553-2712.1996.tb03538.x}.
+
   Weijie Chen, Nicholas A. Petrick and Berkman Sahiner (2012)
   ``Hypothesis testing in noninferiority and equivalence MRMC ROC
   studies''. \emph{Academic Radiology} \bold{19}, 1158--1165. DOI:
   \doi{10.1016/j.acra.2012.04.011}.
+
+  Robert J. Connor (1987) ``Sample size for testing differences in
+  proportions for the paired-sample design''. \emph{Biometrics}
+  \bold{43}, 207--211. DOI: \doi{10.2307/2531961}.
 
   Elizabeth R. DeLong, David M. DeLong and Daniel L. Clarke-Pearson (1988)
   ``Comparing the areas under two or more correlated receiver operating
@@ -364,6 +484,10 @@ alternative = c("two.sided", "one.sided"), ...)
   Sin-Ho Jung (2024) ``Sample size calculation for comparing two ROC
   curves''. \emph{Pharmaceutical Statistics} \bold{23}, 557--569. DOI:
   \doi{10.1002/pst.2371}.
+
+  Nancy A. Obuchowski (1998) ``Sample size calculations in studies of
+  test accuracy''. \emph{Statistical Methods in Medical Research}
+  \bold{7}, 371--392. DOI: \doi{10.1177/096228029800700405}.
 
   Nancy A. Obuchowski and Donna K. McClish (1997) ``Sample size
   determination for diagnostic accuracy studies involving binormal ROC
@@ -458,6 +582,30 @@ power.roc.test(pauc1, pauc2)}\dontshow{
 power.roc.test(pauc1, pauc2, boot.n = 10)}
 power.roc.test(pauc1, pauc2, method = "obuchowski")
 
+
+#### Sensitivity and specificity ####
+
+# Cases to show that a sensitivity expected at 0.8 is above 0.7
+power.roc.test(sensitivity1 = 0.8, mu = 0.7, power = 0.8)
+
+# Cases with each of two unpaired tests of sensitivities 0.8 and 0.7
+power.roc.test(sensitivity1 = 0.8, sensitivity2 = 0.7, power = 0.8)
+
+# Cases with both tests, if they disagree on 20\% of them
+power.roc.test(sensitivity1 = 0.8, sensitivity2 = 0.7, disagreement = 0.2,
+               power = 0.8)
+
+# Example of Buderer (1996): 173 patients to estimate a sensitivity of
+# 0.9 within 0.1 with a prevalence of 20\%, and 62 for a specificity of 0.85
+power.roc.test(sensitivity1 = 0.9, width = 0.1, prevalence = 0.2)
+power.roc.test(specificity1 = 0.85, width = 0.1, prevalence = 0.2)
+
+# With ROC curves: power of McNemar's test of the sensitivities of
+# S100B at 0.2 and of the WFNS score at 3
+power.roc.test(roc1, roc2, thresholds = list(0.2, "3"))
+
+# Controls to estimate the specificity of S100B at 0.2 within 0.05
+power.roc.test(roc1, thresholds = 0.2, rate = "specificity", width = 0.05)
 
 #### With only binormal parameters ####
 # Example 2 of Obuchowski and McClish (1997): with kappa = 1, the paper
