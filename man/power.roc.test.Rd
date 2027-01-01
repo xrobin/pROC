@@ -281,7 +281,8 @@ alternative = c("two.sided", "one.sided"), ...)
   conservative when \eqn{B}{B} is unknown (pp. 1535 and 1539), and
   \eqn{A = \sqrt{2}\,\Phi^{-1}(\theta)}{A = sqrt(2) * qnorm(theta)} for
   an AUC \eqn{\theta}{theta} (their Equation 1 with \eqn{B = 1}{B = 1},
-  as in Table V, p. 1540).
+  as in Table V, p. 1540). This holds with as many controls as cases:
+  with more controls than cases, a smaller \eqn{B}{B} needs more cases.
 
   In a list of parameters, \code{rn = 0} and \code{ra = 0} define
   unpaired curves.

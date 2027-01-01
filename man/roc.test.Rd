@@ -706,16 +706,17 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     the parameters \var{a} and \var{b} of the chance line. Not returned
     with several contrasts, or for a list of curves with
     \code{method="metz.kronman"}.}
-  \item{estimate}{the AUC of the ROC curve or curves (with two paired curves,
-    the curves rebuilt on the observations complete in both, see
-    Details), or the specificities (\code{method="sensitivity"}) or
+  \item{estimate}{the AUC of the ROC curve or curves (where the test
+    uses only the observations complete in both paired curves, the
+    curves rebuilt on these, see Details), or the specificities (\code{method="sensitivity"}) or
     sensitivities (\code{method="specificity"}) of the two curves at
     the given value, or the binormal parameters \var{a} and \var{b} of
     the curves (\code{method="metz.kronman"}). Not returned with \code{method="venkatraman"}.}
   \item{data.name}{the names of the data that was used.}
   \item{roc1, roc2}{the ROC curve that was tested (\code{roc1} only),
-    or the two ROC curves that were compared (with paired
-    curves, rebuilt on the observations complete in both, see Details).}
+    or the two ROC curves that were compared (where the test uses only
+    the observations complete in both paired curves, rebuilt on these,
+    see Details).}
   \item{parameter}{for \code{method="bootstrap"}, \code{"sensitivity"}
     and \code{"specificity"}: the values of the \code{boot.n} and
     \code{boot.stratified} arguments. For \code{method="venkatraman"}: the

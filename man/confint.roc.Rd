@@ -365,7 +365,9 @@
   The variance is a large-sample approximation. With small samples, or
   at sensitivities and specificities close to 0 or 1, the coverage of
   these intervals can be below \code{level}, and that of the bootstrap
-  intervals is closer to it. The intervals with \code{scale="auc"} work
+  intervals is usually closer to it. At a sensitivity or specificity of
+  exactly 0 or 1, or with only a few observations beyond it, no interval
+  is reliable (Efron and Tibshirani, 1993, p. 81). The intervals with \code{scale="auc"} work
   poorly there, and those on the logit scale have better properties
   (Pepe, 2003, p. 102).
 
