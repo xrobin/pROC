@@ -5,8 +5,9 @@ methods before it: the Fortran programs of Charles Metz and colleagues at
 the University of Chicago (ROCFIT, LABROC4, INDROC, CORROC2, CLABROC), the
 ROC-kit library of the same group, and other programs from the download
 page of the Cleveland Clinic's Department of Quantitative Health Sciences
-(`delong.for`, PARTAREA, DESIGNROC, OBUMRM, `multivariateRoc.s`). Each program and pROC were run on
-the same simulated datasets, and on the example files of the programs.
+(`delong.for`, PARTAREA, DESIGNROC, OBUMRM, `multivariateRoc.s`). Each
+program and pROC were run on the same simulated datasets, and on the
+example files of the programs.
 
 No difference was found that is an error in pROC. The differences that
 remain come from choices that are listed under

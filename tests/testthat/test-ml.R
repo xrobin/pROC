@@ -625,9 +625,9 @@ test_that("the paired ML fit is at the bound of a correlation that has no maximu
     "The ML method can be misleading with highly correlated ROC curves and few controls or cases."
   )
   expect_identical(capture_warnings(t <- roc.test(s1, s2, method = "ml")), messages)
-  # CORROC2, which stops with a looser criterion: AREA(X)= 0.8102,
-  # AREA(Y)= 0.5481, STD DEV 0.0640 and 0.1578, CORRELATION 0.1992,
-  # statistic 1.6584 with a two-tailed p-level of 0.0972
+  # CORROC2 prints AREA(X)= 0.8102, AREA(Y)= 0.5481, STD DEV 0.0640 and
+  # 0.1578, CORRELATION 0.1992, and a statistic of 1.6584 with a
+  # two-tailed p-level of 0.0972
   expect_equal(unname(t$estimate), c(0.8102, 0.5481), tolerance = 1e-3)
   expect_equal(t$statistic, c(Z = 1.6584), tolerance = 5e-3)
   expect_equal(t$p.value, 0.0972, tolerance = 2e-2)
