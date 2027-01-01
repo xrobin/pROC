@@ -1746,6 +1746,7 @@ test_that("the ML CI of a partial AUC is within the range of the partial AUC", {
   for (area in c(0.3, 0.3 + 2^-54)) {
     expect_equal(pROC:::roc_utils_logit_ci(area, 1e-18, 0.95, "two.sided", c(0, 0.3)), c(NaN, 0.3, 0.3))
     expect_equal(pROC:::roc_utils_logit_ci(area, 1e-18, 0.95, "upper", c(0, 0.3)), c(0, 0.3, 0.3))
+    expect_equal(pROC:::roc_utils_logit_ci(area, 1e-18, 0.5, "lower", c(0, 0.3)), c(0.3, 0.3, 0.3))
   }
   s$binormal[c("a", "b")] <- list(3, 0.4)
   pauc <- auc(s, partial.auc = c(0.3, 0), partial.auc.focus = "sensitivity")

@@ -1685,15 +1685,17 @@ roc_utils_logit_ci <- function(auc, sd, conf.level, sides, range = c(0, 1)) {
     # as roc_utils_normal_ci
     return(c(if (sides == "upper") range[1] else NA_real_, auc, if (sides == "lower") range[2] else NA_real_))
   }
+  z <- qnorm(1 - roc_utils_ci_tail(conf.level, sides))
   # sd == 0 (AUC of 0 or 1, or all values tied): no interval; the logit interval would be NaN.
-  # conf.level == 0: no two-sided interval either, and plogis(qlogis(auc)) can be 1 ulp off auc
-  if (sd == 0 || (conf.level == 0 && sides == "two.sided")) {
+  # z == 0 (a two-sided conf.level of 0, or one-sided of 0.5): no interval either, and
+  # plogis(qlogis(auc)) can be 1 ulp off auc
+  if (sd == 0 || z == 0) {
     half <- 0
   } else {
     width <- range[2] - range[1]
     # bounded as in roc_utils_normal_ci: an integrated area can round to beyond its maximum
     index <- min(max((auc - range[1]) / width, 0), 1)
-    half <- qnorm(1 - roc_utils_ci_tail(conf.level, sides)) * (sd / width) / (index * (1 - index))
+    half <- z * (sd / width) / (index * (1 - index))
   }
   c(
     if (sides == "upper") range[1] else if (half == 0) auc else range[1] + width * plogis(qlogis(index) - half),
