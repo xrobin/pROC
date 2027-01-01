@@ -1673,7 +1673,8 @@ test_that("power.roc.test checks the numbers of unpaired sensitivities", {
   # A number too small for any number of the other test
   n <- power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8)$ncases
   expect_identical(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8, ncases = c(100, NA))$ncases, c(100, NaN))
-  expect_identical(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8, ncases = c(NA, n / 2))$ncases, c(Inf, n / 2))
+  expect_equal(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8, ncases = c(NA, n / 2))$ncases, c(Inf, n / 2))
+  expect_equal(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, power = 0.8, ncases = c(Inf, NA))$ncases, c(Inf, n / 2))
   msg <- "'ncases' must be one positive number, or two for unpaired tests, of which one can be NA."
   for (ncases in list(c(NA, NA), c(100, 0), c(100, 200, 300), "a", c("a", "b"), NA)) {
     expect_error(power.roc.test(sensitivity1 = 0.7, sensitivity2 = 0.8, ncases = ncases, power = 0.8), msg, fixed = TRUE)

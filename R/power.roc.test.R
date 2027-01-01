@@ -719,7 +719,7 @@ power_roc_test_rates <- function(rate, rates, n, sig.level, power, alternative,
     if (!is.null(numbers)) {
       if (anyNA(numbers)) {
         fixed <- numbers[!is.na(numbers)]
-        other <- n * fixed / (2 * fixed - n)
+        other <- 1 / (2 / n - 1 / fixed)
         # No number for the other test reaches the power
         other[which(other < 0)] <- NaN
         numbers[is.na(numbers)] <- other
