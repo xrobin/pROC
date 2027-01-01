@@ -264,13 +264,14 @@
     \item{\code{scale="auc"}}{the standard interval
       \eqn{AUC \pm z \sqrt{V}}{AUC +/- z sqrt(V)} (Efron and Tibshirani,
       1993, p. 154, Eq. 12.5; Hanley and McNeil, 1982, p. 34), with \code{\link{qnorm}}. Its bounds can
-      go beyond 0 or 1, or beyond the minimum or maximum of a partial AUC,
-      and are then truncated.}
+      go beyond 0 or 1, or beyond the range of a partial AUC, and are then
+      truncated.}
     \item{\code{scale="logit"}}{a normal interval on the logit scale,
       back-transformed to the AUC scale (Pepe, 2003, p. 107). It is
-      asymmetric and stays within (0, 1). For a partial AUC, it is that of
-      the partial AUC divided by its maximum (Zhou \emph{et al.}, 2011,
-      p. 131, Eqs. 4.67--4.69).}
+      asymmetric and stays within (0, 1). For a partial AUC, corrected or
+      not, it is computed on the uncorrected area divided by its maximum
+      (Zhou \emph{et al.}, 2011, p. 131, Eqs. 4.67--4.69) and stays within
+      the range of the partial AUC.}
   }
 
   With \code{method="bootstrap"}, the AUC is computed on \code{boot.n}

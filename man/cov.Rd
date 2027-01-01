@@ -152,7 +152,8 @@ cov(...)
   \dQuote{bootstrap} is employed, and with the full or partial AUC of two
   curves smoothed with \code{method="binormal"} where \dQuote{ml} is employed.
   Using \dQuote{delong} or \dQuote{unbiased} for partial AUC and smoothed
-  ROCs is not supported, and \dQuote{ml} only supports the latter case. For a list of
+  ROCs is not supported, and \dQuote{ml} only supports curves smoothed with
+  \code{method="binormal"}. For a list of
   unpaired curves, \dQuote{ml} is available and selected as in
   \code{\link{roc.test}}. As in \code{\link{roc.test}}, no method is
   selected for curves smoothed with \code{method="proper"}.

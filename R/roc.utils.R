@@ -1691,7 +1691,8 @@ roc_utils_logit_ci <- function(auc, sd, conf.level, sides, range = c(0, 1)) {
     half <- 0
   } else {
     width <- range[2] - range[1]
-    index <- (auc - range[1]) / width
+    # bounded as in roc_utils_normal_ci: an integrated area can round to beyond its maximum
+    index <- min(max((auc - range[1]) / width, 0), 1)
     half <- qnorm(1 - roc_utils_ci_tail(conf.level, sides)) * (sd / width) / (index * (1 - index))
   }
   c(

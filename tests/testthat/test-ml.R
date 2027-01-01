@@ -1741,6 +1741,15 @@ test_that("the ML CI of a partial AUC is within the range of the partial AUC", {
       expect_equal(confint(pauc, sides = "upper", scale = scale)$lower, low)
     }
   }
+  # an integrated area can round to its maximum, or just beyond: no lower bound
+  # on the logit scale, as for other values at their limit
+  for (area in c(0.3, 0.3 + 2^-54)) {
+    expect_equal(pROC:::roc_utils_logit_ci(area, 1e-18, 0.95, "two.sided", c(0, 0.3)), c(NaN, 0.3, 0.3))
+    expect_equal(pROC:::roc_utils_logit_ci(area, 1e-18, 0.95, "upper", c(0, 0.3)), c(0, 0.3, 0.3))
+  }
+  s$binormal[c("a", "b")] <- list(3, 0.4)
+  pauc <- auc(s, partial.auc = c(0.3, 0), partial.auc.focus = "sensitivity")
+  expect_equal(confint(pauc, scale = "logit")$upper, 0.3)
 })
 
 test_that("roc.test of binormal partial AUCs defaults to the ML method", {
