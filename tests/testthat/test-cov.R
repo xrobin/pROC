@@ -9,9 +9,10 @@ test_that("cov with delong works", {
 
 
 test_that("cov with obuchowski works", {
-  expect_equal(cov(r.wfns, r.ndka, method = "obuchowski"), -1.52520068033217e-05)
-  expect_equal(cov(r.ndka, r.s100b, method = "obuchowski"), 0.00126325334493611)
-  expect_equal(cov(r.s100b, r.wfns, method = "obuchowski"), 0.000866467512460801)
+  # (the correlations come from a fit: the tolerance is that of the fit)
+  expect_equal(cov(r.wfns, r.ndka, method = "obuchowski"), -0.000382733842262, tolerance = 1e-4)
+  expect_equal(cov(r.ndka, r.s100b, method = "obuchowski"), -0.000570081839275, tolerance = 1e-4)
+  expect_equal(cov(r.s100b, r.wfns, method = "obuchowski"), 0.00100430805233, tolerance = 1e-4)
 })
 
 
@@ -37,9 +38,9 @@ test_that("cov with delong, percent and mixed roc/auc works", {
 
 
 test_that("cov with obuchowski, percent and mixed roc/auc works", {
-  expect_equal(cov(auc(r.wfns.percent), r.ndka.percent, method = "obuchowski"), -0.15252006803332)
-  expect_equal(cov(r.ndka.percent, auc(r.s100b.percent), method = "obuchowski"), 12.63253344935944)
-  expect_equal(cov(auc(r.s100b.percent), auc(r.wfns.percent), method = "obuchowski"), 8.66467512460742)
+  expect_equal(cov(auc(r.wfns.percent), r.ndka.percent, method = "obuchowski"), -3.82733842262, tolerance = 1e-4)
+  expect_equal(cov(r.ndka.percent, auc(r.s100b.percent), method = "obuchowski"), -5.70081839275, tolerance = 1e-4)
+  expect_equal(cov(auc(r.s100b.percent), auc(r.wfns.percent), method = "obuchowski"), 10.0430805233, tolerance = 1e-4)
 })
 
 
@@ -147,6 +148,25 @@ test_that("cov errors on curves built from numeric densities", {
   d1 <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 1))
   d2 <- roc(density.controls = dnorm(x), density.cases = dnorm(x, 2))
   expect_error(cov(d1, d2, boot.n = 2), "smoothed with numeric density.controls and density.cases")
+})
+
+test_that("obuchowski cov depends on the ranks and the direction of the predictors only", {
+  skip_on_cran()
+  # Obuchowski and McClish (1997), p. 1539: r_A and r_N are "the correlations
+  # of the underlying bivariate normal distributions". The correlation of
+  # the values of s100b and ndka in the cases is +0.66, and -0.03 on the log
+  # scale.
+  expected <- cov(r.s100b, r.ndka, method = "obuchowski")
+  logs <- cov(
+    roc(aSAH$outcome, log(aSAH$s100b), quiet = TRUE), roc(aSAH$outcome, log(aSAH$ndka), quiet = TRUE),
+    method = "obuchowski"
+  )
+  expect_equal(logs, expected, tolerance = 1e-4)
+  expect_warning(
+    reversed <- cov(roc(aSAH$outcome, -aSAH$s100b, quiet = TRUE), r.ndka, method = "obuchowski"),
+    "different direction"
+  )
+  expect_equal(reversed, expected, tolerance = 1e-4)
 })
 
 test_that("obuchowski cov of percent curves with partial AUC is the fraction cov times 100^2", {

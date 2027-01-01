@@ -109,7 +109,7 @@ test_that("power.roc.test can take 2 ROC curves with Obuchowski variance", {
   expect_equal(res$ncontrols, 72)
   expect_equal(as.numeric(res$auc1), as.numeric(r.ndka$auc))
   expect_equal(as.numeric(res$auc2), as.numeric(r.wfns$auc))
-  expect_equal(res$power, 0.787519503991429, tolerance = 0.000001)
+  expect_equal(res$power, 0.704088959837, tolerance = 1e-4)
   expect_equal(res$sig.level, 0.05)
   expect_equal(res$alternative, "two.sided")
 })
@@ -127,8 +127,8 @@ test_that("power.roc.test ncases/ncontrols can take 2 ROC curves with DeLong var
 
 test_that("power.roc.test ncases/ncontrols can take 2 ROC curves with Obuchowski variance", {
   res <- power.roc.test(r.ndka, r.wfns, power = 0.9, method = "obuchowski")
-  expect_equal(res$ncases, 55.682824387396, tolerance = 0.000001)
-  expect_equal(res$ncontrols, 97.7844720949393, tolerance = 0.000001)
+  expect_equal(res$ncases, 66.350618583, tolerance = 1e-4)
+  expect_equal(res$ncontrols, 116.518159463, tolerance = 1e-4)
   expect_equal(as.numeric(res$auc1), as.numeric(r.ndka$auc))
   expect_equal(as.numeric(res$auc2), as.numeric(r.wfns$auc))
   expect_equal(res$power, 0.9)
@@ -154,7 +154,7 @@ test_that("power.roc.test sig.level can take 2 ROC curves with Obuchowski varian
   expect_equal(as.numeric(res$auc1), as.numeric(r.ndka$auc))
   expect_equal(as.numeric(res$auc2), as.numeric(r.wfns$auc))
   expect_equal(res$power, 0.9)
-  expect_equal(res$sig.level, 0.12996821035527, tolerance = 0.000001)
+  expect_equal(res$sig.level, 0.194708434232, tolerance = 1e-4)
   expect_equal(res$alternative, "two.sided")
 })
 
@@ -196,8 +196,8 @@ test_that("power.roc.test works with partial AUC", {
   a.ndka <- auc(r.ndka, partial.auc = c(1, 0.9))
   res <- power.roc.test(a.wfns, a.ndka, power = 0.9, method = "obuchowski")
 
-  expect_equal(res$ncases, 222.155025809156, tolerance = 0.000001)
-  expect_equal(res$ncontrols, 390.125898981933, tolerance = 0.000001)
+  expect_equal(res$ncases, 235.066167093, tolerance = 1e-4)
+  expect_equal(res$ncontrols, 412.7991227, tolerance = 1e-4)
   expect_equal(as.numeric(res$auc1), as.numeric(a.wfns))
   expect_equal(as.numeric(res$auc2), as.numeric(a.ndka))
   expect_equal(res$power, 0.9)

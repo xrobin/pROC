@@ -221,10 +221,11 @@ cov(...)
   The \dQuote{obuchowski} method assumes that the ROC curves are binormal:
   some monotone transformation of each predictor makes it normal in both
   controls and cases. The predictors themselves need not be normal.
-  \eqn{A} and \eqn{B} depend only on the ranks of the predictors, but the
-  correlations \eqn{r_A}{rA} and \eqn{r_N}{rN} of Equation 5 are Pearson
-  correlations of the predictor values, which a monotone transformation
-  (such as quantile normalization) changes.
+  \eqn{A} and \eqn{B} depend only on the ranks of the predictors, and so do
+  the correlations \eqn{r_A}{rA} and \eqn{r_N}{rN} of Equation 5, those
+  of the underlying bivariate normal distributions (p. 1539): they are
+  estimated by maximum likelihood with the bivariate binormal model of
+  Metz \emph{et al.} (1998).
 
   \dQuote{delong}, \dQuote{unbiased} and \dQuote{bootstrap} methods make no
   such assumption.

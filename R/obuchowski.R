@@ -133,6 +133,19 @@ var_params_obuchowski <- function(A, B, kappa, FPR1, FPR2) {
   }
 }
 
+# Correlations r_N (controls) and r_A (cases) of Equation 5, "the
+# correlations of the underlying bivariate normal distributions" (Obuchowski
+# and McClish, 1997, p. 1539; they give no estimator): those of the bivariate
+# binormal fit to the two curves (binormal_paired_fit; Metz, Herman and Roe,
+# 1998), whose controls and cases are paired in the same order. The
+# correlation of the predictor values is not used: a monotone transformation
+# of a predictor changes it, and leaves the curves as they are.
+cor_obuchowski <- function(roc1, roc2) {
+  fits <- lapply(list(roc1, roc2), function(roc) smooth(roc, method = "binormal")$binormal)
+  pairing <- lapply(list(controls = roc1$controls, cases = roc1$cases), function(x) cbind(seq_along(x), seq_along(x)))
+  binormal_paired_fit(roc1, roc2, fits[[1]], fits[[2]], pairing, warn = FALSE)$rho
+}
+
 # Covariance of 2 given 'roc' objects (under the alternative hypothesis)
 # kappa: ratio of controls to cases (defaults to the observed one)
 cov_roc_obuchowski <- function(roc1, roc2, kappa = length(roc1$controls) / length(roc1$cases)) {
@@ -142,8 +155,9 @@ cov_roc_obuchowski <- function(roc1, roc2, kappa = length(roc1$controls) / lengt
   params2 <- binormal_params_obuchowski(roc2)
   A2 <- params2[["A"]]
   B2 <- params2[["B"]]
-  ra <- cor(as.numeric(roc1$cases), as.numeric(roc2$cases))
-  rn <- cor(as.numeric(roc1$controls), as.numeric(roc2$controls))
+  rho <- cor_obuchowski(roc1, roc2)
+  ra <- rho[["cases"]]
+  rn <- rho[["controls"]]
   if (has.partial.auc(roc1$auc) != has.partial.auc(roc2$auc)) {
     stop("Obuchowski method is not supported between a full and a partial AUC.")
   }
@@ -167,8 +181,9 @@ cov0.roc.obuchowski <- function(roc1, roc2, kappa = length(roc1$controls) / leng
   params <- binormal_params_obuchowski(roc1)
   A <- params[["A"]]
   B <- params[["B"]]
-  ra <- cor(as.numeric(roc1$cases), as.numeric(roc2$cases))
-  rn <- cor(as.numeric(roc1$controls), as.numeric(roc2$controls))
+  rho <- cor_obuchowski(roc1, roc2)
+  ra <- rho[["cases"]]
+  rn <- rho[["controls"]]
   stop_if_different_fpr_obuchowski(roc1, roc2)
   if (!identical(attr(roc1$auc, "partial.auc"), FALSE)) {
     FPR1 <- 1 - attr(roc1$auc, "partial.auc")[2]
