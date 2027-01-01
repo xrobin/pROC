@@ -70,9 +70,13 @@ tolerance_nearly_singular <- 1e-4
 ### roc.test (roc.test.R)
 
 # Rounding error of a contrast, times the sum of the dimensions of the
-# contrast matrix (roc_test_contrasts), or times the number of coefficients
-# for their sum (roc.test.list)
+# contrast matrix (roc_test_contrasts)
 tolerance_contrasts <- 8 * .Machine$double.eps
+
+# Sum of the coefficients of a contrast, relative to the sum of their
+# absolute values, under which it is 0 (roc.test.list): the tolerance of
+# all.equal, which accepts coefficients computed as w - mean(w)
+tolerance_contrast_sum <- sqrt(.Machine$double.eps)
 
 ### Since before pROC 1.20
 
