@@ -15,7 +15,7 @@
   * Bumped dependencies to R >= 4.0.0, and ggplot2 >= 4.0.0
   * Added the 'weights' argument of 'roc' and 'multiclass.roc' (issue #96)
   * 'coords':
-    - Added the 'interpolate' argument, also in 'confint'
+    - Added the 'interpolate' argument, also in 'confint' and in the "sensitivity" and "specificity" methods of 'roc.test'
     - Added the "rpp", "lift", "f1", "mcc" and "dor" coordinates (issue #215)
     - Added the "convex hull" value of 'x', and 'roc_convex_hull' for the hull of several curves (issue #216)
   * Added 'average_roc' to average ROC curves vertically, horizontally or by threshold, with 'confint', 'quantile' and 'boxplot' methods and 'geom_boxplot_average' (issues #41 and #217)

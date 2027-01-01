@@ -37,7 +37,8 @@ specificity = NULL, alternative = c("two.sided", "less", "greater",
 "equivalence"), mu = NULL, paired=NULL, reuse.auc=TRUE, boot.n=2000,
 boot.stratified=TRUE, ties.method="random",
 progress = getOption("pROCProgress", interactive()),
-parallel=FALSE, conf.level=0.95, cl = NULL, paired.na.action = NULL, ...)
+parallel=FALSE, conf.level=0.95, cl = NULL, paired.na.action = NULL,
+interpolate = c("linear", "conservative", "nearest"), ...)
 \S3method{roc.test}{auc}(roc1, roc2, ...)
 \S3method{roc.test}{smooth.roc}(roc1, roc2, ...)
 \S3method{roc.test}{aupr}(roc1, roc2, method="bootstrap",
@@ -168,6 +169,12 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     message if it removes patients, for \code{method="unbiased"}, and
     \code{\link{na.pass}} otherwise.
     Ignored for unpaired curves.
+  }
+  \item{interpolate}{for \code{method="sensitivity"} and
+    \code{"specificity"} only: how the curves are read at the given
+    \code{sensitivity} or \code{specificity} when it falls between two
+    of their points, as in \code{\link{coords}}.
+    Default: \dQuote{linear}.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
     contain an \dQuote{auc} field, re-use these specifications for the
@@ -615,8 +622,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   For \code{method="specificity"}, the test assesses if the sensitivity of
   the ROC curves are different at the level of specificity given by the
   \code{specificity} argument, which must be a numeric of length 1. Bootstrap is employed as with \code{method="bootstrap"}
-  and \code{boot.n} and \code{boot.stratified} are available. This is
-  identical to the test proposed by Pepe \emph{et al.} (2009).
+  and \code{boot.n} and \code{boot.stratified} are available. With
+  \code{interpolate="conservative"}, which reads an empirical curve as a
+  right-continuous step function, this is identical to the test proposed
+  by Pepe \emph{et al.} (2009).
   The \code{method="sensitivity"} is very similar, but assesses if the specificity of
   the ROC curves are different at the level of sensitivity given by the
   \code{sensitivity} argument.

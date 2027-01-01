@@ -60,15 +60,16 @@ bootstrap.list <- function(rocs, smoothing.args, pairing, boot.n, boot.stratifie
 
 # pairing: for paired curves, the positions of the observations of each
 # patient in them (roc_utils_pair); NULL for unpaired curves
+# interpolate: as in coords, for the tests "sp" and "se"
 bootstrap.test <- function(roc1, roc2, test, x, pairing, boot.n, boot.stratified, smoothing.args,
-                           progress = FALSE, cl = NULL) {
+                           progress = FALSE, cl = NULL, interpolate = "linear") {
   # One column per replicate, holding the statistic of each curve.
   resampled.values <- bootstrap.replicates(boot.n, bootstrap.test.replicate,
     roc1 = roc_utils_sort_for_resampling(roc1, boot.stratified),
     roc2 = roc_utils_sort_for_resampling(roc2, boot.stratified),
     stratified = boot.stratified, test = test,
     x = x, pairing = if (!is.null(pairing)) roc_utils_pairing_for_resampling(list(roc1, roc2), pairing, boot.stratified),
-    smoothing.args = smoothing.args,
+    smoothing.args = smoothing.args, interpolate = interpolate,
     FUN.VALUE = c(NA_real_, NA_real_), progress = progress, cl = cl
   )
 
@@ -84,11 +85,11 @@ bootstrap.test <- function(roc1, roc2, test, x, pairing, boot.n, boot.stratified
   }
 
   if (test == "sp") {
-    coord1 <- coords(roc1, x = x, input = c("specificity"), ret = c("sensitivity"))[1, 1]
-    coord2 <- coords(roc2, x = x, input = c("specificity"), ret = c("sensitivity"))[1, 1]
+    coord1 <- bootstrap.se(roc1, x, interpolate)[1]
+    coord2 <- bootstrap.se(roc2, x, interpolate)[1]
   } else if (test == "se") {
-    coord1 <- coords(roc1, x = x, input = c("sensitivity"), ret = c("specificity"))[1, 1]
-    coord2 <- coords(roc2, x = x, input = c("sensitivity"), ret = c("specificity"))[1, 1]
+    coord1 <- bootstrap.sp(roc1, x, interpolate)[1]
+    coord2 <- bootstrap.sp(roc2, x, interpolate)[1]
   } else if (test %in% c("aupr", "auprg")) {
     coord1 <- bootstrap.pr.statistic(roc1, test)
     coord2 <- bootstrap.pr.statistic(roc2, test)
@@ -666,11 +667,11 @@ bootstrap.auc.args <- function(auc) {
 }
 
 # SE at given SP and SP at given SE (ci_rates())
-bootstrap.se <- function(curve, sp) {
-  coords(curve, sp, input = "specificity", ret = "sensitivity")[, 1]
+bootstrap.se <- function(curve, sp, interpolate = "linear") {
+  coords(curve, sp, input = "specificity", ret = "sensitivity", interpolate = interpolate)[, 1]
 }
-bootstrap.sp <- function(curve, se) {
-  coords(curve, se, input = "sensitivity", ret = "specificity")[, 1]
+bootstrap.sp <- function(curve, se, interpolate = "linear") {
+  coords(curve, se, input = "sensitivity", ret = "specificity", interpolate = interpolate)[, 1]
 }
 
 # SE and SP at given thresholds (ci_thresholds_curve()): on the resampled
@@ -728,7 +729,7 @@ bootstrap.coords.na <- function(x, ret) {
 # smoothed curve (roc1, roc2), NULL for an empirical curve. 'pairing': the
 # positions of the observations of each patient in paired curves
 # (roc_utils_pairing_for_resampling), NULL for unpaired curves.
-bootstrap.test.replicate <- function(n, roc1, roc2, stratified, test, x, pairing, smoothing.args) {
+bootstrap.test.replicate <- function(n, roc1, roc2, stratified, test, x, pairing, smoothing.args, interpolate = "linear") {
   # Draw every index before building anything, so that the random stream
   # does not depend on which replicates fail. Paired curves must see the
   # same patients.
@@ -748,8 +749,8 @@ bootstrap.test.replicate <- function(n, roc1, roc2, stratified, test, x, pairing
     return(c(NA_real_, NA_real_))
   }
   switch(test,
-    sp = c(bootstrap.se(boot.roc1, x)[1], bootstrap.se(boot.roc2, x)[1]),
-    se = c(bootstrap.sp(boot.roc1, x)[1], bootstrap.sp(boot.roc2, x)[1]),
+    sp = c(bootstrap.se(boot.roc1, x, interpolate)[1], bootstrap.se(boot.roc2, x, interpolate)[1]),
+    se = c(bootstrap.sp(boot.roc1, x, interpolate)[1], bootstrap.sp(boot.roc2, x, interpolate)[1]),
     aupr = ,
     auprg = c(bootstrap.pr.statistic(boot.roc1, test), bootstrap.pr.statistic(boot.roc2, test)),
     c(bootstrap.auc(boot.roc1, bootstrap.auc.args(roc1$auc)), bootstrap.auc(boot.roc2, bootstrap.auc.args(roc2$auc)))

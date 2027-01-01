@@ -692,6 +692,40 @@ test_that("sensitivity and specificity tests report the tested values as estimat
   ))
 })
 
+test_that("interpolate = \"conservative\" gives the test of Pepe et al. (2009)", {
+  # Their empirical curve is the distribution function of 1 - pv, where pv is
+  # the proportion of the controls below a case (Result 1): "a
+  # right-continuous step function". The curve of wfns has no point between
+  # the specificities 0.51 and 0.79.
+  fpr <- function(roc) 1 - vapply(roc$cases, function(y) mean(roc$controls < y), numeric(1))
+  t.sp <- roc.test(r.s100b, r.wfns.num, method = "specificity", specificity = 0.6, interpolate = "conservative", boot.n = 10)
+  expect_equal(unname(t.sp$estimate), c(mean(fpr(r.s100b) <= 0.4), mean(fpr(r.wfns.num) <= 0.4)))
+  expect_equal(unname(t.sp$estimate), c(27, 27) / 41)
+  # and its inverse: the lowest false positive rate with that sensitivity
+  inverse <- function(roc, se) {
+    rates <- fpr(roc)
+    min(rates[vapply(rates, function(rate) mean(rates <= rate), numeric(1)) >= se])
+  }
+  t.se <- roc.test(r.s100b, r.wfns.num, method = "sensitivity", sensitivity = 0.7, interpolate = "conservative", boot.n = 10)
+  expect_equal(unname(t.se$estimate), 1 - c(inverse(r.s100b, 0.7), inverse(r.wfns.num, 0.7)))
+  # In every replicate too: a sensitivity at a point of a resampled curve is
+  # a count of its 41 cases
+  sensitivities <- vapply(1:20, bootstrap.test.replicate, numeric(2),
+    roc1 = r.s100b, roc2 = r.wfns.num, stratified = TRUE, test = "sp", x = 0.6,
+    pairing = NULL, smoothing.args = list(), interpolate = "conservative"
+  )
+  expect_equal(sensitivities * 41, round(sensitivities * 41))
+
+  skip_on_cran()
+  expect_error(
+    roc.test(r.s100b, r.wfns, method = "delong", interpolate = "conservative"),
+    "'interpolate' is only available with method=\"sensitivity\" or \"specificity\".",
+    fixed = TRUE
+  )
+  expect_error(roc.test(r.s100b, r.wfns, interpolate = "linear"), "'interpolate' is only available")
+  expect_error(roc.test(r.s100b, r.wfns, method = "specificity", specificity = 0.6, interpolate = "step"))
+})
+
 test_that("roc.test data.name is a single string for long calls", {
   skip_on_cran()
   set.seed(42)

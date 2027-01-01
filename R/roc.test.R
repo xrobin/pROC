@@ -439,6 +439,7 @@ roc.test.roc <- function(roc1, roc2,
                          conf.level = 0.95,
                          cl = NULL,
                          paired.na.action = NULL,
+                         interpolate = c("linear", "conservative", "nearest"),
                          ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   alternative <- match.arg(alternative)
@@ -447,6 +448,10 @@ roc.test.roc <- function(roc1, roc2,
   if (!missing(method) && !is.null(method)) {
     method <- match.arg(method)
   }
+  if (!missing(interpolate) && !isTRUE(method %in% c("sensitivity", "specificity"))) {
+    stop("'interpolate' is only available with method=\"sensitivity\" or \"specificity\".")
+  }
+  interpolate <- match.arg(interpolate)
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
   if (!missing(roc2) && is_multiclass(roc2)) {
@@ -775,7 +780,7 @@ roc.test.roc <- function(roc1, roc2,
         stop("Argument 'specificity' must be numeric of length 1 for a specificity test.")
       }
       boot <- bootstrap.test(roc1, roc2, "sp", specificity / scale[1], pairing, boot.n, boot.stratified, smoothing.args,
-        progress = progress, cl = cl
+        progress = progress, cl = cl, interpolate = interpolate
       )
       if (paired) {
         htest$method <- "Specificity test for two correlated ROC curves"
@@ -793,7 +798,7 @@ roc.test.roc <- function(roc1, roc2,
         stop("Argument 'sensitivity' must be numeric of length 1 for a sensitivity test.")
       }
       boot <- bootstrap.test(roc1, roc2, "se", sensitivity / scale[1], pairing, boot.n, boot.stratified, smoothing.args,
-        progress = progress, cl = cl
+        progress = progress, cl = cl, interpolate = interpolate
       )
       if (paired) {
         htest$method <- "Sensitivity test for two correlated ROC curves"
