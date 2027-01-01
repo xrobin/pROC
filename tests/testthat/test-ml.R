@@ -1257,6 +1257,19 @@ test_that("Metz and Kronman's test of a list of curves is refused where it does 
     "Metz and Kronman's test is not supported for partial AUC.",
     fixed = TRUE
   )
+  # a contrast that does not sum to 0 compares nothing (p. 225)
+  curves <- list(s1, s2, s.ndka)
+  no.contrast <- "With method=\"metz.kronman\", the coefficients of a contrast must sum to 0."
+  expect_error(roc.test(curves, contrast = c(1, 1, 0), method = "metz.kronman", paired = FALSE), no.contrast, fixed = TRUE)
+  expect_error(roc.test(curves, contrast = rbind(c(1, -1, 0), c(1, 0, 0)), method = "metz.kronman", paired = FALSE), no.contrast, fixed = TRUE)
+  expect_error(roc.test(curves, contrast = c(1, -1 + 1e-10, 0), method = "metz.kronman", paired = FALSE), no.contrast, fixed = TRUE)
+  # but one that does on paper is not refused for its rounding
+  for (contrast in list(c(0.1, 0.2, -0.3), c(1 / 3, 1 / 3, -2 / 3))) {
+    expect_equal(
+      roc.test(curves, contrast = contrast, method = "metz.kronman", paired = FALSE)$statistic,
+      roc.test(curves, contrast = round(contrast * 30), method = "metz.kronman", paired = FALSE)$statistic
+    )
+  }
   one.sided <- "Only two-sided tests are available for Metz and Kronman's test."
   expect_error(roc.test(list(s1, s2, s.ndka), method = "metz.kronman", paired = FALSE, alternative = "less"), one.sided, fixed = TRUE)
   expect_error(roc.test(list(s1, s2, s.ndka), contrast = c(1, -1, 0), method = "metz.kronman", paired = FALSE, alternative = "less"), one.sided, fixed = TRUE)

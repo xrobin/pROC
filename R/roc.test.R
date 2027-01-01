@@ -236,6 +236,11 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   if (!is.numeric(contrast) || ncol(contrast) != k || nrow(contrast) == 0 || !all(is.finite(contrast))) {
     stop("'contrast' must be a numeric vector with one coefficient per ROC curve, or a matrix with one such row per contrast.")
   }
+  # Metz and Kronman (1980), p. 225: "where sum c_i = 0". A sum within the
+  # rounding error of the coefficients is 0 (0.1 + 0.2 - 0.3 is not).
+  if (method == "metz.kronman" && any(abs(rowSums(contrast)) > k * tolerance_contrasts * rowSums(abs(contrast)))) {
+    stop("With method=\"metz.kronman\", the coefficients of a contrast must sum to 0.")
+  }
   if (nrow(contrast) > 1) {
     if (alternative != "two.sided") {
       stop("Only two-sided tests are available with several contrasts.")

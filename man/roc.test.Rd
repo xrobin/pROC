@@ -621,7 +621,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   data: for a \emph{post-hoc} contrast, Metz and Kronman compare it to
   the chi-square distribution with the \eqn{2(k-1)} degrees of freedom
   of the overall test (p. 226). Contrasts that compare curves have
-  coefficients that sum to 0.
+  coefficients that sum to 0: with \code{method="metz.kronman"} they
+  must (p. 225).
 
   With \code{method="venkatraman"}, the processing is done as described
   in Venkatraman and Begg (1996) (for paired ROC curves) and Venkatraman
