@@ -1263,6 +1263,7 @@ test_that("Metz and Kronman's test of a list of curves is refused where it does 
   expect_error(roc.test(curves, contrast = c(1, 1, 0), method = "metz.kronman", paired = FALSE), no.contrast, fixed = TRUE)
   expect_error(roc.test(curves, contrast = rbind(c(1, -1, 0), c(1, 0, 0)), method = "metz.kronman", paired = FALSE), no.contrast, fixed = TRUE)
   expect_error(roc.test(curves, contrast = c(1, -1 + 1e-6, 0), method = "metz.kronman", paired = FALSE), no.contrast, fixed = TRUE)
+  expect_error(roc.test(curves, contrast = c(1e308, 1e308, 0), method = "metz.kronman", paired = FALSE), no.contrast, fixed = TRUE)
   # but one that does on paper is not refused for its rounding, typed or
   # computed
   years <- c(2018, 2019, 2021)

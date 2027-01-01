@@ -240,13 +240,16 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   # or computed (w - mean(w)), are made to (L), in proportion to their size:
   # among redundant rows or identical curves, what is left of the sum would
   # otherwise be tested as a contrast of its own.
-  size <- rowSums(abs(contrast))
-  zero.sum <- abs(rowSums(contrast)) <= tolerance_contrast_sum * size
+  # (sums of the rows over their largest coefficient, which cannot overflow)
+  largest <- apply(abs(contrast), 1, max)
+  scaled <- contrast / ifelse(largest == 0, 1, largest)
+  size <- rowSums(abs(scaled))
+  zero.sum <- abs(rowSums(scaled)) <= tolerance_contrast_sum * size
   # Metz and Kronman (1980), p. 225: "where sum c_i = 0"
   if (method == "metz.kronman" && !all(zero.sum)) {
     stop("With method=\"metz.kronman\", the coefficients of a contrast must sum to 0.")
   }
-  L <- contrast - zero.sum * abs(contrast) * (rowSums(contrast) / ifelse(size == 0, 1, size))
+  L <- contrast - zero.sum * abs(contrast) * (rowSums(scaled) / ifelse(size == 0, 1, size))
   if (nrow(contrast) > 1) {
     if (alternative != "two.sided") {
       stop("Only two-sided tests are available with several contrasts.")
