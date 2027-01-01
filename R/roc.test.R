@@ -241,6 +241,12 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   # among redundant rows or identical curves, what is left of the sum would
   # otherwise be tested as a contrast of its own.
   # (sums of the rows over their largest coefficient, which cannot overflow)
+  # Known limit, not a bug: coefficients copied with fewer digits, such as the
+  # 7 that print() shows (0.3333333, 0.3333333, -0.6666667: relative sum
+  # 7.5e-8), are outside the tolerance and are tested as typed. Among
+  # redundant rows they then count as one more contrast (DeLong: X-squared
+  # 753 with 3 df instead of 12.5 with 2 df on the aSAH curves). The tolerance
+  # was chosen by the maintainer and is documented in roc.test.Rd.
   largest <- apply(abs(contrast), 1, max)
   scaled <- contrast / ifelse(largest == 0, 1, largest)
   size <- rowSums(abs(scaled))
