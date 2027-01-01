@@ -859,3 +859,22 @@ test_that("the variance of the points of proper curves is computed up to the end
   expect_identical(pnorm(z(1, 0.5))[5], 1)
   expect_true(all(is.finite(z(1, 0.5))))
 })
+
+test_that("confint warns when interpolate does not apply to the intervals", {
+  skip_on_cran()
+  not.applied <- "'interpolate' only applies to the confidence intervals of \"coords\"."
+  expect_warning(
+    obtained <- confint(r.s100b, "se", specificities = 0.9, method = "asymptotic", interpolate = "conservative"),
+    not.applied,
+    fixed = TRUE
+  )
+  expect_equal(obtained, confint(r.s100b, "se", specificities = 0.9, method = "asymptotic"))
+  expect_warning(confint(r.s100b, "sp", sensitivities = 0.9, method = "asymptotic", interpolate = "nearest"), not.applied, fixed = TRUE)
+  expect_warning(confint(r.s100b, "auc", interpolate = "linear"), not.applied, fixed = TRUE)
+  # An unknown value is refused whatever the intervals
+  expect_error(confint(r.s100b, "se", specificities = 0.9, method = "asymptotic", interpolate = "foo"))
+  # No warning where it applies
+  expect_no_warning(confint(r.s100b, "coords",
+    x = 0.9, input = "specificity", ret = "sensitivity", interpolate = "conservative", boot.n = 10, progress = "none"
+  ))
+})

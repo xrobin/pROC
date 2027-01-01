@@ -52,6 +52,8 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   chkDots(...)
   sides <- match.arg(sides)
   scale <- if (!missing(scale)) match.arg(scale)
+  given.interpolate <- !missing(interpolate)
+  interpolate <- match.arg(interpolate)
   roc_utils_match_best_method(best.method)
   roc_utils_check_best_weights(best.weights)
   if (!is.null(method)) {
@@ -67,6 +69,9 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   parm <- roc_utils_confint_parm(parm, ofs, "auc", parameters)
   if ("parameters" %in% parm$of && is.null(parameters)) {
     stop(roc_utils_no_parameters)
+  }
+  if (given.interpolate && !"coords" %in% parm$of) {
+    warning("'interpolate' only applies to the confidence intervals of \"coords\".")
   }
   # The methods of the intervals requested, checked before computing any.
   # The binomial intervals are those of rates at fixed thresholds.

@@ -229,7 +229,9 @@
   does not apply to the parameters). The intervals of the parameters only
   have \code{method="ml"}: to use another \code{method} for the AUC,
   \code{parm} must not include them. The header of the result is that of
-  the interval of the area.
+  the interval of the area. \code{interpolate} only applies to
+  \dQuote{coords}: the intervals of \dQuote{se} and \dQuote{sp}
+  interpolate linearly between the points of the curve.
 
   When the curve has an AUC of 1 (or 100\%), the intervals are null:
   none of the methods can assess the variance in this case, which is not
