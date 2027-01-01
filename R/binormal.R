@@ -49,7 +49,7 @@ smooth_roc_binormal <- function(roc, n) {
     stop("ROC curve not smoothable (the binormal fit did not converge).")
   }
   # qnorm(TPF) = a + b * qnorm(FPF), with qnorm(FPF) = -qnorm(sp)
-  se <- qnorm(seq(0, 1, 1 / (n - 1)))
+  se <- qnorm(seq(0, 1, length.out = n)) # the ends are exactly 0 and 1
   sp <- (fit$a - se) / fit$b
 
   return(list(

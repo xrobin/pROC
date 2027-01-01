@@ -1646,6 +1646,10 @@ test_that("coords 'best' of fitted curves is found between the points", {
   hooked$specificities <- pnorm((1.253366 - qnorm(hooked$sensitivities)) / 1.293928)
   expect_equal(max(hooked$sensitivities + 4 * hooked$specificities), 4)
   expect_gt(coords(hooked, "best", best.weights = c(1, 0.2), ret = "youden")$youden, 4.0001)
+  # the ends of the points are exact, for the search to start from them
+  for (n in c(50, 99, 500)) {
+    expect_identical(range(smooth(r.s100b, n = n)$sensitivities[-c(1, n + 2)]), c(0, 1))
+  }
   # in a range without any of the 10 points, the best is at its limit
   expect_equal(coords(auc(s, partial.auc = c(0.901, 0.9)), "best"), coords(s, 0.9, input = "specificity"))
 })

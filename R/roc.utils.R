@@ -1001,6 +1001,10 @@ roc_utils_best_smoothed <- function(roc, se, sp, weights, method) {
   if (!has_fitted_parameters(roc) || !all(is.finite(crit))) {
     return(points)
   }
+  if (method == "youden" && !is.null(roc$proper) && roc$proper$da == 0 && roc$proper$c == 0) {
+    # The chance line: the criterion is linear, no point between is better
+    return(points)
+  }
   n <- length(crit)
   for (i in which(crit >= c(-Inf, crit[-n]) & crit >= c(crit[-1], -Inf))) {
     range <- c(max(i - 1, 1), min(i + 1, n))
@@ -1019,8 +1023,8 @@ roc_utils_best_smoothed <- function(roc, se, sp, weights, method) {
     }
     criterion <- function(at) with(point(at), roc_utils_optim_crit(se, sp, one, weights, method))
     o <- optimize(criterion, interval, maximum = TRUE, tol = tolerance_best * one)
-    # Rounding errors are not a gain: where the criterion is flat (the Youden
-    # index of the chance line), the best points are the tied ones
+    # Rounding errors are not a gain: where the criterion is flat, the best
+    # points are the tied ones
     if (o$objective - top > tolerance_best_gain * abs(top)) {
       points <- point(o$maximum)
       top <- o$objective
