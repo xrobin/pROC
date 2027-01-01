@@ -236,12 +236,17 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   if (!is.numeric(contrast) || ncol(contrast) != k || nrow(contrast) == 0 || !all(is.finite(contrast))) {
     stop("'contrast' must be a numeric vector with one coefficient per ROC curve, or a matrix with one such row per contrast.")
   }
-  # Metz and Kronman (1980), p. 225: "where sum c_i = 0", up to the rounding
-  # of coefficients that were typed (0.1 + 0.2 - 0.3) or computed
-  # (w - mean(w))
-  if (method == "metz.kronman" && any(abs(rowSums(contrast)) > tolerance_contrast_sum * rowSums(abs(contrast)))) {
+  # Coefficients that sum to 0 up to their rounding, typed (0.1 + 0.2 - 0.3)
+  # or computed (w - mean(w)), are made to (L), in proportion to their size:
+  # among redundant rows or identical curves, what is left of the sum would
+  # otherwise be tested as a contrast of its own.
+  size <- rowSums(abs(contrast))
+  zero.sum <- abs(rowSums(contrast)) <= tolerance_contrast_sum * size
+  # Metz and Kronman (1980), p. 225: "where sum c_i = 0"
+  if (method == "metz.kronman" && !all(zero.sum)) {
     stop("With method=\"metz.kronman\", the coefficients of a contrast must sum to 0.")
   }
+  L <- contrast - zero.sum * abs(contrast) * (rowSums(contrast) / ifelse(size == 0, 1, size))
   if (nrow(contrast) > 1) {
     if (alternative != "two.sided") {
       stop("Only two-sided tests are available with several contrasts.")
@@ -284,18 +289,13 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
     # are the estimates
     calcs <- roc_test_metz_kronman_calcs(x)
     htest$estimate <- stats::setNames(calcs$theta, paste(c("a", "b"), "of", rep(roc.names, each = 2)))
-    # A sum accepted as 0 above is made 0, in proportion to the coefficients:
-    # among redundant rows, what is left of it would otherwise be one more
-    # contrast, of the sum of the parameters
-    size <- rowSums(abs(contrast))
-    L <- contrast - abs(contrast) * (rowSums(contrast) / ifelse(size == 0, 1, size))
     tested <- roc_test_contrasts(kronecker(L, diag(2)), calcs$theta, calcs$W, calcs$absW)
   } else {
     calcs <- roc_utils_list_calcs(x, method, boot.n, boot.stratified, progress, cl)
     if (method == "ml" && x$paired) {
       htest$estimate[] <- calcs$theta * scale # those of the paired fit
     }
-    tested <- roc_test_contrasts(contrast, calcs$theta, calcs$W, calcs$absW, calcs$S, calcs$absS)
+    tested <- roc_test_contrasts(L, calcs$theta, calcs$W, calcs$absW, calcs$S, calcs$absS)
   }
 
   if (nrow(contrast) == 1 && method != "metz.kronman") {

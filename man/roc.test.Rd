@@ -626,7 +626,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   the chi-square distribution with the \eqn{2(k-1)} degrees of freedom
   of the overall test (p. 226). Contrasts that compare curves have
   coefficients that sum to 0: with \code{method="metz.kronman"} they
-  must (p. 225).
+  must (p. 225). With every method, a sum that differs from 0 by
+  rounding only (as for \code{\link{all.equal}}, relative to the size of
+  the coefficients) is taken as 0.
 
   With \code{method="venkatraman"}, the processing is done as described
   in Venkatraman and Begg (1996) (for paired ROC curves) and Venkatraman

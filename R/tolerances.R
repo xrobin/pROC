@@ -75,7 +75,7 @@ tolerance_contrasts <- 8 * .Machine$double.eps
 
 # Sum of the coefficients of a contrast, relative to the sum of their
 # absolute values, under which it is 0 (roc.test.list): the tolerance of
-# all.equal, which accepts coefficients computed as w - mean(w)
+# all.equal, which covers coefficients computed as w - mean(w)
 tolerance_contrast_sum <- sqrt(.Machine$double.eps)
 
 ### Since before pROC 1.20

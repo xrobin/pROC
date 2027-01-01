@@ -1223,6 +1223,15 @@ test_that("roc.test with a list of curves handles degenerate cases", {
   expect_equal(roc.test(list(r.s100b, r.s100b, r.ndka))$parameter, c(df = 1))
   # Contrasts that are not exact in floating point
   same <- list(r.s100b, roc(aSAH$outcome, log(aSAH$s100b), quiet = TRUE), roc(aSAH$outcome, rank(aSAH$s100b), quiet = TRUE), r.s100b)
+  # ... when computed: what is left of their sum is not tested
+  years <- c(2018, 2019, 2021)
+  centred <- years - mean(years)
+  expect_false(sum(centred) == 0)
+  ht <- roc.test(same[1:3], contrast = centred)
+  expect_identical(ht[c("statistic", "p.value")], list(statistic = c(Z = 0), p.value = 1))
+  rocs <- list(r.s100b, r.ndka, r.wfns)
+  redundant <- rbind(centred, c(1, -1, 0), c(0, 1, -1))
+  expect_equal(roc.test(rocs, contrast = redundant)[c("statistic", "parameter")], roc.test(rocs)[c("statistic", "parameter")])
   for (contrast in list(c(1, -1 / 3, -1 / 3, -1 / 3), c(-0.9, 1.2, -(1.2 - 0.9), 0), c(0.1, 0.2, -0.3, 0), c(0, 0, 0, 0))) {
     ht <- roc.test(same, contrast = contrast)
     expect_identical(ht[c("statistic", "p.value")], list(statistic = c(Z = 0), p.value = 1))
