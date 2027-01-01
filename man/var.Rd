@@ -169,8 +169,8 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   \code{\link[=smooth.roc]{smooth}}).
   This variance is intended for sample size and power calculations (see
   \code{\link{power.roc.test}}). Equation 4 leaves out the covariance of
-  \eqn{\hat{A}}{A} and \eqn{\hat{B}}{B}, the third term of Equation 6, to make
-  the variance conservative (pp. 1532 and 1534), so it differs from
+  \eqn{\hat{A}}{A} and \eqn{\hat{B}}{B}, the third term of Equation 6 (p. 1532),
+  so it differs from
   \code{cov(roc, roc, method="obuchowski")}. To analyse an observed curve,
   use \dQuote{delong}, or \dQuote{ml} on a binormal smoothed curve.
 
