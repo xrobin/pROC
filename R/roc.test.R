@@ -560,11 +560,12 @@ roc.test.roc <- function(roc1, roc2,
 
   # Test on fractions: the curves can have different scales (percent). The
   # estimates are reported on the scale of their curve, the CI of the
-  # difference on the scale of roc1.
+  # difference on the scale of roc1. The sensitivity and specificity tests
+  # read the curves on their own scale (roc_test_at_level).
   scale <- ifelse(c(roc1$percent, roc2$percent), 100, 1)
   reported1 <- roc1
   reported2 <- roc2
-  # on the scale of 'sensitivity' and 'specificity', for their tests
+  # The two curves on their own scale, for these two tests
   at.level <- list(roc1, roc2)
   roc1 <- roc_test_unpercent(roc1)
   roc2 <- roc_test_unpercent(roc2)
@@ -963,13 +964,11 @@ roc_test_ci_normal <- function(d, sig, conf.level, alternative) {
   conf.int
 }
 
-# A curve on fractions for the tests (roc_utils_unpercent), without its CI,
-# which they do not use
 # The bootstrap of the sensitivity and specificity tests, with the curves
 # read on their own scale, that of 'level': a level that is a point of a
-# curve is then equal to it (both are scale * k / n), which it is not always
-# once divided by 100. The difference and its standard error are returned
-# on fractions, as those of the other tests.
+# curve is then equal to it (both are scale * k / n for counts k), which it
+# is not always once divided by 100. The difference and its standard error
+# are returned on fractions, as those of the other tests.
 roc_test_at_level <- function(rocs, test, level, scale, ...) {
   boot <- bootstrap.test(rocs[[1]], rocs[[2]], test, level, ...)
   boot$d <- boot$d / scale
@@ -977,6 +976,8 @@ roc_test_at_level <- function(rocs, test, level, scale, ...) {
   boot
 }
 
+# A curve on fractions for the tests (roc_utils_unpercent), without its CI,
+# which they do not use
 roc_test_unpercent <- function(roc) {
   roc$ci <- NULL
   roc_utils_unpercent(roc)

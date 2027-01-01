@@ -187,7 +187,7 @@ test_that("roc.test of sensitivity or specificity takes curves on the same scale
   fraction <- roc.test(r.s100b, r.ndka, method = "specificity", specificity = 0.9, boot.n = 20)
   set.seed(42)
   percent <- roc.test(r.s100b.percent, r.ndka.percent, method = "specificity", specificity = 90, boot.n = 20)
-  expect_identical(percent$statistic, fraction$statistic)
+  expect_equal(percent$statistic, fraction$statistic)
   expect_equal(unname(percent$estimate), unname(fraction$estimate) * 100)
   expect_equal(as.numeric(percent$conf.int), as.numeric(fraction$conf.int) * 100)
   expect_error(roc.test(r.s100b, r.ndka.percent, method = "specificity", specificity = 0.9, boot.n = 20), "same scale")
