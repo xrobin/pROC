@@ -207,6 +207,9 @@ reuse.auc=TRUE, reuse.ci=FALSE, reltol=1e-12, ...)
     \pkg{logcondens} package to generate a non smoothed or smoothed
     (respectively) log-concave density estimate of of the control and case
     observation with the \link[logcondens]{logConROC} function.
+    With \code{method="logcondens.smooth"}, it evaluates the smoothed
+    distribution function of the cases at the quantiles of the non
+    smoothed estimate of the controls.
 
   \code{smooth.default} forces the usage of the
   \code{\link[stats]{smooth}} function in the \pkg{stats} package, so
