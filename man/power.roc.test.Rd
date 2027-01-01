@@ -168,6 +168,10 @@ alternative = c("two.sided", "one.sided"), ...)
   Without a ROC curve, or with \code{method="obuchowski"}, the formula
   by Obuchowski \emph{et al.}, 2004 (formulas 2 and 3, p. 1123) is used.
   It uses only the AUC and the number of patients, for the full AUC.
+  Obuchowski \emph{et al.} give it for the one-sided test of an AUC above
+  0.5: \code{alternative="one.sided"} gives the sample sizes of their
+  Table 4, where they recommend at least 10 cases and 10 controls when the
+  formula gives fewer.
   With \code{method="hanley.mcneil.exp"}, the same formula uses instead the
   variance of Formula 1 with Equation 2 of Hanley and McNeil (1982, pp.
   32--33) for large samples, as \eqn{V} in their Equation 3 (p. 35): with
