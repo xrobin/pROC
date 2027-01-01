@@ -88,75 +88,55 @@ coords.basic.roc <- function(smooth.roc,
     x <- match.arg(x, c("all", "best")) # no thresholds in smoothed roc: only best or all are possible
     partial.auc <- attr(smooth.roc$auc, "partial.auc")
 
-    if (x == "all") {
-      if (is.null(smooth.roc$auc) || identical(partial.auc, FALSE) || ignore.partial.auc) {
-        se <- smooth.roc$sensitivities
-        sp <- smooth.roc$specificities
-      } else {
+    if (is.null(smooth.roc$auc) || identical(partial.auc, FALSE) || ignore.partial.auc) {
+      se <- smooth.roc$sensitivities
+      sp <- smooth.roc$specificities
+    } else {
+      in.window <- roc_utils_in_partial_auc(smooth.roc)
+      se <- smooth.roc$sensitivities[in.window]
+      sp <- smooth.roc$specificities[in.window]
+      # The limits of the window, where they are not points of the curve.
+      # "best" is searched among the points only, unless the curve is known
+      # between them.
+      if (x == "all" || has_fitted_parameters(smooth.roc)) {
         if (attr(smooth.roc$auc, "partial.auc.focus") == "sensitivity") {
-          in.window <- roc_utils_partial_auc_window(smooth.roc$sensitivities, partial.auc)
-          se <- smooth.roc$sensitivities[in.window]
-          sp <- smooth.roc$specificities[in.window]
-          partial.auc.limits <- attr(smooth.roc$auc, "partial.auc")
-          if (!partial.auc.limits[1] %in% se) {
-            se <- c(partial.auc.limits[1], se)
-            sp <- c(coords(smooth.roc, x = partial.auc.limits[1], input = "sensitivity", ret = "specificity")[1, 1], sp)
+          if (!partial.auc[1] %in% se) {
+            se <- c(partial.auc[1], se)
+            sp <- c(coords(smooth.roc, x = partial.auc[1], input = "sensitivity", ret = "specificity")[1, 1], sp)
           }
-          if (!partial.auc.limits[2] %in% se) {
-            se <- c(se, partial.auc.limits[2])
-            sp <- c(sp, coords(smooth.roc, x = partial.auc.limits[2], input = "sensitivity", ret = "specificity")[1, 1])
+          if (!partial.auc[2] %in% se) {
+            se <- c(se, partial.auc[2])
+            sp <- c(sp, coords(smooth.roc, x = partial.auc[2], input = "sensitivity", ret = "specificity")[1, 1])
           }
         } else {
-          in.window <- roc_utils_partial_auc_window(smooth.roc$specificities, partial.auc)
-          se <- smooth.roc$sensitivities[in.window]
-          sp <- smooth.roc$specificities[in.window]
-          partial.auc.limits <- attr(smooth.roc$auc, "partial.auc")
-          if (!partial.auc.limits[1] %in% sp) {
-            se <- c(se, coords(smooth.roc, x = partial.auc.limits[1], input = "specificity", ret = "sensitivity")[1, 1])
-            sp <- c(sp, partial.auc.limits[1])
+          if (!partial.auc[1] %in% sp) {
+            se <- c(se, coords(smooth.roc, x = partial.auc[1], input = "specificity", ret = "sensitivity")[1, 1])
+            sp <- c(sp, partial.auc[1])
           }
-          if (!partial.auc.limits[2] %in% sp) {
-            se <- c(coords(smooth.roc, x = partial.auc.limits[2], input = "specificity", ret = "sensitivity")[1, 1], se)
-            sp <- c(partial.auc.limits[2], sp)
+          if (!partial.auc[2] %in% sp) {
+            se <- c(coords(smooth.roc, x = partial.auc[2], input = "specificity", ret = "sensitivity")[1, 1], se)
+            sp <- c(partial.auc[2], sp)
           }
         }
       }
-      if (length(se) == 0) {
-        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
-        return(NULL)
-      }
+    }
+    if (length(se) == 0) {
+      warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
+      return(NULL)
+    }
 
-      if (any(!ret %in% c("specificity", "sensitivity"))) {
-        # Deduce additional tn, tp, fn, fp, npv, ppv
-        res <- roc_utils_calc_coords(smooth.roc, NA, se, sp, best.weights, ret = ret)
-      } else {
-        res <- data.frame(
-          specificity = as.vector(sp),
-          sensitivity = as.vector(se),
-          stringsAsFactors = FALSE
-        )
-      }
-    } else {
-      optim.crit <- roc_utils_optim_crit(
-        smooth.roc$sensitivities, smooth.roc$specificities,
-        ifelse(smooth.roc$percent, 100, 1),
-        best.weights, best.method
-      )
-
-      in.window <- roc_utils_in_partial_auc(smooth.roc, ignore.partial.auc)
-      if (!any(in.window)) { # no point in the window: max() below would be -Inf
-        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
-        return(NULL)
-      }
-      best <- in.window & optim.crit == max(optim.crit[in.window])
-      se <- smooth.roc$sensitivities[best]
-      sp <- smooth.roc$specificities[best]
-      if (length(se) == 0) {
-        warning("No coordinates found. This is possibly caused by a too small partial AUC interval.")
-        return(NULL)
-      }
-
+    if (x == "best") {
+      best <- roc_utils_best_smoothed(smooth.roc, se, sp, best.weights, best.method)
+      res <- roc_utils_calc_coords(smooth.roc, NA, best$se, best$sp, best.weights, ret = ret)
+    } else if (any(!ret %in% c("specificity", "sensitivity"))) {
+      # Deduce additional tn, tp, fn, fp, npv, ppv
       res <- roc_utils_calc_coords(smooth.roc, NA, se, sp, best.weights, ret = ret)
+    } else {
+      res <- data.frame(
+        specificity = as.vector(sp),
+        sensitivity = as.vector(se),
+        stringsAsFactors = FALSE
+      )
     }
   } else {
     input <- roc_utils_match_coords_input_args(input, threshold = FALSE)
@@ -436,6 +416,12 @@ coords.roc <- function(roc,
         res.se[i] <- se[idx]
         res.sp[i] <- sp[idx]
       } else {
+        if (has_fitted_parameters(roc)) {
+          point <- fitted_point(roc, input, value)
+          res.se[i] <- point$se
+          res.sp[i] <- point$sp
+          next
+        }
         if (coord.is.decreasing[input]) {
           idx.next <- match(TRUE, input_values < value)
         } else {

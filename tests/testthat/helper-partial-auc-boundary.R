@@ -189,7 +189,6 @@ partial_auc_coords_snapshot <- function() {
       smooth.partial <- auc(smooth.roc, partial.auc = bounds, partial.auc.focus = focus, partial.auc.correct = FALSE)
       id <- paste("smooth", focus, paste(bounds, collapse = "-"), sep = "/")
       out[paste(id, "all", sep = "/")] <- list(coords_matrix(smooth.partial, "all"))
-      if (!any(roc_utils_in_partial_auc(roc_utils_with_auc(smooth.partial)))) next # no point: "best" warns, tested elsewhere
       out[paste(id, "best youden", sep = "/")] <- list(coords_matrix(smooth.partial, "best", best.method = "youden"))
       out[paste(id, "best closest.topleft", sep = "/")] <- list(coords_matrix(smooth.partial, "best", best.method = "closest.topleft"))
     }

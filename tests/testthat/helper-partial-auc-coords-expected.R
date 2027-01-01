@@ -1,6 +1,7 @@
 # coords() results for the "best" / "local maximas" (and smooth "all") special
 # values restricted to a partial AUC window, recorded from develop before the window
-# filters of coords() used roc_utils_partial_auc_window() (issue #145).
+# filters of coords() used roc_utils_partial_auc_window() (issue #145). The
+# smooth values are computed from the parameters of the fit.
 partial_auc_coords_expected <-
   list(`s100b/specificity/between/local maximas` = structure(c(
     0.902777777777778,
@@ -258,40 +259,31 @@ partial_auc_coords_expected <-
     "0.7916667",
     "0.6585366", "3"
   ), dim = c(1L, 3L)), `smooth/specificity/0.99-0.9/all` = structure(c(
-    0.9,
-    0.928929451605804, 0.953709512746198, 0.971699793453886, 0.984123969346286,
-    0.99, 0.467395918673906, 0.421052631578947, 0.368421052631579,
-    0.315789473684211, 0.263157894736842, 0.224537270069516
-  ), dim = c(
-    6L,
-    2L
-  )), `smooth/specificity/0.99-0.9/best youden` = structure(c(
-    0.928929451605804,
-    0.421052631578947
-  ), dim = 1:2), `smooth/specificity/0.99-0.9/best closest.topleft` = structure(c(
-    0.928929451605804,
-    0.421052631578947
-  ), dim = 1:2), `smooth/specificity/0.93-0.91/all` = structure(c(
-    0.91,
-    0.928929451605804, 0.93, 0.45137650436684, 0.421052631578947,
-    0.418778841695747
-  ), dim = 3:2), `smooth/specificity/0.93-0.91/best youden` = structure(c(
-    0.928929451605804,
-    0.421052631578947
-  ), dim = 1:2), `smooth/specificity/0.93-0.91/best closest.topleft` = structure(c(
-    0.928929451605804,
-    0.421052631578947
-  ), dim = 1:2), `smooth/sensitivity/0.99-0.9/all` = structure(c(
-    0.0159809408997508,
-    0.0841102152618461, 0.198392792394069, 0.99, 0.947368421052632,
-    0.9
-  ), dim = 3:2), `smooth/sensitivity/0.99-0.9/best youden` = structure(c(
-    0.0841102152618461,
-    0.947368421052632
-  ), dim = 1:2), `smooth/sensitivity/0.99-0.9/best closest.topleft` = structure(c(
-    0.0841102152618461,
-    0.947368421052632
-  ), dim = 1:2), `smooth/sensitivity/0.93-0.91/all` = structure(c(
-    0.126013826876995,
-    0.174266470555044, 0.93, 0.91
-  ), dim = c(2L, 2L)))
+    0.9, 0.928929451609552, 0.953709512749004, 0.971699793455854,
+    0.984123969347553, 0.99, 0.468075219364906, 0.421052631578947,
+    0.368421052631579, 0.315789473684211, 0.263157894736842, 0.227245440241153
+  ), dim = c(6L, 2L)), `smooth/specificity/0.99-0.9/best youden` = structure(c(
+    0.9, 0.468075219364906
+  ), dim = c(1L, 2L)), `smooth/specificity/0.99-0.9/best closest.topleft` = structure(c(
+    0.9, 0.468075219364906
+  ), dim = c(1L, 2L)), `smooth/specificity/0.93-0.91/all` = structure(c(
+    0.91, 0.928929451609552, 0.93, 0.453052702196567,
+    0.421052631578947, 0.4190719756456
+  ), dim = c(3L, 2L)), `smooth/specificity/0.93-0.91/best youden` = structure(c(
+    0.91, 0.453052702196567
+  ), dim = c(1L, 2L)), `smooth/specificity/0.93-0.91/best closest.topleft` = structure(c(
+    0.91, 0.453052702196567
+  ), dim = c(1L, 2L)), `smooth/sensitivity/0.99-0.9/all` = structure(c(
+    0.00651023135401872, 0.0841102152633459, 0.198027836062243, 0.99,
+    0.947368421052632, 0.9
+  ), dim = c(3L, 2L)), `smooth/sensitivity/0.99-0.9/best youden` = structure(c(
+    0.198027836062243, 0.9
+  ), dim = c(1L, 2L)), `smooth/sensitivity/0.99-0.9/best closest.topleft` = structure(c(
+    0.198027836062243, 0.9
+  ), dim = c(1L, 2L)), `smooth/sensitivity/0.93-0.91/all` = structure(c(
+    0.124544921540767, 0.173273776577818, 0.93, 0.91
+  ), dim = c(2L, 2L)), `smooth/sensitivity/0.93-0.91/best youden` = structure(c(
+    0.173273776577818, 0.91
+  ), dim = c(1L, 2L)), `smooth/sensitivity/0.93-0.91/best closest.topleft` = structure(c(
+    0.173273776577818, 0.91
+  ), dim = c(1L, 2L)))

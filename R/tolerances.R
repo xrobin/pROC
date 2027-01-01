@@ -19,6 +19,10 @@
 
 ### Binormal and proper binormal fits (binormal.R)
 
+# Tolerance of the "best" point between those of a fitted curve, as a fraction
+# (roc_utils_best_smoothed)
+tolerance_best <- 1e-10
+
 # Relative tolerance of the integral of binormal_area
 tolerance_integrate <- 1e-12
 

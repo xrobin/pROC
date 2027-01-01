@@ -351,7 +351,7 @@ test_that("plot.roc draws no threshold when none is in the partial AUC window", 
   expect_warning(plot(r, print.thres = "local maximas"), "No coordinates found")
   expect_s3_class(plot(r, print.thres = "all"), "roc")
   r2 <- roc(controls = c(1, 3, 5, 2, 4), cases = c(2, 4, 6, 7, 5), partial.auc = c(0.80001, 0.8), quiet = TRUE)
-  s <- smooth(r2, n = 10)
+  s <- smooth(r2, method = "density", n = 10)
   expect_warning(plot(s, print.thres = "best"), "No coordinates found")
 })
 

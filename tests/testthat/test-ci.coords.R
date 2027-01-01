@@ -216,8 +216,7 @@ test_that("ci.coords works on a smoothed curve with x = 'best'", {
   expect_error(ci.coords(s, 0.9, boot.n = 20), 'argument "input" is missing, with no default')
   set.seed(1)
   ci <- ci.coords(s, 0.9, input = "specificity", boot.n = 20)
-  # The values of ci.coords(s, 0.9) when 'input' defaulted to "specificity"
-  expect_equal(unname(ci$sensitivity[1, ]), c(0.312726974291616, 0.495668105375199, 0.61112419422341))
+  expect_equal(unname(ci$sensitivity[1, ]), c(0.312727995499849, 0.495669735116532, 0.611125632917417))
   expect_equal(unname(ci$specificity[1, ]), c(0.9, 0.9, 0.9))
   # "best" has no input: print heads the column "x"
   expect_null(attr(best, "input"))
@@ -292,8 +291,8 @@ test_that("ci.coords 'best' ignores resamples with no point in the partial AUC r
 test_that("ci.coords 'best' on smoothed curves ignores resamples with no point in the partial AUC range", {
   skip_on_cran()
   set.seed(42)
-  s <- smooth(roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, partial.auc = c(0.9, 0.899)))
-  # About 12% of the resamples have no point in the range: some of 150 always do
+  s <- smooth(roc(aSAH$outcome, aSAH$s100b, quiet = TRUE, partial.auc = c(0.9, 0.899)), method = "density")
+  # About 57% of the resamples have no point in the range: some of 150 always do
   expect_warning(
     ci <- ci.coords(s, "best", boot.n = 150, progress = "none"),
     "NA value\\(s\\) produced during bootstrap were ignored"
