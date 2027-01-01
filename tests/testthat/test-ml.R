@@ -1492,11 +1492,11 @@ test_that("the ML test at a fixed specificity or sensitivity is refused where it
     fixed = TRUE
   )
   # a single number, checked before the curves are paired
-  number <- "Argument 'specificity' must be a single number."
+  number <- "Argument 'specificity' must be numeric of length 1 for a specificity test."
   expect_no_message(expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = c(0.8, 0.9)), number, fixed = TRUE))
   expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = "0.9"), number, fixed = TRUE)
   expect_error(roc.test(s.s100b, s.ndka, method = "ml", specificity = NA_real_), number, fixed = TRUE)
-  expect_error(roc.test(s.s100b, method = "ml", sensitivity = TRUE), "Argument 'sensitivity' must be a single number.", fixed = TRUE)
+  expect_error(roc.test(s.s100b, method = "ml", sensitivity = TRUE), "Argument 'sensitivity' must be numeric of length 1 for a sensitivity test.", fixed = TRUE)
 })
 
 test_that("the ML test at a fixed specificity or sensitivity compares unpaired proper curves", {

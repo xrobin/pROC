@@ -362,7 +362,9 @@ test_that("a specificity or sensitivity without a method is tested with the boot
   # the methods of the AUC do not read it
   expect_identical(roc.test(r.s100b, r.ndka, method = "delong", specificity = 0.9)$statistic, roc.test(r.s100b, r.ndka)$statistic)
   expect_error(roc.test(r.s100b, specificity = 0.9), "The test at a fixed specificity requires two ROC curves.", fixed = TRUE)
-  expect_error(roc.test(r.s100b, r.ndka, specificity = "0.9"), "Argument 'specificity' must be a single number.", fixed = TRUE)
+  number <- "Argument 'specificity' must be numeric of length 1 for a specificity test."
+  expect_error(roc.test(r.s100b, r.ndka, specificity = "0.9"), number, fixed = TRUE)
+  expect_error(roc.test(r.s100b, r.ndka, method = "specificity", specificity = "0.9"), number, fixed = TRUE)
 })
 
 test_that("paired tests don't work on unpaired curves", {
