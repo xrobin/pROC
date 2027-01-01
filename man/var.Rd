@@ -190,6 +190,9 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   applies it to observed data, with the area of a fitted smooth curve):
   \eqn{Q_1 = \theta/(2-\theta)}{Q1 = theta / (2 - theta)} and
   \eqn{Q_2 = 2\theta^2/(1+\theta)}{Q2 = 2 theta^2 / (1 + theta)}.
+  This assumes exponential distributions: it can underestimate the
+  variance when the AUC is close to 0.5 and overestimate it when it is
+  close to 1 (Hanley and Hajian-Tilaki, 1997, p. 50).
   Both methods are only available for the full AUC of curves that are not
   smoothed and have no observation weights.
 
