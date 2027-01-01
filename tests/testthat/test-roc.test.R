@@ -335,6 +335,38 @@ test_that("roc.formula supports subset and na.omit", {
   )
 })
 
+test_that("a specificity or sensitivity without a method is tested with the bootstrap", {
+  # the curves have no ML fit
+  for (at in list(list(specificity = 0.9), list(sensitivity = 0.8))) {
+    args <- c(list(r.s100b, r.ndka, boot.n = 10, progress = "none"), at)
+    set.seed(42)
+    expected <- do.call(roc.test, c(args, method = names(at)))
+    set.seed(42)
+    t <- do.call(roc.test, args)
+    expect_identical(t[c("statistic", "p.value", "conf.int", "estimate", "method")], expected[c("statistic", "p.value", "conf.int", "estimate", "method")])
+  }
+  expect_identical(t$method, "Sensitivity test for two correlated ROC curves")
+  skip_on_cran()
+  # also a binormal smoothed curve with an empirical one
+  set.seed(42)
+  expect_warning(
+    t <- roc.test(smooth(r.s100b), r.ndka, specificity = 0.9, boot.n = 10, progress = "none"),
+    "Different smoothing parameters in the ROC curves.",
+    fixed = TRUE
+  )
+  expect_identical(t$method, "Specificity test for two correlated ROC curves")
+  # the superseded calls
+  set.seed(42)
+  t <- roc.test(aSAH$outcome, aSAH$s100b, aSAH$ndka, specificity = 0.9, boot.n = 10, progress = "none", quiet = TRUE)
+  expect_identical(t$method, "Specificity test for two correlated ROC curves")
+  # the methods of the AUC do not read it
+  expect_identical(roc.test(r.s100b, r.ndka, method = "delong", specificity = 0.9)$statistic, roc.test(r.s100b, r.ndka)$statistic)
+  expect_error(roc.test(r.s100b, specificity = 0.9), "The test at a fixed specificity requires two ROC curves.", fixed = TRUE)
+  number <- "Argument 'specificity' must be numeric of length 1 for a specificity test."
+  expect_error(roc.test(r.s100b, r.ndka, specificity = "0.9"), number, fixed = TRUE)
+  expect_error(roc.test(r.s100b, r.ndka, method = "specificity", specificity = "0.9"), number, fixed = TRUE)
+})
+
 test_that("paired tests don't work on unpaired curves", {
   skip_on_cran()
   # Make an unpaired ROC curve

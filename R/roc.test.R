@@ -448,6 +448,10 @@ roc.test.roc <- function(roc1, roc2,
     method <- match.arg(method)
   }
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
+  # The rate held fixed to test one point of the curves instead of their AUC,
+  # if any: with method = "ml", or without a method (the other methods are a
+  # test of the AUC, or read their own rate)
+  at <- if (missing(method) || is.null(method) || method == "ml") roc_test_at(sensitivity, specificity)
   data.names <- roc_test_data_names(substitute(roc1), if (!missing(roc2)) substitute(roc2))
   if (!missing(roc2) && is_multiclass(roc2)) {
     stop("'roc.test' cannot compare a ROC curve with a multiclass ROC curve.", call. = FALSE)
@@ -465,6 +469,9 @@ roc.test.roc <- function(roc1, roc2,
       roc_utils_stop_if_numeric_density(roc1, "the statistic on")
     }
     roc1 <- roc_utils_with_auc(roc1, reuse.auc, ...)
+    if (!is.null(at)) {
+      stop(sprintf("The test at a fixed %s requires two ROC curves.", at$rate))
+    }
     if (missing(method) || is.null(method)) {
       # As var()
       method <- if (roc_utils_has_ml(roc1)) {
@@ -559,6 +566,15 @@ roc.test.roc <- function(roc1, roc2,
 
   roc_utils_warn_different_specifications(list(roc1$auc, roc2$auc), list(smoothing.args$roc1, smoothing.args$roc2))
 
+  if (!is.null(at) && (missing(method) || is.null(method))) {
+    # One point of the curves is tested by ML if both have an ML fit, as
+    # their AUC, and with the bootstrap otherwise. The method is then checked
+    # as one given in the call.
+    # No bootstrap of a proper curve by default: it is fitted again at each
+    # replicate.
+    ml <- (!is.null(coef(input1)) && !is.null(coef(input2))) || !is.null(input1$proper) || !is.null(input2$proper)
+    method <- if (ml) "ml" else at$rate
+  }
   if (missing(method) | is.null(method)) {
     if (paired) {
       roc_utils_stop_if_paired_proper(list(input1, input2))
@@ -608,6 +624,23 @@ roc.test.roc <- function(roc1, roc2,
       if (alternative != "two.sided") {
         stop("Only two-sided tests are available for Venkatraman.")
       }
+    } else if (method == "ml" && !is.null(at)) {
+      proper <- !is.null(input1$proper) || !is.null(input2$proper)
+      if (is.null(coef(input1)) || is.null(coef(input2))) {
+        # no bootstrap of proper curves: it fits them again at each replicate
+        stop(sprintf(
+          "The ML test at a fixed %s is only supported for curves smoothed with method=\"binormal\" or \"proper\".%s",
+          at$rate, if (proper) "" else sprintf(" Use method=\"%s\" instead.", at$rate)
+        ), call. = FALSE)
+      }
+      if (paired && proper) {
+        stop(sprintf("The ML test at a fixed %s is not supported for paired ROC curves smoothed with method=\"proper\". Test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\".", at$rate), call. = FALSE)
+      }
+      roc_test_stop_if_mu(mu, sprintf("the ML test at a fixed %s", at$rate))
+      roc_test_stop_if_scales_differ(scale, sprintf("The ML test at a fixed %s", at$rate))
+      if (at$value < 0 || at$value > scale[1]) {
+        stop(sprintf("Argument '%s' must be between 0 and %s.", at$rate, scale[1]), call. = FALSE)
+      }
     } else if (method == "ml") {
       roc_utils_stop_if_no_ml(input1, roc1$auc)
       roc_utils_stop_if_no_ml(input2, roc2$auc)
@@ -626,9 +659,8 @@ roc.test.roc <- function(roc1, roc2,
       hanley_mcneil_stop_if_unsupported(roc2, call = NULL)
     } else if (method == "metz.kronman") {
       roc_test_stop_if_no_metz_kronman(list(input1, input2), paired, has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc), alternative, mu)
-    } else if (method %in% c("sensitivity", "specificity") && scale[1] != scale[2]) {
-      # 'sensitivity' and 'specificity' are on the scale of the curves
-      stop(sprintf("method=\"%s\" requires two ROC curves on the same scale (both with or both without percent = TRUE).", method))
+    } else if (method %in% c("sensitivity", "specificity")) {
+      roc_test_stop_if_scales_differ(scale, sprintf("method=\"%s\"", method))
     }
   }
 
@@ -689,6 +721,47 @@ roc.test.roc <- function(roc1, roc2,
     calcs <- delong_unbiased_calculations(roc1, roc2, paired)
     htest$method <- sprintf("Test for two %sROC curves with the unbiased variance", if (paired) "correlated " else "")
     htest <- roc_test_normal(htest, if (paired) "Z" else "D", calcs$d, calcs$sig, mu, conf.level)
+  } else if (method == "ml" && !is.null(at)) {
+    # McNeil BJ, Hanley JA (1984) Med Decis Making 4:137-150: the normal
+    # deviates Z1 and Z2 of the sensitivities of the two curves at a common
+    # specificity are compared with (Z1 - Z2) / SE(Z1 - Z2) (Eq. 4, p. 141),
+    # where the variance of Z1 - Z2 is var(Z1) + var(Z2) for unpaired curves
+    # and that of Eq. 5, from the bivariate fit, for paired curves, as the
+    # TPF test of Metz's INDROC and CORROC2. The same on the deviates of the
+    # specificities at a common sensitivity, and for unpaired proper curves
+    # (rates_roc_ml).
+    of <- if (at$rate == "specificity") "se" else "sp"
+    rate <- at$value / scale[1]
+    if (paired) {
+      fits <- roc_test_binormal_fits(input1, input2, pairing)
+      point <- binormal_deviate(fits$a, fits$b, of, rate)
+      contrast <- as.vector(t(point$gradient * c(1, -1)))
+      deviate <- point$deviate
+      sig <- sqrt(sum(contrast * (fits$vcov %*% contrast)))
+    } else {
+      rates <- lapply(list(curve1, curve2), rates_roc_ml, of, rate)
+      deviate <- c(rates[[1]]$z, rates[[2]]$z)
+      sig <- sqrt(rates[[1]]$sd^2 + rates[[2]]$sd^2)
+    }
+    tested <- setdiff(c("sensitivity", "specificity"), at$rate)
+    d <- deviate[1] - deviate[2]
+    if (any(is.infinite(deviate))) {
+      # A rate of 0 or 1 (to machine precision) without variance: at the
+      # ends of the curves, and for a proper fit at the limit of perfect
+      # performance (smooth_roc_proper). Two of them do not differ
+      # (roc_test_normal_stat); one has no test.
+      sig <- 0
+      d <- if (deviate[1] == deviate[2]) 0 else NaN
+      if (is.nan(d)) {
+        warning(sprintf("The ML test at a fixed %s is undefined: the %s of one of the curves is 0 or 1, without variance.", at$rate, tested), call. = FALSE)
+      }
+    }
+    stat <- roc_test_normal_stat(d, sig)
+    htest$statistic <- c(Z = stat)
+    htest$p.value <- roc_test_normal_pvalue(stat, alternative)
+    htest$method <- sprintf("Wald %s test for two %sbinormal ROC curves", at$rate, if (paired) "correlated " else "")
+    names(htest$null.value) <- sprintf("difference in %s at %s %s", tested, at$value, at$rate)
+    htest$estimate <- stats::setNames(pnorm(deviate) * scale, sprintf("%s of roc%d at %s %s", tested, 1:2, at$value, at$rate))
   } else if (method == "ml") {
     roc_test_check_conf_level(conf.level)
     if (paired) {
@@ -723,22 +796,14 @@ roc.test.roc <- function(roc1, roc2,
     # with W = S1 + S2, the sum of the variance-covariance matrices of
     # (a, b) of the two curves, [a1 - a2, b1 - b2] W^-1 [a1 - a2, b1 - b2]'
     # is chi-square with 2 degrees of freedom
-    if (paired) {
-      # The parameters of the bivariate binormal fit to all the observations,
-      # with W the covariance matrix of their differences, as Metz's CORROC2
-      # (and ROCKIT for partially paired curves, MHR p. 113)
-      fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing)
-      a <- fit$a
-      b <- fit$b
-      L <- cbind(diag(2), -diag(2))
-      W <- L %*% fit$vcov.parameters %*% t(L)
-      htest$method <- "Metz and Kronman's test for two correlated binormal ROC curves"
-    } else {
-      a <- c(curve1$binormal$a, curve2$binormal$a)
-      b <- c(curve1$binormal$b, curve2$binormal$b)
-      W <- binormal_vcov(curve1$binormal) + binormal_vcov(curve2$binormal)
-      htest$method <- "Metz and Kronman's test for two binormal ROC curves"
-    }
+    # For paired curves, W is the covariance matrix of the differences of
+    # the parameters of their bivariate fit
+    fits <- if (paired) roc_test_binormal_fits(input1, input2, pairing) else roc_test_binormal_fits(curve1, curve2)
+    a <- fits$a
+    b <- fits$b
+    L <- cbind(diag(2), -diag(2))
+    W <- L %*% fits$vcov %*% t(L)
+    htest$method <- sprintf("Metz and Kronman's test for two %sbinormal ROC curves", if (paired) "correlated " else "")
     d <- c(a[1] - a[2], b[1] - b[2])
     htest$statistic <- c("X-squared" = roc_test_metz_kronman_stat(d, W))
     htest$parameter <- c("df" = 2)
@@ -830,6 +895,51 @@ roc.test.roc <- function(roc1, roc2,
   htest$roc2 <- reported2
   htest$p.value <- unname(htest$p.value)
   return(htest)
+}
+
+# The rate held fixed by the test of one point of two curves: the one
+# given of 'sensitivity' and 'specificity' (its name, and its value, a single
+# number on the scale of the curves), NULL if neither is
+roc_test_at <- function(sensitivity, specificity) {
+  if (!is.null(sensitivity) && !is.null(specificity)) {
+    stop("Only one of 'sensitivity' and 'specificity' can be given.", call. = FALSE)
+  }
+  at <- if (!is.null(sensitivity)) {
+    list(rate = "sensitivity", value = sensitivity)
+  } else if (!is.null(specificity)) {
+    list(rate = "specificity", value = specificity)
+  }
+  if (!is.null(at) && (!is.numeric(at$value) || length(at$value) != 1 || is.na(at$value))) {
+    # as the bootstrap test
+    stop(sprintf("Argument '%s' must be numeric of length 1 for a %s test.", at$rate, at$rate), call. = FALSE)
+  }
+  # without the dimensions of a 1 x 1 matrix
+  at$value <- as.vector(at$value)
+  at
+}
+
+# 'sensitivity' and 'specificity' are on the scale of the curves ('scale':
+# 1, or 100 with percent = TRUE, of each curve)
+roc_test_stop_if_scales_differ <- function(scale, test) {
+  if (scale[1] != scale[2]) {
+    stop(sprintf("%s requires two ROC curves on the same scale (both with or both without percent = TRUE).", test), call. = FALSE)
+  }
+}
+
+# The binormal parameters a and b of two curves smoothed with
+# method = "binormal" and the covariance matrix of (a1, b1, a2, b2): those of
+# the fit of each curve, which are independent, or, with the 'pairing' of
+# paired curves, of their bivariate fit to all the observations, as Metz's
+# CORROC2 (and ROCKIT for partially paired curves, MHR p. 113)
+roc_test_binormal_fits <- function(curve1, curve2, pairing = NULL) {
+  if (!is.null(pairing)) {
+    fit <- binormal_paired_fit(attr(curve1, "roc"), attr(curve2, "roc"), curve1$binormal, curve2$binormal, pairing)
+    return(list(a = fit$a, b = fit$b, vcov = fit$vcov.parameters))
+  }
+  vcov <- matrix(0, 4, 4)
+  vcov[1:2, 1:2] <- binormal_vcov(curve1$binormal)
+  vcov[3:4, 3:4] <- binormal_vcov(curve2$binormal)
+  list(a = c(curve1$binormal$a, curve2$binormal$a), b = c(curve1$binormal$b, curve2$binormal$b), vcov = vcov)
 }
 
 # The name of the test of Hanley and McNeil with 'method' for 'what'

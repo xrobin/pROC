@@ -1613,7 +1613,7 @@ roc_utils_stop_if_no_ml <- function(roc, auc = roc$auc, call = sys.call()) {
 # ML method: no method is chosen for them
 roc_utils_stop_if_paired_proper <- function(curves) {
   if (!all(vapply(lapply(curves, `[[`, "proper"), is.null, logical(1)))) {
-    stop("No method is selected automatically for paired ROC curves smoothed with method=\"proper\": the bootstrap would take very long. Choose method=\"bootstrap\", test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\".", call. = FALSE)
+    stop("No method is selected automatically for paired ROC curves smoothed with method=\"proper\": the bootstrap would take very long. Test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\".", call. = FALSE)
   }
 }
 
@@ -1623,9 +1623,11 @@ roc_utils_has_binormal_fits <- function(roc1, roc2) {
   !is.null(roc1$binormal) && !is.null(roc2$binormal)
 }
 
+# The other curve with an ML method is a proper one, whose bootstrap takes
+# hours (roc_utils_stop_if_paired_proper)
 roc_utils_stop_if_no_paired_ml <- function(roc1, roc2) {
   if (!roc_utils_has_binormal_fits(roc1, roc2)) {
-    stop("The ML method is only supported for paired ROC curves smoothed with method=\"binormal\". Use method=\"bootstrap\" instead.", call. = FALSE)
+    stop("The ML method is only supported for paired ROC curves smoothed with method=\"binormal\".", call. = FALSE)
   }
 }
 

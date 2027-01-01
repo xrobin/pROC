@@ -94,7 +94,7 @@ ci_rates_method <- function(curve, of, method, call, asymptotic = FALSE) {
 
 # The pointwise CI of ci_rates() on a binormal or proper smoothed curve: a
 # normal interval on the scale of qnorm, back-transformed, with the standard
-# errors of binormal_rates() or proper_binormal_rates(). Errors name 'call',
+# errors of rates_roc_ml(). Errors name 'call',
 # the call of the caller.
 ci_rates_ml <- function(curve, of, at, conf.level, sides, call) {
   one <- if (curve$percent) 100 else 1
@@ -102,11 +102,7 @@ ci_rates_ml <- function(curve, of, at, conf.level, sides, call) {
   if (!is.numeric(at) || length(at) == 0 || any(at < 0 | at > one, na.rm = TRUE)) {
     stop(simpleError(sprintf("'%s' must be numbers within the interval [0,%s].", points, one), call))
   }
-  rates <- if (!is.null(curve$binormal)) {
-    binormal_rates(curve$binormal, of, at / one)
-  } else {
-    proper_binormal_rates(curve$proper, of, at / one)
-  }
+  rates <- rates_roc_ml(curve, of, at / one)
 
   # the probabilities of the bounds and the estimate, as in ci_parameters()
   tail <- roc_utils_ci_tail(conf.level, sides)
