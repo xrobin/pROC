@@ -1500,7 +1500,7 @@ ci_parameters <- function(smooth.roc, conf.level = 0.95, sides = c("two.sided", 
 # of 1, of variance 0 as the empirical curve (DeLong) and its bootstrap.
 # At the chance line (AUC 0.5, da = 0 and c = 0, proper_binormal_fit) the
 # log-likelihood is "cusp-like" and the variance is unstable (P&M p. 828):
-# it is returned with a warning, as PROPROC returns it.
+# it is returned with a warning.
 proper_binormal_var_auc <- function(fit) {
   if (is.na(fit$logLik)) {
     return(0)
