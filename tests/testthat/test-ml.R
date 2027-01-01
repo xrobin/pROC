@@ -1371,9 +1371,11 @@ test_that("the ML test at a fixed specificity of unpaired curves is Eq. 4 of McN
   # paired curves tested as unpaired
   u <- roc.test(s.s100b, s.ndka, method = "ml", specificity = 0.8, paired = FALSE)
   expect_equal(u$statistic, c(Z = (deviate(s.s100b) - deviate(s.ndka)) / sqrt(variance(s.s100b) + variance(s.ndka))))
-  # the bounds of the specificity leave nothing to test
-  expect_identical(roc.test(s1, s2, method = "ml", specificity = 1)$statistic, c(Z = NaN))
-  expect_identical(unname(roc.test(s1, s2, method = "ml", specificity = 1)$estimate), c(0, 0))
+  # the ends of the curves do not differ, as in the bootstrap test
+  end <- roc.test(s1, s2, method = "ml", specificity = 1)
+  expect_identical(end[c("statistic", "p.value")], list(statistic = c(Z = 0), p.value = 1))
+  expect_identical(unname(end$estimate), c(0, 0))
+  expect_identical(roc.test(s.s100b, s.ndka, method = "ml", sensitivity = 0, paired = TRUE)$statistic, c(Z = 0))
   # the superseded method that builds the curves
   from.data <- roc.test(aSAH$outcome, aSAH$s100b, aSAH$ndka, smooth = TRUE, method = "ml", specificity = 0.8, quiet = TRUE)
   expect_equal(from.data$statistic, roc.test(s.s100b, s.ndka, method = "ml", specificity = 0.8)$statistic)
@@ -1537,19 +1539,28 @@ test_that("the ML test at a fixed specificity or sensitivity compares unpaired p
     fixed = TRUE
   )
   expect_warning(
-    expect_error(
-      roc.test(p1, r2, method = "ml", sensitivity = 0.8, paired = FALSE),
-      "The ML test at a fixed sensitivity is only supported for curves smoothed with method=\"binormal\" or \"proper\".",
-      fixed = TRUE
-    ),
+    e <- tryCatch(roc.test(p1, r2, method = "ml", sensitivity = 0.8, paired = FALSE), error = identity),
     "Different smoothing parameters in the ROC curves.",
     fixed = TRUE
   )
-  # the limit of perfect performance has a sensitivity of 1, without a deviate
+  expect_identical(conditionMessage(e), "The ML test at a fixed sensitivity is only supported for curves smoothed with method=\"binormal\" or \"proper\".")
+  # the limit of perfect performance has a sensitivity of 1, without a
+  # variance: no test against another curve
   expect_warning(perfect <- smooth(ratings(c(20, 20, 0, 0, 0), c(0, 0, 0, 20, 20)), method = "proper"), "Perfect performance", fixed = TRUE)
-  t <- roc.test(perfect, p2, method = "ml", specificity = 0.9, paired = FALSE)
+  expect_warning(
+    t <- roc.test(perfect, p2, method = "ml", specificity = 0.9, paired = FALSE),
+    "The ML test at a fixed specificity is undefined for a proper curve at the limit of perfect performance.",
+    fixed = TRUE
+  )
   expect_identical(t$statistic, c(Z = NaN))
   expect_identical(t$estimate[[1]], 1)
+  # and no difference between two such curves, as for their AUC
+  expect_warning(
+    t <- roc.test(perfect, perfect, method = "ml", specificity = 0.9, paired = FALSE),
+    "roc.test() of two ROC curves with AUC == 1 has always p.value = 1 and can be misleading.",
+    fixed = TRUE
+  )
+  expect_identical(t[c("statistic", "p.value")], list(statistic = c(Z = 0), p.value = 1))
   # a flat log-likelihood (s100b), as for the intervals of confint
   skip_slow()
   expect_warning(

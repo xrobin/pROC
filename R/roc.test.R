@@ -733,9 +733,19 @@ roc.test.roc <- function(roc1, roc2,
       deviate <- c(rates[[1]]$z, rates[[2]]$z)
       sig <- sqrt(rates[[1]]$sd^2 + rates[[2]]$sd^2)
     }
-    # NaN where a deviate is infinite: at the ends of the curves, and for a
-    # proper fit at the limit of perfect performance (smooth_roc_proper)
-    stat <- if (all(is.finite(deviate))) roc_test_normal_stat(deviate[1] - deviate[2], sig) else NaN
+    d <- deviate[1] - deviate[2]
+    if (any(is.infinite(deviate))) {
+      # A rate of 0 or 1 without variance: at the ends of the curves, and
+      # for a proper fit at the limit of perfect performance
+      # (smooth_roc_proper). Two of them do not differ (roc_test_normal_stat);
+      # one has no test.
+      sig <- 0
+      d <- if (deviate[1] == deviate[2]) 0 else NaN
+      if (is.nan(d)) {
+        warning(sprintf("The ML test at a fixed %s is undefined for a proper curve at the limit of perfect performance.", at$rate), call. = FALSE)
+      }
+    }
+    stat <- roc_test_normal_stat(d, sig)
     htest$statistic <- c(Z = stat)
     htest$p.value <- roc_test_normal_pvalue(stat, alternative)
     htest$method <- sprintf("Wald %s test for two %sbinormal ROC curves", at$rate, if (paired) "correlated " else "")
