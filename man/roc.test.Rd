@@ -304,7 +304,10 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   (as with \code{paired.na.action = na.omit}), and, by default,
   \code{method="unbiased"} (see \code{paired.na.action}): the test
   and the \code{estimate} then refer to these curves, returned as
-  \code{roc1} and \code{roc2}.
+  \code{roc1} and \code{roc2}. Comparing all the observations assumes
+  that whether a patient lacks a predictor does not depend on the values
+  of the predictors (Zhou and Gatsonis, 1996, p. 1689; Metz
+  \emph{et al.}, 1998, p. 112).
 
   For \link[=smooth.roc]{smoothed ROC curves}, smoothing is performed again at each
   bootstrap replicate with the parameters originally provided.
@@ -351,7 +354,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   is compared to the chi-square distribution with 2 degrees of freedom.
   A curve with an AUC of 0.5 is not the chance line unless
   \eqn{b = 1}. With 50 controls and cases, it rejects more often than
-  the significance level (p. 233). The remainder of this section does
+  a small significance level (p. 233). The remainder of this section does
   not apply.
 
   \code{conf.int} is the confidence interval of \eqn{\theta},
@@ -521,7 +524,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   (Zhai and Chakraborty, 2017, Eqs. 14--15 and p. 2220). The model is
   fitted by maximum likelihood to the categories of binormal smoothing
   (see \code{\link[=smooth.roc]{smooth}}) of the two predictors, with
-  the method of scoring. Ratings are merged into these categories as
+  the method of scoring (Metz \emph{et al.}, 1998, p. 119), finished
+  with BFGS steps (see \code{\link{optim}}) where it stalls. Ratings are merged into these categories as
   well, so the estimates can differ from those of programs that fit
   every rating category. The correlations are at most 0.9999 in
   absolute value: if the likelihood still increases at this bound, which
@@ -574,9 +578,9 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   bivariate binormal fit described above for \code{method="ml"}, and
   \var{W} is the variance-covariance matrix of the differences, which
   includes the covariances between the parameters of the two curves. This
-  is the bivariate chi-square test of the CORROC2 program of Metz, and
-  that of ROCKIT for partially paired curves (Metz \emph{et al.}, 1998,
-  p. 113).
+  is the generalization to correlated curves that Metz and Kronman call
+  for (p. 220). With partially paired curves, the same test is built on
+  the estimates of that fit (Metz \emph{et al.}, 1998, p. 113).
 
   For a list of \var{k} ROC curves, with \eqn{\theta} the vector
   of their AUCs, \var{S} its covariance matrix (see

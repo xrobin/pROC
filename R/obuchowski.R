@@ -86,7 +86,7 @@ g.partial <- function(A, B, FPR1, FPR2) {
 
 # Binormal A and B parameters of Obuchowski & McClish (1997), with
 # qnorm(TPR) = A + B * qnorm(FPR): their maximum-likelihood estimates (O&M
-# p. 1531), those of method = "binormal" smoothing.
+# p. 1530), those of method = "binormal" smoothing.
 binormal_params_obuchowski <- function(roc) {
   fit <- smooth(roc, method = "binormal")$binormal
   c(A = fit$a, B = fit$b)

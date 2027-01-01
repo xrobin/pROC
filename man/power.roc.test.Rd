@@ -278,9 +278,10 @@ alternative = c("two.sided", "one.sided"), ...)
   and McNeil (1982, p. 35). With \code{method="obuchowski"} (default),
   the variances are those of Equation 4 of Obuchowski and McClish
   (1997, p. 1530) with \eqn{B = 1}{B = 1}, which they recommend as
-  conservative when \eqn{B}{B} is unknown, and
+  conservative when \eqn{B}{B} is unknown (pp. 1535 and 1539), and
   \eqn{A = \sqrt{2}\,\Phi^{-1}(\theta)}{A = sqrt(2) * qnorm(theta)} for
-  an AUC \eqn{\theta}{theta}, as in their Example 2 (pp. 1539--1540).
+  an AUC \eqn{\theta}{theta} (their Equation 1 with \eqn{B = 1}{B = 1},
+  as in Table V, p. 1540).
 
   In a list of parameters, \code{rn = 0} and \code{ra = 0} define
   unpaired curves.

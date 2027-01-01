@@ -31,7 +31,8 @@ is_hanley_mcneil <- function(method) {
 # counted from the data as in their Table II (p. 31): a tie with an
 # observation of the other class counts 1/2 in W, and a tie of three
 # observations 1/3 in Q1 and Q2. With method = "hanley.mcneil.exp", Q1 and Q2
-# of Equation 2 (p. 33) for the AUC of the curve, as in footnote 4.
+# of Equation 2 (p. 33) for the AUC of the curve (footnote 4 applies it to
+# observed data, with the area of a fitted smooth curve).
 var_roc_hanley_mcneil <- function(roc, method) {
   cases <- as.numeric(roc$cases)
   controls <- as.numeric(roc$controls)

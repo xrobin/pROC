@@ -233,7 +233,9 @@ interpolate=c("linear", "conservative", "nearest"), ...)
     \item the prevalence, or the proportion of cases in the population (\eqn{\frac{n_{cases}}{n_{controls}+n_{cases}}}{n.cases/(n.controls+n.cases)}). 
   }
 
-  The optimality criteria are modified as proposed by Perkins and Schisterman:
+  The optimality criteria are weighted as in Equations 5 and 6 of Perkins
+  and Schisterman (2006), who advise against the weighted distance to the
+  top-left corner:
   \describe{
     \item{\dQuote{youden}}{
       \deqn{max(sensitivities + r * specificities)}{max(sensitivities + r \times specificities)}

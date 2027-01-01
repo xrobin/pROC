@@ -164,7 +164,7 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   With \code{method="obuchowski"}, the processing is done as described
   in Obuchowski and McClish (1997), Table 1 and Equation 4, p. 1530--1531. The
   formulas of Table 1 are used as published. The binormal parameters
-  \eqn{A} and \eqn{B} are their maximum-likelihood estimates (pp. 1530--1531),
+  \eqn{A} and \eqn{B} are their maximum-likelihood estimates (p. 1530),
   those of pROC's binormal smoothing of the curve (see
   \code{\link[=smooth.roc]{smooth}}).
   This variance is intended for sample size and power calculations (see
@@ -186,7 +186,8 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
   \eqn{1/2}, and in \eqn{Q_1}{Q1} and \eqn{Q_2}{Q2} a triplet whose
   first two observations are both tied with the third counts \eqn{1/3}.
   With \code{method="hanley.mcneil.exp"}, they are computed from the AUC
-  \eqn{\theta}{theta} of the curve with Equation 2 (p. 33, and footnote 4):
+  \eqn{\theta}{theta} of the curve with Equation 2 (p. 33; footnote 4
+  applies it to observed data, with the area of a fitted smooth curve):
   \eqn{Q_1 = \theta/(2-\theta)}{Q1 = theta / (2 - theta)} and
   \eqn{Q_2 = 2\theta^2/(1+\theta)}{Q2 = 2 theta^2 / (1 + theta)}.
   Both methods are only available for the full AUC of curves that are not

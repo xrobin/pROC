@@ -452,8 +452,8 @@ power_roc_test_expected_auc <- function(auc, two) {
 # have the AUC of the first under the null hypothesis:
 # - "hanley.mcneil.exp": Equation 3 of Hanley and McNeil (1982, p. 35);
 # - "obuchowski": Formula 2 of Obuchowski and McClish (1997, p. 1530) for
-#   the full AUC, with B = 1 and A derived from the AUC as in their
-#   Example 2 (pp. 1539-1540), without covariance for unpaired curves. Their
+#   the full AUC, with B = 1 (pp. 1535, 1539) and A derived from the AUC
+#   with their Equation 1, without covariance for unpaired curves. Their
 #   Equation 4, of which Equation 3 of Obuchowski et al. (2004) used for one
 #   curve is the case B = 1 with rounded constants.
 var_auc_power <- function(auc1, auc2, kappa, method) {

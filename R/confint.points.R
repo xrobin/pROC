@@ -496,8 +496,8 @@ ci_points_method <- function(ci, binomial, boot.n, boot.stratified) {
 # - "clopper.pearson": the limits where the binomial tail of k (and more for
 #   the lower limit, and fewer for the upper) is exactly the tail (Clopper &
 #   Pearson 1934, p. 407): the quantiles of beta(k, n - k + 1) and
-#   beta(k + 1, n - k) (Newcombe 1998, p. 858). qbeta() gives 0 at k = 0 and
-#   1 at k = n.
+#   beta(k + 1, n - k) (the upper limit in Newcombe 1998, p. 858; the lower
+#   one by symmetry). qbeta() gives 0 at k = 0 and 1 at k = n.
 # - "wilson": the score interval (Newcombe 1998, p. 859, method 3),
 #   (2np + z^2 -+ z sqrt(z^2 + 4npq)) / 2(n + z^2) with p = k / n and
 #   4npq = 4k(n - k) / n. Its lower bound is 0 at k = 0 and its upper bound

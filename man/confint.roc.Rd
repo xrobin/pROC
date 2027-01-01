@@ -297,6 +297,10 @@
   100 if \code{percent}) otherwise; and likewise for the
   \code{sensitivities} of \dQuote{sp}.
 
+  The confidence level applies to each point separately, not to the whole
+  curve: a band drawn from these intervals is pointwise (Ma and Hall,
+  1993, p. 192).
+
   With \code{method="bootstrap"}, the coordinates are computed on \code{boot.n} bootstrap
   replicates of the curve, and the intervals are given by their
   percentiles (see \sQuote{Bootstrap}). This is the default, except for
@@ -316,8 +320,7 @@
   At a fixed sensitivity, that of the specificity is computed in the same
   way from the line
   \eqn{\Phi^{-1}(FPR) = -a/b + \Phi^{-1}(TPR)/b}{qnorm(FPR) = -a/b + qnorm(TPR)/b}
-  (Ma and Hall, 1993, p. 194). The confidence level applies to each point
-  separately, not to the whole curve.
+  (Ma and Hall, 1993, p. 194).
 
   On a proper smoothed curve, they are normal intervals on the same scale,
   with the variance of the sensitivity or specificity computed by the delta
@@ -544,11 +547,6 @@
   \emph{ECML PKDD 2013}, Lecture Notes in Artificial Intelligence
   \bold{8190}, 451--466. DOI: \doi{10.1007/978-3-642-40994-3_29}.
 
-  James Carpenter and John Bithell (2000) ``Bootstrap confidence intervals:
-  when, which, what? A practical guide for medical statisticians''.
-  \emph{Statistics in Medicine} \bold{19}, 1141--1164.
-  DOI: \doi{10.1002/(SICI)1097-0258(20000515)19:9<1141::AID-SIM479>3.0.CO;2-F}.
-
   C. J. Clopper and E. S. Pearson (1934) ``The use of confidence or
   fiducial limits illustrated in the case of the binomial''.
   \emph{Biometrika} \bold{26}, 404--413. DOI: \doi{10.1093/biomet/26.4.404}.
@@ -566,10 +564,6 @@
 
   Bradley Efron and Robert J. Tibshirani (1993) \emph{An Introduction to
   the Bootstrap}. Chapman & Hall, New York.
-
-  Tom Fawcett (2006) ``An introduction to ROC analysis''. \emph{Pattern
-    Recognition Letters} \bold{27}, 861--874. DOI:
-  \doi{10.1016/j.patrec.2005.10.010}.
 
   James A. Hanley and Barbara J. McNeil (1982) ``The meaning and use of
   the area under a receiver operating characteristic (ROC) curve''.

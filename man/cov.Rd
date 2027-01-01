@@ -204,7 +204,7 @@ cov(...)
   With \code{method="obuchowski"}, the processing is done as described
   in Obuchowski and McClish (1997), Table 1 and Equation 5, p. 1531. The
   formulas of Table 1 are used as published. The binormal parameters
-  \eqn{A} and \eqn{B} are their maximum-likelihood estimates (pp. 1530--1531),
+  \eqn{A} and \eqn{B} are their maximum-likelihood estimates (p. 1530),
   those of pROC's binormal smoothing of the curve (see
   \code{\link[=smooth.roc]{smooth}}).
   This covariance is intended for sample size and power calculations (see
@@ -212,9 +212,10 @@ cov(...)
 
   With \code{method="ml"}, the bivariate binormal model of Metz
   \emph{et al.} (1998) is fitted to the two predictors together, as
-  described in \code{\link{roc.test}}. The covariance of the two AUCs
-  is computed by the delta method from the inverse of the expected
-  information of this fit (Metz \emph{et al.}, 1998, p. 120).
+  described in \code{\link{roc.test}}. The variances and covariances of
+  the parameters are the inverse of the expected information of this fit
+  (Metz \emph{et al.}, 1998, p. 120), and the covariance of the two AUCs
+  follows from them by the delta method.
 }
 
 \section{Binormality assumption}{

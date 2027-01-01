@@ -693,8 +693,9 @@ binormal_paired_observations <- function(roc1, roc2, pairing) {
 # from the product-moment correlations of the paired controls and cases.
 # Returns the estimates a, b and rho (of the controls and of the cases),
 # the covariance matrix vcov.parameters of (a1, b1, a2, b2), from the
-# inverse of the expected information, the AUCs (binormal_var_auc) and their
-# covariance matrix by the delta method (MHR p. 120), as fractions, and the
+# inverse of the expected information (MHR p. 120), the AUCs
+# (binormal_var_auc) and their covariance matrix by the delta method, as
+# fractions, and the
 # numbers n of controls and cases in either curve.
 # pairing: the positions of the observations of each patient in the curves
 # (roc_utils_pair).
