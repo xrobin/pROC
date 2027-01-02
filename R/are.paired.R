@@ -467,10 +467,14 @@ roc_utils_paired_list <- function(rocs, paired) {
   if (!is.null(paired) && !paired) {
     return(FALSE)
   }
+  # Without any common cluster, clustered curves are unpaired, as two curves
+  # are. Otherwise those without one can still be paired with the others.
+  clusters <- lapply(roc_utils_comparable_clusters(lapply(rocs, roc_utils_empirical_curve)), unique)
+  common <- anyDuplicated(unlist(clusters)) > 0
   every.pair <- function(given.only) {
     unlist(lapply(seq_along(rocs)[-1], function(j) {
       vapply(seq_len(j - 1), function(i) {
-        can.pair <- roc_utils_can_pair(rocs[[i]], rocs[[j]], given.only = given.only, in.list = TRUE)
+        can.pair <- roc_utils_can_pair(rocs[[i]], rocs[[j]], given.only = given.only, in.list = common)
         if (is.null(paired) && !is.null(attr(can.pair, "unclear"))) {
           stop(attr(can.pair, "unclear"), call. = FALSE)
         }

@@ -1951,6 +1951,10 @@ roc_utils_list_calcs <- function(x, method, boot.n, boot.stratified, progress, c
       fit <- binormal_paired_fit(x$rocs[[1]], x$rocs[[2]], x$curves[[1]]$binormal, x$curves[[2]]$binormal, x$pairing)
       theta <- fit$auc * scale
       S <- fit$vcov * tcrossprod(scale)
+      if (!is.null(fit$W)) { # clustered curves
+        rownames(S) <- colnames(S) <- names(x$rocs)
+        return(list(theta = theta, S = S, W = t(t(fit$W) * scale), absW = t(t(fit$absW) * scale)))
+      }
       W <- if (anyNA(S)) S else chol(S) # NA: an undefined variance (binormal_vcov)
     } else {
       # Unpaired curves are independent: only their variances

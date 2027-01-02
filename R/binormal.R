@@ -35,7 +35,12 @@ smooth_roc_binormal <- function(roc, n) {
   if (binormal_degenerate(categories$controls, categories$cases)) {
     stop("ROC curve not smoothable (degenerate data).")
   }
-  df <- data.frame(sp = qnorm(roc$specificities * ifelse(roc$percent, 1 / 100, 1)), se = qnorm(roc$sensitivities * ifelse(roc$percent, 1 / 100, 1)))
+  # From the counts, so that a curve in percent has exactly the same fit
+  fraction <- function(rate, n) round(rate * ifelse(roc$percent, 1 / 100, 1) * n) / n
+  df <- data.frame(
+    sp = qnorm(fraction(roc$specificities, length(roc$controls))),
+    se = qnorm(fraction(roc$sensitivities, length(roc$cases)))
+  )
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
   # Empty levels of ordered predictors give the same ROC point several times,
   # next to each other in curve order: count each point once in the fit
@@ -1359,9 +1364,13 @@ proper_binormal_interval <- function(da, c) {
 
 # The variance of the proper fit assumes independent observations. The
 # bootstrap fits the curve again at each replicate: it runs only if asked for
-proper_binormal_stop_if_clustered <- function(smooth.roc) {
-  if (roc_utils_is_clustered(smooth.roc)) {
-    stop("The ML method is not supported for clustered ROC curves smoothed with method=\"proper\". Use method=\"bootstrap\" (slow) instead, or smooth them with method=\"binormal\".", call. = FALSE)
+# 'boot': the 'method' of the bootstrap of what was computed, NULL if it has none
+proper_binormal_stop_if_clustered <- function(smooth.roc, boot = "bootstrap") {
+  if (!is.null(smooth.roc$proper) && roc_utils_is_clustered(smooth.roc)) {
+    stop(sprintf(
+      "The ML method is not supported for clustered ROC curves smoothed with method=\"proper\". Use %smethod=\"binormal\" smoothing instead.",
+      if (is.null(boot)) "" else sprintf("method=\"%s\" (slow) or ", boot)
+    ), call. = FALSE)
   }
 }
 
@@ -1491,7 +1500,10 @@ binormal_influence <- function(fit) {
 # covariance matrix of Toledano and Gatsonis (1996) of the separate fits of
 # the two curves, whose clusters are the same independent units: a cluster
 # adds the product of its rows of binormal_influence(). Observations missing
-# from a curve only lack in its rows.
+# from a curve only lack in its rows. Also returns the factors of the
+# covariance matrices of the AUCs (W, with absW for roc_test_contrasts) and of
+# the parameters (W.parameters): the variance of a difference can be lost to
+# cancellation in the matrices, and is exactly 0 for two identical curves.
 binormal_clustered_pair <- function(roc1, roc2, fit1, fit2, warn) {
   fits <- list(fit1, fit2)
   clusters <- lapply(roc_utils_comparable_clusters(list(roc1, roc2)), unique)
@@ -1506,10 +1518,12 @@ binormal_clustered_pair <- function(roc1, roc2, fit1, fit2, warn) {
   b <- c(fit1$b, fit2$b)
   # the delta method, as binormal_var_auc
   gradient <- rbind(f.full(a, b), g.full(a, b))
-  influence.auc <- vapply(1:2, function(i) as.vector(influence[[i]] %*% gradient[, i]), numeric(length(all.clusters)))
+  W <- do.call(cbind, lapply(1:2, function(i) influence[[i]] %*% gradient[, i]))
+  W.parameters <- do.call(cbind, influence)
   list(
-    a = a, b = b, auc = pnorm(a / sqrt(1 + b^2)), vcov = crossprod(influence.auc),
-    vcov.parameters = crossprod(do.call(cbind, influence))
+    a = a, b = b, auc = pnorm(a / sqrt(1 + b^2)), vcov = crossprod(W), vcov.parameters = crossprod(W.parameters),
+    W = W, absW = do.call(cbind, lapply(1:2, function(i) abs(influence[[i]]) %*% abs(gradient[, i]))),
+    W.parameters = W.parameters
   )
 }
 
@@ -1538,7 +1552,7 @@ ml_parameters <- function(smooth.roc) {
     # b > 0 (binormal_loglik)
     list(estimate = c(a = fit$a, b = fit$b), low = c(-Inf, 0), high = c(Inf, Inf), vcov = binormal_vcov(fit))
   } else if (!is.null(smooth.roc$proper)) {
-    proper_binormal_stop_if_clustered(smooth.roc)
+    proper_binormal_stop_if_clustered(smooth.roc, boot = NULL)
     fit <- smooth.roc$proper
     # da >= 0 and |c| < 1 (proper_binormal_range)
     list(estimate = c(da = fit$da, c = fit$c), low = c(0, -1), high = c(Inf, 1), vcov = proper_binormal_vcov(fit))

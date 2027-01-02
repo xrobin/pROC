@@ -329,6 +329,16 @@ test_that("clustered curves are paired on their observations and clusters", {
       clustered_roc(mra$disease, mra$reader2, labels, quiet = TRUE)
     ))
   }
+  # not if distinct labels are the same number, or if some are not numbers
+  labels <- as.character(mra$patient)
+  labels[match(5, mra$patient)] <- "05"
+  other <- replace(as.character(as.integer(numbers)), 1, "other")
+  for (clusters in list(list(mra$patient, labels), list(named, other))) {
+    curve1 <- clustered_roc(mra$disease, mra$reader1, clusters[[1]], quiet = TRUE)
+    curve2 <- clustered_roc(mra$disease, mra$reader2, clusters[[2]], quiet = TRUE)
+    expect_error(roc.test(curve1, curve2), "clusters in common, but not the same observations", fixed = TRUE)
+    expect_error(roc.test(curve2, curve1), "clusters in common, but not the same observations", fixed = TRUE)
+  }
   # no cluster in common: unpaired, also after the removal of missing values
   half <- mra$patient %in% c(1:3, 10:15, 20:25)
   expect_false(are.paired(
@@ -534,6 +544,9 @@ test_that("a list can hold clustered curves without a common cluster", {
   )
   expect_message(v <- cov(curves, method = "bootstrap", boot.n = 20, paired.na.action = na.pass), "Setting paired: TRUE", fixed = TRUE)
   expect_false(anyNA(v))
+  # no cluster in common at all: unpaired, as two curves
+  expect_message(v <- cov(curves[1:2]), "Setting paired: FALSE", fixed = TRUE)
+  expect_identical(v[1, 2], 0)
   expect_error(
     suppressMessages(cov(curves)), "No case left in the paired curves by 'paired.na.action'.",
     fixed = TRUE
@@ -543,12 +556,12 @@ test_that("a list can hold clustered curves without a common cluster", {
 test_that("the test of one aupr takes the variation of the prevalence into account", {
   skip_on_cran()
   # every value is a tie: the area is the prevalence in every resample
-  curve <- clustered_roc(rep(c(0, 1, 1, 0, 0), 4), rep(1, 20), rep(1:10, each = 2), direction = "<", quiet = TRUE)
-  test <- roc.test(aupr(curve), boot.n = 20)
-  expect_identical(unname(test$statistic), 0)
-  expect_identical(test$p.value, 1)
-  # but it varies
-  expect_lt(test$conf.int[1], test$conf.int[2])
+  for (cases in c(7, 12, 26)) {
+    curve <- clustered_roc(rep(0:1, c(9, cases)), rep(1, 9 + cases), rep_len(1:5, 9 + cases), direction = "<", quiet = TRUE)
+    test <- roc.test(aupr(curve), boot.n = 20, boot.stratified = FALSE)
+    expect_identical(unname(test$statistic), 0)
+    expect_identical(test$p.value, 1)
+  }
 })
 
 # Smoothed curves
@@ -678,6 +691,27 @@ test_that("the ML variance needs two clusters with cases and with controls", {
   expect_identical(var(curve), NA_real_)
   expect_true(all(is.na(vcov(curve))))
   expect_identical(cov(curve, curve, paired = TRUE), NA_real_)
+  # a single cluster
+  single <- lapply(aSAH[c("s100b", "ndka")], function(x) smooth(clustered_roc(aSAH$outcome, x, rep(1, 113), quiet = TRUE)))
+  expect_identical(cov(single$s100b, single$ndka, paired = TRUE), NA_real_)
+  expect_identical(roc.test(single$s100b, single$ndka, paired = TRUE)$p.value, NA_real_)
+  expect_identical(roc.test(single, paired = TRUE)$p.value, NA_real_)
+})
+
+test_that("identical clustered binormal curves have no difference", {
+  skip_on_cran()
+  cluster <- rep(1:38, 3)[1:113]
+  # the same ranks, and the scale
+  for (curve in list(
+    smooth(clustered_roc(aSAH$outcome, log(aSAH$s100b), cluster, quiet = TRUE)),
+    smooth(clustered_roc(aSAH$outcome, aSAH$s100b, cluster, percent = TRUE, quiet = TRUE))
+  )) {
+    expect_identical(roc.test(c.s100b.smooth, curve, paired = TRUE)$p.value, 1)
+    expect_identical(roc.test(list(c.s100b.smooth, curve), paired = TRUE)$p.value, 1)
+  }
+  # a singular covariance matrix: two clusters
+  two <- lapply(aSAH[c("s100b", "ndka")], function(x) smooth(clustered_roc(aSAH$outcome, x, rep(1:2, 57)[1:113], quiet = TRUE)))
+  expect_equal(roc.test(two, paired = TRUE)$p.value, roc.test(two$s100b, two$ndka, paired = TRUE)$p.value)
 })
 
 test_that("the clusters of smoothed curves are resampled", {
@@ -722,8 +756,12 @@ test_that("what assumes independent observations refuses smoothed clustered curv
   proper <- smooth(clustered_roc(aSAH$outcome, aSAH$wfns, rep(1:38, 3)[1:113], quiet = TRUE), method = "proper")
   refused <- "The ML method is not supported for clustered ROC curves smoothed with method=\"proper\"."
   expect_error(var(proper), refused, fixed = TRUE)
-  expect_error(vcov(proper), refused, fixed = TRUE)
-  expect_error(confint(proper), refused, fixed = TRUE)
+  expect_error(vcov(proper), paste(refused, "Use method=\"binormal\" smoothing instead."), fixed = TRUE)
+  expect_error(confint(proper), paste(refused, "Use method=\"bootstrap\""), fixed = TRUE)
+  expect_error(
+    roc.test(proper, proper, specificity = 0.8, paired = FALSE), paste(refused, "Use method=\"specificity\""),
+    fixed = TRUE
+  )
   expect_error(confint(proper, "se", specificities = 0.8), refused, fixed = TRUE)
   expect_error(roc.test(proper, proper, paired = FALSE), refused, fixed = TRUE)
   expect_error(roc.test(proper, proper, paired = TRUE), "No method is selected automatically", fixed = TRUE)

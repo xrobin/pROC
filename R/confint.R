@@ -61,7 +61,9 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   curve <- roc_utils_curve_of_area(area)
   parameters <- names(coef(curve))
   if (missing(parm)) {
-    parm <- c("auc", if (!roc_utils_is_auc(object)) parameters)
+    # (the parameters of clustered proper curves have no CI)
+    no.ci <- roc_utils_is_auc(object) || (roc_utils_is_clustered(curve) && !is.null(curve$proper))
+    parm <- c("auc", if (!no.ci) parameters)
   }
   ofs <- if (roc_utils_is_smoothed(curve)) c("auc", "sp", "se", "coords", "parameters") else c("auc", "thresholds", "sp", "se", "coords")
   parm <- roc_utils_confint_parm(parm, ofs, "auc", parameters)

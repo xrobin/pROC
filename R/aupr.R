@@ -84,21 +84,26 @@ roc_utils_pr_null <- function(roc, type) {
 # the area is (eq. 6, with r = TP / R, R the number of cases, a = 1 + h and
 # b = (FP_A - h TP_A) / R):
 #   (1 / a) * (dr - (b / a) * log((a r_B + b) / (a r_A + b)))
-# Computed on the counts divided by R, where a = d / dTP with d = dTP + dFP,
+# Computed on the counts, where a = d / dTP with d = dTP + dFP,
 # b = nb / dTP with nb = FP_A dTP - dFP TP_A, and a r + b is TP + FP. On a
 # segment from the origin nb is exactly 0, as b: the area is then dr / a
-# (Table 3).
+# (Table 3), and that of a curve without discrimination is
+# exactly the prevalence (roc_utils_prevalence).
 # The whole curve, whatever the partial AUC of the curve.
 roc_utils_aupr <- function(roc) {
   points <- coords(roc_utils_bare_curve(roc), "all", ret = c("tp", "fp"))
-  points <- points[order(points$tp, points$fp), ] / roc_utils_class_sizes(roc)[["cases"]]
+  # divided by a power of 2, which is exact: products of very large or small
+  # weights would overflow
+  cases <- roc_utils_class_sizes(roc)[["cases"]]
+  unit <- 2^floor(log2(cases))
+  points <- points[order(points$tp, points$fp), ] / unit
   a <- points[-nrow(points), ]
   dtp <- diff(points$tp)
   dfp <- diff(points$fp)
   d <- dtp + dfp
   nb <- a$fp * dtp - dfp * a$tp
   log.term <- ifelse(nb == 0, 0, nb / d * log1p(d / (a$tp + a$fp)))
-  areas <- dtp * (dtp - log.term) / d
+  areas <- dtp / (cases / unit) * ((dtp - log.term) / d)
   # no contribution without a new true positive (Table 3)
   sum(areas[dtp > 0])
 }

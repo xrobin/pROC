@@ -654,6 +654,7 @@ roc.test.roc <- function(roc1, roc2,
       if (paired && proper) {
         stop(sprintf("The ML test at a fixed %s is not supported for paired ROC curves smoothed with method=\"proper\". Test the curves as unpaired with paired=FALSE, or smooth them with method=\"binormal\".", at$rate), call. = FALSE)
       }
+      for (curve in list(input1, input2)) proper_binormal_stop_if_clustered(curve, boot = at$rate)
       roc_test_stop_if_mu(mu, sprintf("the ML test at a fixed %s", at$rate))
       roc_test_stop_if_scales_differ(scale, sprintf("The ML test at a fixed %s", at$rate))
       if (at$value < 0 || at$value > scale[1]) {
@@ -755,7 +756,8 @@ roc.test.roc <- function(roc1, roc2,
       point <- binormal_deviate(fits$a, fits$b, of, rate)
       contrast <- as.vector(t(point$gradient * c(1, -1)))
       deviate <- point$deviate
-      sig <- sqrt(sum(contrast * (fits$vcov %*% contrast)))
+      variance <- if (is.null(fits$W)) sum(contrast * (fits$vcov %*% contrast)) else sum((fits$W %*% contrast)^2)
+      sig <- sqrt(variance)
     } else {
       rates <- lapply(list(curve1, curve2), rates_roc_ml, of, rate)
       deviate <- c(rates[[1]]$z, rates[[2]]$z)
@@ -789,7 +791,11 @@ roc.test.roc <- function(roc1, roc2,
       fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing)
       theta <- fit$auc
       htest$estimate[] <- fit$auc * scale
-      variance <- sum(fit$vcov * tcrossprod(c(1, -1)))
+      variance <- if (is.null(fit$W)) {
+        sum(fit$vcov * tcrossprod(c(1, -1)))
+      } else {
+        roc_test_contrasts(t(c(1, -1)), fit$auc, fit$W, fit$absW)$sd^2
+      }
       htest$method <- "Wald test for two correlated binormal ROC curves"
     } else {
       # The AUCs of independent samples: z = (AUC1 - AUC2) / sqrt(var1 + var2)
@@ -960,7 +966,7 @@ roc_test_stop_if_scales_differ <- function(scale, test) {
 roc_test_binormal_fits <- function(curve1, curve2, pairing = NULL) {
   if (!is.null(pairing)) {
     fit <- binormal_paired_fit(attr(curve1, "roc"), attr(curve2, "roc"), curve1$binormal, curve2$binormal, pairing)
-    return(list(a = fit$a, b = fit$b, vcov = fit$vcov.parameters))
+    return(list(a = fit$a, b = fit$b, vcov = fit$vcov.parameters, W = fit$W.parameters))
   }
   vcov <- matrix(0, 4, 4)
   vcov[1:2, 1:2] <- binormal_vcov(curve1$binormal)
