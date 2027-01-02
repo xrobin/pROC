@@ -175,7 +175,12 @@ average_roc_points <- function(object, specificities, sensitivities, thresholds,
     }
     input <- c(vertical = "specificity", horizontal = "sensitivity")[[object$method]]
     ret <- c(vertical = "sensitivity", horizontal = "specificity")[[object$method]]
-    values <- function(curve) as.list(coords(curve, at, input = input, ret = ret))
+    values <- function(curve) {
+      # straight between the points of the curves, as they were averaged
+      # (average_roc_along): without the parameters that coords() would use
+      curve$binormal <- curve$proper <- NULL
+      as.list(coords(curve, at, input = input, ret = ret))
+    }
     means <- values(object)
   }
   curves <- lapply(object$rocs, values)

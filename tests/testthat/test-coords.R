@@ -253,17 +253,17 @@ test_that("coords works with smooth.roc and x = 'best' and transpose=TRUE", {
   suppressWarnings({
     smooth.s100b <- smooth(r.s100b)
     expect <- structure(c(
-      0.8295238450761353, 0.55185909980430525, 0.7287782295350288,
-      59.725716845481742, 22.626223091976517, 18.373776908023483, 12.274283154518258,
-      0.76473884752679533, 0.64830644381409164, 0.35169355618590847,
-      0.1704761549238647, 0.55185909980430525, 0.8295238450761353,
-      0.44814090019569469, 0.1704761549238647, 0.44814090019569469,
-      0.27122177046497115, 0.23526115247320459, 0.35169355618590847,
-      0.64830644381409164, 0.55185909980430525, 3.2371629923889809,
-      0.54023871990631378, 1.3813829448804404, 0.22989238582583316,
-      0.69108753488142627, 0.53757880220646181,
-      0.3088540375762866, 1.7867958085799565, 0.59620743552373989,
-      0.39689851295490797, 5.9920973325817659
+      0.830159553263754, 0.551224218465366, 0.728952927363454,
+      59.7714878349903, 22.60019295708, 18.39980704292, 12.2285121650097,
+      0.764621948866816, 0.648895584198625, 0.351104415801375,
+      0.169840446736245, 0.551224218465366, 0.830159553263754,
+      0.448775781534634, 0.169840446736245, 0.448775781534634,
+      0.271047072636546, 0.235378051133184, 0.351104415801375,
+      0.648895584198625, 0.551224218465366, 3.24554150120314,
+      0.540589793576766, 1.38138377172912, 0.230245479439589,
+      0.691885006052366, 0.536390334394991,
+      0.308218629399024, 1.78841953693767, 0.596085424924297,
+      0.397125769041269, 6.00370473095559
     ), dim = c(
       32L,
       1L
@@ -280,34 +280,34 @@ test_that("coords works with smooth.roc and x = 'best' and transpose=TRUE", {
     reduced.cols <- c("specificity", "sensitivity", "youden")
 
     obtained <- coords(smooth.s100b, "best", ret = reduced.cols, transpose = TRUE)
-    expect_equal(obtained, expect[reduced.cols, ])
+    expect_equal(obtained, expect[reduced.cols, ], tolerance = 1e-6)
 
     obtained <- coords(smooth.s100b, "best", ret = reduced.cols, drop = FALSE, transpose = TRUE)
-    expect_equal(obtained, expect[reduced.cols, , drop = FALSE])
+    expect_equal(obtained, expect[reduced.cols, , drop = FALSE], tolerance = 1e-6)
 
     obtained <- coords(smooth.s100b, "best", ret = "all", drop = FALSE, transpose = TRUE)
-    expect_equal(obtained, expect)
+    expect_equal(obtained, expect, tolerance = 1e-6)
 
     obtained <- coords(smooth.s100b, "best", ret = "all", transpose = TRUE)
-    expect_equal(obtained, expect[, 1])
+    expect_equal(obtained, expect[, 1], tolerance = 1e-6)
 
     obtained <- coords(smooth.s100b, "best", ret = "all", drop = FALSE, transpose = TRUE)
-    expect_equal(obtained, expect)
+    expect_equal(obtained, expect, tolerance = 1e-6)
 
     expect_warning(obtained <- coords(smooth.s100b, "best", ret = "all", as.list = TRUE), class = "deprecatedWarning")
-    expect_equal(obtained, as.list(expect[, 1]))
+    expect_equal(obtained, as.list(expect[, 1]), tolerance = 1e-6)
     expect_equal(names(obtained), rownames(expect))
 
     expect_warning(obtained <- coords(smooth.s100b, "best", ret = "all", as.list = TRUE, drop = FALSE), class = "deprecatedWarning")
-    expect_equal(obtained[[1]], as.list(expect[, 1])) # names
+    expect_equal(obtained[[1]], as.list(expect[, 1]), tolerance = 1e-6) # names
     expect_equal(names(obtained[[1]]), rownames(expect))
 
     expect_warning(obtained <- coords(smooth.s100b, "best", ret = reduced.cols, as.list = TRUE), class = "deprecatedWarning")
-    expect_equal(obtained, as.list(expect[reduced.cols, 1]))
+    expect_equal(obtained, as.list(expect[reduced.cols, 1]), tolerance = 1e-6)
     expect_equal(names(obtained), reduced.cols)
 
     expect_warning(obtained <- coords(smooth.s100b, "best", ret = reduced.cols, as.list = TRUE, drop = FALSE), class = "deprecatedWarning")
-    expect_equal(obtained[[1]], as.list(expect[reduced.cols, 1])) # names
+    expect_equal(obtained[[1]], as.list(expect[reduced.cols, 1]), tolerance = 1e-6) # names
     expect_equal(names(obtained[[1]]), reduced.cols)
   })
 })
@@ -317,17 +317,17 @@ test_that("coords works with smooth.roc", {
   suppressWarnings({
     smooth.s100b <- smooth(r.s100b)
     expect <- structure(c(
-      0.8295238450761353, 0.55185909980430525, 0.7287782295350288,
-      59.725716845481742, 22.626223091976517, 18.373776908023483, 12.274283154518258,
-      0.76473884752679533, 0.64830644381409164, 0.35169355618590847,
-      0.1704761549238647, 0.55185909980430525, 0.8295238450761353,
-      0.44814090019569469, 0.1704761549238647, 0.44814090019569469,
-      0.27122177046497115, 0.23526115247320459, 0.35169355618590847,
-      0.64830644381409164, 0.55185909980430525, 3.2371629923889809,
-      0.54023871990631378, 1.3813829448804404, 0.22989238582583316,
-      0.69108753488142627, 0.53757880220646181,
-      0.3088540375762866, 1.7867958085799565, 0.59620743552373989,
-      0.39689851295490797, 5.9920973325817659
+      0.830159553263754, 0.551224218465366, 0.728952927363454,
+      59.7714878349903, 22.60019295708, 18.39980704292, 12.2285121650097,
+      0.764621948866816, 0.648895584198625, 0.351104415801375,
+      0.169840446736245, 0.551224218465366, 0.830159553263754,
+      0.448775781534634, 0.169840446736245, 0.448775781534634,
+      0.271047072636546, 0.235378051133184, 0.351104415801375,
+      0.648895584198625, 0.551224218465366, 3.24554150120314,
+      0.540589793576766, 1.38138377172912, 0.230245479439589,
+      0.691885006052366, 0.536390334394991,
+      0.308218629399024, 1.78841953693767, 0.596085424924297,
+      0.397125769041269, 6.00370473095559
     ), dim = c(
       32L,
       1L
@@ -344,26 +344,26 @@ test_that("coords works with smooth.roc", {
     reduced.cols <- c("specificity", "sensitivity", "youden")
 
     obtained <- coords(smooth.s100b, "best", ret = reduced.cols)
-    expect_equal(obtained, as.data.frame(t(expect[reduced.cols, , drop = FALSE])))
+    expect_equal(obtained, as.data.frame(t(expect[reduced.cols, , drop = FALSE])), tolerance = 1e-6)
 
     obtained <- coords(smooth.s100b, "best", ret = "all", drop = FALSE)
-    expect_equal(obtained, as.data.frame(t(expect)))
+    expect_equal(obtained, as.data.frame(t(expect)), tolerance = 1e-6)
 
     # Without drop
     obtained <- coords(smooth.s100b, "best", ret = reduced.cols)
-    expect_equivalent(obtained, as.data.frame(t(expect[reduced.cols, ])))
+    expect_equivalent(obtained, as.data.frame(t(expect[reduced.cols, ])), tolerance = 1e-6)
 
     # drop = TRUE
     expect_warning(obtained <- coords(smooth.s100b, "best", ret = reduced.cols, drop = TRUE), class = "deprecatedWarning")
-    expect_equal(obtained, as.list(expect[reduced.cols, ]))
+    expect_equal(obtained, as.list(expect[reduced.cols, ]), tolerance = 1e-6)
 
     # With as.matrix
     expect_warning(obtained <- coords(smooth.s100b, "best", ret = reduced.cols, as.matrix = TRUE), class = "deprecatedWarning")
-    expect_equal(obtained, t(expect[reduced.cols, , drop = FALSE]))
+    expect_equal(obtained, t(expect[reduced.cols, , drop = FALSE]), tolerance = 1e-6)
 
     # With matrix and drop = TRUE
     expect_warning(obtained <- coords(smooth.s100b, "best", ret = reduced.cols, as.matrix = TRUE, drop = TRUE), class = "deprecatedWarning")
-    expect_equal(obtained, expect[reduced.cols, ])
+    expect_equal(obtained, expect[reduced.cols, ], tolerance = 1e-6)
 
     # Default drop with numeric
     obtained <- coords(smooth.s100b, c(0.2, 0.5), input = "specificity", ret = "se")
@@ -380,36 +380,36 @@ test_that("coords works with smooth.roc", {
 test_that("coords works with smooth.roc and x = numeric", {
   smooth.s100b <- smooth(r.s100b)
   expect <- structure(list(
-    specificity = c(0.5, 0.90000000000000002), sensitivity = c(
-      0.77006540227840148,
-      0.4680738161588649
-    ), accuracy = c(0.597988331800128, 0.74328342002224301), tn = c(36, 64.799999999999997), tp = c(
-      31.572681493414461,
-      19.191026462513459
-    ), fn = c(9.4273185065855394, 21.808973537486541), fp = c(36, 7.2000000000000028), npv = c(
-      0.79247468667518051,
-      0.74819037050419412
-    ), ppv = c(0.46724032250357694, 0.72717999391849797), fdr = c(0.53275967749642295, 0.27282000608150198), fpr = c(
+    specificity = c(0.5, 0.9), sensitivity = c(
+      0.770066567571396,
+      0.468075219364906
+    ), accuracy = c(0.597988754605551, 0.743283929150099), tn = c(36, 64.8), tp = c(
+      31.5727292704272,
+      19.1910839939611
+    ), fn = c(9.42727072957277, 21.8089160060389), fp = c(36, 7.2), npv = c(
+      0.792475520140907,
+      0.748190867502392
+    ), ppv = c(0.467240699189056, 0.72718058865458), fdr = c(0.532759300810944, 0.27281941134542), fpr = c(
       0.5,
-      0.10000000000000003
-    ), tpr = c(0.77006540227840148, 0.4680738161588649), tnr = c(0.5, 0.90000000000000002), fnr = c(
-      0.22993459772159852,
-      0.5319261838411351
-    ), "1-specificity" = c(0.5, 0.10000000000000003), "1-sensitivity" = c(0.22993459772159852, 0.5319261838411351), "1-accuracy" = c(0.402011668199872, 0.25671657997775704),
-    "1-npv" = c(0.2075253133248196, 0.25180962949580588), "1-ppv" = c(
-      0.53275967749642295,
-      0.27282000608150198
+      0.1
+    ), tpr = c(0.770066567571396, 0.468075219364906), tnr = c(0.5, 0.9), fnr = c(
+      0.229933432428604,
+      0.531924780635094
+    ), "1-specificity" = c(0.5, 0.1), "1-sensitivity" = c(0.229933432428604, 0.531924780635094), "1-accuracy" = c(0.402011245394449, 0.256716070849901),
+    "1-npv" = c(0.207524479859093, 0.251809132497608), "1-ppv" = c(
+      0.532759300810944,
+      0.27281941134542
     ), precision = c(
-      0.46724032250357694,
-      0.72717999391849797
-    ), recall = c(0.77006540227840148, 0.4680738161588649), lr_pos = c(1.540130804556803, 4.6807381615886472), lr_neg = c(
-      0.45986919544319704,
-      0.59102909315681684
-    ), youden = c(1.2700654022784015, 1.3680738161588648), closest.topleft = c(0.30286991922939333, 0.29294546505579305),
-    precision.gain = c(0.35070450052971913, 0.78635848332735936), recall.gain = c(0.82996901449218008, 0.35287469672524086),
-    rpp = c(0.5979883318017275, 0.23354890674972284), lift = c(1.2877599132454938, 2.0041790076348778),
-    f1 = c(0.58159531586143454, 0.56954248866754764), mcc = c(0.26483964664298532, 0.41829580935709038),
-    dor = c(3.3490627766681684, 7.9196408702689896)
+      0.467240699189056,
+      0.72718058865458
+    ), recall = c(0.770066567571396, 0.468075219364906), lr_pos = c(1.54013313514279, 4.68075219364906), lr_neg = c(
+      0.459866864857208,
+      0.591027534038994
+    ), youden = c(1.2700665675714, 1.36807521936491), closest.topleft = c(0.3028693833484, 0.292943972253693),
+    precision.gain = c(0.350705483063783, 0.786359123784245), recall.gain = c(0.829970133489309, 0.352878343771398),
+    rpp = c(0.597988754605551, 0.233549415875762), lift = c(1.2877609514235, 2.0041806467797),
+    f1 = c(0.58159594002261, 0.569543709837961), mcc = c(0.264840835025611, 0.418297087014471),
+    dor = c(3.34908481745257, 7.91968550375563)
   ), class = "data.frame", row.names = c(NA, -2L))
 
   reduced.cols <- c("specificity", "sensitivity", "youden")
@@ -434,36 +434,36 @@ test_that("coords works with smooth.roc and x = numeric", {
 test_that("coords works with smooth.roc and x = numeric and input = 'se'", {
   smooth.s100b <- smooth(r.s100b)
   expect <- structure(list(
-    specificity = c(0.87620379210976251, 0.19802793773224722), sensitivity = c(0.5, 0.90000000000000002), accuracy = c(
-      0.7397050710787868,
-      0.45272576563470618
-    ), tn = c(63.086673031902905, 14.258011516721799), tp = c(20.5, 36.899999999999999), fn = c(20.5, 4.1000000000000014), fp = c(8.9133269680970955, 57.741988483278199), npv = c(
-      0.75474559213314218,
-      0.77666426473992423
-    ), ppv = c(0.69696297947645103, 0.38989037097968066), fdr = c(0.30303702052354897, 0.6101096290203194), fpr = c(
-      0.12379620789023743,
-      0.80197206226775275
-    ), tpr = c(0.5, 0.90000000000000002), tnr = c(
-      0.87620379210976251,
-      0.19802793773224722
-    ), fnr = c(0.5, 0.10000000000000003), "1-specificity" = c(
-      0.12379620789023743,
-      0.80197206226775275
-    ), "1-sensitivity" = c(0.5, 0.10000000000000003), "1-accuracy" = c(0.26029492892121325, 0.54727423436529377),
-    "1-npv" = c(0.24525440786685782, 0.22333573526007572), "1-ppv" = c(
-      0.30303702052354897,
-      0.6101096290203194
-    ), precision = c(0.69696297947645103, 0.38989037097968066), recall = c(0.5, 0.90000000000000002), lr_pos = c(
-      4.0388959284061396,
-      1.1222336068105061
-    ), lr_neg = c(0.57064350154896926, 0.50497925265075294), youden = c(1.3762037921097625, 1.0980279377322473), closest.topleft = c(
-      0.2653255010880029,
-      0.65315918865799227
+    specificity = c(0.876205532415737, 0.198027836062243), sensitivity = c(0.5, 0.9), accuracy = c(
+      0.73970617994631,
+      0.452725700853818
+    ), tn = c(63.0867983339331, 14.2580041964815), tp = c(20.5, 36.9), fn = c(20.5, 4.1), fp = c(8.91320166606694, 57.7419958035185), npv = c(
+      0.754745959785401,
+      0.776664175684968
+    ), ppv = c(0.696965948581184, 0.389890340822971), fdr = c(0.303034051418816, 0.610109659177029), fpr = c(
+      0.123794467584263,
+      0.801972163937757
+    ), tpr = c(0.5, 0.9), tnr = c(
+      0.876205532415737,
+      0.198027836062243
+    ), fnr = c(0.5, 0.1), "1-specificity" = c(
+      0.123794467584263,
+      0.801972163937757
+    ), "1-sensitivity" = c(0.5, 0.1), "1-accuracy" = c(0.26029382005369, 0.547274299146182),
+    "1-npv" = c(0.245254040214599, 0.223335824315032), "1-ppv" = c(
+      0.303034051418816,
+      0.610109659177029
+    ), precision = c(0.696965948581184, 0.389890340822971), recall = c(0.5, 0.9), lr_pos = c(
+      4.03895270731437,
+      1.12223346453936
+    ), lr_neg = c(0.570642368145609, 0.504979511913511), youden = c(1.37620553241574, 1.09802783606224), closest.topleft = c(
+      0.265325070204471,
+      0.653159351731009
     ),
-    precision.gain = c(0.75240758422771981, 0.1089199308212405), recall.gain = c(0.43055555555555558, 0.93672839506172845),
-    rpp = c(0.26029492891860251, 0.83753972108658059), lift = c(1.920897967844607, 1.0745759005105893),
-    f1 = c(0.5822761367141206, 0.54407931368071238), mcc = c(0.41223109728988111, 0.12777717895333357),
-    dor = c(7.0777918570796343, 2.2223360682011859)
+    precision.gain = c(0.752411064831474, 0.108919817846936), recall.gain = c(0.430555555555556, 0.936728395061728),
+    rpp = c(0.26029382005369, 0.837539785871845), lift = c(1.92090615096765, 1.07457581739014),
+    f1 = c(0.582277172886437, 0.544079284316205), mcc = c(0.412233573336258, 0.127777066955171),
+    dor = c(7.07790541462874, 2.22233464539364)
   ), class = "data.frame", row.names = c(
     NA,
     -2L
@@ -498,17 +498,17 @@ test_that("coords with x = 'best' takes partial AUC into account", {
 test_that("coords with x = 'best' takes partial AUC into account with smooth.roc", {
   # with sp
   obtained <- coords(smooth(r.s100b.partial1), "b", ret = "sp")
-  expect_equal(obtained$specificity, 0.900251677060237)
+  expect_equal(obtained$specificity, 0.9)
 
   obtained <- coords(smooth(r.s100b.partial1), "b", ret = c("se", "se", "youden"))
-  expect_equivalent(as.vector(obtained), c(0.467710371819961, 0.467710371819961, 1.367962048880198))
+  expect_equivalent(as.vector(obtained), c(0.468075219364906, 0.468075219364906, 1.36807521936491))
 
   # with se
   obtained <- coords(smooth(r.s100b.partial2), "b", ret = "se")
-  expect_equal(obtained$sensitivity, 0.900195694716243)
+  expect_equal(obtained$sensitivity, 0.9)
 
   obtained <- coords(smooth(r.s100b.partial2), "b", ret = c("se", "se", "youden"))
-  expect_equivalent(as.vector(obtained), c(0.900195694716243, 0.900195694716243, 1.097738063807413))
+  expect_equivalent(as.vector(obtained), c(0.9, 0.9, 1.09802783606224))
 })
 
 
@@ -1163,9 +1163,9 @@ test_that("coords 'best' with no point in the partial AUC window gives only pROC
   expect_null(co)
   expect_length(w, 1)
   expect_match(w, "No coordinates found")
-  # smoothed curve with no point in a narrow window
+  # smoothed curve without parameters, with no point in a narrow window
   r2 <- roc(controls = c(1, 3, 5, 2, 4), cases = c(2, 4, 6, 7, 5), quiet = TRUE)
-  s <- auc(smooth(r2, n = 10), partial.auc = c(0.80001, 0.8))
+  s <- auc(smooth(r2, method = "density", n = 10), partial.auc = c(0.80001, 0.8))
   w <- capture_warnings(co <- coords(s, "best"))
   expect_null(co)
   expect_length(w, 1)
@@ -1578,4 +1578,95 @@ test_that("coords takes rpp as input", {
 test_that("coords 'precision-recall' takes the limit of the lift without positive prediction", {
   obtained <- coords(r.wfns, "precision-recall", ret = c("precision", "lift"))
   expect_equal(obtained$lift, obtained$precision / (41 / 113))
+})
+
+test_that("coords of binormal and proper curves are computed from the parameters", {
+  # The sensitivity 0.999 is in the last step of the n points, where the
+  # curve is steep (b > 1)
+  s <- smooth(r.wfns.num)
+  a <- s$binormal$a
+  b <- s$binormal$b
+  se <- c(0.001, 0.3, 0.999)
+  sp <- c(0.001, 0.3, 0.999)
+  expect_equal(coords(s, se, input = "sensitivity")$specificity, pnorm((a - qnorm(se)) / b))
+  expect_equal(coords(s, sp, input = "specificity")$sensitivity, pnorm(a - b * qnorm(sp)))
+  # the ML confidence interval of level 0 is the same point
+  expect_equal(confint(s, "sp", level = 0, sensitivities = se)$lower, pnorm((a - qnorm(se)) / b))
+
+  skip_if_not_installed("mvtnorm")
+  # the same points as the ML confidence intervals
+  expect_equal(coords(proper.ndka, sp, input = "specificity")$sensitivity, confint(proper.ndka, "se", level = 0, specificities = sp)$lower)
+  expect_equal(coords(proper.ndka, se, input = "sensitivity")$specificity, confint(proper.ndka, "sp", level = 0, sensitivities = se)$lower)
+})
+
+test_that("coords of fitted curves are on the curve whatever the input", {
+  skip_on_cran()
+  check <- function(s) {
+    one <- if (s$percent) 100 else 1
+    for (input in names(pROC:::coord.higher.is.better)) {
+      limits <- range(Filter(is.finite, coords(s, "all", ret = input)[[1]]))
+      x <- limits[1] + c(0.0004, 0.21, 0.5, 0.9996) * diff(limits)
+      co <- coords(s, x, input = input, ret = c(input, "specificity", "sensitivity"))
+      expect_equal(co[[1]], x, info = input)
+      # on the curve, read along the coordinate where it is not steep
+      off.se <- abs(coords(s, co$specificity, input = "specificity")$sensitivity - co$sensitivity)
+      off.sp <- abs(coords(s, co$sensitivity, input = "sensitivity")$specificity - co$specificity)
+      expect_lt(max(pmin(off.se, off.sp)), 1e-8 * one)
+    }
+  }
+  check(smooth(r.s100b, n = 10))
+  check(smooth(r.s100b.percent, n = 10))
+  skip_if_not_installed("mvtnorm")
+  check(proper.s100b)
+})
+
+test_that("coords 'best' of fitted curves is found between the points", {
+  s <- smooth(r.s100b, n = 10)
+  a <- s$binormal$a
+  b <- s$binormal$b
+  # The maximum of pnorm(a + b * z) + r * pnorm(-z), where its derivative is 0
+  youden <- function(r) {
+    z <- (-a * b + sqrt(a^2 * b^2 - (b^2 - 1) * (a^2 - 2 * log(b / r)))) / (b^2 - 1)
+    data.frame(specificity = pnorm(-z), sensitivity = pnorm(a + b * z))
+  }
+  expect_equal(coords(s, "best"), youden(1), tolerance = 1e-6)
+
+  skip_on_cran()
+  # r = (1 - 0.4) / (2 * 0.4)
+  expect_equal(coords(s, "best", best.weights = c(2, 0.4)), youden(0.75), tolerance = 1e-6)
+  percent <- coords(smooth(r.s100b.percent, n = 10), "best")
+  expect_equal(percent, youden(1) * 100, tolerance = 1e-6)
+  # closest.topleft: no point of a fine grid is closer
+  topleft <- coords(s, "best", best.method = "closest.topleft", ret = "closest.topleft")$closest.topleft
+  sp <- seq(0, 1, 0.001)
+  expect_true(all(topleft <= (1 - sp)^2 + (1 - pnorm(a - b * qnorm(sp)))^2))
+  # a corner is the best of the points, but not of the curve
+  hooked <- smooth(r.s100b, n = 22)
+  hooked$binormal[c("a", "b")] <- list(1.253366, 1.293928)
+  hooked$specificities <- pnorm((1.253366 - qnorm(hooked$sensitivities)) / 1.293928)
+  expect_equal(max(hooked$sensitivities + 4 * hooked$specificities), 4)
+  expect_gt(coords(hooked, "best", best.weights = c(1, 0.2), ret = "youden")$youden, 4.0001)
+  # the ends of the points are exact, for the search to start from them
+  for (n in c(50, 99, 500)) {
+    expect_identical(range(smooth(r.s100b, n = n)$sensitivities[-c(1, n + 2)]), c(0, 1))
+  }
+  # in a range without any of the 10 points, the best is at its limit
+  expect_equal(coords(auc(s, partial.auc = c(0.901, 0.9)), "best"), coords(s, 0.9, input = "specificity"))
+})
+
+test_that("coords 'best' returns all the points of the chance line, and the corner of a perfect curve", {
+  skip_on_cran()
+  skip_if_not_installed("mvtnorm")
+  chance <- smooth(roc(controls = c(2, 4, 6, 8), cases = c(1, 3, 5, 7), direction = "<", quiet = TRUE), method = "proper", n = 10)
+  expect_identical(c(chance$proper$da, chance$proper$c), c(0, 0))
+  expect_equal(nrow(coords(chance, "best")), 12)
+  # in percent the ties are decided by rounding, but still among the points
+  percent <- smooth(roc(controls = c(2, 4, 6, 8), cases = c(1, 3, 5, 7), direction = "<", percent = TRUE, quiet = TRUE), method = "proper")
+  expect_true(all(coords(percent, "best")$specificity %in% percent$specificities))
+  expect_equal(coords(chance, "best", best.method = "closest.topleft"), data.frame(specificity = 0.5, sensitivity = 0.5), tolerance = 1e-6)
+
+  expect_warning(perfect <- smooth(roc(controls = 1:5, cases = 6:10, quiet = TRUE), method = "proper", n = 10), "Perfect performance")
+  expect_equal(coords(perfect, "best"), data.frame(specificity = 1, sensitivity = 1))
+  # rpp: 3 of the 5 cases, then all of them and 2 of the 5 controls
+  expect_equal(coords(perfect, c(0.3, 0.7), input = "rpp"), data.frame(specificity = c(1, 0.6), sensitivity = c(0.6, 1)))
 })

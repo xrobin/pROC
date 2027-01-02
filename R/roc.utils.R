@@ -988,6 +988,51 @@ roc_utils_in_partial_auc <- function(roc, ignore = FALSE) {
   roc_utils_partial_auc_window(values, partial.auc)
 }
 
+# The "best" of the points (se, sp) of a smoothed curve, given in the order of
+# the curve: all those of largest criterion. A curve that
+# has_fitted_parameters() is searched between its points too, around each
+# local maximum of the criterion.
+roc_utils_best_smoothed <- function(roc, se, sp, weights, method) {
+  one <- if (roc$percent) 100 else 1
+  crit <- roc_utils_optim_crit(se, sp, one, weights, method)
+  top <- max(crit)
+  best <- crit == top
+  points <- list(se = se[best], sp = sp[best])
+  if (!has_fitted_parameters(roc) || !all(is.finite(crit))) {
+    return(points)
+  }
+  if (method == "youden" && !is.null(roc$proper) && roc$proper$da == 0 && roc$proper$c == 0) {
+    # The chance line: the criterion is linear, no point between is better
+    return(points)
+  }
+  n <- length(crit)
+  for (i in which(crit >= c(-Inf, crit[-n]) & crit >= c(crit[-1], -Inf))) {
+    range <- c(max(i - 1, 1), min(i + 1, n))
+    # along the coordinate that changes most, where the curve is not steep
+    along.se <- abs(diff(se[range])) > abs(diff(sp[range]))
+    interval <- sort(if (along.se) se[range] else sp[range])
+    if (interval[1] == interval[2]) {
+      next
+    }
+    point <- function(at) {
+      if (along.se) {
+        list(se = at, sp = fitted_rates(roc, "sp", at / one) * one)
+      } else {
+        list(se = fitted_rates(roc, "se", at / one) * one, sp = at)
+      }
+    }
+    criterion <- function(at) with(point(at), roc_utils_optim_crit(se, sp, one, weights, method))
+    o <- optimize(criterion, interval, maximum = TRUE, tol = tolerance_best * one)
+    # Rounding errors are not a gain: where the criterion is flat, the best
+    # points are the tied ones
+    if (o$objective - top > tolerance_best_gain * abs(top)) {
+      points <- point(o$maximum)
+      top <- o$objective
+    }
+  }
+  points
+}
+
 # The criterion of roc_utils_optim_crit computed from the counts of an
 # empirical curve, to select the "best" thresholds with an exact ==:
 # youden is tp * n0 + tn * n1 and closest.topleft is
@@ -1581,7 +1626,7 @@ roc_utils_threshold_labels <- function(pattern, threshold, specificity, sensitiv
 # The ML method (var_roc_ml) applies to the full AUC ('auc', that of the
 # curve by default) of curves smoothed with method = "binormal" or "proper"
 roc_utils_has_ml <- function(roc, auc = roc$auc) {
-  inherits(roc, "smooth.roc") && !isTRUE(has.partial.auc.basic.auc(auc)) && (!is.null(roc$binormal) || !is.null(roc$proper))
+  inherits(roc, "smooth.roc") && !isTRUE(has.partial.auc.basic.auc(auc)) && has_fitted_parameters(roc)
 }
 
 # The error of DeLong's method for 'what' it does not support

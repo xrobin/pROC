@@ -76,7 +76,7 @@ ci_rates <- function(curve, of, at, conf.level, method, boot.n, boot.stratified,
 # smoothed curve by default, and the bootstrap otherwise. 'asymptotic' is TRUE where
 # ci_rates_asymptotic() is available too, for the error message.
 ci_rates_method <- function(curve, of, method, call, asymptotic = FALSE) {
-  ml <- !is.null(curve$binormal) || !is.null(curve$proper)
+  ml <- has_fitted_parameters(curve)
   if (is.null(method)) {
     return(if (ml) "ml" else "bootstrap")
   }

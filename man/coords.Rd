@@ -107,7 +107,9 @@ interpolate=c("linear", "conservative", "nearest"), ...)
     \code{input} other than \dQuote{threshold}.
     \dQuote{linear} (default): if \code{x} falls between two points of the
     curve, the other coordinates are interpolated linearly between them,
-    with \code{NA} as threshold.
+    with \code{NA} as threshold. On curves smoothed with
+    \code{method="binormal"} or \code{"proper"}, they are computed from
+    the parameters of the fit.
     \dQuote{nearest}: if \code{x} falls between two points, the nearest
     one, or the one on the better side of \code{input} if \code{x} is
     exactly between them.
@@ -254,6 +256,9 @@ interpolate=c("linear", "conservative", "nearest"), ...)
   \code{best.weights}, \dQuote{best} returns every threshold that is
   exactly tied (the criterion is compared on the counts of true and false
   positives). With other weights, ties are decided in floating point.
+
+  On curves smoothed with \code{method="binormal"} or \code{"proper"}, the
+  optimum is searched between the \code{n} points of the curve too.
 }
 
 \subsection{Precision-recall curve}{

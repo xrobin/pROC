@@ -68,8 +68,8 @@ expected.bootstrap <- list(
   confint.se.smooth = list(
     class = c("confint.roc", "data.frame"),
     shape = c(3L, 5L),
-    values = c(0.8110385088, 0.4632791185, 0.1240167616, 0.9480013162, 0.659094686, 
-      0.3143578597)
+    values = c(0.811037248, 0.4632790056, 0.1240170218, 0.9480029164, 0.6590952195, 
+      0.3143586855)
   ),
   confint.sp.strat = list(
     class = c("confint.roc", "data.frame"),
@@ -84,8 +84,8 @@ expected.bootstrap <- list(
   confint.sp.smooth = list(
     class = c("confint.roc", "data.frame"),
     shape = c(3L, 5L),
-    values = c(0.9192126597, 0.4519263534, 0.035892841, 0.9919809758, 0.7221371309, 
-      0.1727090339)
+    values = c(0.9192126715, 0.4519261068, 0.0358922186, 0.9919813392, 0.7221383649, 
+      0.1727094951)
   ),
   confint.thr.strat = list(
     class = c("confint.roc", "data.frame"),
@@ -202,7 +202,7 @@ expected.bootstrap <- list(
   confint.coords.smooth = list(
     class = c("confint.roc", "data.frame"),
     shape = 4:5,
-    values = c(0.4632791185, 0.1240167616, 0.5, 0.9, 0.659094686, 0.3143578597, 0.5, 
+    values = c(0.4632790056, 0.1240170218, 0.5, 0.9, 0.6590952195, 0.3143586855, 0.5, 
       0.9)
   ),
   confint.coords.random = list(

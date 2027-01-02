@@ -693,8 +693,9 @@ bootstrap.coords <- function(curve, x, input, ret, best.method, best.weights,
     # uncorrected: only the range is used
     curve$auc <- do.call(auc.roc, c(list(curve), window))
   }
-  if (identical(x, "best") && !any(roc_utils_in_partial_auc(curve))) {
-    # No point in the partial AUC range of this resample: NA replicate
+  if (identical(x, "best") && !has_fitted_parameters(curve) && !any(roc_utils_in_partial_auc(curve))) {
+    # No point in the partial AUC range of this resample: NA replicate. A
+    # curve that has_fitted_parameters() has points in any range (coords)
     return(NULL)
   }
   if (is.numeric(x) && input %in% c("tn", "fp", "tp", "fn")) {

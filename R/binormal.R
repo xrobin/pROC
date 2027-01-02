@@ -49,7 +49,7 @@ smooth_roc_binormal <- function(roc, n) {
     stop("ROC curve not smoothable (the binormal fit did not converge).")
   }
   # qnorm(TPF) = a + b * qnorm(FPF), with qnorm(FPF) = -qnorm(sp)
-  se <- qnorm(seq(0, 1, 1 / (n - 1)))
+  se <- qnorm(seq(0, 1, length.out = n)) # the ends are exactly 0 and 1
   sp <- (fit$a - se) / fit$b
 
   return(list(
@@ -1564,6 +1564,55 @@ proper_binormal_delta <- function(e, gradient) {
   colSums(tcrossprod(t(e$vectors[1:2, keep]), gradient)^2 / e$values[keep])
 }
 
+# Whether a curve has the parameters of a binormal or proper fit, from which
+# its points are computed (fitted_rates) instead of interpolated
+has_fitted_parameters <- function(curve) {
+  !is.null(curve$binormal) || !is.null(curve$proper)
+}
+
+# The sensitivities at the specificities 'at' (of = "se") or the
+# specificities at the sensitivities 'at' ("sp") of a curve that
+# has_fitted_parameters(), as fractions: the points of rates_roc_ml(),
+# without their standard errors
+fitted_rates <- function(curve, of, at) {
+  pnorm(if (!is.null(curve$binormal)) {
+    binormal_deviate(curve$binormal$a, curve$binormal$b, of, at)$deviate
+  } else {
+    proper_binormal_deviate(curve$proper, of, at)$z
+  })
+}
+
+# The point of a curve that has_fitted_parameters() where the coordinate
+# 'input' (one of coord.is.monotone) is 'value', on the scale of the curve
+fitted_point <- function(curve, input, value) {
+  one <- if (curve$percent) 100 else 1
+  sizes <- roc_utils_class_sizes(attr(curve, "roc"))
+  if (input == "rpp") {
+    # Solved for the specificity. The sensitivity then comes from the
+    # definition of rpp: the curve can be too steep to read it there, and is
+    # vertical at a specificity of 1 for a perfect fit.
+    positives <- value / one * sum(sizes)
+    excess <- function(sp) fitted_rates(curve, "se", sp) * sizes[["cases"]] + (1 - sp) * sizes[["controls"]] - positives
+    sp <- if (excess(1) >= 0) 1 else uniroot(excess, c(0, 1), tol = tolerance_root_cutpoints)$root
+    se <- (positives - (1 - sp) * sizes[["controls"]]) / sizes[["cases"]]
+    return(list(se = min(max(se, 0), 1) * one, sp = sp * one)) # within [0, 1] despite the rounding
+  }
+  class <- coord.class[[input]]
+  rate <- switch(coord.upper.limit[[input]],
+    rate = value,
+    gain = roc_utils_recall_gain_se(curve, value),
+    value / sizes[[class]] * one # a count
+  )
+  if (!coord.higher.is.better[[input]]) {
+    rate <- one - rate
+  }
+  if (class == "cases") {
+    list(se = rate, sp = fitted_rates(curve, "sp", rate / one) * one)
+  } else {
+    list(se = fitted_rates(curve, "se", rate / one) * one, sp = rate)
+  }
+}
+
 # As binormal_rates(), for the proper fit. With the FPF F and the TPF T of
 # M&P Eqs. 33-34, functions of theta = (da, c) and of the cut-point v,
 # F(v, theta) = FPF defines v at a fixed FPF, hence
@@ -1574,18 +1623,13 @@ proper_binormal_delta <- function(e, gradient) {
 # Where the information is singular, an eigenvector is left out as for the
 # AUC (proper_binormal_var_auc), and as ROC-kit does. For the points this can
 # leave out a part of the variance that is not negligible: with a warning.
-# "sp": mirrored across the negative diagonal, the curve is the PBM with -c,
-# and its TPF at the FPF 1 - sensitivity is the specificity.
 proper_binormal_rates <- function(fit, of, at) {
-  if (is.na(fit$logLik)) { # perfect performance (smooth_roc_proper)
-    return(list(z = ifelse(is.na(at), NA, Inf), sd = 0 * at))
-  }
-  z <- -qnorm(at) # the ends of the curve, (0, 0) and (1, 1)
-  inside <- which(at > 0 & at < 1)
-  sign <- if (of == "se") 1 else -1
-  rates <- proper_binormal_probit_tpf(1 - at[inside], fit$da, sign * fit$c)
-  z[inside] <- rates$z
+  rates <- proper_binormal_deviate(fit, of, at)
   sd <- 0 * at
+  if (is.na(fit$logLik)) { # perfect performance (smooth_roc_proper)
+    return(list(z = rates$z, sd = sd))
+  }
+  inside <- rates$inside
   if (nrow(fit$categories) == 2) {
     # The direction left out is the one along which the curves through the
     # point change
@@ -1599,11 +1643,26 @@ proper_binormal_rates <- function(fit, of, at) {
         warning("The ML variance of the sensitivities and specificities can be too small: the log-likelihood of the proper binormal fit is flat in one direction, as when d_a is close to 0.", call. = FALSE)
       }
     }
-    gradient <- rates$gradient
-    gradient[, 2] <- sign * gradient[, 2]
-    sd[inside] <- sqrt(proper_binormal_delta(e, gradient))
+    sd[inside] <- sqrt(proper_binormal_delta(e, rates$gradient))
   }
-  list(z = z, sd = sd)
+  list(z = rates$z, sd = sd)
+}
+
+# As binormal_deviate(), for the proper fit: z = qnorm(rate), and its
+# derivatives with respect to da and c at the points 'inside' the curve.
+# "sp": mirrored across the negative diagonal, the curve is the PBM with -c,
+# and its TPF at the FPF 1 - sensitivity is the specificity.
+proper_binormal_deviate <- function(fit, of, at) {
+  if (is.na(fit$logLik)) { # perfect performance (smooth_roc_proper)
+    return(list(z = ifelse(is.na(at), NA, Inf)))
+  }
+  z <- -qnorm(at) # the ends of the curve, (0, 0) and (1, 1)
+  inside <- which(at > 0 & at < 1)
+  sign <- if (of == "se") 1 else -1
+  rates <- proper_binormal_probit_tpf(1 - at[inside], fit$da, sign * fit$c)
+  z[inside] <- rates$z
+  rates$gradient[, 2] <- sign * rates$gradient[, 2]
+  list(z = z, gradient = rates$gradient, inside = inside)
 }
 
 # z = qnorm(TPF) at the false positive fractions fpf, between 0 and 1, and its

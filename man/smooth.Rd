@@ -34,7 +34,9 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
   }
   \item{n}{
     the number of equally spaced points where the smoothed curve will be
-    calculated.
+    calculated. With \code{method="binormal"} and \code{"proper"}, the AUC
+    and, by default, the \code{\link{coords}} between these points are
+    computed from the parameters of the fit.
   }
   \item{bw}{
     if \code{method="density"} and \code{density.controls} and
