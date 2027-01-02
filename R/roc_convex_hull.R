@@ -33,6 +33,9 @@ roc_convex_hull.auc <- function(x, ret = c("threshold", "specificity", "sensitiv
   roc_convex_hull(roc_utils_with_auc(x), ret = ret)
 }
 
+roc_convex_hull.clustered.roc <- roc_convex_hull.roc
+roc_convex_hull.clustered.auc <- roc_convex_hull.auc
+
 roc_convex_hull.list <- function(x, ret = c("threshold", "specificity", "sensitivity"), ...) {
   chkDots(...)
   if (length(x) == 0) {

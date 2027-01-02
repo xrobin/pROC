@@ -59,6 +59,13 @@ auc.roc <- function(roc, ...) {
   auc
 }
 
+# The area of a clustered curve: not an 'auc', as the curve is not a 'roc'
+auc.clustered.roc <- function(roc, ...) {
+  auc <- auc.basic.roc(roc, ...)
+  class(auc) <- c("clustered.auc", class(auc))
+  auc
+}
+
 # callers pass the curve as auc(smooth.roc = )
 auc.smooth.roc <- function(smooth.roc, ...) {
   auc.roc(smooth.roc, ...)

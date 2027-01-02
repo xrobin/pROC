@@ -5,6 +5,7 @@
 \alias{auc.formula}
 \alias{auc.roc}
 \alias{auc.basic.roc}
+\alias{auc.clustered.roc}
 \alias{auc.smooth.roc}
 \alias{auc.multiclass.roc}
 
@@ -34,7 +35,7 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 
 \arguments{
   \item{roc, smooth.roc, multiclass.roc}{a \dQuote{roc} object from the
-	\code{\link{roc}} function, a \dQuote{smooth.roc} object from the
+	\code{\link{roc}} function (or \code{\link{clustered_roc}}), a \dQuote{smooth.roc} object from the
 	\code{\link[=smooth.roc]{smooth}} function, or a \dQuote{multiclass.roc}
 	or \dQuote{mv.multiclass.roc} from the \code{\link{multiclass.roc}} function.
   }
@@ -171,6 +172,7 @@ allow.invalid.partial.auc.correct = FALSE, ...)
 
 \value{
   The numeric AUC value, of class \code{c("auc", "basic.auc", "numeric")} (or
+  \code{c("clustered.auc", "basic.auc", "numeric")} for a \code{\link{clustered_roc}} curve, or
   \code{c("multiclass.auc", "numeric")} or \code{c("mv.multiclass.auc", "numeric")}
   if a \dQuote{multiclass.roc} was supplied), in
   fraction of the area or in percent if \code{percent=TRUE}, with the

@@ -166,6 +166,8 @@ print.roc <- function(x, digits = max(3, getOption("digits") - 3), call = TRUE, 
   invisible(x)
 }
 
+print.clustered.roc <- print.roc
+
 print.basic.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   if (identical(attr(x, "partial.auc"), FALSE)) {
     cat("Area under the curve: ", signif(x, digits = digits), ifelse(attr(x, "percent"), "%", ""), "\n", sep = "")
@@ -350,6 +352,12 @@ print.ci.coords <- function(x, digits = max(3, getOption("digits") - 3), ...) {
 }
 
 print_dataline <- function(x) {
+  if (!is.null(x$cluster)) {
+    on.exit({
+      ids <- roc_utils_cluster_ids(x)
+      cat("Clusters: ", ids$n, " (", length(unique(ids$controls)), " with controls, ", length(unique(ids$cases)), " with cases).\n", sep = "")
+    })
+  }
   if (!is.null(x$weights)) {
     on.exit({
       sizes <- roc_utils_class_sizes(x)

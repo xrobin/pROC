@@ -28,6 +28,7 @@ delong.unpaired.calculations <- function(roc1, roc2) {
 
 # DeLong's placements count observations: no observation weights
 delong_stop_if_weighted <- function(roc, method = "delong") {
+  roc_utils_stop_if_clustered(roc, roc_utils_delong_name(method))
   if (!is.null(roc$weights)) {
     stop(roc_utils_no_delong("ROC curves with observation weights", method), call. = FALSE)
   }

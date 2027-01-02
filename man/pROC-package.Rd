@@ -90,6 +90,7 @@
     \code{\link{ci.se}} \tab Superseded by \code{confint(x, "se")} \cr
     \code{\link{ci.sp}} \tab Superseded by \code{confint(x, "sp")} \cr
     \code{\link{ci.thresholds}} \tab Superseded by \code{confint(x, "thresholds")} \cr
+    \code{\link{clustered_roc}} \tab Build a ROC curve from several observations per patient \cr
     \code{\link[=confint.roc]{confint}} \tab Confidence intervals of the AUC, sensitivity, specificity, thresholds or coordinates \cr
     \code{\link{coords}} \tab Coordinates of the ROC curve \cr
     \code{\link[=cov.roc]{cov}} \tab Covariance between AUCs\cr

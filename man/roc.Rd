@@ -431,7 +431,7 @@ aSAH  \%>\%
 
 \seealso{
  \code{\link{auc}}, \code{\link[=confint.roc]{confint}}, \code{\link{plot.roc}}, \code{\link{print.roc}}, \code{\link{roc.test}},
- \code{\link{density_roc}}, \code{\link{average_roc}}
+ \code{\link{clustered_roc}}, \code{\link{density_roc}}, \code{\link{average_roc}}
 }
 
 \examples{

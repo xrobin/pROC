@@ -36,6 +36,9 @@ auprg.roc <- function(roc) {
   roc_utils_pr_area(roc, "auprg")
 }
 
+aupr.clustered.roc <- aupr.roc
+auprg.clustered.roc <- auprg.roc
+
 # The area object of class 'type' ("aupr" or "auprg"), on the scale of the
 # curve. Without cases or controls there is no area.
 # The class has no "numeric": power.roc.test() would take the area as an

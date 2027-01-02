@@ -182,7 +182,9 @@ cov.roc <- function(roc1, roc2,
       }
     } else if (method == "obuchowski") {
       roc_utils_stop_if_weighted(roc1, "Obuchowski method")
+      roc_utils_stop_if_clustered(roc1, "Obuchowski method")
       roc_utils_stop_if_weighted(roc2, "Obuchowski method")
+      roc_utils_stop_if_clustered(roc2, "Obuchowski method")
       if (smooth1 || smooth2) {
         stop(roc_utils_no_obuchowski_smooth)
       }

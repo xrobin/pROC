@@ -77,6 +77,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
       stop(sprintf("method = \"%s\" is only available for the confidence intervals of \"thresholds\" and \"coords\" of curves that are not smoothed.", method))
     }
     roc_utils_stop_if_weighted(curve, sprintf("method = \"%s\"", method))
+    roc_utils_stop_if_clustered(curve, sprintf("method = \"%s\"", method))
   }
   # The asymptotic intervals are those of rates of empirical curves of a
   # numeric predictor.
@@ -88,6 +89,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
       stop("method = \"asymptotic\" is only available for the confidence intervals of \"se\" and \"sp\" of curves that are not smoothed.")
     }
     roc_utils_stop_if_weighted(curve, "method = \"asymptotic\"")
+    roc_utils_stop_if_clustered(curve, "method = \"asymptotic\"")
     if (roc_utils_is_ordered_roc(curve)) {
       stop("method = \"asymptotic\" is not supported for ROC curves of an ordered predictor.")
     }

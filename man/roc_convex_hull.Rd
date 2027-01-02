@@ -3,6 +3,8 @@
 \alias{roc_convex_hull}
 \alias{roc_convex_hull.roc}
 \alias{roc_convex_hull.auc}
+\alias{roc_convex_hull.clustered.roc}
+\alias{roc_convex_hull.clustered.auc}
 \alias{roc_convex_hull.list}
 
 \title{
@@ -21,8 +23,8 @@ roc_convex_hull(x, ...)
 }
 
 \arguments{
-  \item{x}{a \dQuote{roc} object from the \code{\link{roc}} function,
-    its \dQuote{auc} object from the \code{\link{auc}} function, or a
+  \item{x}{a \dQuote{roc} object from the \code{\link{roc}} function
+    (or \code{\link{clustered_roc}}), its \dQuote{auc} object from the \code{\link{auc}} function, or a
     list of these, with the same \code{percent}.
   }
   \item{ret}{the coordinates to return, as in \code{\link{coords}}.}

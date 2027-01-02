@@ -341,6 +341,7 @@ roc_utils_normalise_progress <- function(progress) {
 # the class sizes vary between replicates. See the "stratified bootstrap"
 # discussion in ?ci for which to prefer. Paired curves share these indices.
 roc_utils_resample_idx <- function(roc, stratified) {
+  roc_utils_stop_if_clustered(roc, "The bootstrap")
   if (stratified) {
     list(
       controls = sample.int(length(roc$controls), replace = TRUE),
@@ -393,6 +394,7 @@ roc_utils_resample_paired_idx <- function(pairing, stratified) {
 # the first curve
 # 'complete': every patient in every curve, at the same position in each.
 roc_utils_pairing_for_resampling <- function(rocs, pairing, stratified) {
+  for (roc in rocs) roc_utils_stop_if_clustered(roc, "The bootstrap")
   pairing$complete <- !anyNA(unlist(pairing))
   if (stratified || pairing$complete) {
     return(pairing)

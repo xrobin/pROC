@@ -60,6 +60,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
                                width = NULL, prevalence = NULL, ...) {
   roc_utils_stop_if_not_curve(roc1, "roc1")
   roc_utils_stop_if_weighted(roc1, "power.roc.test")
+  roc_utils_stop_if_clustered(roc1, "power.roc.test")
   power_roc_test_stop_if_numeric_density(roc1)
   paired <- roc_utils_check_paired(paired)
   paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
@@ -105,6 +106,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
       }
       roc_utils_stop_if_not_curve(roc2, "roc2")
       roc_utils_stop_if_weighted(roc2, "power.roc.test")
+      roc_utils_stop_if_clustered(roc2, "power.roc.test")
       rocs[[2]] <- roc2
     } else if (isTRUE(paired)) {
       stop("'roc2' is missing for paired test")
@@ -176,6 +178,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     }
     if (roc_utils_is_curve(roc2)) {
       roc_utils_stop_if_weighted(roc2, "power.roc.test")
+      roc_utils_stop_if_clustered(roc2, "power.roc.test")
       power_roc_test_stop_if_numeric_density(roc2)
       roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
       if (!is.null(attr(roc2$auc, "partial.auc.correct")) && attr(roc2$auc, "partial.auc.correct")) {

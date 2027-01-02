@@ -4,6 +4,7 @@
 \alias{coords.auc}
 \alias{coords.basic.auc}
 \alias{coords.roc}
+\alias{coords.clustered.roc}
 \alias{coords.smooth.roc}
 \alias{coords.basic.roc}
 
@@ -31,7 +32,7 @@ interpolate=c("linear", "conservative", "nearest"), ...)
 		   
 \arguments{
   \item{auc, roc, smooth.roc}{a \dQuote{roc} object from the
-	\code{\link{roc}} function, or a \dQuote{smooth.roc} object from the
+	\code{\link{roc}} function (or \code{\link{clustered_roc}}), or a \dQuote{smooth.roc} object from the
 	\code{\link[=smooth.roc]{smooth}} function, or an \dQuote{auc} object
 	from the \code{\link{auc}} function.
   }

@@ -118,6 +118,7 @@ var.roc <- function(roc,
     var <- delong_unbiased_cov(list(roc))$S[[1, 1]]
   } else if (method == "obuchowski") {
     roc_utils_stop_if_weighted(roc, "Obuchowski method")
+    roc_utils_stop_if_clustered(roc, "Obuchowski method")
     var <- var_roc_obuchowski(roc) / length(roc$cases)
   } else if (method == "ml") {
     var <- var_roc_ml(roc)

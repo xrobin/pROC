@@ -298,8 +298,8 @@ roc_utils_take_auc <- function(roc, auc) {
 # The AUC of 'roc' with the specification of 'auc'
 roc_utils_reuse_auc <- function(roc, auc) {
   args <- attributes(auc)
-  args$roc <- roc
-  do.call("auc.roc", args)
+  args$roc <- NULL
+  do.call("auc", c(list(roc), args))
 }
 
 # Whether two curves hold the same observations: paired without re-pairing.

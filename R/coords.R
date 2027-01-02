@@ -512,6 +512,8 @@ coords.roc <- function(roc,
   }
 }
 
+coords.clustered.roc <- coords.roc
+
 # One list per row of the coords data.frame, keeping the column types (an
 # ordered threshold stays a factor, the coordinates stay numeric). Going
 # through a matrix (t()) turned everything into character for ordered curves.

@@ -611,7 +611,9 @@ roc.test.roc <- function(roc1, roc2,
     } else if (method == "venkatraman") {
       roc_test_stop_if_mu(mu, "Venkatraman's test")
       roc_utils_stop_if_weighted(roc1, "Venkatraman's test")
+      roc_utils_stop_if_clustered(roc1, "Venkatraman's test")
       roc_utils_stop_if_weighted(roc2, "Venkatraman's test")
+      roc_utils_stop_if_clustered(roc2, "Venkatraman's test")
       if (has.partial.auc(roc1$auc) || has.partial.auc(roc2$auc)) {
         stop("Venkatraman's test is not supported for partial AUC.")
       }

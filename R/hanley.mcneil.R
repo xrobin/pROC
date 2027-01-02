@@ -90,6 +90,8 @@ hanley_mcneil_stop_if_unsupported <- function(roc, call = sys.call(-1)) {
     "partial AUC"
   } else if (!is.null(roc$weights)) {
     "ROC curves with observation weights"
+  } else if (!is.null(roc$cluster)) {
+    "clustered ROC curves"
   }
   if (!is.null(what)) {
     stop(simpleError(roc_utils_no_hanley_mcneil(what), call))

@@ -80,7 +80,7 @@ average_roc_step_ends <- function(x, y, at) {
 # The mean sensitivity and specificity of the curves at each threshold of
 # their pooled predictors: every point of every curve is averaged
 average_roc_thresholds <- function(rocs) {
-  if (!all(vapply(rocs, inherits, logical(1), "roc"))) {
+  if (!all(vapply(rocs, roc_utils_is_empirical, logical(1)))) {
     stop("method = \"threshold\" needs ROC curves with thresholds: 'rocs' must be a list of 'roc' objects.")
   }
   direction <- rocs[[1]]$direction

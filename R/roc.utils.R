@@ -146,9 +146,9 @@ roc_utils_has_counts <- function(roc) {
 
 # The kind of curve or area of 'x', for the code shared by several classes
 # (curve, smoothed curve or both: roc_utils_is_curve)
-roc_utils_is_empirical <- function(x) inherits(x, "roc")
+roc_utils_is_empirical <- function(x) inherits(x, c("roc", "clustered.roc"))
 roc_utils_is_smoothed <- function(x) inherits(x, "smooth.roc")
-roc_utils_is_auc <- function(x) inherits(x, "auc")
+roc_utils_is_auc <- function(x) inherits(x, c("auc", "clustered.auc"))
 roc_utils_is_area <- function(x) roc_utils_is_auc(x) || inherits(x, c("aupr", "auprg"))
 
 # The variance, covariance and tests need a curve with observations. Checks
@@ -1204,10 +1204,11 @@ roc_utils_recall_gain_se <- function(roc, v) {
 # This function takes care of all the logic to handle
 # weights, subset, na.action etc. It handles formulas with
 # and without data. It rejects certain na.actions, and weights unless the
-# caller takes them (allow.weights = TRUE).
+# caller takes them (allow.weights = TRUE), and with the required cluster of
+# clustered_roc (cluster = TRUE).
 # @param call the call from the parent function
 # @param ... the ... from the parent function
-roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., allow.weights = FALSE) {
+roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., allow.weights = FALSE, cluster = FALSE) {
   if (data.missing) {
     formula.terms <- terms(formula)
   } else {
@@ -1224,6 +1225,12 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
   }
   # Keep the standard arguments and run them in model.frame
   temp <- call[c(1, indx)]
+  if (cluster) {
+    if (is.null(call$cluster)) {
+      stop("'cluster' is required.")
+    }
+    temp$cluster <- call$cluster
+  }
   temp[[1]] <- as.name("model.frame")
   if (indx[5] != 0) {
     na.action.value <- as.character(call[indx[5]])
@@ -1278,6 +1285,9 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
     m.weights <- NULL
   }
 
+  m.cluster <- m[["(cluster)"]]
+  m[["(cluster)"]] <- NULL
+
   if (length(predictors) != ncol(m) - 1) {
     stop("Invalid formula: only formulas of type response~predictor or response~predictor1+predictor2+... are supported.")
   }
@@ -1292,7 +1302,8 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
     response = model.response(frame),
     predictor.names = names(m)[-1],
     predictors = m[-1],
-    weights = m.weights
+    weights = m.weights,
+    cluster = m.cluster
   ))
 }
 

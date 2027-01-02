@@ -2,8 +2,10 @@
 \name{aupr}
 \alias{aupr}
 \alias{aupr.roc}
+\alias{aupr.clustered.roc}
 \alias{auprg}
 \alias{auprg.roc}
+\alias{auprg.clustered.roc}
 
 \title{
   Compute the area under the precision-recall and precision-recall-gain curves
@@ -21,8 +23,8 @@ auprg(roc)
 }
 
 \arguments{
-  \item{roc}{a \dQuote{roc} object from the \code{\link{roc}} function.
-    Smoothed and multiclass curves are not supported.
+  \item{roc}{a \dQuote{roc} object from the \code{\link{roc}} function
+    (or \code{\link{clustered_roc}}). Smoothed and multiclass curves are not supported.
   }
 }
 

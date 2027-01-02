@@ -43,7 +43,7 @@ roc_utils_unpercent.roc <- function(x) {
       if (is.na(auc)) {
         attr(auc, "roc") <- roc_utils_bare_curve(x)
       } else {
-        auc <- do.call(auc.roc, c(list(x), bootstrap.auc.args(auc), allow.invalid.partial.auc.correct = TRUE))
+        auc <- do.call("auc", c(list(x), bootstrap.auc.args(auc), allow.invalid.partial.auc.correct = TRUE))
       }
       x$auc <- auc
     }
@@ -52,6 +52,8 @@ roc_utils_unpercent.roc <- function(x) {
 }
 
 # A multiclass curve, rebuilt from its observations as a curve
+roc_utils_unpercent.clustered.roc <- roc_utils_unpercent.roc
+
 roc_utils_unpercent.multiclass.roc <- function(x) {
   if (x$percent) {
     spec <- x$auc
@@ -114,6 +116,8 @@ roc_utils_unpercent.auc <- function(x) {
   }
   return(x)
 }
+
+roc_utils_unpercent.clustered.auc <- roc_utils_unpercent.auc
 
 roc_utils_unpercent.ci.auc <- function(x) {
   if (attr(attr(x, "auc"), "percent")) {
