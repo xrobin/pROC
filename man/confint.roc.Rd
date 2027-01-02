@@ -289,6 +289,9 @@
 }
 
 \section{Points of the curve}{
+  The intervals are pointwise, whatever the \code{method}: the confidence
+  level applies to each point separately, not to the whole curve.
+
   With a partial AUC, the \dQuote{best} point of \dQuote{coords}, and
   the \code{thresholds} \dQuote{best}, \dQuote{local maximas},
   \dQuote{convex hull} and \dQuote{all}, are searched within the partial AUC. The default
@@ -316,8 +319,7 @@
   At a fixed sensitivity, that of the specificity is computed in the same
   way from the line
   \eqn{\Phi^{-1}(FPR) = -a/b + \Phi^{-1}(TPR)/b}{qnorm(FPR) = -a/b + qnorm(TPR)/b}
-  (Ma and Hall, 1993, p. 194). The confidence level applies to each point
-  separately, not to the whole curve.
+  (Ma and Hall, 1993, p. 194).
 
   On a proper smoothed curve, they are normal intervals on the same scale,
   with the variance of the sensitivity or specificity computed by the delta
@@ -580,7 +582,7 @@
   curves: methods and an empirical study''. \emph{Proceedings of the
   First Workshop on ROC Analysis in AI (ROCAI-2004)}.
 
-  Guoqing Ma and W. J. Hall (1993) ``Confidence bands for receiver
+  Guangqin Ma and W. J. Hall (1993) ``Confidence bands for receiver
   operating characteristic curves''. \emph{Medical Decision Making}
   \bold{13}, 191--197. DOI: \doi{10.1177/0272989X9301300304}.
 
