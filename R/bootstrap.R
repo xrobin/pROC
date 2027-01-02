@@ -408,7 +408,7 @@ roc_utils_pairing_for_resampling <- function(rocs, pairing, stratified) {
 
 # One bootstrap resample of a ROC curve's observations.
 roc_utils_resample <- function(roc, stratified, idx = roc_utils_resample_idx(roc, stratified)) {
-  if (stratified) {
+  if (is.null(idx$observations)) {
     controls <- roc$controls[idx$controls]
     cases <- roc$cases[idx$cases]
     predictor <- roc_utils_combine_predictor(controls, cases)
@@ -699,7 +699,7 @@ bootstrap.coords <- function(curve, x, input, ret, best.method, best.weights,
   }
   if (is.numeric(x) && input %in% c("tn", "fp", "tp", "fn")) {
     # A count above the class size of this resample: NA, as coords() gives for an NA x
-    empirical <- if (inherits(curve, "smooth.roc")) attr(curve, "roc") else curve
+    empirical <- if (roc_utils_is_smoothed(curve)) attr(curve, "roc") else curve
     x[x > roc_utils_class_sizes(empirical)[[if (input %in% c("tn", "fp")) "controls" else "cases"]]] <- NA
   }
   res <- coords(curve,

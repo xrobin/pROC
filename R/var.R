@@ -83,7 +83,7 @@ var.roc <- function(roc,
       method <- "bootstrap"
     } else if (roc_utils_has_ml(roc)) {
       method <- "ml"
-    } else if (inherits(roc, "smooth.roc")) {
+    } else if (roc_utils_is_smoothed(roc)) {
       method <- "bootstrap"
     } else if (!is.null(roc$weights)) {
       method <- "bootstrap"
@@ -95,11 +95,11 @@ var.roc <- function(roc,
     if (method %in% c("delong", "unbiased")) {
       if (has.partial.auc(roc$auc)) {
         stop(roc_utils_no_delong("partial AUC", method))
-      } else if ("smooth.roc" %in% class(roc)) {
+      } else if (roc_utils_is_smoothed(roc)) {
         stop(roc_utils_no_delong("smoothed ROCs", method))
       }
     } else if (method == "obuchowski") {
-      if ("smooth.roc" %in% class(roc)) {
+      if (roc_utils_is_smoothed(roc)) {
         stop(roc_utils_no_obuchowski_smooth)
       }
       if (has.partial.auc(roc$auc) && attr(roc$auc, "partial.auc.focus") == "sensitivity") {
@@ -113,10 +113,7 @@ var.roc <- function(roc,
   }
 
   if (method == "delong") {
-    n <- length(roc$controls)
-    m <- length(roc$cases)
-    V <- delongPlacements(roc)
-    var <- var(V$Y) / n + var(V$X) / m
+    var <- delong.cov(list(roc), factor = FALSE)$S[[1, 1]]
   } else if (method == "unbiased") {
     var <- delong_unbiased_cov(list(roc))$S[[1, 1]]
   } else if (method == "obuchowski") {
@@ -137,7 +134,7 @@ var.roc <- function(roc,
 }
 
 var_roc_bootstrap <- function(roc, boot.n, boot.stratified, progress = FALSE, cl = NULL, ...) {
-  if (inherits(roc, "smooth.roc")) {
+  if (roc_utils_is_smoothed(roc)) {
     roc_utils_stop_if_numeric_density(roc, "the variance of")
     non.smoothed.roc <- attr(roc, "roc")
     non.smoothed.roc$percent <- FALSE # as we did earlier for the smoothed.roc

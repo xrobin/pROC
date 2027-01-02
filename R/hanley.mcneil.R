@@ -84,7 +84,7 @@ hanley_mcneil_counts <- function(x, y) {
 # Formula 1 is that of the full AUC of an empirical curve, counted on
 # observations without weights. Errors are raised with 'call'.
 hanley_mcneil_stop_if_unsupported <- function(roc, call = sys.call(-1)) {
-  what <- if (inherits(roc, "smooth.roc")) {
+  what <- if (roc_utils_is_smoothed(roc)) {
     "smoothed ROCs"
   } else if (has.partial.auc(roc$auc)) {
     "partial AUC"

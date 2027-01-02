@@ -42,7 +42,7 @@ ci_auc_area <- function(area, conf.level, method, scale, boot.n, boot.stratified
   if (method == "bootstrap") {
     boot.n <- roc_utils_check_boot_n(boot.n)
   }
-  if (inherits(curve, "smooth.roc")) {
+  if (roc_utils_is_smoothed(curve)) {
     curve$percent <- FALSE
     if (percent) {
       attr(curve$auc, "percent") <- FALSE
@@ -105,7 +105,7 @@ ci_auc_method <- function(area, method, scale.given, call) {
   curve <- roc_utils_curve_of_area(area)
   # The methods below read the AUC specification from the curve
   curve$auc <- area
-  method <- if (inherits(curve, "smooth.roc")) {
+  method <- if (roc_utils_is_smoothed(curve)) {
     ci_auc_smooth_method(curve, method, call)
   } else {
     ci_auc_roc_method(curve, method, call)

@@ -139,11 +139,11 @@ auc.basic.roc <- function(roc,
   sp <- roc$specificities
 
   if (identical(partial.auc, FALSE)) {
-    if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
+    if (roc_utils_is_smoothed(roc) && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
       auc <- pnorm(roc$binormal$a / sqrt(1 + roc$binormal$b^2)) * ifelse(percent, 100^2, 1)
-    } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
+    } else if (roc_utils_is_smoothed(roc) && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
       auc <- proper_binormal_auc(roc$proper$da, roc$proper$c) * ifelse(percent, 100^2, 1)
-    } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) &&
+    } else if (roc_utils_is_smoothed(roc) && !is.null(roc$smoothing.args) &&
       roc$smoothing.args$method %in% c("logcondens", "logcondens.smooth") && !is.null(roc$logcondens)) {
       # logConROC integrates its curve for direction "<" (Rufibach 2012, section 10);
       # the ">" curve is its point reflection, with area 1 - auc
@@ -159,9 +159,9 @@ auc.basic.roc <- function(roc,
     }
   } else if (anyNA(partial.auc)) {
     auc <- NA_real_
-  } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
+  } else if (roc_utils_is_smoothed(roc) && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "binormal") {
     auc <- binormal_partial_auc(roc$binormal$a, roc$binormal$b, partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
-  } else if (inherits(roc, "smooth.roc") && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
+  } else if (roc_utils_is_smoothed(roc) && !is.null(roc$smoothing.args) && roc$smoothing.args$method == "proper") {
     auc <- proper_binormal_partial_auc(roc$proper$da, roc$proper$c, partial.auc / ifelse(percent, 100, 1), partial.auc.focus) * ifelse(percent, 100^2, 1)
   } else {
     if (partial.auc.focus == "sensitivity") {

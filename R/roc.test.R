@@ -464,7 +464,7 @@ roc.test.roc <- function(roc1, roc2,
       stop("'roc2' is missing for paired test")
     }
     roc_test_check_conf_level(conf.level)
-    smooth <- inherits(roc1, "smooth.roc")
+    smooth <- roc_utils_is_smoothed(roc1)
     if (smooth) {
       roc_utils_stop_if_numeric_density(roc1, "the statistic on")
     }
@@ -507,7 +507,7 @@ roc.test.roc <- function(roc1, roc2,
       data.names = data.names
     ))
   }
-  if (inherits(roc2, "auc")) {
+  if (roc_utils_is_auc(roc2)) {
     roc2 <- roc_utils_with_auc(roc2)
   }
   roc_utils_stop_if_not_curve(roc2, "roc2")
@@ -521,12 +521,12 @@ roc.test.roc <- function(roc1, roc2,
   input1 <- roc1
   input2 <- roc2
   smoothing.args <- list()
-  smooth1 <- inherits(roc1, "smooth.roc")
+  smooth1 <- roc_utils_is_smoothed(roc1)
   if (smooth1) {
     roc_utils_stop_if_numeric_density(roc1, "the statistic on")
     smoothing.args$roc1 <- roc1$smoothing.args
   }
-  smooth2 <- inherits(roc2, "smooth.roc")
+  smooth2 <- roc_utils_is_smoothed(roc2)
   if (smooth2) {
     roc_utils_stop_if_numeric_density(roc2, "the statistic on")
     smoothing.args$roc2 <- roc2$smoothing.args
@@ -1080,7 +1080,7 @@ roc_test_data_names <- function(expr1, expr2 = NULL) {
 # 'mu', if given, replaces that null value.
 roc_test_one_curve <- function(roc1, method, alternative, mu, boot.n, boot.stratified,
                                progress, parallel, conf.level, cl, data.names) {
-  smooth <- inherits(roc1, "smooth.roc")
+  smooth <- roc_utils_is_smoothed(roc1)
   estimate <- as.numeric(roc1$auc)
   # A corrected partial AUC is 0.5 on the diagonal, as the full AUC
   corrected <- isTRUE(attr(roc1$auc, "partial.auc.correct"))

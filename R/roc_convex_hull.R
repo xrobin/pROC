@@ -38,8 +38,8 @@ roc_convex_hull.list <- function(x, ret = c("threshold", "specificity", "sensiti
   if (length(x) == 0) {
     stop("'x' must contain at least one ROC curve.", call. = FALSE)
   }
-  curves <- lapply(x, function(curve) if (inherits(curve, "auc")) roc_utils_curve_of_area(curve) else curve)
-  if (!all(vapply(curves, inherits, logical(1), "roc"))) {
+  curves <- lapply(x, function(curve) if (roc_utils_is_auc(curve)) roc_utils_curve_of_area(curve) else curve)
+  if (!all(vapply(curves, roc_utils_is_empirical, logical(1)))) {
     stop("All the elements of 'x' must be 'roc' curves or their 'auc'.", call. = FALSE)
   }
   ret <- roc_utils_match_coords_ret_args(ret, call = sys.call(-1))

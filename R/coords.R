@@ -360,7 +360,7 @@ coords.roc <- function(roc,
     # However any non monotone coordinate in ret will be inaccurate
     # when interpolated. Therefore it is safer to only interpolate
     # se and sp and re-calculate the remaining coords later.
-    if (!inherits(roc, "roc")) {
+    if (!roc_utils_is_empirical(roc)) {
       thr_template <- NA_real_
     } else {
       thr_template <- roc$thresholds
@@ -372,7 +372,7 @@ coords.roc <- function(roc,
       # Shortcut slow roc_utils_calc_coords
       se <- roc$sensitivities
       sp <- roc$specificities
-      if (!inherits(roc, "roc")) {
+      if (!roc_utils_is_empirical(roc)) {
         thr <- roc_utils_na_thresholds(length(roc$sensitivities), NA_real_)
       } else {
         thr <- roc$thresholds
@@ -383,13 +383,13 @@ coords.roc <- function(roc,
         input_values <- sp
       }
     } else {
-      if (!inherits(roc, "roc")) {
+      if (!roc_utils_is_empirical(roc)) {
         all_thr <- roc_utils_na_thresholds(length(roc$sensitivities), thr_template)
       } else {
         all_thr <- roc$thresholds
       }
       all_coords <- roc_utils_calc_coords(roc, all_thr, roc$sensitivities, roc$specificities, best.weights,
-        exact = inherits(roc, "roc"), ret = union(input, c("threshold", "sensitivity", "specificity"))
+        exact = roc_utils_is_empirical(roc), ret = union(input, c("threshold", "sensitivity", "specificity"))
       )
       input_values <- all_coords[, input]
       se <- all_coords[, "sensitivity"]
@@ -465,7 +465,7 @@ coords.roc <- function(roc,
     # The rows with a threshold are points of the empirical curve
     points <- res
     res <- roc_utils_calc_coords(roc, res[, "threshold"], res[, "sensitivity"], res[, "specificity"], best.weights,
-      exact = inherits(roc, "roc") & !is.na(res[, "threshold"]), ret = ret
+      exact = roc_utils_is_empirical(roc) & !is.na(res[, "threshold"]), ret = ret
     )
     if (!is.null(res.rownames)) {
       rownames(res) <- res.rownames

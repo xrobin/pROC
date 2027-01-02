@@ -31,7 +31,7 @@ ci_rates <- function(curve, of, at, conf.level, method, boot.n, boot.stratified,
     return(ci_rates_ml(curve, of, at, conf.level, sides, call))
   }
   progress <- roc_utils_normalise_progress(progress)
-  if (inherits(curve, "smooth.roc")) {
+  if (roc_utils_is_smoothed(curve)) {
     roc_utils_stop_if_numeric_density(curve, "CI of")
     # The empirical curve, resampled and smoothed again
     roc <- attr(curve, "roc")
@@ -318,7 +318,7 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
   if (!is.null(auc)) {
     attr(curve$auc, "roc") <- NULL
   }
-  smooth <- inherits(curve, "smooth.roc")
+  smooth <- roc_utils_is_smoothed(curve)
 
   if (smooth) {
     # A smoothed curve has no thresholds, hence threshold = FALSE, and no

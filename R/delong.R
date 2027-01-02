@@ -21,31 +21,9 @@
 # The curves are independent, so the variance of the difference is the sum
 # of the variances of the two AUCs.
 delong.unpaired.calculations <- function(roc1, roc2) {
-  nR <- length(roc1$controls)
-  mR <- length(roc1$cases)
-
-  nS <- length(roc2$controls)
-  mS <- length(roc2$cases)
-
-  VR <- delongPlacements(roc1)
-  VS <- delongPlacements(roc2)
-  d <- VR$theta - VS$theta
-
   # A single case or control: the variance is undefined (as in ci_auc_delong)
-  if (min(mR, nR, mS, nS) <= 1) {
-    return(list("d" = d, "sig" = NA_real_))
-  }
-
-  SRX <- sum((VR$X - VR$theta) * (VR$X - VR$theta)) / (mR - 1)
-  SSX <- sum((VS$X - VS$theta) * (VS$X - VS$theta)) / (mS - 1)
-
-  SRY <- sum((VR$Y - VR$theta) * (VR$Y - VR$theta)) / (nR - 1)
-  SSY <- sum((VS$Y - VS$theta) * (VS$Y - VS$theta)) / (nS - 1)
-
-  SR <- SRX / mR + SRY / nR
-  SS <- SSX / mS + SSY / nS
-
-  return(list("d" = d, "sig" = sqrt(SR + SS)))
+  each <- lapply(list(roc1, roc2), function(roc) delong.cov(list(roc), factor = FALSE))
+  list("d" = each[[1]]$theta - each[[2]]$theta, "sig" = sqrt(each[[1]]$S[[1, 1]] + each[[2]]$S[[1, 1]]))
 }
 
 # DeLong's placements count observations: no observation weights
@@ -57,23 +35,12 @@ delong_stop_if_weighted <- function(roc, method = "delong") {
 
 # Weighted curves are refused by ci_auc_roc_method
 ci_auc_delong <- function(roc, conf.level, scale, sides) {
-  YR <- roc$controls # = C2, n, YRj
-  XR <- roc$cases # = C1, m, XRi
-
-  n <- length(YR)
-  m <- length(XR)
-
-  # If controls or cases have a single observation, we would produce NaNs in SX and SY
-  if (m <= 1 || n <= 1) {
+  calcs <- delong.cov(list(roc), factor = FALSE)
+  # A single case or control: the variance is undefined
+  if (is.na(calcs$S[[1, 1]])) {
     return(rep(NA, 3))
   }
-
-  V <- delongPlacements(roc)
-
-  SX <- sum((V$X - V$theta) * (V$X - V$theta)) / (m - 1)
-  SY <- sum((V$Y - V$theta) * (V$Y - V$theta)) / (n - 1)
-  S <- SX / m + SY / n
-  roc_utils_auc_ci(V$theta, sqrt(S), conf.level, scale, sides)
+  roc_utils_auc_ci(calcs$theta, sqrt(calcs$S[[1, 1]]), conf.level, scale, sides)
 }
 
 # The CI of the AUC with its unbiased variance (delong_unbiased_cov).

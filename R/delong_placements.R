@@ -24,7 +24,7 @@ delong_placements.roc <- function(x, ...) {
     return(delong_placements_table(list(x, ...), c("'x'", sprintf("'..%d'", seq_len(...length())))))
   }
   table <- delong_placements_table(list(x), "'x'")
-  curve <- if (inherits(x, "auc")) attr(x, "roc") else x
+  curve <- if (roc_utils_is_auc(x)) attr(x, "roc") else x
   structure(
     data.frame(table[1:2], predictor = curve$original.predictor[table$observation], placement = table[[3]]),
     auc = unname(attr(table, "auc"))
@@ -44,16 +44,16 @@ delong_placements.list <- function(x, ...) {
 # The empirical curve of a curve or full AUC 'x' (the 'what' element of the
 # list), with its full AUC, as delongPlacements needs it
 delong_placements_curve <- function(x, what) {
-  if (inherits(x, "auc")) {
+  if (roc_utils_is_auc(x)) {
     if (!identical(attr(x, "partial.auc"), FALSE)) {
       stop(sprintf("Placements are not defined for partial AUCs (%s).", what), call. = FALSE)
     }
     x <- attr(x, "roc")
   }
-  if (inherits(x, "smooth.roc")) {
+  if (roc_utils_is_smoothed(x)) {
     stop(sprintf("Placements are not defined for smoothed ROC curves (%s).", what), call. = FALSE)
   }
-  if (!inherits(x, "roc")) {
+  if (!roc_utils_is_empirical(x)) {
     stop(sprintf("%s must be an object of class 'roc' or 'auc'.", what), call. = FALSE)
   }
   if (!is.null(x$weights)) {

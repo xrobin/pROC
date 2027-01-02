@@ -40,7 +40,7 @@ are.paired.roc <- function(roc1, roc2,
   }
   # roc1 too: with named arguments the generic can dispatch on roc2
   for (arg in c("roc1", "roc2")) {
-    if (!inherits(get(arg), c("roc", "smooth.roc", "auc", "aupr", "auprg"))) {
+    if (!roc_utils_is_curve(get(arg)) && !roc_utils_is_area(get(arg))) {
       stop(sprintf("'%s' must be an object of class 'roc', 'smooth.roc', 'auc', 'aupr' or 'auprg'.", arg), call. = FALSE)
     }
   }
@@ -81,16 +81,16 @@ are_paired_rocs <- function(rocs, reuse.auc, reuse.ci, reuse.smooth) {
       # The arguments of the CI: not its stored area (the area of 'roc' is
       # computed again), nor its names and class
       args <- attributes(source$ci)
-      args[vapply(args, inherits, logical(1), c("auc", "aupr", "auprg"))] <- NULL
+      args[vapply(args, roc_utils_is_area, logical(1))] <- NULL
       args$roc <- args$names <- args$class <- NULL
       roc$ci <- do.call(class(source$ci)[1], c(list(roc), args))
     }
     roc
   }
-  inputs <- lapply(rocs, function(x) if (inherits(x, c("auc", "aupr", "auprg"))) roc_utils_curve_of_area(x) else x)
+  inputs <- lapply(rocs, function(x) if (roc_utils_is_area(x)) roc_utils_curve_of_area(x) else x)
   pair <- roc_utils_pair(lapply(inputs, roc_utils_empirical_curve), stats::na.omit)
   lapply(seq_along(rocs), function(i) {
-    smoothed <- if (inherits(inputs[[i]], "smooth.roc")) inputs[[i]]
+    smoothed <- if (roc_utils_is_smoothed(inputs[[i]])) inputs[[i]]
     curve <- pair$rocs[[i]]
     # the curve of the AUC and CI to reuse: the input curve
     source <- if (is.null(smoothed)) roc_utils_empirical_curve(inputs[[i]]) else smoothed
@@ -140,10 +140,10 @@ roc_utils_can_pair <- function(roc1, roc2, given.only) {
 # The empirical curve of a curve, smoothed curve or area (NULL for a curve
 # built from densities)
 roc_utils_empirical_curve <- function(x) {
-  if (inherits(x, c("auc", "aupr", "auprg"))) {
+  if (roc_utils_is_area(x)) {
     x <- roc_utils_curve_of_area(x)
   }
-  if (inherits(x, "smooth.roc")) attr(x, "roc") else x
+  if (roc_utils_is_smoothed(x)) attr(x, "roc") else x
 }
 
 # The rows of the original response of the controls and of the cases of
@@ -270,12 +270,12 @@ roc_utils_pair <- function(curves, na.action) {
 # curve, with the specification of its AUC, and the curve of an auc holds
 # this auc.
 roc_utils_pair_inputs <- function(rocs, na.action) {
-  inputs <- lapply(rocs, function(x) if (inherits(x, c("auc", "aupr", "auprg"))) roc_utils_curve_of_area(x) else x)
+  inputs <- lapply(rocs, function(x) if (roc_utils_is_area(x)) roc_utils_curve_of_area(x) else x)
   pair <- roc_utils_pair(lapply(inputs, roc_utils_empirical_curve), na.action)
   if (pair$rebuilt) {
     inputs <- lapply(seq_along(inputs), function(i) {
       curve <- pair$rocs[[i]]
-      if (inherits(inputs[[i]], "smooth.roc")) {
+      if (roc_utils_is_smoothed(inputs[[i]])) {
         curve <- roc_utils_resmooth_as(curve, inputs[[i]])
       }
       curve$auc <- if (!is.null(inputs[[i]]$auc)) roc_utils_reuse_auc(curve, inputs[[i]]$auc)
@@ -289,7 +289,7 @@ roc_utils_pair_inputs <- function(rocs, na.action) {
 # The curve of an auc given as input holds this auc, computed again if the
 # curve is not the one it holds, as in ci.auc.auc
 roc_utils_take_auc <- function(roc, auc) {
-  if (inherits(auc, "auc") && !is.null(roc)) {
+  if (roc_utils_is_auc(auc) && !is.null(roc)) {
     roc$auc <- if (identical(roc, attr(auc, "roc"))) auc else roc_utils_reuse_auc(roc, auc)
   }
   roc

@@ -57,13 +57,13 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   if (!is.null(method)) {
     method <- match.arg(method, c("delong", "bootstrap", "ml", "unbiased", "hanley.mcneil", "hanley.mcneil.exp", "clopper.pearson", "wilson", "asymptotic"))
   }
-  area <- if (inherits(object, "auc")) object else auc(object)
+  area <- if (roc_utils_is_auc(object)) object else auc(object)
   curve <- roc_utils_curve_of_area(area)
   parameters <- names(coef(curve))
   if (missing(parm)) {
-    parm <- c("auc", if (!inherits(object, "auc")) parameters)
+    parm <- c("auc", if (!roc_utils_is_auc(object)) parameters)
   }
-  ofs <- if (inherits(curve, "smooth.roc")) c("auc", "sp", "se", "coords", "parameters") else c("auc", "thresholds", "sp", "se", "coords")
+  ofs <- if (roc_utils_is_smoothed(curve)) c("auc", "sp", "se", "coords", "parameters") else c("auc", "thresholds", "sp", "se", "coords")
   parm <- roc_utils_confint_parm(parm, ofs, "auc", parameters)
   if ("parameters" %in% parm$of && is.null(parameters)) {
     stop(roc_utils_no_parameters)
@@ -71,7 +71,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   # The methods of the intervals requested, checked before computing any.
   # The binomial intervals are those of rates at fixed thresholds.
   binomial <- if (isTRUE(method %in% c("clopper.pearson", "wilson"))) method
-  fixed <- parm$points && parm$of %in% c("thresholds", "coords") && !inherits(curve, "smooth.roc")
+  fixed <- parm$points && parm$of %in% c("thresholds", "coords") && !roc_utils_is_smoothed(curve)
   if (!is.null(binomial)) {
     if (!fixed) {
       stop(sprintf("method = \"%s\" is only available for the confidence intervals of \"thresholds\" and \"coords\" of curves that are not smoothed.", method))
@@ -82,7 +82,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   # numeric predictor.
   asymptotic <- isTRUE(method == "asymptotic")
   rates <- parm$points && parm$of %in% c("se", "sp")
-  smoothed <- inherits(curve, "smooth.roc")
+  smoothed <- roc_utils_is_smoothed(curve)
   if (asymptotic) {
     if (!rates || smoothed) {
       stop("method = \"asymptotic\" is only available for the confidence intervals of \"se\" and \"sp\" of curves that are not smoothed.")

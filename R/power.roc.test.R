@@ -36,12 +36,12 @@ power.roc.test.smooth.roc <- function(roc1, roc2, ...) {
 
 # The curve that holds the observations: a smoothed curve has none
 power_roc_test_observed <- function(roc) {
-  if (inherits(roc, "smooth.roc")) attr(roc, "roc") else roc
+  if (roc_utils_is_smoothed(roc)) attr(roc, "roc") else roc
 }
 
 # Curves smoothed from numeric densities have no variance
 power_roc_test_stop_if_numeric_density <- function(roc) {
-  if (inherits(roc, "smooth.roc")) {
+  if (roc_utils_is_smoothed(roc)) {
     roc_utils_stop_if_numeric_density(roc, "the power of")
   }
 }
@@ -100,7 +100,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     power_roc_test_warn_ignored(...)
     rocs <- list(roc1)
     if (!missing(roc2) && !is.null(roc2)) {
-      if (inherits(roc2, "auc")) {
+      if (roc_utils_is_auc(roc2)) {
         roc2 <- roc_utils_with_auc(roc2, keep.curve = TRUE)
       }
       roc_utils_stop_if_not_curve(roc2, "roc2")
@@ -109,7 +109,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     } else if (isTRUE(paired)) {
       stop("'roc2' is missing for paired test")
     }
-    if (any(vapply(rocs, inherits, logical(1), "smooth.roc"))) {
+    if (any(vapply(rocs, roc_utils_is_smoothed, logical(1)))) {
       stop("'thresholds' are not available for smoothed ROC curves.")
     }
     thresholds <- as.list(thresholds)
@@ -171,10 +171,10 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   roc1 <- roc_utils_unpercent(roc1)
 
   if (!missing(roc2) && !is.null(roc2)) {
-    if (inherits(roc2, "auc")) {
+    if (roc_utils_is_auc(roc2)) {
       roc2 <- roc_utils_with_auc(roc2, keep.curve = TRUE)
     }
-    if (inherits(roc2, c("roc", "smooth.roc"))) {
+    if (roc_utils_is_curve(roc2)) {
       roc_utils_stop_if_weighted(roc2, "power.roc.test")
       power_roc_test_stop_if_numeric_density(roc2)
       roc2 <- roc_utils_with_auc(roc2, reuse.auc, ...)
@@ -256,7 +256,7 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     if (isTRUE(method %in% c("obuchowski", "hanley.mcneil.exp"))) {
       if (method == "hanley.mcneil.exp") {
         hanley_mcneil_stop_if_unsupported(roc1, call = NULL)
-      } else if (inherits(roc1, "smooth.roc")) {
+      } else if (roc_utils_is_smoothed(roc1)) {
         stop(roc_utils_no_obuchowski_smooth)
       }
       if (!is.null(sig.level) && !is.null(power)) {
@@ -325,7 +325,7 @@ var_per_case <- function(roc, method, kappa = NULL, ...) {
     # the method var() chose
     method <- if (roc_utils_has_ml(roc)) {
       "ml"
-    } else if (inherits(roc, "smooth.roc") || has.partial.auc(roc$auc)) {
+    } else if (roc_utils_is_smoothed(roc) || has.partial.auc(roc$auc)) {
       "bootstrap"
     } else {
       "delong"
@@ -545,7 +545,7 @@ power_roc_test_expected_auc <- function(auc, two) {
     }
     # The auc of a percent curve is on the 0-100 scale. That of a curve
     # without observations is only its value.
-    auc <- if (inherits(auc, "auc")) roc_utils_unpercent(auc) else as.numeric(auc) / ifelse(attr(auc, "percent"), 100, 1)
+    auc <- if (roc_utils_is_auc(auc)) roc_utils_unpercent(auc) else as.numeric(auc) / ifelse(attr(auc, "percent"), 100, 1)
   }
   auc
 }
@@ -1102,7 +1102,7 @@ covvar <- function(roc1, roc2, method, kappa = NULL, input1, input2, pairing, ..
   cov12 <- cov(input1, input2, boot.return = TRUE, method = method, paired = TRUE, ...)
   bootstrapped <- !is.null(attr(cov12, "resampled.values"))
   # ML is the other method of smoothed curves
-  ml <- !bootstrapped && inherits(roc1, "smooth.roc")
+  ml <- !bootstrapped && roc_utils_is_smoothed(roc1)
   if (is.null(method)) {
     # The method cov() chose
     method <- if (bootstrapped) "bootstrap" else if (ml) "ml" else "delong"
