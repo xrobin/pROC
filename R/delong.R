@@ -56,8 +56,15 @@ ci_auc_unbiased <- function(roc, conf.level, scale, sides) {
 # pairing: the positions of the observations of each patient in the curves
 # (roc_utils_pair)
 delong.paired.calculations <- function(roc1, roc2, pairing) {
-  calcs <- delong.cov(list(roc1, roc2), factor = FALSE, pairing = pairing)
+  clustered <- !is.null(roc1$cluster)
+  calcs <- delong.cov(list(roc1, roc2), factor = clustered, pairing = pairing)
   L <- c(1, -1)
+  if (clustered) {
+    # The sums over the clusters can be equal although the placements are not:
+    # the factor W gives the variance without cancellation
+    tested <- roc_test_contrasts(t(L), calcs$theta, calcs$W, calcs$absW)
+    return(list("d" = tested$d, "sig" = tested$sd))
+  }
   # A single case or control: cov() and thus sig are NA (as in ci_auc_delong)
   variance <- drop(L %*% calcs$S %*% L)
   # (the covariance of partially paired curves can exceed the variances)

@@ -279,6 +279,18 @@ test_that("the variance of clustered curves reaches var, cov, confint and roc.te
   expect_equal(var(ordered), obuchowski_1997(numbers, numbers, mra$patient), tolerance = 1e-12)
 })
 
+test_that("curves with the same sums over each cluster have a difference without variance", {
+  skip_on_cran()
+  patient <- rep(1:4, each = 3)
+  response <- rep(c(0, 1, 0, 1), each = 3)
+  curve1 <- clustered_roc(response, c(5, 4, 5, 2, 2, 5, 3, 4, 2, 1, 2, 2), patient, direction = "<", quiet = TRUE)
+  curve2 <- clustered_roc(response, c(5, 5, 4, 2, 5, 2, 3, 4, 2, 1, 2, 2), patient, direction = "<", quiet = TRUE)
+  test <- roc.test(curve1, curve2, paired = TRUE)
+  expect_identical(unname(test$statistic), 0)
+  expect_identical(test$p.value, 1)
+  expect_identical(as.vector(test$conf.int), c(0, 0))
+})
+
 test_that("fewer than two clusters with cases or with controls give an undefined variance", {
   skip_on_cran()
   # the cases of a single patient
@@ -304,7 +316,18 @@ test_that("clustered curves are paired on their observations and clusters", {
   # the type of the clusters does not matter
   labels <- clustered_roc(mra$disease, mra$reader2, factor(mra$patient), quiet = TRUE)
   expect_true(are.paired(c.reader1, labels))
-  # no cluster in common: unpaired
+  # integer and double numbers, which have different labels
+  numbers <- replace(mra$patient, mra$patient == 36, 100000L)
+  expect_true(are.paired(
+    clustered_roc(mra$disease, mra$reader1, as.integer(numbers), quiet = TRUE),
+    clustered_roc(mra$disease, mra$reader2, as.double(numbers), quiet = TRUE)
+  ))
+  # no cluster in common: unpaired, also after the removal of missing values
+  half <- mra$patient %in% c(1:3, 10:15, 20:25)
+  expect_false(are.paired(
+    clustered_roc(mra$disease, replace(mra$reader1, half, NA), mra$patient, quiet = TRUE),
+    clustered_roc(mra$disease, replace(mra$reader2, !half, NA), mra$patient, quiet = TRUE)
+  ))
   apart <- clustered_roc(mra$disease, mra$reader2, mra$patient + 100, quiet = TRUE)
   expect_false(are.paired(c.reader1, apart))
   expect_message(unpaired <- roc.test(c.reader1, apart), "Setting paired: FALSE", fixed = TRUE)

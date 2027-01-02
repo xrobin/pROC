@@ -128,12 +128,12 @@ clustered_roc(...)
 }
 
 \examples{
-# Two lesions in each of 40 patients: the lesions of a patient are alike
+# Three lesions in each of 40 patients: the lesions of a patient are alike
 set.seed(42)
-lesions <- data.frame(patient = rep(1:40, each = 2))
-lesions$malignant <- rbinom(80, 1, 0.4)
-lesions$marker <- rnorm(40)[lesions$patient] + rnorm(80) + 1.5 * lesions$malignant
-lesions$score <- lesions$marker + rnorm(80)
+lesions <- data.frame(patient = rep(1:40, each = 3))
+lesions$malignant <- rbinom(120, 1, runif(40)[lesions$patient])
+lesions$marker <- rnorm(40)[lesions$patient] + rnorm(120, sd = 0.5) + lesions$malignant
+lesions$score <- lesions$marker + rnorm(120, sd = 0.5)
 
 curve <- clustered_roc(malignant ~ marker, data = lesions, cluster = patient)
 curve
@@ -145,7 +145,7 @@ coords(curve, "best")
 plot(curve)
 
 confint(curve)
-# too narrow: the lesions are not independent
+# as if the lesions were independent: too narrow
 confint(roc(malignant ~ marker, data = lesions))
 
 # Two markers of the same lesions

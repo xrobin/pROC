@@ -127,10 +127,14 @@ roc_utils_can_pair <- function(roc1, roc2, given.only) {
   if (is.null(roc1$cluster) != is.null(roc2$cluster)) {
     return(structure(FALSE, unclear = roc_utils_unclear_single_cluster))
   }
-  # (numbers, strings and factors are compared by their labels)
-  clusters1 <- as.character(roc1$cluster)
-  clusters2 <- as.character(roc2$cluster)
-  unpaired <- if (any(clusters1 %in% clusters2)) structure(FALSE, unclear = roc_utils_unclear_clusters) else FALSE
+  # Two numeric clusters are compared as numbers, others by their labels
+  value <- if (is.numeric(roc1$cluster) && is.numeric(roc2$cluster)) as.numeric else as.character
+  clusters1 <- value(roc1$cluster)
+  clusters2 <- value(roc2$cluster)
+  if (!is.null(roc1$cluster) && !any(clusters1 %in% clusters2)) {
+    return(FALSE)
+  }
+  unpaired <- if (!is.null(roc1$cluster)) structure(FALSE, unclear = roc_utils_unclear_clusters) else FALSE
   # Compare them as character: levels given explicitly are stored as given
   # (numeric, factor...) while the default levels are character
   if (!identical(as.character(roc1$levels), as.character(roc2$levels))) {
@@ -143,7 +147,7 @@ roc_utils_can_pair <- function(roc1, roc2, given.only) {
   same.observations <- roc_utils_same_observations(roc1, roc2) && identical(clusters1, clusters2)
   if (!same.observations &&
     !(identical(unname(roc1$original.response), unname(roc2$original.response)) &&
-      identical(as.character(roc1$original.cluster), as.character(roc2$original.cluster)))) {
+      identical(value(roc1$original.cluster), value(roc2$original.cluster)))) {
     return(unpaired)
   }
   if (!identical(as.numeric(roc1$original.weights), as.numeric(roc2$original.weights))) {
