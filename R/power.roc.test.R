@@ -73,8 +73,10 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     stop("'kappa' must be a single positive number")
   }
   alternative <- match.arg(alternative)
+  # The sample size of a confidence interval, or its width with 'width = NULL'
+  ci <- !missing(width)
   if (is.null(thresholds)) {
-    given <- c(rate = !missing(rate), width = !missing(width), prevalence = !is.null(prevalence))
+    given <- c(rate = !missing(rate), prevalence = !is.null(prevalence))
     if (any(given)) {
       stop(sprintf("%s can only be given with 'thresholds'.", paste0("'", names(given)[given], "'", collapse = ", ")))
     }
@@ -83,6 +85,16 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     }
     if (!is.null(ncontrols) && (!roc_utils_is_single_number(ncontrols) || ncontrols <= 0)) {
       stop("'ncontrols' must be a single positive number")
+    }
+    if (ci) {
+      if (!missing(roc2) && !is.null(roc2)) {
+        stop("'width' is only available for one ROC curve.")
+      }
+      if (alternative == "equivalence") {
+        stop("alternative = \"equivalence\" is not available with 'width'.")
+      }
+      # Without planned numbers, the width is that of the curve
+      power_roc_test_check_width(width, !is.null(ncases) || !is.null(ncontrols) || is.null(width), sig.level, power, mu, power_roc_test_auc_numbers)
     }
   } else {
     # The sensitivities or specificities at fixed thresholds
@@ -123,7 +135,6 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     }
     rates <- power_roc_test_curve_rates(rocs, rocs.are.paired, thresholds, rate)
     n <- if (rate == "sensitivity") ncases else ncontrols
-    ci <- !missing(width)
     # Without planned numbers, those of the curves, or the sample size for
     # a given 'width', or 'power' and 'sig.level'
     if (is.null(n) && (if (ci) is.null(width) else is.null(power) || is.null(sig.level))) {
@@ -164,9 +175,12 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
   if (!is.null(attr(roc1$auc, "partial.auc.correct")) && attr(roc1$auc, "partial.auc.correct")) {
     stop("Cannot compute power with corrected partial AUCs")
   }
-  # 'mu' is on the scale of roc1, as in roc.test
+  # 'mu' is on the scale of roc1, as in roc.test, and so is 'width'
   if (!is.null(mu) && roc1$percent) {
     mu <- mu / 100
+  }
+  if (!is.null(width) && roc1$percent) {
+    width <- width / 100
   }
   roc1 <- roc_utils_unpercent(roc1)
 
@@ -253,34 +267,42 @@ power.roc.test.roc <- function(roc1, roc2, sig.level = 0.05, power = NULL, kappa
     } else if (is.null(ncontrols)) {
       ncontrols <- kappa * ncases
     }
+    # 'kappa' applies to the sample size only, and to planned numbers
+    size <- if (ci) !is.null(width) else !is.null(power) && !is.null(sig.level)
+    if (is.null(kappa) || !(planned || size)) {
+      kappa <- ncontrols / ncases
+    }
+    if (size) {
+      ncontrols <- ncases <- NULL
+    }
     if (isTRUE(method %in% c("obuchowski", "hanley.mcneil.exp"))) {
       if (method == "hanley.mcneil.exp") {
         hanley_mcneil_stop_if_unsupported(roc1, call = NULL)
       } else if (inherits(roc1, "smooth.roc")) {
         stop(roc_utils_no_obuchowski_smooth)
       }
-      if (!is.null(sig.level) && !is.null(power)) {
-        if (is.null(kappa)) {
-          kappa <- ncontrols / ncases
-        }
-        ncontrols <- ncases <- NULL
+      if (ci) {
+        # Assigned first: its error names the function that evaluates it
+        expected <- power_roc_test_expected_auc(roc1$auc, two = FALSE)
+        v <- var_theta_power(as.numeric(expected), kappa, method)
+        return(power_roc_test_auc_ci(roc1$auc, v, ncases, ncontrols, kappa, width, sig.level, alternative, method))
       }
       return(power.roc.test.numeric(ncontrols = ncontrols, ncases = ncases, auc1 = roc1$auc, auc2 = NULL, auc = NULL, sig.level = sig.level, power = power, alternative = alternative, kappa = kappa, method = method, ...))
+    }
+
+    if (ci) {
+      variance <- var_per_case(roc1, method, kappa = kappa, ...)
+      return(power_roc_test_auc_ci(roc1$auc, variance$v, ncases, ncontrols, kappa, width, sig.level, alternative, variance$method))
     }
 
     # Power of roc.test(roc1), which divides the difference with the
     # absence of discrimination by its standard error estimated from the
     # data: the variance of the AUC is used in both terms, as with two
     # curves (Jung, 2024, Eqs. 4-5)
-    if (is.null(kappa)) {
-      kappa <- ncontrols / ncases
-    }
     if (is.null(power) && is.null(sig.level)) {
       stop("'sig.level' or 'power' must be provided.")
     }
-    # 'kappa' applies to the sample size only, and to planned numbers
-    size <- !is.null(power) && !is.null(sig.level)
-    variance <- var_per_case(roc1, method, kappa = if (planned || size) kappa, ...)
+    variance <- var_per_case(roc1, method, kappa = kappa, ...)
     solved <- power_roc_test_solve(ncases, sig.level, power,
       v0 = variance$v, va = variance$v, d = as.numeric(roc1$auc),
       null = if (is.null(mu)) roc_utils_min_partial_auc(attr(roc1$auc, "partial.auc"), FALSE) else mu,
@@ -357,7 +379,7 @@ power.roc.test.numeric <- function(auc1 = NULL, auc2 = NULL, ncontrols = NULL, n
   rates <- list(sensitivity1 = sensitivity1, sensitivity2 = sensitivity2, specificity1 = specificity1, specificity2 = specificity2)
   rates <- rates[!vapply(rates, is.null, logical(1))]
   if (length(rates) == 0) {
-    given <- c(disagreement = !is.null(disagreement), width = !missing(width), prevalence = !is.null(prevalence))
+    given <- c(disagreement = !is.null(disagreement), prevalence = !is.null(prevalence))
     if (any(given)) {
       stop(sprintf("%s can only be given with sensitivities or specificities.", paste0("'", names(given)[given], "'", collapse = ", ")))
     }
@@ -397,6 +419,7 @@ power.roc.test.numeric <- function(auc1 = NULL, auc2 = NULL, ncontrols = NULL, n
     return(result)
   }
   # Superseded 'auc': after '...', it is matched by its exact name only
+  auc.name <- if (is.null(auc)) "auc1" else "auc"
   if (!is.null(auc)) {
     if (!is.null(auc1)) {
       stop("'auc' and 'auc1' cannot both be given.")
@@ -440,6 +463,27 @@ power.roc.test.numeric <- function(auc1 = NULL, auc2 = NULL, ncontrols = NULL, n
   }
 
   alternative <- match.arg(alternative)
+  if (!missing(width)) {
+    if (two) {
+      stop("'width' is only available for one ROC curve.")
+    }
+    if (is.null(auc)) {
+      stop("'auc1' must be provided with 'width'.")
+    }
+    if (!roc_utils_is_single_number(auc) || auc < 0 || auc > 1) {
+      stop(sprintf("'%s' must be a single number ranging from 0 to 1", auc.name))
+    }
+    power_roc_test_check_width(width, !is.null(ncases) || !is.null(ncontrols), sig.level, power, mu, power_roc_test_auc_numbers)
+    if (is.null(width)) {
+      if (is.null(ncontrols) || is.null(ncases)) {
+        stop("'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.")
+      }
+      kappa <- ncontrols / ncases
+    } else if (is.null(kappa)) {
+      stop("'kappa' must be provided.")
+    }
+    return(power_roc_test_auc_ci(auc, var_theta_power(auc, kappa, method), ncases, ncontrols, kappa, width, sig.level, alternative, method))
+  }
   if (alternative == "two.sided" && !is.null(sig.level)) {
     sig.level <- sig.level / 2
   }
@@ -587,6 +631,59 @@ power_roc_test_warn_ignored <- function(...) {
   }
 }
 
+# The numbers of an AUC in the messages of power_roc_test_check_width
+power_roc_test_auc_numbers <- "'ncases' (or 'ncontrols')"
+
+# Checks the arguments of the sample size of a confidence interval
+# has.n: whether the sample size is known
+# numbers: its arguments, for the message
+power_roc_test_check_width <- function(width, has.n, sig.level, power, mu, numbers) {
+  if (!is.null(mu) || !is.null(power)) {
+    stop("'mu' and 'power' must be NULL with 'width'.", call. = FALSE)
+  }
+  if (is.null(sig.level)) {
+    stop("'sig.level' must be provided with 'width'.", call. = FALSE)
+  }
+  if (has.n != is.null(width)) {
+    stop(sprintf("Exactly one of %s and 'width' must be NULL.", numbers), call. = FALSE)
+  }
+  if (!is.null(width) && (!roc_utils_is_single_number(width) || width <= 0)) {
+    stop("'width' must be a single positive number", call. = FALSE)
+  }
+}
+
+# The sample size n or the half-width 'width', whichever is NULL, of the Wald
+# confidence interval of level 1 - sig.level of an estimate of variance v / n:
+# n = z^2 v / width^2 (Zhou et al., 2011, Eq. 6.2, p. 195)
+power_roc_test_solve_width <- function(n, width, v, sig.level, alternative) {
+  z <- qnorm(1 - sig.level / if (alternative == "two.sided") 2 else 1)
+  # A one-sided interval of level below 0.5 has no width
+  z[which(z < 0)] <- NaN
+  if (is.null(n)) {
+    n <- z^2 * v / width^2
+  } else {
+    width <- z * sqrt(v / n)
+  }
+  list(n = n, width = width)
+}
+
+# The sample size or the half-width of the confidence interval of one AUC
+# (Zhou et al., 2011, pp. 196-198)
+# v: n_cases * var(auc) with kappa controls per case, of the variance 'method'
+# ncases, ncontrols: NULL to compute them
+power_roc_test_auc_ci <- function(auc, v, ncases, ncontrols, kappa, width, sig.level, alternative, method) {
+  solved <- power_roc_test_solve_width(ncases, width, v, sig.level, alternative)
+  variance <- c(
+    delong = "DeLong", bootstrap = "bootstrap", ml = "maximum-likelihood", obuchowski = "Obuchowski",
+    hanley.mcneil = "Hanley and McNeil", hanley.mcneil.exp = "Hanley and McNeil's exponential model"
+  )[[method]]
+  structure(list(
+    ncases = solved$n, ncontrols = if (is.null(ncontrols)) kappa * solved$n else ncontrols,
+    auc = auc, width = solved$width, sig.level = sig.level, alternative = alternative,
+    method = sprintf("Confidence interval of one AUC sample size calculation (%s variance)", variance)
+  ), class = "power.htest")
+}
+
 # The power of tests of sensitivities or specificities at fixed thresholds
 # (rate = "sensitivity" or "specificity"), which are proportions of the cases
 # or of the controls, or the sample size of their confidence interval.
@@ -647,27 +744,10 @@ power_roc_test_rates <- function(rate, rates, n, sig.level, power, alternative,
     if (two) {
       stop(sprintf("'width' is only available for one %s.", rate), call. = FALSE)
     }
-    if (!is.null(mu) || !is.null(power)) {
-      stop("'mu' and 'power' must be NULL with 'width'.", call. = FALSE)
-    }
-    if (is.null(sig.level)) {
-      stop("'sig.level' must be provided with 'width'.", call. = FALSE)
-    }
-    if (is.null(n) == is.null(width)) {
-      stop(sprintf("Exactly one of '%s' and 'width' must be NULL.", n.name), call. = FALSE)
-    }
-    if (!is.null(width) && (!roc_utils_is_single_number(width) || width <= 0)) {
-      stop("'width' must be a single positive number", call. = FALSE)
-    }
-    z <- qnorm(1 - sig.level / if (alternative == "two.sided") 2 else 1)
-    # A one-sided interval of level below 0.5 has no width
-    z[which(z < 0)] <- NaN
-    if (is.null(n)) {
-      n <- z^2 * rates * (1 - rates) / width^2
-    } else {
-      width <- z * sqrt(rates * (1 - rates) / n)
-    }
-    values$width <- width
+    power_roc_test_check_width(width, !is.null(n), sig.level, power, mu, sprintf("'%s'", n.name))
+    solved <- power_roc_test_solve_width(n, width, rates * (1 - rates), sig.level, alternative)
+    n <- solved$n
+    values$width <- solved$width
     title <- sprintf("Confidence interval of one %s sample size calculation", rate)
   } else {
     if (!two) {

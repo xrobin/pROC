@@ -13,7 +13,8 @@
 \description{
   Computes sample size, power, significance level or minimum AUC for ROC
   curves, or sample size, power or significance level for sensitivities
-  and specificities at fixed thresholds.
+  and specificities at fixed thresholds. Also computes the sample size of
+  the confidence interval of one AUC, sensitivity or specificity.
 }
 \usage{
 power.roc.test(...)
@@ -82,10 +83,11 @@ alternative = c("two.sided", "one.sided"), ...)
     specificities are those of unpaired tests.
   }
   \item{width}{the half-width of the confidence interval of level
-    1 - \code{sig.level} of one sensitivity or specificity, on the scale
-    of \code{roc1}, for the sample size that gives it. Pass
+    1 - \code{sig.level} of one AUC, sensitivity or specificity, on the
+    scale of \code{roc1}, for the sample size that gives it. Pass
     \code{width = NULL} with \code{ncases} or \code{ncontrols} to
-    compute it instead.
+    compute it instead (default with a ROC curve: its numbers of cases
+    and controls).
   }
   \item{prevalence}{the expected proportion of cases, as a fraction, to
     compute the total number of patients \code{n} that provides
@@ -227,6 +229,21 @@ alternative = c("two.sided", "one.sided"), ...)
   For the sample size, \code{ncontrols} is deduced from \code{ncases}
   with \code{kappa} (defaults to the ratio of controls to cases of the
   curve, and to 1 without a curve).
+}
+
+\section{Confidence interval of one AUC}{
+  With \code{width} and one ROC curve or \code{auc1}, no test is
+  involved: the sample size is that of the Wald confidence interval of the
+  AUC with this half-width (Zhou \emph{et al.}, 2011, Eq. 6.2, p. 195),
+  \deqn{ncases = z^2 V / width^2}{ncases = z^2 V / width^2}
+  where \eqn{z}{z} is the quantile \eqn{1 - }{1 - }\code{sig.level}\eqn{
+  / 2}{ / 2} of the normal distribution, or \eqn{1 - }{1 -
+  }\code{sig.level} with \code{alternative="one.sided"}, and \eqn{V}{V} is
+  \code{ncases} times the variance of the (partial) AUC with
+  \code{method}, as in the previous section. With DeLong's method, this is
+  the interval of \code{\link[=confint.auc]{confint}} with
+  \code{scale="auc"}. \code{ncontrols} is deduced from \code{ncases} with
+  \code{kappa}. The result is given as fractions.
 }
 
 \section{Two paired ROC curves power calculation}{
@@ -455,8 +472,8 @@ alternative = c("two.sided", "one.sided"), ...)
   Its \code{method} names the test of \code{\link{roc.test}} whose
   power is computed, or Obuchowski's method, or Hanley and McNeil's
   method with the exponential model (\code{method="hanley.mcneil.exp"}),
-  or the test or confidence interval of the sensitivities or
-  specificities.
+  or the test of the sensitivities or specificities, or the confidence
+  interval.
 }
 
 \section{Acknowledgements}{
@@ -522,6 +539,10 @@ alternative = c("two.sided", "one.sided"), ...)
   comparing correlated ROC curves using incomplete data''.
   \emph{Statistics in Medicine} \bold{15}, 1687--1693. DOI:
   \doi{10.1002/(SICI)1097-0258(19960815)15:15<1687::AID-SIM324>3.0.CO;2-S}.
+
+  Xiao-Hua Zhou, Nancy A. Obuchowski and Donna K. McClish (2011)
+  \emph{Statistical Methods in Diagnostic Medicine}, 2nd edition. Wiley,
+  Hoboken. DOI: \doi{10.1002/9780470906514}.
 }
 
 \seealso{
@@ -548,6 +569,13 @@ power.roc.test(roc1, power = 0.95)
 
 # Significance level
 power.roc.test(roc1, power = 0.95, sig.level = NULL)
+
+# Sample size to estimate the AUC within 0.05 with a 95\% confidence interval
+power.roc.test(roc1, width = 0.05)
+
+# Example of Zhou et al. (2011): 46 cases and 46 controls to estimate an
+# expected AUC of 0.8 within 0.1
+power.roc.test(auc1 = 0.8, width = 0.1)
 
 # Detectable AUC, without a ROC curve
 power.roc.test(ncases = 41, ncontrols = 72, sig.level = 0.05, power = 0.95)

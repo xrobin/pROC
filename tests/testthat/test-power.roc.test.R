@@ -1503,6 +1503,100 @@ test_that("power.roc.test computes the sample size of the confidence interval of
   expect_equal(power.roc.test(sensitivity1 = 0.8, mu = 0.7, power = 0.8, prevalence = 0.25)$n, 4 * power.roc.test(sensitivity1 = 0.8, mu = 0.7, power = 0.8)$ncases)
 })
 
+test_that("power.roc.test computes the sample size of the confidence interval of an expected AUC", {
+  # Example of Obuchowski and Bullen (2018, p. 13): 56 cases and 56 controls
+  res <- power.roc.test(auc1 = 0.7, width = 0.1)
+  expect_equal(ceiling(c(res$ncases, res$ncontrols)), c(56, 56))
+  expect_equal(res[c("auc", "width", "sig.level", "alternative")], list(auc = 0.7, width = 0.1, sig.level = 0.05, alternative = "two.sided"))
+  expect_null(res$power)
+  # Example of Zhou et al. (2011, p. 198): 46 cases
+  expect_equal(ceiling(power.roc.test(auc1 = 0.8, width = 0.1)$ncases), 46)
+  # Hanley and McNeil's variance with 2 controls per case (Zhou et al., 2011, Eq. 6.4, p. 197)
+  res <- power.roc.test(auc1 = 0.8, width = 0.05, kappa = 2, method = "hanley.mcneil.exp", sig.level = 0.1)
+  expect_equal(res$ncases, qnorm(0.95)^2 * (0.8 / 1.2 / 2 + 2 * 0.8^2 / 1.8 - 0.8^2 * 1.5) / 0.05^2)
+  expect_equal(res$ncontrols, 2 * res$ncases)
+  # The width is solved from the sample size
+  expect_equal(power.roc.test(auc1 = 0.8, width = NULL, ncases = res$ncases, kappa = 2, method = "hanley.mcneil.exp", sig.level = 0.1)$width, 0.05)
+  expect_equal(power.roc.test(auc1 = 0.8, width = NULL, ncases = res$ncases, ncontrols = res$ncontrols, method = "hanley.mcneil.exp", sig.level = 0.1)$width, 0.05)
+  # One-sided interval
+  expect_equal(power.roc.test(auc1 = 0.8, width = 0.1, sig.level = 0.025, alternative = "one.sided")$ncases, power.roc.test(auc1 = 0.8, width = 0.1)$ncases)
+  # Superseded name
+  expect_equal(power.roc.test(auc = 0.8, width = 0.1), power.roc.test(auc1 = 0.8, width = 0.1))
+})
+
+test_that("power.roc.test computes the sample size of the confidence interval of the AUC of a ROC curve", {
+  # The width with the cases and controls of the curve is that of confint
+  ci <- confint(auc(r.s100b), method = "delong", scale = "auc")
+  half <- (ci$upper - ci$lower) / 2
+  res <- power.roc.test(r.s100b, width = NULL)
+  expect_equal(res[c("ncases", "ncontrols", "width")], list(ncases = 41, ncontrols = 72, width = half))
+  expect_match(res$method, "DeLong variance", fixed = TRUE)
+  # and the sample size for this width, that of the curve
+  expect_equal(power.roc.test(r.s100b, width = half)[c("ncases", "ncontrols")], list(ncases = 41, ncontrols = 72))
+  expect_equal(power.roc.test(auc(r.s100b), width = half / 2)$ncases, 4 * 41)
+  # 'width' is on the scale of the curve, the result in fractions
+  expect_equal(power.roc.test(r.s100b.percent, width = 100 * half)[c("ncases", "width")], list(ncases = 41, width = half))
+  # Planned numbers, and another ratio of controls to cases
+  res <- power.roc.test(r.s100b, width = 0.05, kappa = 1)
+  expect_equal(res$ncontrols, res$ncases)
+  expect_equal(power.roc.test(r.s100b, width = NULL, ncases = res$ncases, kappa = 1)$width, 0.05)
+  expect_equal(power.roc.test(r.s100b, width = NULL, ncases = res$ncases, ncontrols = res$ncontrols)$width, 0.05)
+  # The methods without a ROC curve use its AUC only
+  for (method in c("obuchowski", "hanley.mcneil.exp")) {
+    expected <- power.roc.test(auc1 = as.numeric(auc(r.s100b)), width = 0.05, kappa = 72 / 41, method = method)
+    expect_equal(power.roc.test(r.s100b, width = 0.05, method = method)[c("ncases", "ncontrols", "width", "method")], expected[c("ncases", "ncontrols", "width", "method")])
+    expect_equal(power.roc.test(r.s100b.percent, width = NULL, ncases = expected$ncases, method = method)$width, 0.05)
+    # 'kappa' is not that of the curve
+    expect_equal(power.roc.test(r.s100b, width = NULL, kappa = 1, method = method), power.roc.test(r.s100b, width = NULL, method = method))
+  }
+})
+
+test_that("power.roc.test computes the sample size of the confidence interval of partial AUCs and smoothed curves", {
+  skip_on_cran()
+  pauc <- auc(r.s100b, partial.auc = c(1, 0.9))
+  set.seed(42)
+  se <- sqrt(var(pauc, boot.n = 10))
+  set.seed(42)
+  res <- power.roc.test(pauc, width = NULL, boot.n = 10)
+  expect_equal(res$width, qnorm(0.975) * se)
+  expect_match(res$method, "bootstrap variance", fixed = TRUE)
+  smoothed <- smooth(r.s100b, method = "binormal")
+  res <- power.roc.test(smoothed, width = NULL)
+  expect_equal(res$width, qnorm(0.975) * sqrt(var(smoothed)))
+  expect_match(res$method, "maximum-likelihood variance", fixed = TRUE)
+  expect_warning(res <- power.roc.test(smoothed, width = 0.05, kappa = 1), "'kappa' cannot be taken into account", fixed = TRUE)
+})
+
+test_that("power.roc.test checks the arguments of the confidence interval of an AUC", {
+  skip_on_cran()
+  one <- "'width' is only available for one ROC curve."
+  expect_error(power.roc.test(auc1 = 0.8, auc2 = 0.7, width = 0.1), one, fixed = TRUE)
+  expect_error(power.roc.test(r.s100b, r.ndka, width = 0.1), one, fixed = TRUE)
+  expect_error(power.roc.test(r.s100b, width = 0.1, alternative = "equivalence"), "alternative = \"equivalence\" is not available with 'width'.", fixed = TRUE)
+  expect_error(power.roc.test(r.s100b, width = 0.1, mu = 0.7), "'mu' and 'power' must be NULL with 'width'.", fixed = TRUE)
+  expect_error(power.roc.test(ncases = 50, width = 0.1), "'auc1' must be provided with 'width'.", fixed = TRUE)
+  expect_error(power.roc.test(auc1 = 1.1, width = 0.1), "'auc1' must be a single number ranging from 0 to 1", fixed = TRUE)
+  expect_error(power.roc.test(auc = 1.1, width = 0.1), "'auc' must be a single number ranging from 0 to 1", fixed = TRUE)
+  expect_error(power.roc.test(auc1 = 0.8, width = NULL), "Exactly one of 'ncases' (or 'ncontrols') and 'width' must be NULL.", fixed = TRUE)
+  expect_error(power.roc.test(auc1 = 0.8, width = 0.1, kappa = NULL), "'kappa' must be provided.", fixed = TRUE)
+  expect_error(power.roc.test(auc1 = 0.8, width = NULL, ncases = 50, kappa = NULL), "'ncontrols' and 'ncases' (or one of these with 'kappa') must be provided.", fixed = TRUE)
+  # The error names power.roc.test
+  error <- expect_error(power.roc.test(auc(r.s100b, partial.auc = c(1, 0.9)), width = 0.01, method = "obuchowski"), "Power calculation for one ROC curve is only available for the full AUC.", fixed = TRUE)
+  expect_identical(as.character(conditionCall(error)[[1]]), "power.roc.test.roc")
+  # Both with and without a curve
+  for (args in list(list(auc1 = 0.8), list(r.s100b))) {
+    test <- function(...) do.call(power.roc.test, c(args, list(...)))
+    expect_error(test(width = 0.1, power = 0.8), "'mu' and 'power' must be NULL with 'width'.", fixed = TRUE)
+    expect_error(test(width = 0.1, sig.level = NULL), "'sig.level' must be provided with 'width'.", fixed = TRUE)
+    expect_error(test(width = 0.1, ncases = 50), "Exactly one of 'ncases' (or 'ncontrols') and 'width' must be NULL.", fixed = TRUE)
+    for (width in list(0, -0.1, c(0.1, 0.2), "a")) {
+      expect_error(test(width = width), "'width' must be a single positive number", fixed = TRUE)
+    }
+    # A one-sided interval of level below 0.5 has no width
+    expect_identical(test(width = 0.1, sig.level = 0.9, alternative = "one.sided")$ncases, NaN)
+  }
+})
+
 test_that("power.roc.test takes sensitivities and specificities from ROC curves at thresholds", {
   se <- coords(r.s100b, 0.2, input = "threshold", ret = "sensitivity")[[1]]
   sp <- coords(r.s100b, 0.2, input = "threshold", ret = "specificity")[[1]]
@@ -1574,7 +1668,7 @@ test_that("power.roc.test checks the arguments of sensitivities and specificitie
   expect_error(power.roc.test(sensitivity1 = 0.8, mu = 0.7, power = 0.8, ncontrols = 50), "'ncontrols' cannot be given with 'sensitivity1'.", fixed = TRUE)
   expect_error(power.roc.test(specificity1 = 0.8, mu = 0.7, power = 0.8, ncases = 50, method = "obuchowski"), "'method', 'ncases' cannot be given with 'specificity1'.", fixed = TRUE)
   expect_error(power.roc.test(auc1 = 0.8, sensitivity1 = 0.8, mu = 0.7, power = 0.8), "'auc1' cannot be given with 'sensitivity1'.", fixed = TRUE)
-  expect_error(power.roc.test(auc1 = 0.8, power = 0.8, width = 0.1, prevalence = 0.2), "'width', 'prevalence' can only be given with sensitivities or specificities.", fixed = TRUE)
+  expect_error(power.roc.test(auc1 = 0.8, power = 0.8, disagreement = 0.1, prevalence = 0.2), "'disagreement', 'prevalence' can only be given with sensitivities or specificities.", fixed = TRUE)
   expect_error(power.roc.test(auc1 = 0.8, auc2 = 0.7, power = 0.8, disagreement = 0.2), "'disagreement' can only be given with sensitivities or specificities.", fixed = TRUE)
   # Two tests
   expect_error(power.roc.test(sensitivity1 = 0.8, sensitivity2 = 0.7, mu = 0.05, power = 0.8), "'mu' is not supported with two sensitivities.", fixed = TRUE)
@@ -1606,7 +1700,7 @@ test_that("power.roc.test checks the arguments of sensitivities and specificitie
 
 test_that("power.roc.test checks the arguments of ROC curves at thresholds", {
   skip_on_cran()
-  expect_error(power.roc.test(r.s100b, rate = "specificity", width = 0.1, prevalence = 0.2), "'rate', 'width', 'prevalence' can only be given with 'thresholds'.", fixed = TRUE)
+  expect_error(power.roc.test(r.s100b, rate = "specificity", width = 0.1, prevalence = 0.2), "'rate', 'prevalence' can only be given with 'thresholds'.", fixed = TRUE)
   expect_error(power.roc.test(r.s100b, thresholds = 0.2, rate = "auc"))
   expect_error(power.roc.test(r.s100b, thresholds = 0.2, mu = 0.5, kappa = 1, method = "delong", ncontrols = 50), "'kappa', 'method', 'ncontrols' cannot be given for the sensitivity at 'thresholds'.", fixed = TRUE)
   expect_error(power.roc.test(r.s100b, thresholds = 0.2, rate = "specificity", mu = 0.5, ncases = 50), "'ncases' cannot be given for the specificity at 'thresholds'.", fixed = TRUE)
