@@ -27,6 +27,8 @@ are.paired.auc <- function(roc1, roc2, ...) {
 
 are.paired.aupr <- are.paired.auprg <- are.paired.auc
 
+are.paired.clustered.roc <- are.paired.clustered.auc <- are.paired.auc
+
 are.paired.smooth.roc <- function(roc1, roc2, ...) {
   return(are.paired.roc(roc1, roc2, ...))
 }
@@ -48,7 +50,7 @@ are.paired.roc <- function(roc1, roc2,
     stop("'return.paired.rocs' must be either TRUE or FALSE.")
   }
   paired <- roc_utils_can_pair(roc1, roc2, given.only = TRUE)
-  attr(paired, "different.weights") <- NULL
+  attributes(paired) <- NULL
   if (paired && return.paired.rocs) {
     rocs <- are_paired_rocs(list(roc1, roc2), reuse.auc, reuse.ci, reuse.smooth)
     attr(paired, "roc1") <- rocs[[1]]
@@ -108,29 +110,41 @@ are_paired_rocs <- function(rocs, reuse.auc, reuse.ci, reuse.smooth) {
 
 # Whether two curves can be paired: same levels, same response and same case
 # weights. Curves that differ only by their weights give FALSE with an
-# attribute "different.weights", for the warning of roc_utils_paired(). With
+# attribute "different.weights", for the warning of roc_utils_paired(). The
+# clusters of clustered curves must be the same too. If they are not, but have
+# some clusters in common, or if a single curve is clustered, the curves are
+# not paired but perhaps not independent either: FALSE with an attribute
+# "unclear", the error of roc_utils_paired() unless the user decides. With
 # given.only (are.paired), the response must have been given: curves built
 # from 'controls' and 'cases' of the same sizes can be paired, but nothing
 # tells that they hold the same patients.
 roc_utils_can_pair <- function(roc1, roc2, given.only) {
   roc1 <- roc_utils_empirical_curve(roc1)
   roc2 <- roc_utils_empirical_curve(roc2)
-  for (roc in list(roc1, roc2)) roc_utils_stop_if_clustered(roc, "Pairing")
   if (given.only && (isFALSE(roc1$response.given) || isFALSE(roc2$response.given))) {
     return(FALSE)
   }
+  if (is.null(roc1$cluster) != is.null(roc2$cluster)) {
+    return(structure(FALSE, unclear = roc_utils_unclear_single_cluster))
+  }
+  # (numbers, strings and factors are compared by their labels)
+  clusters1 <- as.character(roc1$cluster)
+  clusters2 <- as.character(roc2$cluster)
+  unpaired <- if (any(clusters1 %in% clusters2)) structure(FALSE, unclear = roc_utils_unclear_clusters) else FALSE
   # Compare them as character: levels given explicitly are stored as given
   # (numeric, factor...) while the default levels are character
   if (!identical(as.character(roc1$levels), as.character(roc2$levels))) {
-    return(FALSE)
+    return(unpaired)
   }
   # The same observations, or the same original response (with NAs and
   # response not in levels): curves that lost different observations to
   # missing values are paired on the rows of the response (roc_utils_pair).
   # Ignore the names (of a named response).
-  if (!roc_utils_same_observations(roc1, roc2) &&
-    !identical(unname(roc1$original.response), unname(roc2$original.response))) {
-    return(FALSE)
+  same.observations <- roc_utils_same_observations(roc1, roc2) && identical(clusters1, clusters2)
+  if (!same.observations &&
+    !(identical(unname(roc1$original.response), unname(roc2$original.response)) &&
+      identical(as.character(roc1$original.cluster), as.character(roc2$original.cluster)))) {
+    return(unpaired)
   }
   if (!identical(as.numeric(roc1$original.weights), as.numeric(roc2$original.weights))) {
     return(structure(FALSE, different.weights = TRUE))
@@ -242,9 +256,13 @@ roc_utils_pair <- function(curves, na.action) {
       rows <- if (shared[i]) shared.rows else keep[[i]]
       predictor <- curve$original.predictor
       predictor[setdiff(rows, keep[[i]])] <- NA
-      rebuilt <- roc(curve$original.response[rows], predictor[rows],
-        levels = curve$levels, percent = curve$percent, na.rm = TRUE, direction = curve$direction,
-        weights = curve$original.weights[rows]
+      build <- if (is.null(curve$cluster)) {
+        function(...) roc(..., weights = curve$original.weights[rows])
+      } else {
+        function(...) clustered_roc(..., cluster = curve$original.cluster[rows])
+      }
+      rebuilt <- build(curve$original.response[rows], predictor[rows],
+        levels = curve$levels, percent = curve$percent, na.rm = TRUE, direction = curve$direction
       )
       # Print the data as the input curve, not as the expressions above
       for (field in c("call", "predictor.name", "response.name", "response.given")) {
@@ -326,6 +344,16 @@ roc_utils_different_weights <- paste(
   "Use 'paired = FALSE' to compare them as unpaired."
 )
 
+roc_utils_unclear_clusters <- paste(
+  "The ROC curves have clusters in common, but not the same observations: they are neither paired nor independent.",
+  "Use 'paired = FALSE' if the clusters are different although they have the same names."
+)
+
+roc_utils_unclear_single_cluster <- paste(
+  "Only one of the ROC curves is clustered: they cannot be paired.",
+  "Use 'paired = FALSE' if they hold different patients, or build both with 'clustered_roc'."
+)
+
 roc_utils_paired_different_weights <- "'paired = TRUE' cannot be applied to ROC curves with different observation weights."
 
 roc_utils_not_paired_automatically <- paste(
@@ -343,7 +371,8 @@ roc_utils_complete_pair <- function(roc1, roc2) {
 # - paired = TRUE requires curves that can be paired (roc_utils_can_pair);
 # - paired = FALSE treats the curves as unpaired;
 # - paired = NULL detects it with are.paired() and tells the decision, with a
-#   warning for the curves that can be paired but have no given response.
+#   warning for the curves that can be paired but have no given response, and
+#   an error for clustered curves that are not clearly unpaired.
 # Returns TRUE with the curves in attributes "roc1" and "roc2" (the curve of
 # an auc with its AUC), paired with 'na.action' (roc_utils_pair: built again
 # if it removes patients), and the positions of the observations of each
@@ -369,6 +398,9 @@ roc_utils_paired <- function(roc1, roc2, paired, na.action = stats::na.pass) {
     }
     return(with.curves())
   }
+  if (!is.null(attr(can.pair, "unclear"))) {
+    stop(simpleError(attr(can.pair, "unclear"), sys.call(-1)))
+  }
   if (isTRUE(attr(can.pair, "different.weights"))) {
     warning(simpleWarning(roc_utils_different_weights, sys.call(-1)))
     return(FALSE)
@@ -381,18 +413,19 @@ roc_utils_paired <- function(roc1, roc2, paired, na.action = stats::na.pass) {
   if (can.pair) with.curves() else can.pair
 }
 
-# 'paired.na.action' as a function. NULL: stats::na.omit for the unbiased
-# method, which does not support partially paired curves, with a message if
-# it removes patients; stats::na.pass otherwise.
-roc_utils_check_paired_na_action <- function(paired.na.action, unbiased = FALSE) {
+# 'paired.na.action' as a function. NULL: stats::na.omit if the curves must be
+# 'complete' (the unbiased method, and DeLong's with clustered curves, do not
+# support partially paired curves), with a message if it removes observations;
+# stats::na.pass otherwise.
+roc_utils_check_paired_na_action <- function(paired.na.action, complete = FALSE) {
   if (is.null(paired.na.action)) {
-    if (!unbiased) {
+    if (!complete) {
       return(stats::na.pass)
     }
     return(function(object) {
       kept <- stats::na.omit(object)
       if (nrow(kept) < nrow(object)) {
-        message(sprintf("Setting paired.na.action: na.omit (%d of %d patients in every curve)", nrow(kept), nrow(object)))
+        message(sprintf("Setting paired.na.action: na.omit (%d of %d observations in every curve)", nrow(kept), nrow(object)))
       }
       kept
     })
@@ -428,6 +461,9 @@ roc_utils_paired_list <- function(rocs, paired) {
     unlist(lapply(seq_along(rocs)[-1], function(j) {
       vapply(seq_len(j - 1), function(i) {
         can.pair <- roc_utils_can_pair(rocs[[i]], rocs[[j]], given.only = given.only)
+        if (is.null(paired) && !is.null(attr(can.pair, "unclear"))) {
+          stop(attr(can.pair, "unclear"), call. = FALSE)
+        }
         # 1 if they can be paired, NA if only their observation weights differ
         if (isTRUE(attr(can.pair, "different.weights"))) NA_integer_ else as.integer(isTRUE(can.pair))
       }, integer(1))

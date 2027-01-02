@@ -68,6 +68,36 @@ clustered_roc(...)
   \code{\link{aupr}}, \code{\link{auprg}} and \code{\link{average_roc}}.
 }
 
+\section{Variance, confidence intervals and tests}{
+  \code{\link[=var.roc]{var}}, \code{\link[=cov.roc]{cov}},
+  \code{\link[=confint.roc]{confint}} and \code{\link{roc.test}} take the
+  clusters into account. With \code{method="delong"}, the default for the
+  AUC, they use the extension of DeLong's method to clustered data of
+  Obuchowski (1997, Equations 4 to 6, pp. 570--571): the placements of the
+  observations are summed over each cluster, and the clusters are the
+  independent units. With one observation per cluster, it is DeLong's
+  method. It is \code{NA} if fewer than two clusters have cases, or
+  controls. It relies on a large number of clusters: with few of them, the
+  confidence intervals can be too narrow.
+
+  The methods that assume independent observations are not available.
+}
+
+\section{Comparison of clustered curves}{
+  Two curves are paired if they have the same observations of the same
+  clusters (see \code{\link{are.paired}}). If the predictor of one of them
+  is missing for some observations, they are compared on the
+  observations of both curves by default
+  (\code{paired.na.action = na.omit}).
+  They are unpaired if they have no cluster in common.
+
+  Otherwise, the curves are neither paired nor independent, and cannot be
+  compared: this is an error, as is the comparison with a curve of
+  \code{\link{roc}}. Use \code{paired = FALSE} if you know that they hold
+  different patients, for instance if the patients of two studies were both
+  numbered from 1.
+}
+
 \value{
   If the data contained any \code{NA} value and \code{na.rm=FALSE},
   \code{NA} is returned, and \code{NaN} with infinite values of the
@@ -85,9 +115,16 @@ clustered_roc(...)
   independent observations does not take it by mistake.
 }
 
+\references{
+  Nancy A. Obuchowski (1997) ``Nonparametric analysis of clustered ROC
+  curve data''. \emph{Biometrics} \bold{53}, 567--578.
+  DOI: \doi{10.2307/2533958}.
+}
+
 \seealso{
   \code{\link{roc}}, \code{\link{auc}}, \code{\link{coords}},
-  \code{\link[=plot.roc]{plot}}
+  \code{\link[=plot.roc]{plot}}, \code{\link[=confint.roc]{confint}},
+  \code{\link{roc.test}}
 }
 
 \examples{
@@ -96,6 +133,7 @@ set.seed(42)
 lesions <- data.frame(patient = rep(1:40, each = 2))
 lesions$malignant <- rbinom(80, 1, 0.4)
 lesions$marker <- rnorm(40)[lesions$patient] + rnorm(80) + 1.5 * lesions$malignant
+lesions$score <- lesions$marker + rnorm(80)
 
 curve <- clustered_roc(malignant ~ marker, data = lesions, cluster = patient)
 curve
@@ -105,6 +143,14 @@ clustered_roc(lesions$malignant, lesions$marker, lesions$patient)
 
 coords(curve, "best")
 plot(curve)
+
+confint(curve)
+# too narrow: the lesions are not independent
+confint(roc(malignant ~ marker, data = lesions))
+
+# Two markers of the same lesions
+curves <- clustered_roc(malignant ~ marker + score, data = lesions, cluster = patient)
+roc.test(curves$marker, curves$score)
 }
 
 \keyword{univar}

@@ -4,6 +4,8 @@
 \alias{confint.roc}
 \alias{confint.smooth.roc}
 \alias{confint.auc}
+\alias{confint.clustered.roc}
+\alias{confint.clustered.auc}
 \alias{confint.aupr}
 \alias{confint.auprg}
 \alias{confint.multiclass.roc}
@@ -252,7 +254,8 @@
 
   With \code{method="delong"}, the variance of the AUC is computed as
   defined by DeLong \emph{et al.} (1988) using the algorithm by Sun and
-  Xu (2014). With \code{method="unbiased"} (Tcheuko \emph{et al.}, 2016),
+  Xu (2014), or for clustered data (see \code{\link{clustered_roc}}).
+  With \code{method="unbiased"} (Tcheuko \emph{et al.}, 2016),
   \code{"ml"}, \code{"hanley.mcneil"} and \code{"hanley.mcneil.exp"},
   the variance of the AUC is computed as described in \code{\link{var}}.
   With these methods, the

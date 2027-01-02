@@ -7,6 +7,8 @@
 \alias{cov.auprg}
 \alias{cov.smooth.roc}
 \alias{cov.roc}
+\alias{cov.clustered.roc}
+\alias{cov.clustered.auc}
 \alias{cov.list}
 
 \title{
@@ -115,8 +117,8 @@ cov(...)
     in \code{\link{roc.test}}: all the observations of partially paired
     curves with \code{\link{na.pass}}, those of the patients in
     every curve with \code{\link{na.omit}}. \code{NULL} (default) is
-    \code{\link{na.omit}} for \code{method="unbiased"} and
-    \code{\link{na.pass}} otherwise.
+    \code{\link{na.omit}} for \code{method="unbiased"} and for the curves of
+    \code{\link{clustered_roc}}, and \code{\link{na.pass}} otherwise.
   }
   \item{\dots}{further arguments passed to or from other methods,
     especially arguments for \code{cov.roc} when calling \code{cov},
@@ -191,7 +193,8 @@ cov(...)
   }
 
   With \code{method="delong"}, the processing is done as described in
-  Hanley and Hajian-Tilaki (1997) using the algorithm by Sun and Xu (2014). 
+  Hanley and Hajian-Tilaki (1997) using the algorithm by Sun and Xu (2014).
+  For several observations per patient, see \code{\link{clustered_roc}}.
 
   With \code{method="unbiased"}, the covariance is the unbiased estimate
   of Tcheuko \emph{et al.} (2016), Corollary 6.1 (p. 91): DeLong's covariance

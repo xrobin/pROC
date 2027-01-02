@@ -155,46 +155,209 @@ test_that("clustered curves are drawn as other curves", {
 test_that("what assumes independent observations refuses clustered curves", {
   skip_on_cran()
   refused <- "is not supported for clustered ROC curves"
-  a.reader1 <- auc(c.reader1)
-  for (x in list(c.reader1, a.reader1)) {
-    expect_error(var(x), refused, fixed = TRUE)
-    expect_error(cov(x, c.reader2), refused, fixed = TRUE)
-    expect_error(confint(x), refused, fixed = TRUE)
-    expect_error(roc.test(x), refused, fixed = TRUE)
-    expect_error(roc.test(x, c.reader2), refused, fixed = TRUE)
-    expect_error(are.paired(x, c.reader2), refused, fixed = TRUE)
+  for (x in list(c.reader1, auc(c.reader1))) {
     expect_error(power.roc.test(x), refused, fixed = TRUE)
-    # dispatched on a curve of independent observations
-    for (paired in c(TRUE, FALSE)) {
-      expect_error(roc.test(o.reader1, x, paired = paired), refused, fixed = TRUE)
-      expect_error(roc.test(o.reader1, x, paired = paired, method = "bootstrap", boot.n = 2), refused, fixed = TRUE)
-      expect_error(roc.test(o.reader1, x, paired = paired, method = "venkatraman", boot.n = 2), refused, fixed = TRUE)
-      expect_error(roc.test(list(o.reader1, x), paired = paired), refused, fixed = TRUE)
-      expect_error(roc.test(list(o.reader1, x), paired = paired, method = "bootstrap", boot.n = 2), refused, fixed = TRUE)
-      expect_error(power.roc.test(o.reader1, x, paired = paired), refused, fixed = TRUE)
+    expect_error(power.roc.test(o.reader1, x, paired = FALSE), refused, fixed = TRUE)
+    for (method in c("unbiased", "obuchowski")) {
+      expect_error(var(x, method = method), refused, fixed = TRUE)
+      expect_error(cov(x, c.reader2, paired = TRUE, method = method), refused, fixed = TRUE)
     }
-    for (method in c("delong", "bootstrap", "obuchowski", "unbiased")) {
-      expect_error(cov(o.reader1, x, paired = TRUE, method = method, boot.n = 2), refused, fixed = TRUE)
+    expect_error(var(x, method = "hanley.mcneil"), refused, fixed = TRUE)
+    for (method in c("unbiased", "hanley.mcneil")) {
+      expect_error(confint(x, method = method), refused, fixed = TRUE)
+      expect_error(roc.test(x, method = method), refused, fixed = TRUE)
+      expect_error(roc.test(x, o.reader1, method = method, paired = FALSE), refused, fixed = TRUE)
+      expect_error(roc.test(o.reader1, x, method = method, paired = FALSE), refused, fixed = TRUE)
     }
+    expect_error(confint(x, "se", method = "asymptotic"), refused, fixed = TRUE)
+    for (method in c("clopper.pearson", "wilson")) {
+      expect_error(confint(x, "thresholds", method = method), refused, fixed = TRUE)
+    }
+    expect_error(roc.test(x, c.reader2, paired = TRUE, method = "venkatraman", boot.n = 2), refused, fixed = TRUE)
+    expect_error(roc.test(o.reader1, x, paired = FALSE, method = "venkatraman", boot.n = 2), refused, fixed = TRUE)
+    expect_error(roc.test(list(x, c.reader2), paired = TRUE, method = "unbiased"), refused, fixed = TRUE)
+    expect_error(delong_placements(list(x)), "must be an object of class 'roc' or 'auc'", fixed = TRUE)
   }
-  # also when a marker is missing in one curve only
-  less <- replace(mra$reader2, c(5, 12), NA)
-  c.less <- clustered_roc(mra$disease, less, mra$patient, quiet = TRUE)
-  for (x in list(c.less, auc(c.less), aupr(c.less))) {
-    expect_error(are.paired(o.reader1, x), refused, fixed = TRUE)
-    expect_error(are.paired(aupr(c.reader1), x), refused, fixed = TRUE)
-  }
-  expect_error(roc.test(list(o.reader1, c.less), paired.na.action = stats::na.omit), refused, fixed = TRUE)
-  expect_error(roc.test(o.reader1, c.less, method = "unbiased"), refused, fixed = TRUE)
-  expect_error(cov(list(o.reader1, c.less), method = "unbiased"), refused, fixed = TRUE)
-  expect_error(roc.test(aupr(c.reader1), aupr(c.less), paired = TRUE, paired.na.action = stats::na.omit, boot.n = 2), refused, fixed = TRUE)
+  expect_error(smooth(c.reader1), refused, fixed = TRUE)
   # the formula methods of independent observations do not read a 'cluster'
   expect_identical(
     roc(disease ~ reader1, data = mra, quiet = TRUE, cluster = patient)$sensitivities,
     o.reader1$sensitivities
   )
-  expect_error(smooth(c.reader1), refused, fixed = TRUE)
-  expect_error(confint(aupr(c.reader1), boot.n = 2), refused, fixed = TRUE)
-  expect_error(var(aupr(c.reader1), boot.n = 2), refused, fixed = TRUE)
-  expect_error(roc.test(aupr(c.reader1), aupr(c.reader2), paired = TRUE, boot.n = 2), refused, fixed = TRUE)
+})
+
+# Obuchowski (1997), Eqs. 2-5 (pp. 569-570), as they are written
+obuchowski_1997 <- function(roc1, roc2, cluster) {
+  components <- function(roc) {
+    psi <- outer(roc$cases, roc$controls, function(x, y) (x > y) + (x == y) / 2)
+    centred <- list(cases = rowMeans(psi) - mean(psi), controls = colMeans(psi) - mean(psi))
+    clusters <- split(cluster, roc$response)
+    lapply(list(x = list(centred$cases, clusters[[2]]), y = list(centred$controls, clusters[[1]])), function(v) {
+      vapply(unique(cluster), function(i) sum(v[[1]][v[[2]] == i]), numeric(1))
+    })
+  }
+  v1 <- components(roc1)
+  v2 <- components(roc2)
+  M <- length(roc1$cases)
+  N <- length(roc1$controls)
+  I <- length(unique(cluster))
+  I10 <- length(unique(cluster[roc1$response == roc1$levels[2]]))
+  I01 <- length(unique(cluster[roc1$response == roc1$levels[1]]))
+  S10 <- I10 / ((I10 - 1) * M) * sum(v1$x * v2$x)
+  S01 <- I01 / ((I01 - 1) * N) * sum(v1$y * v2$y)
+  S11 <- I / (I - 1) * sum(v1$x * v2$y)
+  S11.21 <- I / (I - 1) * sum(v2$x * v1$y)
+  S10 / M + S01 / N + S11 / (M * N) + S11.21 / (M * N)
+}
+
+test_that("DeLong's method for clustered data is that of Obuchowski (1997)", {
+  # The example, p. 574
+  expect_equal(round(sqrt(var(c.reader1)), 3), 0.011)
+  expect_equal(round(sqrt(var(c.reader2)), 3), 0.010)
+  expect_equal(round(cov(c.reader1, c.reader2, paired = TRUE), 5), 0.00008)
+  expect_equal(round(confint(c.reader1)$lower, 2), 0.96)
+  test <- roc.test(c.reader1, c.reader2, paired = TRUE)
+  expect_equal(round(diff(test$estimate), 3), c("AUC of roc2" = 0.001))
+  expect_equal(round(unname(diff(test$estimate) / -test$statistic), 3), 0.007)
+  expect_equal(as.vector(round(test$conf.int, 3)), c(-0.014, 0.011))
+  # The formulas
+  expect_equal(var(c.reader1), obuchowski_1997(c.reader1, c.reader1, mra$patient), tolerance = 1e-12)
+  expect_equal(cov(c.reader1, c.reader2, paired = TRUE), obuchowski_1997(c.reader1, c.reader2, mra$patient), tolerance = 1e-12)
+})
+
+test_that("DeLong's method with one observation per cluster is that of independent observations", {
+  skip_on_cran()
+  curves <- clustered_roc(outcome ~ s100b + ndka + wfns, data = aSAH, cluster = rownames(aSAH), quiet = TRUE)
+  rocs <- roc(outcome ~ s100b + ndka + wfns, data = aSAH, quiet = TRUE)
+  expect_equal(cov(curves, paired = TRUE), cov(rocs, paired = TRUE), tolerance = 1e-12)
+  expect_identical(dimnames(cov(curves, paired = TRUE)), dimnames(cov(rocs, paired = TRUE)))
+  expect_equal(var(curves$s100b), var(rocs$s100b), tolerance = 1e-12)
+  test <- roc.test(curves, paired = TRUE)
+  expect_equal(test$p.value, roc.test(rocs, paired = TRUE)$p.value, tolerance = 1e-10)
+  expect_identical(test$method, "DeLong's test for 3 correlated ROC curves with clustered data")
+  # the order of the observations and of the clusters does not matter
+  shuffled <- mra[c(40:65, 1:39), ]
+  expect_equal(var(clustered_roc(disease ~ reader1, shuffled, cluster = -patient, quiet = TRUE)), var(c.reader1), tolerance = 1e-12)
+})
+
+test_that("the variance of clustered curves reaches var, cov, confint and roc.test", {
+  skip_on_cran()
+  variance <- var(c.reader1)
+  expect_identical(var(auc(c.reader1)), variance)
+  expect_equal(var(c.reader1.percent), variance * 1e4)
+  ci <- confint(c.reader1, method = "delong", sides = "lower", level = .9)
+  expect_equal(ci$lower, as.numeric(c.reader1$auc) - qnorm(.9) * sqrt(variance))
+  expect_equal(confint(auc(c.reader1.percent), sides = "lower", level = .9)$lower, 100 * ci$lower)
+  # one curve
+  one <- roc.test(c.reader1)
+  expect_equal(unname(one$statistic), (as.numeric(c.reader1$auc) - .5) / sqrt(variance))
+  expect_identical(one$method, "DeLong's test for one ROC curve with clustered data")
+  # two curves: the same test from every entry point
+  two <- roc.test(c.reader1, c.reader2, paired = TRUE)
+  expect_identical(two$method, "DeLong's test for two correlated ROC curves with clustered data")
+  expect_identical(two$data.names, "c.reader1 and c.reader2")
+  expect_s3_class(two$roc1, "clustered.roc")
+  for (test in list(
+    roc.test(auc(c.reader1), auc(c.reader2), paired = TRUE),
+    roc.test(list(c.reader1, c.reader2), paired = TRUE),
+    roc.test(c.reader1.percent, c.reader2, paired = TRUE)
+  )) {
+    expect_equal(test$p.value, two$p.value, tolerance = 1e-10)
+  }
+  # unpaired curves, clustered or not
+  unpaired <- roc.test(c.reader1, c.reader2, paired = FALSE)
+  expect_equal(unname(unpaired$statistic), as.numeric(c.reader1$auc - c.reader2$auc) / sqrt(var(c.reader1) + var(c.reader2)))
+  expect_identical(unpaired$method, "DeLong's test for two ROC curves with clustered data")
+  mixed <- roc.test(o.reader1, c.reader2, paired = FALSE)
+  expect_equal(unname(mixed$statistic), as.numeric(o.reader1$auc - c.reader2$auc) / sqrt(var(o.reader1) + var(c.reader2)))
+  expect_identical(mixed$method, unpaired$method)
+  expect_identical(cov(c.reader1, c.reader2, paired = FALSE), 0)
+  # an ordered predictor
+  rating <- cut(mra$reader1, c(-Inf, 25, 50, 75, Inf), ordered_result = TRUE)
+  ordered <- clustered_roc(mra$disease, rating, mra$patient, quiet = TRUE)
+  numbers <- clustered_roc(mra$disease, as.numeric(rating), mra$patient, quiet = TRUE)
+  expect_equal(var(ordered), obuchowski_1997(numbers, numbers, mra$patient), tolerance = 1e-12)
+})
+
+test_that("fewer than two clusters with cases or with controls give an undefined variance", {
+  skip_on_cran()
+  # the cases of a single patient
+  curve <- clustered_roc(rep(0:1, c(8, 3)), c(1:8, 7:9), c(1:8, 9, 9, 9), quiet = TRUE)
+  other <- clustered_roc(rep(0:1, c(8, 3)), c(8:1, 7:9), c(1:8, 9, 9, 9), quiet = TRUE)
+  expect_identical(var(curve), NA_real_)
+  expect_identical(cov(curve, other, paired = TRUE), NA_real_)
+  expect_identical(confint(curve)$lower, NA_real_)
+  expect_identical(roc.test(curve)$p.value, NA_real_)
+  expect_identical(roc.test(curve, other, paired = TRUE)$p.value, NA_real_)
+  expect_identical(roc.test(list(curve, other), paired = TRUE)$p.value, NA_real_)
+  # and the controls
+  curve <- clustered_roc(rep(0:1, c(3, 8)), c(1:3, 2:9), c(9, 9, 9, 1:8), quiet = TRUE)
+  expect_identical(var(curve), NA_real_)
+})
+
+test_that("clustered curves are paired on their observations and clusters", {
+  expect_true(are.paired(c.reader1, c.reader2))
+  skip_on_cran()
+  expect_message(roc.test(c.reader1, c.reader2), "Setting paired: TRUE", fixed = TRUE)
+  expect_message(roc.test(list(c.reader1, c.reader2)), "Setting paired: TRUE", fixed = TRUE)
+  expect_true(are.paired(auc(c.reader1), aupr(c.reader2)))
+  # the type of the clusters does not matter
+  labels <- clustered_roc(mra$disease, mra$reader2, factor(mra$patient), quiet = TRUE)
+  expect_true(are.paired(c.reader1, labels))
+  # no cluster in common: unpaired
+  apart <- clustered_roc(mra$disease, mra$reader2, mra$patient + 100, quiet = TRUE)
+  expect_false(are.paired(c.reader1, apart))
+  expect_message(unpaired <- roc.test(c.reader1, apart), "Setting paired: FALSE", fixed = TRUE)
+  expect_equal(unpaired$p.value, roc.test(c.reader1, c.reader2, paired = FALSE)$p.value)
+  expect_message(roc.test(list(c.reader1, apart)), "Setting paired: FALSE", fixed = TRUE)
+  # clusters in common, but not the same observations; or a single clustered curve
+  some <- clustered_roc(disease ~ reader2, mra, cluster = patient, subset = patient > 10, quiet = TRUE)
+  moved <- clustered_roc(mra$disease, mra$reader2, rev(mra$patient), quiet = TRUE)
+  levels <- clustered_roc(mra$disease, -mra$reader2, mra$patient, levels = c(1, 0), quiet = TRUE)
+  common <- "The ROC curves have clusters in common, but not the same observations"
+  single <- "Only one of the ROC curves is clustered"
+  for (case in list(list(some, common), list(moved, common), list(levels, common), list(roc(mra$disease, mra$reader2, quiet = TRUE), single))) {
+    expect_identical(are.paired(c.reader1, case[[1]]), FALSE)
+    for (fun in list(roc.test, cov)) {
+      expect_error(fun(c.reader1, case[[1]]), case[[2]], fixed = TRUE)
+      expect_error(fun(case[[1]], c.reader1), case[[2]], fixed = TRUE)
+      expect_error(fun(list(c.reader1, case[[1]])), case[[2]], fixed = TRUE)
+      expect_error(fun(c.reader1, case[[1]], paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
+      expect_error(fun(list(c.reader1, case[[1]]), paired = TRUE), "'paired = TRUE' cannot be applied to unpaired ROC curves.", fixed = TRUE)
+    }
+    expect_match(roc.test(c.reader1, case[[1]], paired = FALSE)$method, "two ROC curves with clustered data", fixed = TRUE)
+  }
+})
+
+test_that("clustered curves with a marker missing are compared on the complete observations", {
+  skip_on_cran()
+  less <- mra
+  less$reader1[3] <- NA
+  less$reader2[c(5, 12)] <- NA
+  curves <- clustered_roc(disease ~ reader1 + reader2, less, cluster = patient, quiet = TRUE)
+  complete <- clustered_roc(disease ~ reader1 + reader2, less[-c(3, 5, 12), ], cluster = patient, quiet = TRUE)
+  expect_true(are.paired(curves$reader1, curves$reader2))
+  expected <- roc.test(complete$reader1, complete$reader2, paired = TRUE)
+  expect_message(
+    test <- roc.test(curves$reader1, curves$reader2, paired = TRUE),
+    "Setting paired.na.action: na.omit (62 of 65 observations in every curve)",
+    fixed = TRUE
+  )
+  expect_equal(test$statistic, expected$statistic)
+  expect_s3_class(test$roc1, c("clustered.roc", "basic.roc"), exact = TRUE)
+  expect_identical(test$roc1$cluster, complete$reader1$cluster)
+  expect_equal(roc.test(curves, paired = TRUE, paired.na.action = stats::na.omit)$p.value, expected$p.value, tolerance = 1e-10)
+  expect_equal(roc.test(auc(curves$reader1), auc(curves$reader2), paired = TRUE, paired.na.action = stats::na.omit)$p.value, expected$p.value)
+  expect_equal(
+    cov(curves$reader1, curves$reader2, paired = TRUE, paired.na.action = stats::na.omit),
+    cov(complete$reader1, complete$reader2, paired = TRUE)
+  )
+  partially <- "DeLong's method is not supported for partially paired clustered ROC curves."
+  for (fun in list(roc.test, cov)) {
+    expect_error(fun(curves$reader1, curves$reader2, paired = TRUE, paired.na.action = stats::na.pass), partially, fixed = TRUE)
+    expect_error(fun(curves, paired = TRUE, paired.na.action = stats::na.pass), partially, fixed = TRUE)
+  }
+  # the superseded paired curves
+  paired <- are.paired(curves$reader1, curves$reader2, return.paired.rocs = TRUE)
+  expect_identical(attr(paired, "roc2")$cluster, complete$reader2$cluster)
 })

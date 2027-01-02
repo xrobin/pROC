@@ -134,7 +134,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
   alternative <- match.arg(alternative)
   mu <- roc_test_check_mu(mu, alternative)
   paired <- roc_utils_check_paired(paired)
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, roc_utils_is_clustered(roc1))
   roc_test_check_conf_level(conf.level)
   boot.n <- roc_utils_check_boot_n(boot.n)
   progress <- roc_utils_normalise_progress(progress)
@@ -176,6 +176,7 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     htest$roc1 <- x$roc1
     htest$roc2 <- x$roc2
   }
+  htest$method <- roc_test_title(htest$method, htest[intersect(c("roc1", "roc2"), names(htest))])
   # d, sig and the null value are on the scale of roc1
   htest <- roc_test_normal(htest, "D", d, sig, unname(htest$null.value), conf.level)
   htest$call <- match.call()
@@ -191,6 +192,8 @@ roc.test.smooth.roc <- function(roc1, roc2, ...) {
   return(testres)
 }
 
+roc.test.clustered.auc <- roc.test.auc
+
 # Test of contrasts of the (partial) AUCs of k ROC curves: DeLong et al.
 # (1988) p. 841, with the DeLong, bootstrap or ML covariance matrix; or of
 # the binormal parameters of k unpaired curves (Metz and Kronman, 1980) or of
@@ -204,7 +207,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
   alternative <- match.arg(alternative)
   mu <- roc_test_check_mu(mu, alternative)
   roc_test_check_conf_level(conf.level)
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, !missing(method) && roc_utils_is_unbiased(method))
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, (!missing(method) && roc_utils_is_unbiased(method)) || any(vapply(rocs, roc_utils_is_clustered, logical(1))))
   data.name <- deparse1(substitute(rocs))
   if (length(rocs) == 1) {
     stop("At least 2 ROC curves are required. Use roc.test(roc) to test a single curve.")
@@ -268,6 +271,7 @@ roc.test.list <- function(rocs, contrast = NULL, method = c("delong", "bootstrap
       )
     }
   )
+  htest$method <- roc_test_title(htest$method, rocs)
   class(htest) <- "htest"
 
   if (method == "bootstrap") {
@@ -447,7 +451,7 @@ roc.test.roc <- function(roc1, roc2,
   if (!missing(method) && !is.null(method)) {
     method <- match.arg(method)
   }
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased") || roc_utils_is_clustered(roc1))
   # The rate held fixed to test one point of the curves instead of their AUC,
   # if any: with method = "ml", or without a method (the other methods are a
   # test of the AUC, or read their own rate)
@@ -893,10 +897,18 @@ roc.test.roc <- function(roc1, roc2,
   if (!is.null(htest$conf.int)) {
     htest$conf.int <- htest$conf.int * scale[1]
   }
+  htest$method <- roc_test_title(htest$method, list(reported1, reported2))
   htest$roc1 <- reported1
   htest$roc2 <- reported2
   htest$p.value <- unname(htest$p.value)
   return(htest)
+}
+
+roc.test.clustered.roc <- roc.test.roc
+
+# The title of a test of the curves 'rocs', which tells that one is clustered
+roc_test_title <- function(title, rocs) {
+  paste0(title, if (any(vapply(rocs, roc_utils_is_clustered, logical(1)))) " with clustered data")
 }
 
 # The rate held fixed by the test of one point of two curves: the one
@@ -1115,6 +1127,7 @@ roc_test_one_curve <- function(roc1, method, alternative, mu, boot.n, boot.strat
     data.name = data.names, # the standard htest element
     roc1 = roc1
   )
+  htest$method <- roc_test_title(htest$method, list(roc1))
   htest <- roc_test_normal(htest, if (method == "bootstrap") "D" else "Z", estimate[[1]], sig, unname(null.value), conf.level)
   if (method == "bootstrap") {
     htest$parameter <- c(boot.n = boot.n, boot.stratified = boot.stratified)

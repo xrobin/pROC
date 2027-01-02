@@ -151,6 +151,8 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   result
 }
 
+confint.clustered.roc <- confint.clustered.auc <- confint.roc
+
 # Multiclass curves and AUCs only have the CI of the AUC: that of the full
 # AUC of a curve, auc(object), or of the AUC given
 confint.multiclass.roc <- function(object, parm = "auc", level = 0.95, ...,

@@ -53,7 +53,7 @@ delong_placements_curve <- function(x, what) {
   if (roc_utils_is_smoothed(x)) {
     stop(sprintf("Placements are not defined for smoothed ROC curves (%s).", what), call. = FALSE)
   }
-  if (!roc_utils_is_empirical(x)) {
+  if (!inherits(x, "roc")) { # (nor clustered curves)
     stop(sprintf("%s must be an object of class 'roc' or 'auc'.", what), call. = FALSE)
   }
   if (!is.null(x$weights)) {

@@ -106,6 +106,13 @@ roc_utils_cluster_ids <- function(roc) {
   )
 }
 
+# Whether 'x' (any object) is a clustered curve, smoothed or not, or an area
+# of one
+roc_utils_is_clustered <- function(x) {
+  inherits(x, c("clustered.roc", "clustered.auc")) ||
+    (inherits(x, c("aupr", "auprg")) && roc_utils_is_clustered(attr(x, "roc")))
+}
+
 ##########  What is not available for clustered curves  ##########
 
 # What assumes independent observations
@@ -122,10 +129,5 @@ not_available_for_clusters <- function(what) {
   }
 }
 
-var.clustered.roc <- var.clustered.auc <- not_available_for_clusters("var")
-cov.clustered.roc <- cov.clustered.auc <- not_available_for_clusters("cov")
-roc.test.clustered.roc <- roc.test.clustered.auc <- not_available_for_clusters("roc.test")
-are.paired.clustered.roc <- are.paired.clustered.auc <- not_available_for_clusters("are.paired")
-confint.clustered.roc <- confint.clustered.auc <- not_available_for_clusters("confint")
 smooth.clustered.roc <- not_available_for_clusters("smooth")
 power.roc.test.clustered.roc <- power.roc.test.clustered.auc <- not_available_for_clusters("power.roc.test")

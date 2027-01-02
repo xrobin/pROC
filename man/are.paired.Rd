@@ -6,6 +6,8 @@
 \alias{are.paired.aupr}
 \alias{are.paired.auprg}
 \alias{are.paired.roc}
+\alias{are.paired.clustered.roc}
+\alias{are.paired.clustered.auc}
 
 \title{
   Are two ROC curves paired?
@@ -63,7 +65,8 @@ are.paired(...)
   due to missing values differing between the curves. In this case, the
   function will strip all \code{NA}s in both curves and check for
   identity again. Curves with different observation weights (see
-  \code{\link{roc}}) are not paired.
+  \code{\link{roc}}) are not paired. The curves of
+  \code{\link{clustered_roc}} must also have the same clusters.
 
   This only shows that the curves can be paired. It raises false
   positives if the responses are identical but correspond to different

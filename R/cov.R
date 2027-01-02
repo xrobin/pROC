@@ -36,7 +36,7 @@ cov.aupr <- cov.auprg <- function(roc1, roc2, method = "bootstrap",
                                   paired = NULL, cl = NULL, paired.na.action = NULL, ...) {
   chkDots(...)
   roc_utils_pr_method(method)
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action)
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, roc_utils_is_clustered(roc1))
   x <- roc_utils_pr_pair(roc1, roc2, paired, "cov", paired.na.action)
   if (roc_utils_is_perfect_curve(x$roc1) && roc_utils_is_perfect_curve(x$roc2)) {
     warning("cov() of two ROC curves with AUC == 1 is always 0 and can be misleading.")
@@ -67,7 +67,7 @@ cov_roc_list <- function(rocs, method = c("delong", "bootstrap", "ml", "unbiased
                          progress = getOption("pROCProgress", interactive()),
                          paired = NULL, cl = NULL, paired.na.action = NULL, ...) {
   chkDots(...)
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, !missing(method) && roc_utils_is_unbiased(method))
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, (!missing(method) && roc_utils_is_unbiased(method)) || any(vapply(rocs, roc_utils_is_clustered, logical(1))))
   x <- roc_utils_list_rocs(rocs, paired, "the covariance of", paired.na.action)
   method <- roc_utils_list_method(x, if (missing(method)) NULL else method, c("delong", "bootstrap", "ml", "unbiased"))
   if (all(vapply(x$rocs, roc_utils_is_perfect_curve, logical(1)))) {
@@ -101,7 +101,7 @@ cov.roc <- function(roc1, roc2,
     method <- match.arg(method)
   }
   paired <- roc_utils_check_paired(paired)
-  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased"))
+  paired.na.action <- roc_utils_check_paired_na_action(paired.na.action, identical(method, "unbiased") || roc_utils_is_clustered(roc1))
   if (is_multiclass(roc2)) {
     # never paired with a multiclass curve
     return(0)
@@ -233,3 +233,6 @@ cov.roc <- function(roc1, roc2,
 
   return(cov)
 }
+
+cov.clustered.roc <- cov.roc
+cov.clustered.auc <- cov.auc

@@ -131,7 +131,7 @@ test_that("method = 'unbiased' refuses partial AUCs, smoothed curves, weights an
   # by default (paired.na.action = NULL), with a message
   expect_message(
     expect_equal(cov(r1, r2, method = "un", paired = TRUE), cov(r1, r2, method = "unbiased", paired = TRUE, paired.na.action = na.omit)),
-    "Setting paired.na.action: na.omit (109 of 113 patients in every curve)",
+    "Setting paired.na.action: na.omit (109 of 113 observations in every curve)",
     fixed = TRUE
   )
   ht <- roc.test(r1, r2, method = "unbiased", paired = TRUE, paired.na.action = na.omit)

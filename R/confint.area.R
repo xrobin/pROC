@@ -152,6 +152,9 @@ ci_auc_roc_method <- function(roc, method, call) {
       stop(simpleError(roc_utils_no_delong("partial AUC", method), call))
     }
     delong_stop_if_weighted(roc, method)
+    if (method == "unbiased") {
+      roc_utils_stop_if_clustered(roc, "The unbiased method")
+    }
   }
   method
 }

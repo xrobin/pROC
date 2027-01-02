@@ -8,6 +8,8 @@
 \alias{roc.test.aupr}
 \alias{roc.test.auprg}
 \alias{roc.test.smooth.roc}
+\alias{roc.test.clustered.roc}
+\alias{roc.test.clustered.auc}
 \alias{roc.test.list}
 
 \title{
@@ -172,8 +174,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
     \code{\link{na.fail}} stops if a curve lacks a patient that another
     curve has. If a curve loses patients, every curve is built again on
     those left. \code{NULL} (default) is \code{\link{na.omit}}, with a
-    message if it removes patients, for \code{method="unbiased"}, and
-    \code{\link{na.pass}} otherwise.
+    message if it removes patients, for \code{method="unbiased"} and for the
+    curves of \code{\link{clustered_roc}}, and \code{\link{na.pass}} otherwise.
     Ignored for unpaired curves.
   }
   \item{reuse.auc}{if \code{TRUE} (default) and the \dQuote{roc} objects
@@ -237,7 +239,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   The curves are given as \dQuote{\link{roc}}, \dQuote{\link{auc}} or
   \dQuote{\link{smooth.roc}} objects: two of them, a list of two or
   more, or a single one (see the \dQuote{Test of one ROC curve}
-  section).
+  section). For several observations per patient, see
+  \code{\link{clustered_roc}}.
 
   The \dQuote{delong}, \dQuote{unbiased}, \dQuote{bootstrap},
   \dQuote{ml}, \dQuote{hanley.mcneil} and \dQuote{hanley.mcneil.exp}

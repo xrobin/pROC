@@ -134,6 +134,9 @@ var.roc <- function(roc,
   return(var)
 }
 
+var.clustered.roc <- var.roc
+var.clustered.auc <- var.auc
+
 var_roc_bootstrap <- function(roc, boot.n, boot.stratified, progress = FALSE, cl = NULL, ...) {
   if (roc_utils_is_smoothed(roc)) {
     roc_utils_stop_if_numeric_density(roc, "the variance of")

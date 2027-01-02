@@ -28,7 +28,6 @@ delong.unpaired.calculations <- function(roc1, roc2) {
 
 # DeLong's placements count observations: no observation weights
 delong_stop_if_weighted <- function(roc, method = "delong") {
-  roc_utils_stop_if_clustered(roc, roc_utils_delong_name(method))
   if (!is.null(roc$weights)) {
     stop(roc_utils_no_delong("ROC curves with observation weights", method), call. = FALSE)
   }
@@ -77,10 +76,16 @@ delong.paired.calculations <- function(roc1, roc2, pairing) {
 # W, but
 # absS, S computed from the placements before centring and in absolute
 # value: the size of the terms that S is the difference of.
+# Clustered curves (clustered_roc) have the covariance matrix of Obuchowski
+# (1997): delong_clustered_cov.
 delong.cov <- function(rocs, factor = TRUE, pairing = NULL) {
   V <- lapply(rocs, delongPlacements)
   theta <- vapply(V, `[[`, numeric(1), "theta")
+  clustered <- !is.null(rocs[[1]]$cluster)
   if (!is.null(pairing) && anyNA(unlist(pairing))) {
+    if (clustered) {
+      stop(roc_utils_no_delong("partially paired clustered ROC curves"), call. = FALSE)
+    }
     terms <- delong_partial(V, pairing)
     S <- terms$cases$xi * terms$cases$scale / terms$cases$n + terms$controls$xi * terms$controls$scale / terms$controls$n
     absS <- terms$cases$abs.xi * terms$cases$scale / terms$cases$n + terms$controls$abs.xi * terms$controls$scale / terms$controls$n
@@ -88,6 +93,9 @@ delong.cov <- function(rocs, factor = TRUE, pairing = NULL) {
   }
   X <- do.call(cbind, lapply(V, `[[`, "X")) # V10, m x k
   Y <- do.call(cbind, lapply(V, `[[`, "Y")) # V01, n x k
+  if (clustered) {
+    return(delong_clustered_cov(theta, X, Y, roc_utils_cluster_ids(rocs[[1]])))
+  }
   calcs <- list(
     theta = theta,
     S = stats::cov(X) / nrow(X) + stats::cov(Y) / nrow(Y)
@@ -99,6 +107,42 @@ delong.cov <- function(rocs, factor = TRUE, pairing = NULL) {
   calcs
 }
 
+# delong.cov for clustered curves of the same observations: the covariance
+# matrix of Obuchowski (1997), Eqs. 4 and 5 (p. 570), from the placements of
+# the cases X and of the controls Y and the clusters of these observations
+# 'ids' (roc_utils_cluster_ids). With A and B the sums over each cluster (in
+# rows) of the centred placements of its cases and of its controls, divided by
+# the numbers M of cases and N of controls, and c10, c01 and c11 the factors
+# I / (I - 1) of the clusters with cases, with controls, and of all of them,
+#   S = S10 / M + S01 / N + (S11 + S11') / (M N)
+#     = c10 A'A + c01 B'B + c11 (A'B + B'A)
+#     = c11 (A + B)'(A + B) + (c10 - c11) A'A + (c01 - c11) B'B
+# which gives the factor W (c11 is the smallest of the three). Fewer than two
+# clusters with cases, or with controls: NA, as with a single observation.
+delong_clustered_cov <- function(theta, X, Y, ids) {
+  sums <- function(x, cluster) {
+    # (a row for each cluster, in the same order)
+    sums <- rowsum(rbind(x, matrix(0, ids$n, ncol(x))), c(cluster, seq_len(ids$n)))
+    rownames(sums) <- NULL
+    sums / nrow(x)
+  }
+  inflation <- function(clusters) {
+    n <- length(unique(clusters))
+    if (n > 1) n / (n - 1) else NA_real_
+  }
+  c10 <- inflation(ids$cases)
+  c01 <- inflation(ids$controls)
+  c11 <- inflation(c(ids$cases, ids$controls))
+  factor.of <- function(X, Y) {
+    A <- sums(X, ids$cases)
+    B <- sums(Y, ids$controls)
+    rbind(sqrt(c11) * (A + B), sqrt(c10 - c11) * A, sqrt(c01 - c11) * B)
+  }
+  centred <- function(x) sweep(x, 2, theta)
+  W <- factor.of(centred(X), centred(Y))
+  list(theta = theta, S = crossprod(W), W = W, absW = factor.of(X, Y))
+}
+
 # The unbiased covariance matrix S of the AUCs (theta) of k empirical curves
 # of the same patients (Tcheuko, Gallas and Samuelson (2016), Eq. 7 (p. 90)
 # and Corollary 6.1 (p. 91)): DeLong's minus the residual mean square of the
@@ -107,7 +151,10 @@ delong.cov <- function(rocs, factor = TRUE, pairing = NULL) {
 # difference of (roc_test_contrasts). A single case or control: NA (as
 # delong.cov).
 delong_unbiased_cov <- function(rocs) {
-  for (roc in rocs) delong_stop_if_weighted(roc, "unbiased")
+  for (roc in rocs) {
+    delong_stop_if_weighted(roc, "unbiased")
+    roc_utils_stop_if_clustered(roc, "The unbiased method")
+  }
   calcs <- delong.cov(rocs)
   n <- length(rocs[[1]]$controls)
   m <- length(rocs[[1]]$cases)

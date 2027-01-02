@@ -6,6 +6,8 @@
 \alias{var.aupr}
 \alias{var.auprg}
 \alias{var.smooth.roc}
+\alias{var.clustered.roc}
+\alias{var.clustered.auc}
 \alias{var.default}
 \title{
  Variance of a ROC curve
@@ -147,6 +149,7 @@ progress = getOption("pROCProgress", interactive()), cl = NULL, ...)
 
   With \code{method="delong"}, the processing is done as described in
   Hanley and Hajian-Tilaki (1997) using the algorithm by Sun and Xu (2014).
+  For several observations per patient, see \code{\link{clustered_roc}}.
 
   With \code{method="unbiased"}, the variance is the unbiased estimate of
   Tcheuko \emph{et al.} (2016), Equation 7 (p. 90). The AUC is a two-sample
