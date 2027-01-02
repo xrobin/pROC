@@ -322,6 +322,14 @@ test_that("clustered curves are paired on their observations and clusters", {
     clustered_roc(mra$disease, mra$reader1, as.integer(numbers), quiet = TRUE),
     clustered_roc(mra$disease, mra$reader2, as.double(numbers), quiet = TRUE)
   ))
+  # or labels, of numbers or of strings
+  named <- stats::setNames(as.double(numbers), numbers)
+  for (labels in list(factor(as.double(numbers)), as.character(as.integer(numbers)))) {
+    expect_true(are.paired(
+      clustered_roc(mra$disease, mra$reader1, named, quiet = TRUE),
+      clustered_roc(mra$disease, mra$reader2, labels, quiet = TRUE)
+    ))
+  }
   # no cluster in common: unpaired, also after the removal of missing values
   half <- mra$patient %in% c(1:3, 10:15, 20:25)
   expect_false(are.paired(
@@ -515,4 +523,31 @@ test_that("resamples of a clustered curve without cases are NA", {
   }
   # never with strata
   for (i in 1:20) expect_length(pROC:::roc_utils_resample_idx(curve, TRUE)$cases, 2)
+})
+
+test_that("a list can hold clustered curves without a common cluster", {
+  skip_on_cran()
+  half <- mra$patient %in% c(1:3, 10:15, 20:25)
+  curves <- list(
+    clustered_roc(mra$disease, replace(mra$reader1, half, NA), mra$patient, quiet = TRUE),
+    clustered_roc(mra$disease, replace(mra$reader2, !half, NA), mra$patient, quiet = TRUE),
+    c.reader1
+  )
+  expect_message(v <- cov(curves, method = "bootstrap", boot.n = 20, paired.na.action = na.pass), "Setting paired: TRUE", fixed = TRUE)
+  expect_false(anyNA(v))
+  expect_error(
+    suppressMessages(cov(curves)), "No case left in the paired curves by 'paired.na.action'.",
+    fixed = TRUE
+  )
+})
+
+test_that("the test of one aupr takes the variation of the prevalence into account", {
+  skip_on_cran()
+  # every value is a tie: the area is the prevalence in every resample
+  curve <- clustered_roc(rep(c(0, 1, 1, 0, 0), 4), rep(1, 20), rep(1:10, each = 2), direction = "<", quiet = TRUE)
+  test <- roc.test(aupr(curve), boot.n = 20)
+  expect_identical(unname(test$statistic), 0)
+  expect_identical(test$p.value, 1)
+  # but it varies
+  expect_lt(test$conf.int[1], test$conf.int[2])
 })

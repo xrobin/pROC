@@ -830,15 +830,23 @@ bootstrap.pr.statistic <- function(curve, type) {
 }
 
 # The areas of the resampled curves of 'area', an aupr or auprg object,
-# without the NA replicates (ci.aupr, ci.auprg, var)
-bootstrap.pr.area <- function(area, boot.n, boot.stratified, progress = FALSE, cl = NULL) {
+# without the NA replicates (ci.aupr, ci.auprg, var), or with another
+# 'statistic' of the same arguments
+bootstrap.pr.area <- function(area, boot.n, boot.stratified, progress = FALSE, cl = NULL,
+                              statistic = bootstrap.pr.statistic, na = NA_real_) {
   roc_utils_drop_na_replicates(
     bootstrap.replicates(boot.n, bootstrap.replicate,
       roc = roc_utils_sort_for_resampling(attr(area, "roc"), boot.stratified), stratified = boot.stratified,
-      statistic = bootstrap.pr.statistic, type = class(area), na = NA_real_,
-      FUN.VALUE = NA_real_, progress = progress, cl = cl
-    )
+      statistic = statistic, type = class(area), na = na,
+      FUN.VALUE = na, progress = progress, cl = cl
+    ),
+    margin = 2L
   )
+}
+
+# The area with its value without discrimination, for the test of one area
+bootstrap.pr.test <- function(curve, type) {
+  c(bootstrap.pr.statistic(curve, type), roc_utils_pr_null(curve, type))
 }
 
 # "best" can match several points; the policy decides which one the replicate

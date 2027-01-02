@@ -73,6 +73,11 @@ roc_utils_prevalence <- function(roc) {
   ifelse(roc$percent, 100, 1) * sizes[["cases"]] / sum(sizes)
 }
 
+# The area without discrimination under the PR or PRG curve ('type') of a curve
+roc_utils_pr_null <- function(roc, type) {
+  if (type == "aupr") roc_utils_prevalence(roc) else 0
+}
+
 # Area under the precision-recall curve as a fraction, with the continuous
 # interpolation of Keilwagen et al. (2014). Between two adjacent points A and
 # B of the curve, FP is linear in TP with slope h = dFP / dTP (eq. 1), and

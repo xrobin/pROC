@@ -42,11 +42,13 @@ var.auprg <- function(auprg, method = "bootstrap", boot.n = 2000, boot.stratifie
   var_pr_area(auprg, method, boot.n, boot.stratified, progress, cl)
 }
 
+roc_utils_var_perfect <- "var() of a ROC curve with AUC == 1 is always 0 and can be misleading."
+
 # Bootstrap variance of 'area', an aupr or auprg object
 var_pr_area <- function(area, method, boot.n, boot.stratified, progress, cl) {
   roc_utils_pr_method(method)
   if (roc_utils_is_perfect_curve(attr(area, "roc"))) {
-    warning("var() of a ROC curve with AUC == 1 is always 0 and can be misleading.")
+    warning(roc_utils_var_perfect)
   }
   var(bootstrap.pr.area(area, boot.n, boot.stratified, roc_utils_normalise_progress(progress), cl))
 }

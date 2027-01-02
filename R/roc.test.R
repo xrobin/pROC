@@ -151,9 +151,16 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
     }
     roc <- attr(roc1, "roc")
     d <- as.numeric(roc1)
-    sig <- sqrt(var(roc1, boot.n = boot.n, boot.stratified = boot.stratified, progress = progress, cl = cl))
+    if (roc_utils_is_perfect_curve(roc)) {
+      warning(roc_utils_var_perfect)
+    }
+    boot <- bootstrap.pr.area(roc1, boot.n, boot.stratified, progress, cl, statistic = bootstrap.pr.test, na = c(NA_real_, NA_real_))
+    sig.area <- sd(boot[1, ])
+    # The prevalence is that of the sample: it varies with the area, unless
+    # the resamples have fixed numbers of cases and controls
+    sig <- if (is.null(mu)) sd(boot[1, ] - boot[2, ]) else sig.area
     htest$estimate <- stats::setNames(d, labels$area)
-    htest$null.value <- roc_test_null_value(mu, if (inherits(roc1, "aupr")) roc_utils_prevalence(roc) else 0, labels$area)
+    htest$null.value <- roc_test_null_value(mu, roc_utils_pr_null(roc, class(roc1)), labels$area)
     htest$method <- sprintf("Bootstrap test for one %s curve", labels$curve)
     htest$roc1 <- roc
   } else {
@@ -179,6 +186,10 @@ roc.test.aupr <- roc.test.auprg <- function(roc1, roc2, method = "bootstrap",
   htest$method <- roc_test_title(htest$method, htest[intersect(c("roc1", "roc2"), names(htest))])
   # d, sig and the null value are on the scale of roc1
   htest <- roc_test_normal(htest, "D", d, sig, unname(htest$null.value), conf.level)
+  if (missing(roc2)) {
+    # of the area, not of its difference with the prevalence
+    htest$conf.int <- roc_test_ci_normal(d, sig.area, conf.level, if (alternative == "equivalence") "two.sided" else alternative)
+  }
   htest$call <- match.call()
   class(htest) <- "htest"
   htest

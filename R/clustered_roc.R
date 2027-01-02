@@ -114,16 +114,17 @@ roc_utils_is_clustered <- function(x) {
 }
 
 # The clusters of the curves 'rocs' ($cluster, or another field) in a form that
-# can be compared: as numbers if they all are, and by their labels otherwise
-# (the same one for integer and double numbers, unlike as.character)
+# can be compared: by their labels, or as numbers if some are numbers and the
+# labels of the others too ("100000" and "1e+05" are labels of the same number)
 roc_utils_comparable_clusters <- function(rocs, field = "cluster") {
   clusters <- lapply(rocs, `[[`, field)
-  if (all(vapply(clusters, is.numeric, logical(1)))) {
-    return(lapply(clusters, as.numeric))
+  labels <- lapply(clusters, as.character)
+  is.number <- vapply(clusters, is.numeric, logical(1))
+  if (!any(is.number)) {
+    return(labels)
   }
-  lapply(clusters, function(cluster) {
-    if (is.numeric(cluster)) ifelse(is.na(cluster), NA, sprintf("%.15g", cluster)) else as.character(cluster)
-  })
+  clusters[!is.number] <- lapply(labels[!is.number], utils::type.convert, na.strings = character(0), as.is = TRUE)
+  if (all(vapply(clusters, is.numeric, logical(1)))) lapply(clusters, as.numeric) else labels
 }
 
 ##########  Cluster bootstrap  ##########

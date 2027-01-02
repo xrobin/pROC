@@ -398,6 +398,8 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
   gain is 0, and the prevalence
   for the area under the precision-recall curve, which is approximately
   that of a random classifier (Keilwagen \emph{et al.}, 2014).
+  The standard error is then that of the difference between the area and
+  the prevalence of each replicate.
 
   Both areas depend on the prevalence (see \code{\link{confint.roc}} for
   the bootstrap). Without discrimination, the area under the

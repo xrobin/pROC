@@ -117,8 +117,10 @@ are_paired_rocs <- function(rocs, reuse.auc, reuse.ci, reuse.smooth) {
 # "unclear", the error of roc_utils_paired() unless the user decides. With
 # given.only (are.paired), the response must have been given: curves built
 # from 'controls' and 'cases' of the same sizes can be paired, but nothing
-# tells that they hold the same patients.
-roc_utils_can_pair <- function(roc1, roc2, given.only) {
+# tells that they hold the same patients. Clustered curves without a common
+# cluster are not paired, except in a list (in.list) if they are of the same
+# data: each can be paired with the other curves.
+roc_utils_can_pair <- function(roc1, roc2, given.only, in.list = FALSE) {
   roc1 <- roc_utils_empirical_curve(roc1)
   roc2 <- roc_utils_empirical_curve(roc2)
   if (given.only && (isFALSE(roc1$response.given) || isFALSE(roc2$response.given))) {
@@ -129,10 +131,11 @@ roc_utils_can_pair <- function(roc1, roc2, given.only) {
   }
   clusters <- roc_utils_comparable_clusters(list(roc1, roc2))
   original.clusters <- roc_utils_comparable_clusters(list(roc1, roc2), "original.cluster")
-  if (!is.null(roc1$cluster) && !any(clusters[[1]] %in% clusters[[2]])) {
+  common <- any(clusters[[1]] %in% clusters[[2]])
+  if (!is.null(roc1$cluster) && !common && !in.list) {
     return(FALSE)
   }
-  unpaired <- if (!is.null(roc1$cluster)) structure(FALSE, unclear = roc_utils_unclear_clusters) else FALSE
+  unpaired <- if (common) structure(FALSE, unclear = roc_utils_unclear_clusters) else FALSE
   # Compare them as character: levels given explicitly are stored as given
   # (numeric, factor...) while the default levels are character
   if (!identical(as.character(roc1$levels), as.character(roc2$levels))) {
@@ -237,6 +240,9 @@ roc_utils_pair <- function(curves, na.action) {
     sum(!is.na(positions[, i])) < length(curves[[i]]$controls) + length(curves[[i]]$cases)
   }, logical(1)))
   if (lost) {
+    if (all(case) || !any(case)) {
+      stop(sprintf("No %s left in the paired curves by 'paired.na.action'.", if (any(case)) "control" else "case"), call. = FALSE)
+    }
     # The rows of the original response that each curve keeps. The curves
     # that share the response of the first one are built again on the rows
     # any of them keeps, each without those it does not keep (missing
@@ -462,7 +468,7 @@ roc_utils_paired_list <- function(rocs, paired) {
   every.pair <- function(given.only) {
     unlist(lapply(seq_along(rocs)[-1], function(j) {
       vapply(seq_len(j - 1), function(i) {
-        can.pair <- roc_utils_can_pair(rocs[[i]], rocs[[j]], given.only = given.only)
+        can.pair <- roc_utils_can_pair(rocs[[i]], rocs[[j]], given.only = given.only, in.list = TRUE)
         if (is.null(paired) && !is.null(attr(can.pair, "unclear"))) {
           stop(attr(can.pair, "unclear"), call. = FALSE)
         }
