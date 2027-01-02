@@ -30,7 +30,7 @@ versus = c("one", "rest"), ..., weights = NULL)
     (e.g. probability) for each class.
   }
   \item{formula}{a formula of the type \code{response~predictor}.}
-  \item{data}{a matrix or data.frame containing the variables in the
+  \item{data}{a data.frame containing the variables in the
     formula. See \code{\link{model.frame}} for more details.}
   \item{subset, na.action}{arguments for \code{\link{model.frame}},
     used with \code{formula} and \code{data} to build the \code{\link{roc}} curves.

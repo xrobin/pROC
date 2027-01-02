@@ -106,7 +106,7 @@ na.rm=TRUE, method=NULL, paired=TRUE, ..., weights=NULL)
 	 are supported, see \code{\link{model.frame}} for more details.
     Superseded, like \code{response}.
   }
-  \item{data}{a matrix or data.frame containing the variables in the
+  \item{data}{a data.frame containing the variables in the
     formula. See \code{\link{model.frame}} for more details.
     Superseded, like \code{response}.}
   \item{subset, na.action}{arguments for \code{\link{model.frame}},

@@ -37,7 +37,7 @@ clustered_roc(...)
     several predictors (\code{response~predictor1+predictor2}), a named
     list of curves is returned.
   }
-  \item{data}{a matrix or data.frame containing the variables in the
+  \item{data}{a data.frame containing the variables in the
     formula and the \code{cluster}. See \code{\link{model.frame}} for more
     details.}
   \item{subset, na.action}{see \code{\link{model.frame}}. Missing values
@@ -127,7 +127,8 @@ clustered_roc(...)
 
   The bootstrap draws clusters and smooths the curve of each replicate again
   (Zhou \emph{et al.}, 2011, p. 188). It is the only method for the other
-  smoothings. With \code{method="proper"} it is slow, and only runs with
+  smoothings. With \code{method="proper"} it is slow: for the full AUC, the
+  sensitivities and the specificities, it only runs with
   \code{method="bootstrap"}.
 }
 
