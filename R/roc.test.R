@@ -789,22 +789,23 @@ roc.test.roc <- function(roc1, roc2,
       # z = (AUC1 - AUC2) / sqrt(var1 + var2 - 2 cov) (MHR p. 120, who print
       # A_z2 - A_z1)
       fit <- binormal_paired_fit(attr(input1, "roc"), attr(input2, "roc"), input1$binormal, input2$binormal, pairing)
-      theta <- fit$auc
       htest$estimate[] <- fit$auc * scale
-      variance <- if (is.null(fit$W)) {
-        sum(fit$vcov * tcrossprod(c(1, -1)))
+      tested <- if (is.null(fit$W)) {
+        list(d = fit$auc[[1]] - fit$auc[[2]], sd = sqrt(sum(fit$vcov * tcrossprod(c(1, -1)))))
       } else {
-        roc_test_contrasts(t(c(1, -1)), fit$auc, fit$W, fit$absW)$sd^2
+        roc_test_contrasts(t(c(1, -1)), fit$auc, fit$W, fit$absW)
       }
       htest$method <- "Wald test for two correlated binormal ROC curves"
     } else {
       # The AUCs of independent samples: z = (AUC1 - AUC2) / sqrt(var1 + var2)
       # (the test of D&A p. 494 for two independent estimates)
-      theta <- c(as.numeric(curve1$auc), as.numeric(curve2$auc))
-      variance <- sum(vapply(list(curve1, curve2), var_roc_ml, numeric(1)))
+      tested <- list(
+        d = as.numeric(curve1$auc) - as.numeric(curve2$auc),
+        sd = sqrt(sum(vapply(list(curve1, curve2), var_roc_ml, numeric(1))))
+      )
       htest$method <- "Wald test for two binormal ROC curves"
     }
-    htest <- roc_test_normal(htest, "Z", theta[[1]] - theta[[2]], sqrt(variance), mu, conf.level)
+    htest <- roc_test_normal(htest, "Z", tested$d, tested$sd, mu, conf.level)
   } else if (is_hanley_mcneil(method)) {
     # The areas of independent samples: z = (A1 - A2) / sqrt(SE1^2 + SE2^2)
     # (Hanley and McNeil, 1983, Eqs. 1 and 3 with r = 0), with the SE of

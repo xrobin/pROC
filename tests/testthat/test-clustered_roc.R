@@ -333,7 +333,8 @@ test_that("clustered curves are paired on their observations and clusters", {
   labels <- as.character(mra$patient)
   labels[match(5, mra$patient)] <- "05"
   other <- replace(as.character(as.integer(numbers)), 1, "other")
-  for (clusters in list(list(mra$patient, labels), list(named, other))) {
+  padded <- replace(sprintf("%03d", mra$patient), match(5, mra$patient), "05")
+  for (clusters in list(list(mra$patient, labels), list(mra$patient, padded), list(named, other))) {
     curve1 <- clustered_roc(mra$disease, mra$reader1, clusters[[1]], quiet = TRUE)
     curve2 <- clustered_roc(mra$disease, mra$reader2, clusters[[2]], quiet = TRUE)
     expect_error(roc.test(curve1, curve2), "clusters in common, but not the same observations", fixed = TRUE)
@@ -556,11 +557,16 @@ test_that("a list can hold clustered curves without a common cluster", {
 test_that("the test of one aupr takes the variation of the prevalence into account", {
   skip_on_cran()
   # every value is a tie: the area is the prevalence in every resample
-  for (cases in c(7, 12, 26)) {
-    curve <- clustered_roc(rep(0:1, c(9, cases)), rep(1, 9 + cases), rep_len(1:5, 9 + cases), direction = "<", quiet = TRUE)
-    test <- roc.test(aupr(curve), boot.n = 20, boot.stratified = FALSE)
-    expect_identical(unname(test$statistic), 0)
-    expect_identical(test$p.value, 1)
+  for (cases in c(7, 8, 18)) {
+    for (percent in c(FALSE, TRUE)) {
+      curve <- clustered_roc(
+        rep(0:1, c(9, cases)), rep(1, 9 + cases), rep_len(1:5, 9 + cases),
+        direction = "<", percent = percent, quiet = TRUE
+      )
+      test <- roc.test(aupr(curve), boot.n = 20, boot.stratified = FALSE)
+      expect_identical(unname(test$statistic), 0)
+      expect_identical(test$p.value, 1)
+    }
   }
 })
 
@@ -708,6 +714,18 @@ test_that("identical clustered binormal curves have no difference", {
   )) {
     expect_identical(roc.test(c.s100b.smooth, curve, paired = TRUE)$p.value, 1)
     expect_identical(roc.test(list(c.s100b.smooth, curve), paired = TRUE)$p.value, 1)
+  }
+  # the same categories, and about the same curve
+  set.seed(5)
+  y <- rep(0:1, 20)
+  for (i in 1:20) {
+    x <- rnorm(40) + 1.5 * y
+    curves <- lapply(list(x, round(x, 2)), function(x) smooth(clustered_roc(y, x, rep(1:20, each = 2), direction = "<", quiet = TRUE)))
+    if (identical(curves[[1]]$binormal$categories, curves[[2]]$binormal$categories)) {
+      expect_identical(coef(curves[[1]]), coef(curves[[2]]))
+    }
+    two.curves <- roc.test(curves[[1]], curves[[2]], paired = TRUE)
+    expect_equal(roc.test(curves, paired = TRUE)$p.value, two.curves$p.value)
   }
   # a singular covariance matrix: two clusters
   two <- lapply(aSAH[c("s100b", "ndka")], function(x) smooth(clustered_roc(aSAH$outcome, x, rep(1:2, 57)[1:113], quiet = TRUE)))

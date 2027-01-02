@@ -70,7 +70,7 @@ roc_utils_pr_method <- function(method) {
 # curve. It is the precision without discrimination.
 roc_utils_prevalence <- function(roc) {
   sizes <- roc_utils_class_sizes(roc)
-  ifelse(roc$percent, 100, 1) * sizes[["cases"]] / sum(sizes)
+  sizes[["cases"]] / sum(sizes) * ifelse(roc$percent, 100, 1)
 }
 
 # The area without discrimination under the PR or PRG curve ('type') of a curve

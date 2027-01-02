@@ -35,16 +35,13 @@ smooth_roc_binormal <- function(roc, n) {
   if (binormal_degenerate(categories$controls, categories$cases)) {
     stop("ROC curve not smoothable (degenerate data).")
   }
-  # From the counts, so that a curve in percent has exactly the same fit
-  fraction <- function(rate, n) round(rate * ifelse(roc$percent, 1 / 100, 1) * n) / n
+  # The points of the curve between the categories: two curves with the same
+  # categories have exactly the same fit
   df <- data.frame(
-    sp = qnorm(fraction(roc$specificities, length(roc$controls))),
-    se = qnorm(fraction(roc$sensitivities, length(roc$cases)))
+    sp = qnorm(cumsum(categories$controls) / sum(categories$controls)),
+    se = qnorm(rev(cumsum(rev(categories$cases))) / sum(categories$cases))[c(2:length(categories$cases), NA)]
   )
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
-  # Empty levels of ordered predictors give the same ROC point several times,
-  # next to each other in curve order: count each point once in the fit
-  df <- df[c(TRUE, diff(df$sp) != 0 | diff(df$se) != 0), ]
   # The points inside the unit square can have no least-squares line while
   # those on its borders make the data non-degenerate: the fit then starts
   # from a = b = 1 (not from a source)

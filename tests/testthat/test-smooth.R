@@ -471,7 +471,8 @@ test_that("the binormal fit converges from the ML cut-points where it did not fr
     cases = rep(-4:6, c(10, 42, 113, 205, 234, 196, 133, 46, 19, 1, 1)), quiet = TRUE
   )
   s <- smooth(r)
-  expect_equal(s$binormal[c("a", "b", "logLik")], list(a = 26.058018, b = 42.257661, logLik = -1141.2364841), tolerance = 1e-7)
+  # the maximum, after more Newton steps: the likelihood is nearly flat there
+  expect_equal(s$binormal[c("a", "b", "logLik")], list(a = 26.0580179, b = 42.2576651, logLik = -1141.2364841), tolerance = 1e-6)
 })
 
 test_that("binormal smoothing of ordered predictors does not depend on unused levels", {

@@ -116,8 +116,8 @@ roc_utils_is_clustered <- function(x) {
 # The clusters of the curves 'rocs' ($cluster, or another field) in a form that
 # can be compared: as numbers if they all are, by their labels if none is, and
 # by the labels of their numbers otherwise ("100000" and "1e+05" are labels of
-# the same number), unless distinct labels of a curve are the same number ("5"
-# and "05")
+# the same number), except the distinct labels of a curve that are the same
+# number ("5" and "05"), which are kept
 roc_utils_comparable_clusters <- function(rocs, field = "cluster") {
   clusters <- lapply(rocs, `[[`, field)
   is.number <- vapply(clusters, is.numeric, logical(1))
@@ -128,7 +128,7 @@ roc_utils_comparable_clusters <- function(rocs, field = "cluster") {
   }
   # (17 digits tell any two numbers apart)
   number.label <- function(x) {
-    x <- as.numeric(x) # without names
+    x <- as.numeric(x) + 0 # without names, and -0 is 0
     ifelse(is.na(x), NA_character_, sprintf("%.17g", x))
   }
   lapply(clusters, function(cluster) {
@@ -141,7 +141,9 @@ roc_utils_comparable_clusters <- function(rocs, field = "cluster") {
       value <- utils::type.convert(label, na.strings = character(0), as.is = TRUE)
       if (is.numeric(value)) number.label(value) else label
     }, character(1), USE.NAMES = FALSE)
-    if (anyDuplicated(new.labels)) cluster else new.labels[match(cluster, labels)]
+    same <- new.labels %in% new.labels[duplicated(new.labels)]
+    new.labels[same] <- labels[same]
+    new.labels[match(cluster, labels)]
   })
 }
 
