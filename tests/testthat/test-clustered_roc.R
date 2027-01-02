@@ -642,6 +642,15 @@ test_that("the asymptotic CI at thresholds of degenerate clusters and thresholds
   expect_identical(ci$upper, ci$lower)
   lower <- confint(c.s100b, "thresholds", thresholds = NA_real_, method = "asymptotic", sides = "lower")
   expect_identical(lower$upper, c(NA_real_, NA_real_))
+  # a perfect curve, as with the bootstrap
+  perfect <- clustered_roc(rep(0:1, each = 10), 1:20, rep(1:10, 2), direction = "<", quiet = TRUE)
+  for (method in c("asymptotic", "bootstrap")) {
+    expect_warning(
+      ci <- confint(perfect, "thresholds", thresholds = 10.5, method = method, boot.n = 10),
+      "always gives null intervals", fixed = TRUE
+    )
+    expect_identical(ci$lower, c(1, 1))
+  }
   # a single cluster with cases
   cluster <- ifelse(aSAH$outcome == "Poor", 1, seq_len(nrow(aSAH)))
   ci <- confint(clustered_roc(aSAH$outcome, aSAH$s100b, cluster, quiet = TRUE), "thresholds", thresholds = 0.2, method = "asymptotic")

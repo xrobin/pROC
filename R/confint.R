@@ -124,7 +124,7 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     method.auc <- ci_auc_method(area, method, !is.null(scale), sys.call())
     scale.auc <- if (method.auc != "bootstrap") scale
   }
-  if (!identical(parm$of, "parameters") && length(parm$of) && is.null(binomial) && !asymptotic && roc_utils_is_perfect_curve(curve)) {
+  if (!identical(parm$of, "parameters") && length(parm$of) && is.null(binomial) && !(asymptotic && rates) && roc_utils_is_perfect_curve(curve)) {
     warning(roc_utils_confint_perfect)
   }
   # the method at fixed thresholds
