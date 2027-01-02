@@ -92,6 +92,21 @@ clustered_roc(...)
   areas under the precision-recall curves. As the above, it relies on a large
   number of clusters.
 
+  With \code{method="asymptotic"}, the intervals of \dQuote{thresholds} in
+  \code{\link[=confint.roc]{confint}}, and of \dQuote{coords} at thresholds,
+  are computed without bootstrap. The sensitivity at a fixed threshold is a
+  proportion of the cases, and the specificity of the controls. The variance
+  of the sensitivity \eqn{Se} is (Zhou \emph{et al.}, 2011, Equation 4.22, p.
+  111)
+  \deqn{\frac{1}{I (I - 1)} \sum_i \left(\frac{N_i}{\bar{N}}\right)^2 (Se_i - Se)^2}{sum_i (N_i / mean(N))^2 (Se_i - Se)^2 / (I (I - 1))}
+  with \eqn{I} the number of clusters with cases, \eqn{N_i}{N_i} the number
+  of cases of cluster \eqn{i} and \eqn{Se_i}{Se_i} the sensitivity in that
+  cluster. That of the specificity is the same with the controls. The
+  interval is normal on the scale given by \code{scale}: \dQuote{auc} (the
+  default), the sensitivity or specificity itself, can be too narrow with few
+  clusters or close to 0 and 1, where \dQuote{logit} is better. A sensitivity
+  or specificity of 0 or 1 has a null variance, and an interval of null width.
+
   The methods that assume independent observations are not available.
 }
 
@@ -206,6 +221,9 @@ confint(roc(malignant ~ marker, data = lesions))
 # Two markers of the same lesions
 curves <- clustered_roc(malignant ~ marker + score, data = lesions, cluster = patient)
 roc.test(curves$marker, curves$score)
+
+# The sensitivity and the specificity at a threshold
+confint(curve, "thresholds", thresholds = 1, method = "asymptotic", scale = "logit")
 
 # Binormal smoothing
 confint(smooth(curve))

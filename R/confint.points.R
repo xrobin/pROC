@@ -201,12 +201,12 @@ roc_utils_kernel_density <- function(x, at) {
 # empirical curve, for ci.thresholds and confint. 'auc' is the AUC whose
 # partial range the special thresholds ("best", ...) are searched in, or NULL
 # for the whole curve, and '...' further arguments of coords() to find them.
-# 'binomial' is NULL for the bootstrap, or a binomial interval (ci_binomial)
-# on a curve without observation weights: not 'method', which ci.thresholds
-# passes in '...'. Errors name 'call', the call of the caller. 'conf.level' and 'sides' are checked by the
+# 'fixed' is NULL for the bootstrap, or the 'method' and the 'scale' of the
+# intervals at fixed thresholds (ci_fixed_rates), in a list: not as arguments,
+# which ci.thresholds passes in '...'. Errors name 'call', the call of the caller. 'conf.level' and 'sides' are checked by the
 # callers.
 ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.stratified, sides, progress, cl, ...,
-                                binomial = NULL, call = sys.call(-1)) {
+                                fixed = NULL, call = sys.call(-1)) {
   force(call)
   progress <- roc_utils_normalise_progress(progress)
   # The range of the special thresholds (coords)
@@ -251,7 +251,7 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
     stop(simpleError("'thresholds' is not character, logical, ordered or numeric.", call))
   }
 
-  if (is.null(binomial)) {
+  if (is.null(fixed)) {
     # One 2 x length(thresholds) matrix per replicate, stacked into a
     # 2 x length(thresholds) x boot.n array.
     na <- matrix(NA_real_, 2, length(thresholds.num))
@@ -275,9 +275,8 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
   } else {
     # The rates of the curve itself, from its counts
     perfs <- bootstrap.thresholds(roc, thresholds.num, roc$direction)
-    sizes <- roc_utils_class_sizes(roc)
-    sp <- ci_binomial(round(perfs[1L, ] * sizes[["controls"]]), sizes[["controls"]], conf.level, sides, binomial)
-    se <- ci_binomial(round(perfs[2L, ] * sizes[["cases"]]), sizes[["cases"]], conf.level, sides, binomial)
+    sp <- ci_fixed_rates(roc, "controls", perfs[1L, ], thresholds.num, conf.level, sides, fixed)
+    se <- ci_fixed_rates(roc, "cases", perfs[2L, ], thresholds.num, conf.level, sides, fixed)
   }
 
   rownames(se) <- rownames(sp) <- as.character(thresholds.num)
@@ -290,7 +289,7 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
   ci <- list(specificity = sp, sensitivity = se)
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
-  ci <- ci_points_method(ci, binomial, boot.n, boot.stratified)
+  ci <- ci_points_method(ci, fixed, boot.n, boot.stratified)
   attr(ci, "thresholds") <- thresholds.num
   attr(ci, "roc") <- roc_utils_bare_curve(roc)
   return(ci)
@@ -300,13 +299,13 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
 # the AUC whose partial range "best" is searched in, or NULL for the whole
 # curve. 'input' is the threshold by default on an empirical curve, and is
 # required for a numeric 'x' on a smoothed curve. 'ret' is only read if
-# 'ret.given': the default coordinates otherwise. 'binomial' is NULL for the
-# bootstrap, or a binomial interval on an empirical curve without
-# observation weights (ci_coords_binomial). Errors and warnings name 'call', the
+# 'ret.given': the default coordinates otherwise. 'fixed' is NULL for the
+# bootstrap, or the 'method' and 'scale' of the intervals at fixed thresholds
+# of an empirical curve, in a list (ci_coords_fixed). Errors and warnings name 'call', the
 # call of the caller. 'conf.level' and 'sides' are checked by the callers.
 ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, best.weights, best.policy,
                             interpolate, conf.level, boot.n, boot.stratified, sides, progress, cl,
-                            binomial = NULL, call = sys.call(-1)) {
+                            fixed = NULL, call = sys.call(-1)) {
   force(call)
   interpolate <- match.arg(interpolate, c("linear", "conservative", "nearest"))
   best.policy <- match.arg(best.policy, c("unique.stop", "stop", "omit", "random"))
@@ -391,7 +390,7 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
     }
   }
 
-  if (is.null(binomial)) {
+  if (is.null(fixed)) {
     ci_coords_check_count_input(curve, x, input)
 
     na <- bootstrap.coords.na(x, ret)
@@ -420,7 +419,7 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
 
     ci <- ci_coords_quantiles(perfs_array, conf.level, sides, roc_utils_coords_range(ret, roc, best.weights, boot.stratified))
   } else {
-    ci <- ci_coords_binomial(curve, x, input, ret, conf.level, sides, binomial, call)
+    ci <- ci_coords_fixed(curve, x, input, ret, conf.level, sides, fixed, call)
   }
 
   attr(ci, "input") <- input
@@ -432,37 +431,35 @@ ci_coords_curve <- function(curve, auc, x, input, ret, ret.given, best.method, b
   attr(ci, "interpolate") <- interpolate
   attr(ci, "conf.level") <- conf.level
   attr(ci, "sides") <- sides
-  ci <- ci_points_method(ci, binomial, boot.n, boot.stratified)
+  ci <- ci_points_method(ci, fixed, boot.n, boot.stratified)
   attr(ci, "roc") <- roc_utils_bare_curve(curve)
   return(ci)
 }
 
-# The binomial CI of the coordinates 'ret' of an empirical curve without
-# observation weights at the thresholds 'x' (ci_coords_curve), as
-# ci_coords_quantiles: the rates of the cases or of the controls at a fixed
-# threshold are binomial proportions (ci_binomial). A threshold is fixed: its
-# interval is itself. Errors name 'call'.
-ci_coords_binomial <- function(roc, x, input, ret, conf.level, sides, method, call) {
+# The CI of the coordinates 'ret' of an empirical curve at the fixed
+# thresholds 'x' (ci_coords_curve), as ci_coords_quantiles: of the rates of the
+# cases or of the controls (ci_fixed_rates). A threshold is fixed: its interval
+# is itself. Errors name 'call'.
+ci_coords_fixed <- function(roc, x, input, ret, conf.level, sides, fixed, call) {
+  method <- fixed$method
   if (identical(x, "best") || input != "threshold") {
     stop(simpleError(sprintf("method = \"%s\" needs fixed thresholds: 'x' must be thresholds, with input = \"threshold\".", method), call))
   }
-  binomial <- ret == "threshold" | coord.upper.limit[ret] == "rate" & coord.class[ret] %in% c("cases", "controls")
-  if (!all(binomial)) {
+  available <- ret == "threshold" | coord.upper.limit[ret] == "rate" & coord.class[ret] %in% c("cases", "controls")
+  if (!all(available)) {
     stop(simpleError(sprintf(
-      "No binomial confidence interval of %s: method = \"%s\" is available for the rates of the cases or of the controls (sensitivity, specificity and their complements).",
-      paste0("'", unique(ret[!binomial]), "'", collapse = ", "), method
+      "No confidence interval of %s: method = \"%s\" is available for the rates of the cases or of the controls (sensitivity, specificity and their complements).",
+      paste0("'", unique(ret[!available]), "'", collapse = ", "), method
     ), call))
   }
   coords <- ci_coords_numeric_columns(coords(roc, x = x, input = "threshold", ret = ret))
-  sizes <- roc_utils_class_sizes(roc)
   scale <- if (roc$percent) 100 else 1
   ci <- lapply(ret, function(what) {
     values <- coords[[what]]
     ci <- if (what == "threshold") {
       cbind(values, values, values, deparse.level = 0)
     } else {
-      n <- sizes[[coord.class[[what]]]]
-      ci_binomial(round(values * n / scale), n, conf.level, sides, method) * scale
+      ci_fixed_rates(roc, coord.class[[what]], values / scale, x, conf.level, sides, fixed) * scale
     }
     # (row names as ci_coords_quantiles)
     if (length(x) > 1) {
@@ -474,14 +471,64 @@ ci_coords_binomial <- function(roc, x, input, ret, conf.level, sides, method, ca
   ci
 }
 
-# The record of the method of a CI at points: the bootstrap, or the binomial
-# interval 'binomial'
-ci_points_method <- function(ci, binomial, boot.n, boot.stratified) {
-  if (is.null(binomial)) {
+# The CIs of the rates of a class ("cases" or "controls": sensitivity,
+# specificity or their complements) of an empirical curve at fixed
+# 'thresholds', as (lower, rate, upper) in columns. 'fixed' holds their
+# 'method': binomial, on a curve without observation weights or clusters
+# (ci_binomial), or "asymptotic", on a clustered curve: a normal interval on the
+# scale fixed$scale (NULL for the default) with clustered_rate_variance().
+ci_fixed_rates <- function(roc, class, rates, thresholds, conf.level, sides, fixed) {
+  if (fixed$method != "asymptotic") {
+    n <- roc_utils_class_sizes(roc)[[class]]
+    return(ci_binomial(round(rates * n), n, conf.level, sides, fixed$method))
+  }
+  scale <- match.arg(fixed$scale, c("auc", "logit"))
+  sd <- sqrt(clustered_rate_variance(roc, class, thresholds))
+  ci <- t(mapply(roc_utils_auc_ci, rates, sd, MoreArgs = list(conf.level = conf.level, scale = scale, sides = sides), USE.NAMES = FALSE))
+  ci[is.na(rates), ] <- NA
+  ci
+}
+
+# The variance of the sensitivity (class = "cases") or of the specificity
+# ("controls") of a clustered curve at each of 'thresholds', the ratio
+# estimator of Zhou et al. (2011), Eq. 4.22 (p. 111), over the I clusters with
+# observations of the class, of which the cluster i holds N_i, k_i of them with
+# a positive result:
+#   sum((N_i / mean(N))^2 (k_i / N_i - k / n)^2) / (I (I - 1))
+#     = I / (I - 1) sum((n k_i - k N_i)^2) / n^4
+# with n = sum(N_i) and k = sum(k_i): exactly 0 if the rate is the same in every
+# cluster. NA with fewer than two clusters.
+clustered_rate_variance <- function(roc, class, thresholds) {
+  thresholds <- roc$thresholds[roc_utils_thr_idx(roc, thresholds)]
+  x <- roc[[class]]
+  if (is.ordered(x)) {
+    # as roc_utils_perfs_ordered()
+    x <- as.integer(x)
+    thresholds <- roc_utils_threshold_rank(thresholds, roc$direction)
+  }
+  id <- roc_utils_cluster_ids(roc)[[class]]
+  id <- match(id, unique(id))
+  N <- tabulate(id)
+  I <- length(N)
+  n <- as.numeric(length(x)) # (not integer products, which overflow)
+  vapply(thresholds, function(threshold) {
+    if (is.na(threshold) || I < 2) {
+      return(NA_real_)
+    }
+    k <- tabulate(id[if (roc$direction == ">") x <= threshold else x >= threshold], I)
+    I / (I - 1) * sum((n * k - sum(k) * as.numeric(N))^2) / n^4
+  }, numeric(1))
+}
+
+# The record of the method of a CI at points: the bootstrap, or that of the
+# intervals at fixed thresholds
+ci_points_method <- function(ci, fixed, boot.n, boot.stratified) {
+  if (is.null(fixed)) {
     attr(ci, "boot.n") <- boot.n
     attr(ci, "boot.stratified") <- boot.stratified
   } else {
-    attr(ci, "method") <- binomial
+    attr(ci, "method") <- fixed$method
+    attr(ci, "scale") <- fixed$scale
   }
   ci
 }

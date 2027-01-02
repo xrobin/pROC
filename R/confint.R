@@ -82,17 +82,20 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     roc_utils_stop_if_clustered(curve, sprintf("method = \"%s\"", method))
   }
   # The asymptotic intervals are those of rates of empirical curves of a
-  # numeric predictor.
+  # numeric predictor, or at fixed thresholds of clustered curves.
   asymptotic <- isTRUE(method == "asymptotic")
   rates <- parm$points && parm$of %in% c("se", "sp")
   smoothed <- roc_utils_is_smoothed(curve)
+  clustered <- roc_utils_is_clustered(curve)
   if (asymptotic) {
-    if (!rates || smoothed) {
-      stop("method = \"asymptotic\" is only available for the confidence intervals of \"se\" and \"sp\" of curves that are not smoothed.")
+    if (smoothed || !(if (clustered) fixed else rates)) {
+      stop(sprintf(
+        "method = \"asymptotic\" is only available for the confidence intervals of %s curves that are not smoothed.",
+        if (clustered) "\"thresholds\" and \"coords\" of clustered" else "\"se\" and \"sp\" of"
+      ))
     }
     roc_utils_stop_if_weighted(curve, "method = \"asymptotic\"")
-    roc_utils_stop_if_clustered(curve, "method = \"asymptotic\"")
-    if (roc_utils_is_ordered_roc(curve)) {
+    if (rates && roc_utils_is_ordered_roc(curve)) {
       stop("method = \"asymptotic\" is not supported for ROC curves of an ordered predictor.")
     }
   }
@@ -102,10 +105,16 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
     if (method == "ml" && !is.null(scale)) {
       warning(sprintf("'scale' is ignored with the ML method for the confidence intervals of '%s'.", parm$of))
     }
-  } else if (parm$points && !rates && !is.null(method) && is.null(binomial) && method != "bootstrap") {
+  } else if (parm$points && !rates && !is.null(method) && is.null(binomial) && !asymptotic && method != "bootstrap") {
     stop(sprintf(
       "Only method = %s available for the confidence intervals of '%s'.",
-      if (fixed) "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are" else "\"bootstrap\" is", parm$of
+      if (!fixed) {
+        "\"bootstrap\" is"
+      } else if (clustered) {
+        "\"bootstrap\" and \"asymptotic\" are"
+      } else {
+        "\"bootstrap\", \"clopper.pearson\" and \"wilson\" are"
+      }, parm$of
     ))
   }
   if ("parameters" %in% parm$of) {
@@ -117,6 +126,12 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
   }
   if (!identical(parm$of, "parameters") && length(parm$of) && is.null(binomial) && !asymptotic && roc_utils_is_perfect_curve(curve)) {
     warning(roc_utils_confint_perfect)
+  }
+  # the method at fixed thresholds
+  at.fixed <- if (!is.null(binomial)) {
+    list(method = binomial)
+  } else if (asymptotic && fixed) {
+    list(method = method, scale = scale)
   }
   cis <- list()
   for (of in parm$of) {
@@ -133,12 +148,12 @@ confint.roc <- confint.smooth.roc <- confint.auc <- function(object, parm, level
         }
       },
       thresholds = ci_thresholds_curve(curve, area, thresholds, level, boot.n, boot.stratified, sides, progress, cl,
-        best.method = best.method, best.weights = best.weights, binomial = binomial
+        best.method = best.method, best.weights = best.weights, fixed = at.fixed
       ),
       coords = ci_coords_curve(
         curve, area, x, input, if (!missing(ret)) ret, !missing(ret), best.method, best.weights, best.policy,
         interpolate, level, boot.n, boot.stratified, sides, progress, cl,
-        binomial = binomial
+        fixed = at.fixed
       )
     )
   }

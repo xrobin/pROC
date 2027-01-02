@@ -137,7 +137,8 @@
       \item{\dQuote{thresholds} and \dQuote{coords}}{\dQuote{bootstrap},
         the default, or the binomial \dQuote{clopper.pearson} and
         \dQuote{wilson}, not for smoothed curves (see \sQuote{Points of
-        the curve}).}
+        the curve}). For the curves of \code{\link{clustered_roc}},
+        \dQuote{asymptotic} instead of the binomial intervals.}
     }
     Average curves have no \code{method}: their intervals are binomial
     (see \sQuote{Average curves}).
@@ -169,7 +170,7 @@
   }
   \item{scale}{the scale on which the normal interval of the AUC with
     \code{method="delong"}, \code{"unbiased"}, \code{"ml"}, \code{"hanley.mcneil"} and
-    \code{"hanley.mcneil.exp"}, and of \dQuote{se} and \dQuote{sp} with
+    \code{"hanley.mcneil.exp"}, and of the points of a curve with
     \code{method="asymptotic"}, is computed: \dQuote{auc},
     the value itself, or \dQuote{logit}, its logit. See
     \sQuote{Areas under the ROC curve}. Ignored with
@@ -368,7 +369,9 @@
   these intervals can be below \code{level}, and that of the bootstrap
   intervals is closer to it. The intervals with \code{scale="auc"} work
   poorly there, and those on the logit scale have better properties
-  (Pepe, 2003, p. 102).
+  (Pepe, 2003, p. 102). For the \dQuote{thresholds} and
+  \dQuote{coords} of clustered curves, whose variance is different, see
+  \code{\link{clustered_roc}}.
 
   The two densities are estimated on the values of the predictor, with
   the Gaussian kernel and the bandwidth (\code{\link[stats]{bw.nrd0}})

@@ -169,7 +169,17 @@ test_that("what assumes independent observations refuses clustered curves", {
       expect_error(roc.test(x, o.reader1, method = method, paired = FALSE), refused, fixed = TRUE)
       expect_error(roc.test(o.reader1, x, method = method, paired = FALSE), refused, fixed = TRUE)
     }
-    expect_error(confint(x, "se", method = "asymptotic"), refused, fixed = TRUE)
+    for (parm in c("auc", "se")) {
+      expect_error(
+        confint(x, parm, method = "asymptotic"),
+        "only available for the confidence intervals of \"thresholds\" and \"coords\" of clustered curves that are not smoothed.",
+        fixed = TRUE
+      )
+    }
+    expect_error(
+      confint(x, "thresholds", method = "delong"), "Only method = \"bootstrap\" and \"asymptotic\" are available",
+      fixed = TRUE
+    )
     for (method in c("clopper.pearson", "wilson")) {
       expect_error(confint(x, "thresholds", method = method), refused, fixed = TRUE)
     }
@@ -568,6 +578,82 @@ test_that("the test of one aupr takes the variation of the prevalence into accou
       expect_identical(test$p.value, 1)
     }
   }
+})
+
+# Intervals at a threshold
+
+test_that("the asymptotic CI at a threshold is that of Zhou et al. (2011), Eq. 4.22", {
+  # Case study 2: the polyps found out of those of 25 patients (Table 4.2, p.
+  # 112; patient 18 has two, as in its other columns), and controls
+  polyps <- c(1, 2, 2, 1, 2, 2, 1, 1, 1, 1, 2, 1, 3, 2, 1, 1, 1, 2, 2, 2, 1, 2, 2, 2, 1)
+  missed <- c(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 1)
+  found <- unlist(Map(function(n, m) rep(1:0, c(n - m, m)), polyps, missed))
+  curve <- clustered_roc(
+    rep(1:0, c(39, 10)), c(found, rep(0:1, c(8, 2))), c(rep(1:25, polyps), 31:40),
+    direction = "<", quiet = TRUE
+  )
+  ci <- confint(curve, "thresholds", thresholds = 0.5, method = "asymptotic")
+  # p. 111
+  expect_equal(unlist(ci[2, c("lower", "upper")], use.names = FALSE), c(0.718, 0.974), tolerance = 1e-3)
+  expect_equal((ci$upper[2] - 33 / 39) / qnorm(0.975), sqrt(0.00428), tolerance = 1e-3)
+  # one control per cluster: the binomial variance, with n - 1
+  expect_equal(ci$lower[1], 0.8 - qnorm(0.975) * sqrt(0.8 * 0.2 / 9))
+  expect_identical(capture.output(print(ci))[1], "95% CI (asymptotic):")
+})
+
+test_that("the asymptotic CI at thresholds is the same from every entry point", {
+  skip_on_cran()
+  sd.of <- function(hits, cluster) {
+    N <- table(cluster)
+    Se <- tapply(hits, cluster, mean)
+    sqrt(sum((N / mean(N))^2 * (Se - mean(hits))^2) / length(N) / (length(N) - 1))
+  }
+  cluster <- rep(1:38, 3)[1:113]
+  poor <- aSAH$outcome == "Poor"
+  # a numeric predictor, an ordered one, and a decreasing one in percent
+  curves <- list(
+    c.s100b, clustered_roc(aSAH$outcome, aSAH$wfns, cluster, quiet = TRUE),
+    clustered_roc(aSAH$outcome, -aSAH$s100b, cluster, percent = TRUE, quiet = TRUE)
+  )
+  hits <- list(aSAH$s100b >= 0.2, aSAH$wfns >= "3", aSAH$s100b >= 0.2)
+  for (i in 1:3) {
+    x <- list(0.2, "3", -0.2)[[i]]
+    one <- c(1, 1, 100)[i]
+    se <- mean(hits[[i]][poor])
+    sp <- mean(!hits[[i]][!poor])
+    sd <- c(sd.of(!hits[[i]][!poor], cluster[!poor]), sd.of(hits[[i]][poor], cluster[poor]))
+    ci <- confint(curves[[i]], "thresholds", thresholds = x, method = "asymptotic")
+    expect_equal(ci$lower, (c(sp, se) - qnorm(0.975) * sd) * one)
+    expect_equal(ci$upper, (c(sp, se) + qnorm(0.975) * sd) * one)
+    logit <- confint(curves[[i]], "thresholds", thresholds = x, method = "asymptotic", scale = "logit", sides = "lower")
+    expect_equal(logit$lower, plogis(qlogis(c(sp, se)) - qnorm(0.95) * sd / c(sp * (1 - sp), se * (1 - se))) * one)
+    expect_equal(logit$upper, c(one, one))
+    expect_identical(attr(logit, "scale"), "logit")
+    coords <- confint(curves[[i]], "coords", x = x, ret = c("specificity", "sensitivity", "fpr", "fnr"), method = "asymptotic")
+    expect_equal(coords$lower, c(ci$lower, one - ci$upper))
+    expect_equal(confint(auc(curves[[i]]), "thresholds", thresholds = x, method = "asymptotic")$lower, ci$lower)
+  }
+})
+
+test_that("the asymptotic CI at thresholds of degenerate clusters and thresholds", {
+  skip_on_cran()
+  ci <- confint(c.s100b, "thresholds", thresholds = c(-Inf, NA, Inf), method = "asymptotic")
+  expect_identical(ci$lower, c(0, NA, 1, 1, NA, 0))
+  expect_identical(ci$upper, ci$lower)
+  lower <- confint(c.s100b, "thresholds", thresholds = NA_real_, method = "asymptotic", sides = "lower")
+  expect_identical(lower$upper, c(NA_real_, NA_real_))
+  # a single cluster with cases
+  cluster <- ifelse(aSAH$outcome == "Poor", 1, seq_len(nrow(aSAH)))
+  ci <- confint(clustered_roc(aSAH$outcome, aSAH$s100b, cluster, quiet = TRUE), "thresholds", thresholds = 0.2, method = "asymptotic")
+  expect_identical(is.na(ci$lower), c(FALSE, TRUE))
+  expect_error(
+    confint(c.s100b, "coords", x = "best", method = "asymptotic"),
+    "method = \"asymptotic\" needs fixed thresholds", fixed = TRUE
+  )
+  expect_error(
+    confint(c.s100b, "coords", x = 0.2, ret = "ppv", method = "asymptotic"), "No confidence interval of 'ppv'",
+    fixed = TRUE
+  )
 })
 
 # Smoothed curves

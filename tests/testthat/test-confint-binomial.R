@@ -116,7 +116,7 @@ test_that("binomial CIs are only available for rates at fixed thresholds", {
   expect_error(confint(r.s100b, "coords", x = "precision-recall", method = "wilson"), fixed, fixed = TRUE)
   expect_error(
     confint(r.s100b, "coords", x = 0.205, ret = c("ppv", "sensitivity", "youden"), method = "wilson"),
-    "No binomial confidence interval of 'ppv', 'youden': method = \"wilson\" is available for the rates of the cases or of the controls (sensitivity, specificity and their complements).",
+    "No confidence interval of 'ppv', 'youden': method = \"wilson\" is available for the rates of the cases or of the controls (sensitivity, specificity and their complements).",
     fixed = TRUE
   )
 })
