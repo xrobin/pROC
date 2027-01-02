@@ -158,6 +158,11 @@ test_that("what assumes independent observations refuses clustered curves", {
   for (x in list(c.reader1, auc(c.reader1))) {
     expect_error(power.roc.test(x), refused, fixed = TRUE)
     expect_error(power.roc.test(o.reader1, x, paired = FALSE), refused, fixed = TRUE)
+    # as an expected AUC
+    area <- if (inherits(x, "clustered.auc")) x else auc(x)
+    expect_error(power.roc.test(ncases = 41, ncontrols = 72, auc = area), refused, fixed = TRUE)
+    expect_error(power.roc.test(0.6, area, ncases = 41, ncontrols = 72), refused, fixed = TRUE)
+    expect_error(power.roc.test(power = 0.9, auc1 = area, auc2 = 0.6), refused, fixed = TRUE)
     for (method in c("unbiased", "obuchowski")) {
       expect_error(var(x, method = method), refused, fixed = TRUE)
       expect_error(cov(x, c.reader2, paired = TRUE, method = method), refused, fixed = TRUE)

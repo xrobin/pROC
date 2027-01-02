@@ -541,6 +541,7 @@ power.roc.test.numeric <- function(auc1 = NULL, auc2 = NULL, ncontrols = NULL, n
 # two: TRUE for the AUCs of two curves
 power_roc_test_expected_auc <- function(auc, two) {
   roc_utils_stop_if_pr_area(auc, "power.roc.test")
+  roc_utils_stop_if_clustered(auc, "'power.roc.test'")
   if (!is.null(auc) && inherits(auc, "basic.auc")) {
     # The formulas without a curve are for the full AUC
     if (has.partial.auc(auc)) {
