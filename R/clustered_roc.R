@@ -30,24 +30,24 @@ clustered_roc.formula <- function(formula, data, ..., cluster, subset, na.action
   data.missing <- missing(data)
   roc.data <- roc_utils_extract_formula(formula, data, ...,
     data.missing = data.missing,
-    call = match.call(), cluster = TRUE
+    call = match.call(), extract.cluster = TRUE
   )
   names <- roc.data$predictor.names
   if (length(names) == 0) {
     stop("Invalid formula: at least 1 predictor is required in a formula of type response~predictor.")
   }
   matched.call <- match.call()
-  curves <- lapply(names, function(name) {
-    roc <- clustered_roc.default(roc.data$response, roc.data$predictors[[name]], roc.data$cluster, ...)
+  curves <- lapply(seq_along(names), function(i) {
+    roc <- clustered_roc.default(roc.data$response, roc.data$predictors[[i]], roc.data$cluster, ...)
     if (!roc_utils_is_curve(roc)) {
       return(roc) # NA or NaN: nothing to decorate
     }
     if (length(names) > 1) {
       # The call of a single curve
-      formula[[length(formula)]] <- str2lang(name)
+      formula[[length(formula)]] <- str2lang(roc.data$predictor.terms[i])
       matched.call$formula <- formula
     }
-    roc_utils_set_call_names(roc, matched.call, name, roc.data$response.name)
+    roc_utils_set_call_names(roc, matched.call, names[i], roc.data$response.name)
   })
   if (length(names) == 1) {
     return(curves[[1]])

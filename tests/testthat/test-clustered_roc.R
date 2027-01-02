@@ -51,6 +51,13 @@ test_that("the formula method of clustered_roc takes the cluster in the data", {
   expect_identical(curves$reader2$sensitivities, c.reader2$sensitivities)
   expect_identical(curves$reader2$cluster, c.reader2$cluster)
   expect_identical(deparse(curves$reader2$call$formula), "disease ~ reader2")
+  # names that are not syntactic, and a transformed predictor
+  spaces <- stats::setNames(mra, c("patient", "disease", "reader 1", "reader 2"))
+  curves <- clustered_roc(disease ~ `reader 1` + log(`reader 2` + 200), spaces, cluster = patient, quiet = TRUE)
+  expect_identical(curves[[1]]$sensitivities, c.reader1$sensitivities)
+  expect_identical(curves[[2]]$sensitivities, c.reader2$sensitivities)
+  expect_identical(deparse(curves[[1]]$call$formula), "disease ~ `reader 1`")
+  expect_identical(deparse(curves[[2]]$call$formula), "disease ~ log(`reader 2` + 200)")
   # subset, a cluster that is an expression, and no data
   some <- clustered_roc(disease ~ reader1, data = mra, cluster = paste0("p", patient), subset = patient > 10, quiet = TRUE)
   expect_identical(some$cluster, paste0("p", mra$patient[mra$patient > 10]))
@@ -170,6 +177,22 @@ test_that("what assumes independent observations refuses clustered curves", {
       expect_error(cov(o.reader1, x, paired = TRUE, method = method, boot.n = 2), refused, fixed = TRUE)
     }
   }
+  # also when a marker is missing in one curve only
+  less <- replace(mra$reader2, c(5, 12), NA)
+  c.less <- clustered_roc(mra$disease, less, mra$patient, quiet = TRUE)
+  for (x in list(c.less, auc(c.less), aupr(c.less))) {
+    expect_error(are.paired(o.reader1, x), refused, fixed = TRUE)
+    expect_error(are.paired(aupr(c.reader1), x), refused, fixed = TRUE)
+  }
+  expect_error(roc.test(list(o.reader1, c.less), paired.na.action = stats::na.omit), refused, fixed = TRUE)
+  expect_error(roc.test(o.reader1, c.less, method = "unbiased"), refused, fixed = TRUE)
+  expect_error(cov(list(o.reader1, c.less), method = "unbiased"), refused, fixed = TRUE)
+  expect_error(roc.test(aupr(c.reader1), aupr(c.less), paired = TRUE, paired.na.action = stats::na.omit, boot.n = 2), refused, fixed = TRUE)
+  # the formula methods of independent observations do not read a 'cluster'
+  expect_identical(
+    roc(disease ~ reader1, data = mra, quiet = TRUE, cluster = patient)$sensitivities,
+    o.reader1$sensitivities
+  )
   expect_error(smooth(c.reader1), refused, fixed = TRUE)
   expect_error(confint(aupr(c.reader1), boot.n = 2), refused, fixed = TRUE)
   expect_error(var(aupr(c.reader1), boot.n = 2), refused, fixed = TRUE)

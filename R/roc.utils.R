@@ -1205,10 +1205,10 @@ roc_utils_recall_gain_se <- function(roc, v) {
 # weights, subset, na.action etc. It handles formulas with
 # and without data. It rejects certain na.actions, and weights unless the
 # caller takes them (allow.weights = TRUE), and with the required cluster of
-# clustered_roc (cluster = TRUE).
+# clustered_roc (extract.cluster = TRUE).
 # @param call the call from the parent function
 # @param ... the ... from the parent function
-roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., allow.weights = FALSE, cluster = FALSE) {
+roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., allow.weights = FALSE, extract.cluster = FALSE) {
   if (data.missing) {
     formula.terms <- terms(formula)
   } else {
@@ -1225,7 +1225,7 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
   }
   # Keep the standard arguments and run them in model.frame
   temp <- call[c(1, indx)]
-  if (cluster) {
+  if (extract.cluster) {
     if (is.null(call$cluster)) {
       stop("'cluster' is required.")
     }
@@ -1302,6 +1302,7 @@ roc_utils_extract_formula <- function(formula, data, data.missing, call, ..., al
     response = model.response(frame),
     predictor.names = names(m)[-1],
     predictors = m[-1],
+    predictor.terms = predictors,
     weights = m.weights,
     cluster = m.cluster
   ))

@@ -115,6 +115,7 @@ are_paired_rocs <- function(rocs, reuse.auc, reuse.ci, reuse.smooth) {
 roc_utils_can_pair <- function(roc1, roc2, given.only) {
   roc1 <- roc_utils_empirical_curve(roc1)
   roc2 <- roc_utils_empirical_curve(roc2)
+  for (roc in list(roc1, roc2)) roc_utils_stop_if_clustered(roc, "Pairing")
   if (given.only && (isFALSE(roc1$response.given) || isFALSE(roc2$response.given))) {
     return(FALSE)
   }
