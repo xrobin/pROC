@@ -3,6 +3,8 @@
 \alias{smooth}
 \alias{smooth.roc}
 \alias{smooth.smooth.roc}
+\alias{smooth.clustered.roc}
+\alias{smooth.clustered.smooth.roc}
 \alias{smooth.default}
 \title{
  Smooth a ROC curve
@@ -26,7 +28,7 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
 
 \arguments{
   \item{roc, smooth.roc}{a \dQuote{roc} object from the
-	\code{\link{roc}} function, or a \dQuote{smooth.roc} object from the
+	\code{\link{roc}} function (or \code{\link{clustered_roc}}), or a \dQuote{smooth.roc} object from the
 	\code{\link[=smooth.roc]{smooth}} function.
   }
   \item{method}{\dQuote{binormal}, \dQuote{density}, \dQuote{fitdistr},
@@ -212,7 +214,9 @@ reuse.auc=TRUE, reuse.ci=FALSE, ...)
 }
 
 \value{
-  A list of class \code{c("smooth.roc", "basic.roc")} with the following fields:
+  A list of class \code{c("smooth.roc", "basic.roc")}
+  (\code{c("clustered.smooth.roc", "basic.roc")} for a
+  \code{\link{clustered_roc}} curve) with the following fields:
   \item{sensitivities}{the smoothed sensitivities defining the ROC curve.}
   \item{specificities}{the smoothed specificities defining the ROC curve.}
   \item{percent}{if the sensitivities, specificities and AUC are

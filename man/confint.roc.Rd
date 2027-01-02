@@ -5,6 +5,7 @@
 \alias{confint.smooth.roc}
 \alias{confint.auc}
 \alias{confint.clustered.roc}
+\alias{confint.clustered.smooth.roc}
 \alias{confint.clustered.auc}
 \alias{confint.aupr}
 \alias{confint.auprg}

@@ -57,7 +57,9 @@ smooth_roc_binormal <- function(roc, n) {
     specificities = pnorm(sp) * ifelse(roc$percent, 100, 1),
     binormal = list(
       a = fit$a, b = fit$b, cutpoints = fit$cutpoints, logLik = fit$logLik,
-      categories = data.frame(controls = categories$controls, cases = categories$cases)
+      categories = data.frame(controls = categories$controls, cases = categories$cases),
+      # the category and the cluster of each observation, for binormal_influence()
+      clusters = if (!is.null(roc$cluster)) c(roc_utils_cluster_ids(roc), list(category = categories$category))
     )
   ))
 }
@@ -702,7 +704,11 @@ binormal_paired_observations <- function(roc1, roc2, pairing) {
 # is not fitted: a, b and the AUCs are those of fit1 and fit2, and the
 # covariance matrices are NA.
 # warn: FALSE to fit again what a caller already fitted, and warned about.
+# Clustered curves are not fitted together: binormal_clustered_pair.
 binormal_paired_fit <- function(roc1, roc2, fit1, fit2, pairing, warn = TRUE) {
+  if (!is.null(roc1$cluster)) {
+    return(binormal_clustered_pair(roc1, roc2, fit1, fit2, warn))
+  }
   observations <- binormal_paired_observations(roc1, roc2, pairing)
   category1 <- observations$roc1$category
   category2 <- observations$roc2$category
@@ -1351,11 +1357,20 @@ proper_binormal_interval <- function(da, c) {
   c(max(range[1], -far), min(range[2], far))
 }
 
+# The variance of the proper fit assumes independent observations. The
+# bootstrap fits the curve again at each replicate: it runs only if asked for
+proper_binormal_stop_if_clustered <- function(smooth.roc) {
+  if (roc_utils_is_clustered(smooth.roc)) {
+    stop("The ML method is not supported for clustered ROC curves smoothed with method=\"proper\". Use method=\"bootstrap\" (slow) instead, or smooth them with method=\"binormal\".", call. = FALSE)
+  }
+}
+
 # Variance of the AUC of a curve that roc_utils_has_ml(), as a fraction
 var_roc_ml <- function(smooth.roc) {
   if (!is.null(smooth.roc$binormal)) {
     binormal_var_auc(smooth.roc$binormal)
   } else {
+    proper_binormal_stop_if_clustered(smooth.roc)
     proper_binormal_var_auc(smooth.roc$proper)
   }
 }
@@ -1378,6 +1393,7 @@ rates_roc_ml <- function(smooth.roc, of, at) {
   if (!is.null(smooth.roc$binormal)) {
     binormal_rates(smooth.roc$binormal, of, at)
   } else {
+    proper_binormal_stop_if_clustered(smooth.roc)
     proper_binormal_rates(smooth.roc$proper, of, at)
   }
 }
@@ -1420,12 +1436,14 @@ binormal_deviate <- function(a, b, of, at) {
 # NA where that complement is singular (binormal_singular), and unreliable
 # where it is nearly singular (tolerance_nearly_singular): with a warning
 # unless 'warn' is FALSE.
+# For clustered data, the cluster-robust matrix (binormal_influence), which is
+# this one if the observations are independent.
 binormal_vcov <- function(fit, warn = TRUE) {
   d <- binormal_derivatives(c(fit$a, fit$b, fit$cutpoints), fit$categories$controls, fit$categories$cases)
   info <- binormal_schur(d)$complement
   vcov <- matrix(NA_real_, 2, 2, dimnames = list(c("a", "b"), c("a", "b")))
   if (!binormal_singular(info)) {
-    vcov[] <- solve(info)
+    vcov[] <- if (is.null(fit$clusters)) solve(info) else crossprod(binormal_influence(fit))
     if (warn && binormal_singular(info, tolerance_nearly_singular)) {
       warning("The ML variance of the binormal fit is unreliable: the log-likelihood is nearly flat in one direction.", call. = FALSE)
     }
@@ -1433,6 +1451,66 @@ binormal_vcov <- function(fit, warn = TRUE) {
     warning("The ML variance of the binormal fit is undefined: the log-likelihood is flat in one direction.", call. = FALSE)
   }
   vcov
+}
+
+# The factor of the variance-covariance matrix of a and b of clustered data, a
+# row per cluster: crossprod() gives the "robust estimator" of Toledano AY,
+# Gatsonis C (1996) Stat Med 15:1807-1826, Eq. 4 (p. 1812), for independent
+# clusters i: I_B (sum_i u_i u_i') I_B, where I_B is the inverse of the
+# expected information and u_i the sum of the scores of the observations of
+# the cluster. Each row is the (a, b) part of I_B u_i, for which the scores of
+# the cut-points are eliminated as in binormal_vcov: with S the Schur
+# complement and H the border solved (binormal_schur), S^-1 (u_ab - H' u_z).
+# NA if fewer than two clusters have controls or cases, as delong_clustered_cov.
+binormal_influence <- function(fit) {
+  clusters <- fit$clusters
+  if (length(unique(clusters$controls)) < 2 || length(unique(clusters$cases)) < 2) {
+    return(matrix(NA_real_, clusters$n, 2))
+  }
+  z <- fit$cutpoints
+  I <- length(z) + 1
+  schur <- binormal_schur(binormal_derivatives(c(fit$a, fit$b, z), fit$categories$controls, fit$categories$cases))
+  # The scores of an observation in each category (binormal_derivatives), with
+  # the values at the cut-points below (lo) and above (hi), 0 beyond the ends
+  p <- binormal_probs(fit$a, fit$b, z)
+  phi <- c(0, dnorm(z), 0)
+  f <- c(0, dnorm(fit$b * z - fit$a), 0)
+  zz <- c(0, z, 0)
+  border <- rbind(0, schur$border, 0)
+  lo <- 1:I
+  hi <- 2:(I + 1)
+  controls <- -(border[hi, ] * phi[hi] - border[lo, ] * phi[lo]) / p$controls
+  cases <- (cbind(f[lo] - f[hi], f[hi] * zz[hi] - f[lo] * zz[lo]) -
+    fit$b * (border[hi, ] * f[hi] - border[lo, ] * f[lo])) / p$cases
+  scores <- rbind(controls[clusters$category$controls, , drop = FALSE], cases[clusters$category$cases, , drop = FALSE])
+  sums <- rowsum(scores, c(clusters$controls, clusters$cases), reorder = TRUE)
+  unname(sums) %*% solve(schur$complement)
+}
+
+# binormal_paired_fit() for clustered curves: no bivariate fit, but the robust
+# covariance matrix of Toledano and Gatsonis (1996) of the separate fits of
+# the two curves, whose clusters are the same independent units: a cluster
+# adds the product of its rows of binormal_influence(). Observations missing
+# from a curve only lack in its rows.
+binormal_clustered_pair <- function(roc1, roc2, fit1, fit2, warn) {
+  fits <- list(fit1, fit2)
+  clusters <- lapply(roc_utils_comparable_clusters(list(roc1, roc2)), unique)
+  all.clusters <- unique(unlist(clusters))
+  influence <- lapply(1:2, function(i) {
+    rows <- matrix(0, length(all.clusters), 2)
+    # NA where binormal_vcov is, with its warning
+    rows[match(clusters[[i]], all.clusters), ] <- if (anyNA(binormal_vcov(fits[[i]], warn))) NA_real_ else binormal_influence(fits[[i]])
+    rows
+  })
+  a <- c(fit1$a, fit2$a)
+  b <- c(fit1$b, fit2$b)
+  # the delta method, as binormal_var_auc
+  gradient <- rbind(f.full(a, b), g.full(a, b))
+  influence.auc <- vapply(1:2, function(i) as.vector(influence[[i]] %*% gradient[, i]), numeric(length(all.clusters)))
+  list(
+    a = a, b = b, auc = pnorm(a / sqrt(1 + b^2)), vcov = crossprod(influence.auc),
+    vcov.parameters = crossprod(do.call(cbind, influence))
+  )
 }
 
 # Whether the information of a and b (the inverse of their
@@ -1460,6 +1538,7 @@ ml_parameters <- function(smooth.roc) {
     # b > 0 (binormal_loglik)
     list(estimate = c(a = fit$a, b = fit$b), low = c(-Inf, 0), high = c(Inf, Inf), vcov = binormal_vcov(fit))
   } else if (!is.null(smooth.roc$proper)) {
+    proper_binormal_stop_if_clustered(smooth.roc)
     fit <- smooth.roc$proper
     # da >= 0 and |c| < 1 (proper_binormal_range)
     list(estimate = c(da = fit$da, c = fit$c), low = c(0, -1), high = c(Inf, 1), vcov = proper_binormal_vcov(fit))
@@ -1482,6 +1561,9 @@ coef.smooth.roc <- function(object, ...) {
 vcov.smooth.roc <- function(object, ...) {
   ml_parameters(object)$vcov
 }
+
+coef.clustered.smooth.roc <- coef.smooth.roc
+vcov.clustered.smooth.roc <- vcov.smooth.roc
 
 ci_parameters_method <- function(method, call = sys.call(-1)) {
   if (!is.null(method) && !isTRUE(pmatch(method, "ml") == 1)) {

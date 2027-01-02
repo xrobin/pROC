@@ -51,9 +51,9 @@ roc_utils_unpercent.roc <- function(x) {
   return(x)
 }
 
-# A multiclass curve, rebuilt from its observations as a curve
 roc_utils_unpercent.clustered.roc <- roc_utils_unpercent.roc
 
+# A multiclass curve, rebuilt from its observations as a curve
 roc_utils_unpercent.multiclass.roc <- function(x) {
   if (x$percent) {
     spec <- x$auc
@@ -88,6 +88,8 @@ roc_utils_unpercent.smooth.roc <- function(x) {
   }
   return(x)
 }
+
+roc_utils_unpercent.clustered.smooth.roc <- roc_utils_unpercent.smooth.roc
 
 # The fields that empirical and smoothed curves convert alike
 roc_utils_unpercent_fields <- function(x) {

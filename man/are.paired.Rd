@@ -7,6 +7,7 @@
 \alias{are.paired.auprg}
 \alias{are.paired.roc}
 \alias{are.paired.clustered.roc}
+\alias{are.paired.clustered.smooth.roc}
 \alias{are.paired.clustered.auc}
 
 \title{

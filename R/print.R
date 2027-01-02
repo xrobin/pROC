@@ -167,6 +167,7 @@ print.roc <- function(x, digits = max(3, getOption("digits") - 3), call = TRUE, 
 }
 
 print.clustered.roc <- print.roc
+print.clustered.smooth.roc <- print.smooth.roc
 
 print.basic.auc <- function(x, digits = max(3, getOption("digits") - 3), ...) {
   if (identical(attr(x, "partial.auc"), FALSE)) {

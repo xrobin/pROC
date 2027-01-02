@@ -235,4 +235,5 @@ cov.roc <- function(roc1, roc2,
 }
 
 cov.clustered.roc <- cov.roc
+cov.clustered.smooth.roc <- cov.smooth.roc
 cov.clustered.auc <- cov.auc

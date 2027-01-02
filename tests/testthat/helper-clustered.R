@@ -21,3 +21,9 @@ mra <- local({
 c.reader1 <- clustered_roc(mra$disease, mra$reader1, mra$patient, quiet = TRUE)
 c.reader2 <- clustered_roc(mra$disease, mra$reader2, mra$patient, quiet = TRUE)
 c.reader1.percent <- clustered_roc(mra$disease, mra$reader1, mra$patient, percent = TRUE, quiet = TRUE)
+
+# aSAH as if each patient had three observations, and smoothed
+c.s100b <- clustered_roc(aSAH$outcome, aSAH$s100b, rep(1:38, 3)[1:113], quiet = TRUE)
+c.ndka <- clustered_roc(aSAH$outcome, aSAH$ndka, rep(1:38, 3)[1:113], quiet = TRUE)
+c.s100b.smooth <- smooth(c.s100b)
+c.ndka.smooth <- smooth(c.ndka)

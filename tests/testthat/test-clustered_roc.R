@@ -178,7 +178,6 @@ test_that("what assumes independent observations refuses clustered curves", {
     expect_error(roc.test(list(x, c.reader2), paired = TRUE, method = "unbiased"), refused, fixed = TRUE)
     expect_error(delong_placements(list(x)), "must be an object of class 'roc' or 'auc'", fixed = TRUE)
   }
-  expect_error(smooth(c.reader1), refused, fixed = TRUE)
   # the formula methods of independent observations do not read a 'cluster'
   expect_identical(
     roc(disease ~ reader1, data = mra, quiet = TRUE, cluster = patient)$sensitivities,
@@ -550,4 +549,182 @@ test_that("the test of one aupr takes the variation of the prevalence into accou
   expect_identical(test$p.value, 1)
   # but it varies
   expect_lt(test$conf.int[1], test$conf.int[2])
+})
+
+# Smoothed curves
+
+# The rows of I^-1 u_i, for the cluster-robust covariance matrix of Toledano
+# and Gatsonis (1996), Eq. 4, p. 1812: for all the parameters (a, b and the
+# cut-points), with numerical derivatives of the probabilities of the
+# categories
+toledano_gatsonis_1996 <- function(curve) {
+  roc <- attr(curve, "roc")
+  fit <- curve$binormal
+  theta <- c(fit$a, fit$b, fit$cutpoints)
+  I <- nrow(fit$categories)
+  probabilities <- function(theta) {
+    z <- c(-Inf, theta[-(1:2)], Inf)
+    c(diff(pnorm(z)), diff(pnorm(theta[2] * z - theta[1])))
+  }
+  p <- probabilities(theta)
+  dp <- vapply(seq_along(theta), function(j) {
+    h <- replace(numeric(length(theta)), j, 1e-6)
+    (probabilities(theta + h) - probabilities(theta - h)) / 2e-6
+  }, p)
+  n <- rep(c(length(roc$controls), length(roc$cases)), each = I)
+  information <- crossprod(dp, dp * n / p)
+  # the category of each observation, from the sizes of the categories
+  category <- integer(length(roc$predictor))
+  category[order(roc$predictor)] <- rep(seq_len(I), rowSums(fit$categories))
+  scores <- (dp / p)[category + I * (roc$response == roc$levels[2]), ]
+  rowsum(scores, roc$cluster) %*% solve(information)
+}
+
+test_that("the ML variance of clustered binormal curves is that of Toledano and Gatsonis (1996)", {
+  rows <- cbind(toledano_gatsonis_1996(c.s100b.smooth)[, 1:2], toledano_gatsonis_1996(c.ndka.smooth)[, 1:2])
+  expected <- crossprod(rows)
+  expect_equal(unname(vcov(c.s100b.smooth)), expected[1:2, 1:2], tolerance = 1e-5)
+  a <- c(c.s100b.smooth$binormal$a, c.ndka.smooth$binormal$a)
+  b <- c(c.s100b.smooth$binormal$b, c.ndka.smooth$binormal$b)
+  # derivatives of pnorm(a / sqrt(1 + b^2))
+  d <- dnorm(a / sqrt(1 + b^2)) * cbind(1 / sqrt(1 + b^2), -a * b / (1 + b^2)^1.5)
+  gradient <- cbind(c(d[1, ], 0, 0), c(0, 0, d[2, ]))
+  S <- crossprod(gradient, expected %*% gradient)
+  expect_equal(var(c.s100b.smooth), S[1, 1], tolerance = 1e-5)
+  expect_equal(cov(c.s100b.smooth, c.ndka.smooth, paired = TRUE), S[1, 2], tolerance = 1e-5)
+  test <- roc.test(c.s100b.smooth, c.ndka.smooth, paired = TRUE)
+  expect_equal(unname(test$statistic), -diff(pnorm(a / sqrt(1 + b^2))) / sqrt(S[1, 1] + S[2, 2] - 2 * S[1, 2]), tolerance = 1e-5)
+  expect_identical(test$method, "Wald test for two correlated binormal ROC curves with clustered data")
+})
+
+test_that("smooth keeps the clusters and the curve", {
+  skip_on_cran()
+  for (method in c("binormal", "density")) {
+    clustered <- smooth(c.s100b, method = method)
+    smoothed <- smooth(r.s100b, method = method)
+    expect_s3_class(clustered, c("clustered.smooth.roc", "basic.roc"), exact = TRUE)
+    expect_s3_class(clustered$auc, c("clustered.auc", "basic.auc", "numeric"), exact = TRUE)
+    expect_identical(clustered$sensitivities, smoothed$sensitivities)
+    expect_identical(clustered$specificities, smoothed$specificities)
+    expect_identical(as.numeric(clustered$auc), as.numeric(smoothed$auc))
+    expect_identical(attr(clustered, "roc")$cluster, c.s100b$cluster)
+  }
+  expect_identical(coef(c.s100b.smooth), coef(smooth(r.s100b)))
+  # a partial AUC, and smoothed again
+  partial <- smooth(c.s100b, partial.auc = c(1, 0.8))
+  again <- smooth(clustered)
+  expect_identical(coef(again), coef(c.s100b.smooth))
+  expect_s3_class(again, "clustered.smooth.roc")
+  expect_output(print(again), "Clusters: 38", fixed = TRUE)
+  expect_output(print(again), "Smoothing: binormal", fixed = TRUE)
+  # curves without clusters are as before
+  expect_s3_class(smooth(r.s100b), c("smooth.roc", "basic.roc"), exact = TRUE)
+  expect_null(smooth(r.s100b)$binormal$clusters)
+})
+
+test_that("the ML variance of clustered binormal curves reaches confint, cov and roc.test", {
+  skip_on_cran()
+  s1 <- c.s100b.smooth
+  s2 <- c.ndka.smooth
+  sd <- sqrt(var(s1))
+  auc1 <- as.numeric(s1$auc)
+  ci <- confint(s1)
+  expect_equal(ci$lower[1], auc1 - qnorm(0.975) * sd)
+  expect_equal(ci$upper[2:3], unname(coef(s1) + qnorm(0.975) * sqrt(diag(vcov(s1)))))
+  z <- -qnorm(0.8)
+  se <- confint(s1, "se", specificities = 0.8)
+  expect_equal(se$lower, pnorm(sum(coef(s1) * c(1, z)) - qnorm(0.975) * sqrt(sum(c(1, z) * vcov(s1) %*% c(1, z)))))
+  percent <- smooth(clustered_roc(aSAH$outcome, aSAH$s100b, rep(1:38, 3)[1:113], percent = TRUE, quiet = TRUE))
+  expect_equal(var(percent), var(s1) * 1e4)
+  expect_equal(unname(roc.test(s1)$statistic), (auc1 - 0.5) / sd)
+  # two curves: the same from every entry point
+  test <- roc.test(s1, s2, paired = TRUE)
+  expect_equal(test$p.value, roc.test(list(s1, s2), paired = TRUE)$p.value)
+  expect_equal(test$p.value, roc.test(s1$auc, s2$auc, paired = TRUE)$p.value)
+  expect_equal(test$p.value, roc.test(percent, s2, paired = TRUE)$p.value)
+  expect_equal(cov(list(s1, s2), paired = TRUE), matrix(c(var(s1), rep(cov(s1, s2, paired = TRUE), 2), var(s2)), 2), ignore_attr = TRUE)
+  expect_equal(cov(s1, s1, paired = TRUE), var(s1))
+  unpaired <- roc.test(s1, s2, paired = FALSE)
+  expect_equal(unname(unpaired$statistic), (auc1 - as.numeric(s2$auc)) / sqrt(var(s1) + var(s2)))
+  # at a specificity
+  at <- roc.test(s1, s2, specificity = 0.8, paired = TRUE)
+  expect_equal(at$p.value, 2 * pnorm(-abs(unname(at$statistic))))
+  expect_identical(at$method, "Wald specificity test for two correlated binormal ROC curves with clustered data")
+})
+
+test_that("paired binormal curves can lack observations", {
+  skip_on_cran()
+  cluster <- rep(1:38, 3)[1:113]
+  lacking <- smooth(clustered_roc(aSAH$outcome, replace(aSAH$ndka, c(1, 2, 50), NA), cluster, quiet = TRUE))
+  # every observation: the variances are those of each curve
+  test <- roc.test(c.s100b.smooth, lacking, paired = TRUE, paired.na.action = na.pass)
+  covariance <- cov(c.s100b.smooth, lacking, paired = TRUE, paired.na.action = na.pass)
+  expect_equal(
+    unname(test$statistic),
+    -diff(unname(test$estimate)) / sqrt(var(c.s100b.smooth) + var(lacking) - 2 * covariance)
+  )
+  # complete observations by default
+  expect_message(default <- roc.test(c.s100b.smooth, lacking, paired = TRUE), "na.omit (110 of 113", fixed = TRUE)
+  kept <- -c(1, 2, 50)
+  complete <- lapply(aSAH[kept, c("s100b", "ndka")], function(x) smooth(clustered_roc(aSAH$outcome[kept], x, cluster[kept], quiet = TRUE)))
+  expect_equal(default$p.value, roc.test(complete$s100b, complete$ndka, paired = TRUE)$p.value)
+})
+
+test_that("the ML variance needs two clusters with cases and with controls", {
+  skip_on_cran()
+  # every case in the first cluster
+  cluster <- ifelse(aSAH$outcome == "Poor", 1, seq_len(nrow(aSAH)))
+  curve <- smooth(clustered_roc(aSAH$outcome, aSAH$s100b, cluster, quiet = TRUE))
+  expect_identical(var(curve), NA_real_)
+  expect_true(all(is.na(vcov(curve))))
+  expect_identical(cov(curve, curve, paired = TRUE), NA_real_)
+})
+
+test_that("the clusters of smoothed curves are resampled", {
+  skip_on_cran()
+  boot.n <- 10
+  for (method in c("binormal", "density")) {
+    s1 <- smooth(c.s100b, method = method)
+    s2 <- smooth(c.ndka, method = method)
+    expect_gt(var(s1, method = "bootstrap", boot.n = boot.n), 0)
+    ci <- confint(s1, "auc", method = "bootstrap", boot.n = boot.n)
+    expect_lt(ci$lower, ci$upper)
+    ci <- confint(s1, "se", specificities = 0.8, method = "bootstrap", boot.n = boot.n)
+    expect_lt(ci$lower, ci$upper)
+    test <- roc.test(s1, s2, paired = TRUE, method = "bootstrap", boot.n = boot.n)
+    expect_identical(test$method, "Bootstrap test for two correlated ROC curves with clustered data")
+  }
+  # the same resamples as the empirical curve, smoothed
+  set.seed(42)
+  smoothed <- var(c.s100b.smooth, method = "bootstrap", boot.n = boot.n)
+  set.seed(42)
+  curve <- pROC:::roc_utils_with_resampling_clusters(c.s100b)
+  aucs <- replicate(boot.n, {
+    resampled <- pROC:::bootstrap.resampled.curve(curve, TRUE)
+    as.numeric(auc(smooth(roc(resampled$response, resampled$predictor, levels = c.s100b$levels, direction = c.s100b$direction))))
+  })
+  expect_equal(smoothed, var(aucs))
+})
+
+test_that("what assumes independent observations refuses smoothed clustered curves", {
+  skip_on_cran()
+  refused <- "is not supported for clustered ROC curves"
+  s1 <- c.s100b.smooth
+  s2 <- c.ndka.smooth
+  expect_error(power.roc.test(s1), refused, fixed = TRUE)
+  expect_error(power.roc.test(smooth(r.s100b), s2, paired = FALSE), refused, fixed = TRUE)
+  expect_error(roc.test(s1, method = "metz.kronman"), refused, fixed = TRUE)
+  expect_error(roc.test(s1, s2, method = "metz.kronman", paired = TRUE), refused, fixed = TRUE)
+  expect_error(roc.test(list(s1, s2), method = "metz.kronman", paired = TRUE), refused, fixed = TRUE)
+  expect_error(roc.test(s1, smooth(r.ndka)), "Only one of the ROC curves is clustered", fixed = TRUE)
+  skip_if_not_installed("mvtnorm")
+  # few categories: a fast fit
+  proper <- smooth(clustered_roc(aSAH$outcome, aSAH$wfns, rep(1:38, 3)[1:113], quiet = TRUE), method = "proper")
+  refused <- "The ML method is not supported for clustered ROC curves smoothed with method=\"proper\"."
+  expect_error(var(proper), refused, fixed = TRUE)
+  expect_error(vcov(proper), refused, fixed = TRUE)
+  expect_error(confint(proper), refused, fixed = TRUE)
+  expect_error(confint(proper, "se", specificities = 0.8), refused, fixed = TRUE)
+  expect_error(roc.test(proper, proper, paired = FALSE), refused, fixed = TRUE)
+  expect_error(roc.test(proper, proper, paired = TRUE), "No method is selected automatically", fixed = TRUE)
 })

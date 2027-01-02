@@ -137,6 +137,7 @@ var.roc <- function(roc,
 }
 
 var.clustered.roc <- var.roc
+var.clustered.smooth.roc <- var.smooth.roc
 var.clustered.auc <- var.auc
 
 var_roc_bootstrap <- function(roc, boot.n, boot.stratified, progress = FALSE, cl = NULL, ...) {

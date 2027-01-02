@@ -95,6 +95,27 @@ clustered_roc(...)
   The methods that assume independent observations are not available.
 }
 
+\section{Smoothed curves}{
+  \code{\link[=smooth.roc]{smooth}} gives the same smoothed curve as for a
+  curve of \code{\link{roc}}. Its variance, confidence intervals and tests
+  take the clusters into account.
+
+  With \code{method="binormal"} (the default), they are computed by default
+  with \code{method="ml"}: the variance-covariance matrix of the parameters
+  \eqn{a} and \eqn{b} is the robust one of Toledano and Gatsonis (1996,
+  Equation 4, p. 1812), \eqn{I^{-1} (\sum_i u_i u_i^T) I^{-1}}{I^-1 (sum_i
+  u_i u_i') I^-1}, with \eqn{I} the expected information and
+  \eqn{u_i}{u_i} the sum of the scores of the observations of cluster
+  \eqn{i}. For two paired curves, which are fitted separately, \eqn{u_i}{u_i}
+  holds the scores of both. It is \code{NA} if fewer than two clusters have
+  cases, or controls, and relies on a large number of clusters.
+
+  The bootstrap draws clusters and smooths the curve of each replicate again
+  (Zhou \emph{et al.}, 2011, p. 188). It is the only method for the other
+  smoothings. With \code{method="proper"} it is slow, and only runs with
+  \code{method="bootstrap"}.
+}
+
 \section{Comparison of clustered curves}{
   Two curves are paired if they have the same observations of the same
   clusters (see \code{\link{are.paired}}). If the predictor of one of them
@@ -123,6 +144,8 @@ clustered_roc(...)
 
   The AUC in \code{auc} is a numeric of class
   \code{c("clustered.auc", "basic.auc", "numeric")}.
+  \code{\link[=smooth.roc]{smooth}} returns a curve of class
+  \code{c("clustered.smooth.roc", "basic.roc")}.
 
   The curve is not of class \code{"roc"}: a function written for
   independent observations does not take it by mistake.
@@ -141,12 +164,21 @@ clustered_roc(...)
   Carolyn M. Rutter (2000) ``Bootstrap estimation of diagnostic accuracy
   with patient-clustered data''. \emph{Academic Radiology} \bold{7},
   413--419. DOI: \doi{10.1016/S1076-6332(00)80381-5}.
+
+  Alicia Y. Toledano and Constantine Gatsonis (1996) ``Ordinal regression
+  methodology for ROC curves derived from correlated data''.
+  \emph{Statistics in Medicine} \bold{15}, 1807--1826. DOI:
+  \doi{10.1002/(SICI)1097-0258(19960830)15:16<1807::AID-SIM333>3.0.CO;2-U}.
+
+  Xiao-Hua Zhou, Nancy A. Obuchowski and Donna K. McClish (2011)
+  \emph{Statistical Methods in Diagnostic Medicine}, 2nd edition. Wiley.
+  DOI: \doi{10.1002/9780470906514}.
 }
 
 \seealso{
   \code{\link{roc}}, \code{\link{auc}}, \code{\link{coords}},
   \code{\link[=plot.roc]{plot}}, \code{\link[=confint.roc]{confint}},
-  \code{\link{roc.test}}
+  \code{\link{roc.test}}, \code{\link[=smooth.roc]{smooth}}
 }
 
 \examples{
@@ -174,6 +206,9 @@ confint(roc(malignant ~ marker, data = lesions))
 # Two markers of the same lesions
 curves <- clustered_roc(malignant ~ marker + score, data = lesions, cluster = patient)
 roc.test(curves$marker, curves$score)
+
+# Binormal smoothing
+confint(smooth(curve))
 }
 
 \keyword{univar}

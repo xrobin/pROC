@@ -109,7 +109,7 @@ roc_utils_cluster_ids <- function(roc) {
 # Whether 'x' (any object) is a clustered curve, smoothed or not, or an area
 # of one
 roc_utils_is_clustered <- function(x) {
-  inherits(x, c("clustered.roc", "clustered.auc")) ||
+  inherits(x, c("clustered.roc", "clustered.smooth.roc", "clustered.auc")) ||
     (inherits(x, c("aupr", "auprg")) && roc_utils_is_clustered(attr(x, "roc")))
 }
 
@@ -187,7 +187,7 @@ roc_utils_draw_clusters <- function(clusters, stratified) {
 
 # What assumes independent observations
 roc_utils_stop_if_clustered <- function(roc, what) {
-  if (!is.null(roc$cluster)) {
+  if (roc_utils_is_clustered(roc)) {
     stop(sprintf("%s is not supported for clustered ROC curves.", what), call. = FALSE)
   }
 }
@@ -199,5 +199,4 @@ not_available_for_clusters <- function(what) {
   }
 }
 
-smooth.clustered.roc <- not_available_for_clusters("smooth")
-power.roc.test.clustered.roc <- power.roc.test.clustered.auc <- not_available_for_clusters("power.roc.test")
+power.roc.test.clustered.roc <- power.roc.test.clustered.smooth.roc <- power.roc.test.clustered.auc <- not_available_for_clusters("power.roc.test")

@@ -7,6 +7,7 @@
 \alias{var.auprg}
 \alias{var.smooth.roc}
 \alias{var.clustered.roc}
+\alias{var.clustered.smooth.roc}
 \alias{var.clustered.auc}
 \alias{var.default}
 \title{

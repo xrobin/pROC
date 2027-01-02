@@ -33,6 +33,8 @@ are.paired.smooth.roc <- function(roc1, roc2, ...) {
   return(are.paired.roc(roc1, roc2, ...))
 }
 
+are.paired.clustered.smooth.roc <- are.paired.smooth.roc
+
 are.paired.roc <- function(roc1, roc2,
                            return.paired.rocs = FALSE,
                            reuse.auc = TRUE, reuse.ci = FALSE, reuse.smooth = TRUE,

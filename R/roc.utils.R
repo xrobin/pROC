@@ -147,7 +147,7 @@ roc_utils_has_counts <- function(roc) {
 # The kind of curve or area of 'x', for the code shared by several classes
 # (curve, smoothed curve or both: roc_utils_is_curve)
 roc_utils_is_empirical <- function(x) inherits(x, c("roc", "clustered.roc"))
-roc_utils_is_smoothed <- function(x) inherits(x, "smooth.roc")
+roc_utils_is_smoothed <- function(x) inherits(x, c("smooth.roc", "clustered.smooth.roc"))
 roc_utils_is_auc <- function(x) inherits(x, c("auc", "clustered.auc"))
 roc_utils_is_area <- function(x) roc_utils_is_auc(x) || inherits(x, c("aupr", "auprg"))
 

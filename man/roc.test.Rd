@@ -9,6 +9,7 @@
 \alias{roc.test.auprg}
 \alias{roc.test.smooth.roc}
 \alias{roc.test.clustered.roc}
+\alias{roc.test.clustered.smooth.roc}
 \alias{roc.test.clustered.auc}
 \alias{roc.test.list}
 

@@ -15,6 +15,7 @@
 \alias{print.confint.roc}
 \alias{print.auc}
 \alias{print.clustered.roc}
+\alias{print.clustered.smooth.roc}
 \alias{print.basic.auc}
 \alias{print.aupr}
 \alias{print.auprg}
@@ -41,6 +42,8 @@ call=TRUE, ...)
 \S3method{print}{density.roc}(x, digits=max(3, getOption("digits") - 3),
 call=TRUE, ...)
 \S3method{print}{clustered.roc}(x, digits=max(3, getOption("digits") - 3),
+call=TRUE, ...)
+\S3method{print}{clustered.smooth.roc}(x, digits=max(3, getOption("digits") - 3),
 call=TRUE, ...)
 \S3method{print}{basic.auc}(x, digits=max(3, getOption("digits") - 3), ...)
 \S3method{print}{multiclass.auc}(x, digits=max(3, getOption("digits") - 3), ...)

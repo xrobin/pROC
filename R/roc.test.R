@@ -204,6 +204,7 @@ roc.test.smooth.roc <- function(roc1, roc2, ...) {
 }
 
 roc.test.clustered.auc <- roc.test.auc
+roc.test.clustered.smooth.roc <- roc.test.smooth.roc
 
 # Test of contrasts of the (partial) AUCs of k ROC curves: DeLong et al.
 # (1988) p. 841, with the DeLong, bootstrap or ML covariance matrix; or of
@@ -1153,6 +1154,7 @@ roc_test_one_curve <- function(roc1, method, alternative, mu, boot.n, boot.strat
 # paired fit (binormal_paired_fit). 'partial': whether a partial AUC was
 # requested.
 roc_test_stop_if_no_metz_kronman <- function(curves, paired, partial, alternative, mu) {
+  for (curve in curves) roc_utils_stop_if_clustered(curve, "Metz and Kronman's test")
   roc_test_stop_if_mu(mu, "Metz and Kronman's test")
   if (any(vapply(lapply(curves, `[[`, "binormal"), is.null, logical(1)))) {
     stop("Metz and Kronman's test is only supported for curves smoothed with method=\"binormal\".", call. = FALSE)

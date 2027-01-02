@@ -8,6 +8,7 @@
 \alias{cov.smooth.roc}
 \alias{cov.roc}
 \alias{cov.clustered.roc}
+\alias{cov.clustered.smooth.roc}
 \alias{cov.clustered.auc}
 \alias{cov.list}
 

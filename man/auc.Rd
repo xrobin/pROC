@@ -6,6 +6,7 @@
 \alias{auc.roc}
 \alias{auc.basic.roc}
 \alias{auc.clustered.roc}
+\alias{auc.clustered.smooth.roc}
 \alias{auc.smooth.roc}
 \alias{auc.multiclass.roc}
 

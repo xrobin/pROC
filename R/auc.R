@@ -71,6 +71,10 @@ auc.smooth.roc <- function(smooth.roc, ...) {
   auc.roc(smooth.roc, ...)
 }
 
+auc.clustered.smooth.roc <- function(smooth.roc, ...) {
+  auc.clustered.roc(smooth.roc, ...)
+}
+
 auc.multiclass.roc <- function(multiclass.roc, ..., average = c("macro", "weighted", "micro")) {
   average <- match.arg(average)
   curves <- multiclass_curves(multiclass.roc, average)

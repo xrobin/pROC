@@ -4,6 +4,8 @@
 \alias{vcov}
 \alias{coef.smooth.roc}
 \alias{vcov.smooth.roc}
+\alias{coef.clustered.smooth.roc}
+\alias{vcov.clustered.smooth.roc}
 
 \title{
   Parameters of a binormal or proper smoothed ROC curve
@@ -55,6 +57,9 @@
   and Metz, 2007, p. 828) and \code{vcov} warns. Pesce and Metz
   (2007, p. 821) found the estimated variances of the parameters less
   reliable than that of the AUC.
+
+  The curves of \code{\link{clustered_roc}} have a cluster-robust
+  variance-covariance matrix, for binormal smoothing only.
 
   The category boundaries are not included.
   \code{confint(smooth.roc, "parameters")} gives the confidence intervals

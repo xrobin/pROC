@@ -66,7 +66,7 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
     ))
   }
 
-  class(sesp) <- c("smooth.roc", "basic.roc")
+  class(sesp) <- c(if (roc_utils_is_clustered(roc)) "clustered.smooth.roc" else "smooth.roc", "basic.roc")
   sesp <- sort_smooth_roc(sesp)
   # anchor SE/SP at 0/100
   sesp$specificities <- c(0, as.vector(sesp$specificities), ifelse(roc$percent, 100, 1))
@@ -105,8 +105,7 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
   if (!is.null(roc$auc) && reuse.auc) {
     args <- attributes(roc$auc)
     args$roc <- NULL
-    args$smooth.roc <- sesp
-    sesp$auc <- do.call("auc.smooth.roc", args)
+    sesp$auc <- do.call("auc", c(list(smooth.roc = sesp), args))
   }
   if (!is.null(roc$ci) && reuse.ci) {
     # The CI is computed again with the same arguments: a smoothed curve has
@@ -131,6 +130,9 @@ smooth.roc <- function(roc, method = c("binormal", "density", "fitdistr", "logco
 
   return(sesp)
 }
+
+smooth.clustered.roc <- smooth.roc
+smooth.clustered.smooth.roc <- smooth.smooth.roc
 
 smooth_roc_density <- function(roc, n, density.controls, density.cases, bw,
                                # catch args for density
