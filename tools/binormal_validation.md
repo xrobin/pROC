@@ -32,6 +32,9 @@ rmarkdown::render("tools/binormal_validation.Rmd", params = list(cores = 1))
 
 It takes a few minutes on 4 cores.
 
+The simulated datasets depend on the number of cores, printed below: each
+worker has its own random stream.
+
 Sources:
 
 - **D&A**: Dorfman DD, Alf E (1969) Maximum-likelihood estimation of
@@ -65,9 +68,11 @@ B <- params$B
 cores <- params$cores
 RNGkind("L'Ecuyer-CMRG")
 set.seed(20261106)
-c(pROC = as.character(packageVersion("pROC")), R = R.version.string)
+c(pROC = as.character(packageVersion("pROC")), R = R.version.string, cores = cores)
 #>                           pROC                              R 
-#>                    "1.19.9999" "R version 4.3.3 (2024-02-29)"
+#>                    "1.19.9999" "R version 4.3.3 (2024-02-29)" 
+#>                          cores 
+#>                            "4"
 ```
 
 ## Design

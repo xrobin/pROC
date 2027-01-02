@@ -29,6 +29,9 @@ rmarkdown::render("tools/proper_binormal_validation.Rmd", params = list(B = 200,
 With `B = 2000` datasets per simulated population it takes about 2.5
 hours on 4 cores.
 
+The simulated datasets depend on the number of cores, printed below: each
+worker has its own random stream.
+
 Sources:
 
 - **M&P**: Metz CE, Pan X (1999) “Proper” binormal ROC curves: theory
@@ -69,11 +72,11 @@ ls.auc <- function(r) {
   co <- coefficients(lm(sp ~ se, df))
   unname(pnorm(co[1] / sqrt(1 + co[2]^2)))
 }
-c(pROC = as.character(packageVersion("pROC")), mvtnorm = as.character(packageVersion("mvtnorm")), R = R.version.string)
+c(pROC = as.character(packageVersion("pROC")), mvtnorm = as.character(packageVersion("mvtnorm")), R = R.version.string, cores = cores)
 #>                           pROC                        mvtnorm 
 #>                    "1.19.9999"                        "1.5.0" 
-#>                              R 
-#> "R version 4.3.3 (2024-02-29)"
+#>                              R                          cores 
+#> "R version 4.3.3 (2024-02-29)"                            "4"
 ```
 
 ## AUC (M&P Eq. 36)
