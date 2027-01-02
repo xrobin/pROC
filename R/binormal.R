@@ -44,9 +44,13 @@ smooth_roc_binormal <- function(roc, n) {
   df <- df[is.finite(df$sp) & is.finite(df$se), ]
   # The points inside the unit square can have no least-squares line while
   # those on its borders make the data non-degenerate: the fit then starts
-  # from a = b = 1 (not from a source)
-  start <- if (binormal_no_ls(df)) c(a = 1, b = 1) else binormal_ls(df)
-  fit <- binormal_fit(categories$controls, categories$cases, start)
+  # from a = b = 1 (not from a source). So it does if it fails from that line,
+  # which can be far from the maximum
+  from <- function(start) binormal_fit(categories$controls, categories$cases, start)
+  fit <- if (!binormal_no_ls(df)) from(binormal_ls(df))
+  if (is.null(fit) || !fit$converged) {
+    fit <- from(c(a = 1, b = 1))
+  }
   if (!fit$converged) {
     stop("ROC curve not smoothable (the binormal fit did not converge).")
   }

@@ -475,6 +475,15 @@ test_that("the binormal fit converges from the ML cut-points where it did not fr
   expect_equal(s$binormal[c("a", "b", "logLik")], list(a = 26.0580179, b = 42.2576651, logLik = -1141.2364841), tolerance = 1e-6)
 })
 
+test_that("the binormal fit starts again from a = b = 1 where it fails from the least-squares line", {
+  skip_on_cran()
+  r <- roc(
+    controls = c(seq(0, 1, length.out = 7498), seq(2, 3, length.out = 4665), 5),
+    cases = c(1.5, seq(4, 4.5, length.out = 829), seq(6, 7, length.out = 457)), direction = "<", quiet = TRUE
+  )
+  expect_equal(unname(coef(smooth(r))), c(6.29108, 1.030373), tolerance = 1e-5)
+})
+
 test_that("binormal smoothing of ordered predictors does not depend on unused levels", {
   resp <- c(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1)
   lv <- c("a", "b", "c", "d", "e")
