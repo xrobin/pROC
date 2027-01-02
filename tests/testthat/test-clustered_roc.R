@@ -384,3 +384,135 @@ test_that("clustered curves with a marker missing are compared on the complete o
   paired <- are.paired(curves$reader1, curves$reader2, return.paired.rocs = TRUE)
   expect_identical(attr(paired, "roc2")$cluster, complete$reader2$cluster)
 })
+
+# Cluster bootstrap
+
+test_that("the cluster bootstrap draws whole clusters", {
+  clusters <- pROC:::roc_utils_with_resampling_clusters(c.reader1)$resampling.clusters
+  with.cases <- tapply(c.reader1$response == 1, c.reader1$cluster, any)
+  ids <- pROC:::roc_utils_cluster_ids(c.reader1)
+  # the observations of each cluster, in the numbers of the clusters of the curve
+  sizes <- cbind(tabulate(ids$controls, ids$n), tabulate(ids$cases, ids$n))
+  expect_identical(sum(clusters$with.cases), sum(with.cases))
+  for (stratified in c(TRUE, FALSE)) {
+    for (i in 1:20) {
+      idx <- pROC:::roc_utils_resample_idx(c.reader1, stratified)
+      drawn <- cbind(tabulate(ids$controls[idx$controls], ids$n), tabulate(ids$cases[idx$cases], ids$n))
+      # every observation of a cluster is drawn the same number of times
+      times <- apply(drawn / sizes, 1, max, na.rm = TRUE)
+      expect_equal(drawn, sizes * times)
+      expect_equal(tabulate(idx$controls, length(ids$controls)), times[ids$controls])
+      expect_equal(tabulate(idx$cases, length(ids$cases)), times[ids$cases])
+      expect_equal(sum(times), ids$n)
+      if (stratified) {
+        expect_equal(sum(times[clusters$with.cases]), sum(with.cases))
+      }
+    }
+  }
+})
+
+test_that("paired curves share the clusters of their resamples", {
+  skip_on_cran()
+  # with.missing lacks an observation of two patients
+  with.missing <- clustered_roc(mra$disease, replace(mra$reader2, c(5, 12), NA), factor(mra$patient), quiet = TRUE)
+  rocs <- list(c.reader1, with.missing)
+  paired <- pROC:::roc_utils_paired(c.reader1, with.missing, NULL, na.action = na.pass)
+  pairing <- pROC:::roc_utils_pairing_for_resampling(rocs, attr(paired, "pairing"), TRUE)
+  for (stratified in c(TRUE, FALSE)) {
+    idx <- pROC:::roc_utils_resample_paired_idx(pairing, stratified)
+    drawn <- lapply(1:2, function(k) {
+      roc <- rocs[[k]]
+      cluster <- as.character(roc$cluster)
+      table(factor(c(
+        cluster[roc$response %in% roc$levels[1]][idx[[k]]$controls],
+        cluster[roc$response %in% roc$levels[2]][idx[[k]]$cases]
+      ), unique(mra$patient)))
+    })
+    complete <- setdiff(as.character(unique(mra$patient)), as.character(mra$patient[c(5, 12)]))
+    expect_identical(drawn[[1]][complete], drawn[[2]][complete])
+  }
+})
+
+test_that("the cluster bootstrap agrees with DeLong's method", {
+  skip_on_cran()
+  # margins at least 5 standard deviations of the ratios wide (1000 runs)
+  args <- list(method = "bootstrap", boot.n = 500, progress = FALSE)
+  for (stratified in c(TRUE, FALSE)) {
+    ratio <- do.call(var, c(list(c.reader1, boot.stratified = stratified), args)) / var(c.reader1)
+    expect_gt(ratio, 0.5)
+    expect_lt(ratio, 2)
+  }
+  ratio <- do.call(cov, c(list(c.reader1, c.reader2, paired = TRUE), args)) / cov(c.reader1, c.reader2, paired = TRUE)
+  expect_gt(ratio, 0.5)
+  expect_lt(ratio, 2)
+})
+
+test_that("one observation per cluster gives the bootstrap of roc", {
+  skip_on_cran()
+  # Not stratified: the clusters are drawn as the observations are
+  single <- clustered_roc(aSAH$outcome, aSAH$s100b, seq_len(nrow(aSAH)), quiet = TRUE)
+  set.seed(42)
+  clustered <- var(single, method = "bootstrap", boot.n = 20, boot.stratified = FALSE)
+  set.seed(42)
+  expect_equal(clustered, var(r.s100b, method = "bootstrap", boot.n = 20, boot.stratified = FALSE))
+})
+
+test_that("every bootstrap takes clustered curves", {
+  skip_on_cran()
+  boot.n <- 20
+  for (stratified in c(TRUE, FALSE)) {
+    for (curve in list(c.reader1, c.reader1.percent)) {
+      limit <- if (curve$percent) 100 else 1
+      for (parm in c("auc", "se", "sp", "thresholds")) {
+        ci <- confint(curve, parm, method = "bootstrap", boot.n = boot.n, boot.stratified = stratified)
+        expect_true(all(ci$lower >= 0 & ci$lower <= ci$upper & ci$upper <= limit))
+      }
+      ci <- confint(curve, "coords", x = 70, ret = c("tp", "fp"), sides = "lower", boot.n = boot.n, boot.stratified = stratified)
+      # at most the largest cluster every time
+      expect_true(all(ci$upper >= c(length(curve$cases), length(curve$controls))))
+    }
+    partial <- auc(c.reader1, partial.auc = c(1, 0.8))
+    expect_gt(var(partial, boot.n = boot.n, boot.stratified = stratified), 0)
+    expect_gt(var(aupr(c.reader1), boot.n = boot.n, boot.stratified = stratified), 0)
+  }
+  partial2 <- auc(c.reader2, partial.auc = c(1, 0.8))
+  tests <- list(
+    roc.test(partial, partial2, paired = TRUE, boot.n = boot.n),
+    roc.test(partial, partial2, paired = FALSE, boot.n = boot.n),
+    roc.test(c.reader1, c.reader2, paired = TRUE, method = "sensitivity", sensitivity = 0.9, boot.n = boot.n),
+    roc.test(c.reader1, c.reader2, paired = TRUE, method = "specificity", specificity = 0.9, boot.n = boot.n),
+    roc.test(list(c.reader1, c.reader2), paired = TRUE, method = "bootstrap", boot.n = boot.n),
+    roc.test(aupr(c.reader1), aupr(c.reader2), paired = TRUE, boot.n = boot.n)
+  )
+  for (test in tests) {
+    expect_true(test$p.value >= 0 && test$p.value <= 1)
+    expect_match(test$method, "with clustered data", fixed = TRUE)
+  }
+})
+
+test_that("the cluster bootstrap has the expected values", {
+  skip_on_cran()
+  set.seed(42)
+  ci <- confint(c.reader1, method = "bootstrap", boot.n = 100)
+  expect_equal(c(ci$lower, ci$upper), c(0.960536549599, 0.997826354680))
+  set.seed(42)
+  expect_equal(
+    roc.test(c.reader1, c.reader2, paired = TRUE, method = "bootstrap", boot.n = 100)$p.value, 0.823043636112
+  )
+})
+
+test_that("resamples of a clustered curve without cases are NA", {
+  skip_on_cran()
+  # A single cluster has the cases
+  curve <- clustered_roc(c(1, 1, 0, 0, 0, 0), c(5, 6, 1, 2, 3, 4), c(1, 1, 2, 2, 3, 3), quiet = TRUE)
+  lost <- c(FALSE, FALSE)
+  while (!all(lost)) {
+    idx <- pROC:::roc_utils_resample_idx(curve, FALSE)
+    resampled <- pROC:::bootstrap.resampled.curve(curve, FALSE, idx = idx)
+    empty <- length(idx$cases) == 0 || length(idx$controls) == 0
+    expect_identical(is.null(resampled), empty)
+    lost[1 + empty] <- TRUE
+  }
+  # never with strata
+  for (i in 1:20) expect_length(pROC:::roc_utils_resample_idx(curve, TRUE)$cases, 2)
+})

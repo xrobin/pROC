@@ -113,6 +113,75 @@ roc_utils_is_clustered <- function(x) {
     (inherits(x, c("aupr", "auprg")) && roc_utils_is_clustered(attr(x, "roc")))
 }
 
+# The clusters of the curves 'rocs' ($cluster, or another field) in a form that
+# can be compared: as numbers if they all are, and by their labels otherwise
+# (the same one for integer and double numbers, unlike as.character)
+roc_utils_comparable_clusters <- function(rocs, field = "cluster") {
+  clusters <- lapply(rocs, `[[`, field)
+  if (all(vapply(clusters, is.numeric, logical(1)))) {
+    return(lapply(clusters, as.numeric))
+  }
+  lapply(clusters, function(cluster) {
+    if (is.numeric(cluster)) ifelse(is.na(cluster), NA, sprintf("%.15g", cluster)) else as.character(cluster)
+  })
+}
+
+##########  Cluster bootstrap  ##########
+
+# The bootstrap draws clusters with all their observations (Rutter, 2000).
+# What it draws from: the positions of the controls and of the cases of each
+# cluster, and whether it has any case (with.cases), from the clusters of the
+# controls and of the cases (roc_utils_cluster_ids())
+roc_utils_resampling_clusters <- function(ids) {
+  positions <- function(id) unname(split(seq_along(id), factor(id, seq_len(ids$n))))
+  clusters <- list(controls = positions(ids$controls), cases = positions(ids$cases))
+  clusters$with.cases <- lengths(clusters$cases) > 0
+  clusters
+}
+
+# A curve with them, prepared once for all the replicates. Curves without
+# clusters are returned as they are.
+roc_utils_with_resampling_clusters <- function(roc) {
+  if (!is.null(roc$cluster) && is.null(roc$resampling.clusters)) {
+    roc$resampling.clusters <- roc_utils_resampling_clusters(roc_utils_cluster_ids(roc))
+  }
+  roc
+}
+
+# The same for paired curves: the positions are the rows of pairing$controls
+# and pairing$cases (roc_utils_pair()), observations that some curves can lack
+roc_utils_pairing_clusters <- function(rocs, pairing) {
+  clusters <- roc_utils_comparable_clusters(rocs)
+  all.clusters <- unique(unlist(clusters))
+  ids.of <- function(class, level) {
+    ids <- rep(NA_integer_, nrow(pairing[[class]]))
+    for (k in seq_along(rocs)) {
+      in.class <- rocs[[k]]$response %in% rocs[[k]]$levels[level]
+      of.curve <- match(clusters[[k]], all.clusters)[in.class][pairing[[class]][, k]]
+      ids <- ifelse(is.na(ids), of.curve, ids)
+    }
+    ids
+  }
+  roc_utils_resampling_clusters(list(controls = ids.of("controls", 1), cases = ids.of("cases", 2), n = length(all.clusters)))
+}
+
+# The positions of the controls and of the cases of one resample of
+# 'clusters'. Stratified: the clusters with any case and those without are
+# drawn separately, each as many times as there are (Rutter, 2000, p. 415).
+# The numbers of controls and cases vary in both cases.
+roc_utils_draw_clusters <- function(clusters, stratified) {
+  draw <- function(x) x[sample.int(length(x), replace = TRUE)]
+  drawn <- if (stratified) {
+    c(draw(which(clusters$with.cases)), draw(which(!clusters$with.cases)))
+  } else {
+    draw(seq_along(clusters$with.cases))
+  }
+  list(
+    controls = unlist(clusters$controls[drawn], use.names = FALSE),
+    cases = unlist(clusters$cases[drawn], use.names = FALSE)
+  )
+}
+
 ##########  What is not available for clustered curves  ##########
 
 # What assumes independent observations

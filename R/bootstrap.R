@@ -340,8 +340,11 @@ roc_utils_normalise_progress <- function(progress) {
 # keeps its original size; a non-stratified resample draws observations, so
 # the class sizes vary between replicates. See the "stratified bootstrap"
 # discussion in ?ci for which to prefer. Paired curves share these indices.
+# Of a clustered curve, the clusters are drawn (roc_utils_draw_clusters()).
 roc_utils_resample_idx <- function(roc, stratified) {
-  roc_utils_stop_if_clustered(roc, "The bootstrap")
+  if (!is.null(roc$cluster)) {
+    return(roc_utils_draw_clusters(roc_utils_with_resampling_clusters(roc)$resampling.clusters, stratified))
+  }
   if (stratified) {
     list(
       controls = sample.int(length(roc$controls), replace = TRUE),
@@ -356,8 +359,18 @@ roc_utils_resample_idx <- function(roc, stratified) {
 # 'pairing', roc_utils_pairing_for_resampling), for each curve as
 # roc_utils_resample_idx() gives them: those of the patients it holds.
 # Curves that hold the same patients get the indices of
-# roc_utils_resample_idx().
+# roc_utils_resample_idx(). Of clustered curves, the clusters are drawn.
 roc_utils_resample_paired_idx <- function(pairing, stratified) {
+  held <- function(positions, rows, k) {
+    idx <- positions[rows, k]
+    idx[!is.na(idx)]
+  }
+  if (!is.null(pairing$clusters)) {
+    rows <- roc_utils_draw_clusters(pairing$clusters, stratified)
+    return(lapply(seq_len(ncol(pairing$cases)), function(k) {
+      list(controls = held(pairing$controls, rows$controls, k), cases = held(pairing$cases, rows$cases, k))
+    }))
+  }
   if (pairing$complete) {
     # every patient in every curve, at the same position in each
     idx <- if (stratified) {
@@ -369,10 +382,6 @@ roc_utils_resample_paired_idx <- function(pairing, stratified) {
       list(observations = sample.int(nrow(pairing$controls) + nrow(pairing$cases), replace = TRUE))
     }
     return(rep(list(idx), ncol(pairing$cases)))
-  }
-  held <- function(positions, rows, k) {
-    idx <- positions[rows, k]
-    idx[!is.na(idx)]
   }
   if (stratified) {
     controls <- sample.int(nrow(pairing$controls), replace = TRUE)
@@ -393,8 +402,12 @@ roc_utils_resample_paired_idx <- function(pairing, stratified) {
 # patient in the predictor of each curve, in the order of the predictor of
 # the first curve
 # 'complete': every patient in every curve, at the same position in each.
+# 'clusters': for clustered curves, the clusters of the rows of 'pairing'.
 roc_utils_pairing_for_resampling <- function(rocs, pairing, stratified) {
-  for (roc in rocs) roc_utils_stop_if_clustered(roc, "The bootstrap")
+  if (!is.null(rocs[[1]]$cluster)) {
+    pairing$clusters <- roc_utils_pairing_clusters(rocs, pairing)
+    return(pairing)
+  }
   pairing$complete <- !anyNA(unlist(pairing))
   if (stratified || pairing$complete) {
     return(pairing)
@@ -452,7 +465,11 @@ roc_utils_resample <- function(roc, stratified, idx = roc_utils_resample_idx(roc
 #   roc_utils_resample() puts in neither class.
 # Any other curve is returned as it is: its replicates build their curves
 # from the resampled observations.
+# A clustered curve is also given its 'resampling.clusters'. Its resamples are
+# controls and cases, as stratified ones.
 roc_utils_sort_for_resampling <- function(roc, stratified) {
+  roc <- roc_utils_with_resampling_clusters(roc)
+  stratified <- stratified || !is.null(roc$cluster)
   if (roc_utils_is_ordered_roc(roc) || !is.null(roc$weights)) {
     return(roc)
   }
@@ -548,6 +565,8 @@ roc_utils_resampled_roc <- function(roc, resampled, idx) {
     }
     roc$sorted <- NULL
   }
+  # The clusters are those of the original observations
+  roc$cluster <- roc$resampling.clusters <- NULL
   # Without a resample, these remove the observations of the curve
   roc$controls <- resampled$controls
   roc$cases <- resampled$cases

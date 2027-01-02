@@ -193,6 +193,15 @@ test_that("cl = 1 gives the same answer as any other number of workers", {
   expect_equal(as.numeric(by.one), as.numeric(by.two))
 })
 
+test_that("the cluster bootstrap does not depend on the number of workers", {
+  skip_if_no_cluster()
+  variance <- lapply(1:2, function(workers) {
+    set.seed(42)
+    var(c.reader1, method = "bootstrap", boot.n = B, cl = workers)
+  })
+  expect_identical(variance[[1]], variance[[2]])
+})
+
 
 test_that("a bootstrap leaves the generator of the user's workers as it was", {
   skip_if_no_cluster()

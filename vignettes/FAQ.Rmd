@@ -318,7 +318,7 @@ auc(roc(aSAH$outcome, log(aSAH$s100b)))
 
 The confidence intervals and tests (DeLong, bootstrap) do assume that the
 observations are independent. Several measures of the same patient are not
-independent.
+independent: build their curve with `clustered_roc`.
 
 One confidence interval of the empirical curve does not depend only on the
 ranks. The asymptotic interval of the sensitivity at a given specificity, and
@@ -647,9 +647,9 @@ var(roc_small, method = "unbiased")
 
 An unbiased variance does not make the intervals and tests more accurate,
 though: its square root, the standard error, is biased low, and the intervals
-are narrower. It requires independent observations (not several per patient)
-and the full AUC of an empirical curve without observation weights (not a
-partial AUC or a smoothed curve). With partially paired curves, `cov` and
+are narrower. It requires independent observations (not those of
+`clustered_roc`) and the full AUC of an empirical curve without observation
+weights (not a partial AUC or a smoothed curve). With partially paired curves, `cov` and
 `roc.test` use only the patients in both curves.
 
 Smoothing doesn't make up for a small sample. The normal interval of the AUC of

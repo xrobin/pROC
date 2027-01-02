@@ -127,11 +127,9 @@ roc_utils_can_pair <- function(roc1, roc2, given.only) {
   if (is.null(roc1$cluster) != is.null(roc2$cluster)) {
     return(structure(FALSE, unclear = roc_utils_unclear_single_cluster))
   }
-  # Two numeric clusters are compared as numbers, others by their labels
-  value <- if (is.numeric(roc1$cluster) && is.numeric(roc2$cluster)) as.numeric else as.character
-  clusters1 <- value(roc1$cluster)
-  clusters2 <- value(roc2$cluster)
-  if (!is.null(roc1$cluster) && !any(clusters1 %in% clusters2)) {
+  clusters <- roc_utils_comparable_clusters(list(roc1, roc2))
+  original.clusters <- roc_utils_comparable_clusters(list(roc1, roc2), "original.cluster")
+  if (!is.null(roc1$cluster) && !any(clusters[[1]] %in% clusters[[2]])) {
     return(FALSE)
   }
   unpaired <- if (!is.null(roc1$cluster)) structure(FALSE, unclear = roc_utils_unclear_clusters) else FALSE
@@ -144,10 +142,10 @@ roc_utils_can_pair <- function(roc1, roc2, given.only) {
   # response not in levels): curves that lost different observations to
   # missing values are paired on the rows of the response (roc_utils_pair).
   # Ignore the names (of a named response).
-  same.observations <- roc_utils_same_observations(roc1, roc2) && identical(clusters1, clusters2)
+  same.observations <- roc_utils_same_observations(roc1, roc2) && identical(clusters[[1]], clusters[[2]])
   if (!same.observations &&
     !(identical(unname(roc1$original.response), unname(roc2$original.response)) &&
-      identical(value(roc1$original.cluster), value(roc2$original.cluster)))) {
+      identical(original.clusters[[1]], original.clusters[[2]]))) {
     return(unpaired)
   }
   if (!identical(as.numeric(roc1$original.weights), as.numeric(roc2$original.weights))) {

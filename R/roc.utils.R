@@ -1729,13 +1729,19 @@ roc_utils_ci_quantile <- function(x, conf.level, sides, range) {
 # columns: the limits of a one-sided CI. Counts are limited by the size of
 # their class, which is the whole sample in a non-stratified bootstrap. With
 # observation weights a resample can draw the largest weight every time: the
-# size times the largest weight.
+# size times the largest weight. Of a clustered curve, a resample can draw the
+# largest cluster every time.
 roc_utils_coords_range <- function(ret, roc, best.weights, stratified) {
   max <- ifelse(roc$percent, 100, 1)
   r <- (1 - best.weights[2]) / (best.weights[1] * best.weights[2])
   weights <- roc_utils_class_weights(roc)
   n <- c(cases = length(roc$cases), controls = length(roc$controls))
-  if (!stratified) {
+  if (!is.null(roc$cluster)) {
+    clusters <- roc_utils_with_resampling_clusters(roc)$resampling.clusters
+    strata <- split(seq_along(clusters$with.cases), if (stratified) clusters$with.cases else TRUE)
+    largest <- function(stratum, class) length(stratum) * max(lengths(clusters[[class]][stratum]))
+    n[] <- vapply(names(n), function(class) sum(vapply(strata, largest, numeric(1), class)), numeric(1))
+  } else if (!stratified) {
     n[] <- sum(n)
     weights$cases <- weights$controls <- unlist(weights)
   }

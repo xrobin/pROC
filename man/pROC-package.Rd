@@ -169,6 +169,9 @@ aSAH \%>\%
   unbalanced), as non-stratified replicates may then contain few or no
   cases or controls.
 
+  With several observations per patient, the patients must be resampled
+  instead of the observations: see \code{\link{clustered_roc}}.
+
   The number of bootstrap replicates is controlled by \code{boot.n}. Higher numbers give more reproducible significance tests and confidence intervals,
   but take more time to compute. The default of 2000 is sufficient to explore the data. We recommend at least 10000 replicates for the results you report,
   especially if a p-value is close to the significance level. See \code{vignette("FAQ", package = "pROC")} for the precision to expect.

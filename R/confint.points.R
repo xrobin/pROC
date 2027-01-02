@@ -257,7 +257,7 @@ ci_thresholds_curve <- function(roc, auc, thresholds, conf.level, boot.n, boot.s
     na <- matrix(NA_real_, 2, length(thresholds.num))
     boot.n <- roc_utils_check_boot_n(boot.n)
     perfs <- bootstrap.replicates(boot.n, bootstrap.replicate,
-      roc = roc, stratified = boot.stratified, curve = FALSE,
+      roc = roc_utils_with_resampling_clusters(roc), stratified = boot.stratified, curve = FALSE,
       statistic = bootstrap.thresholds, thresholds = thresholds.num, direction = roc$direction, na = na,
       FUN.VALUE = na, progress = progress, cl = cl
     )

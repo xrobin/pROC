@@ -80,6 +80,18 @@ clustered_roc(...)
   controls. It relies on a large number of clusters: with few of them, the
   confidence intervals can be too narrow.
 
+  The bootstrap draws clusters with all their observations (Rutter, 2000;
+  Obuchowski and Bullen, 2018, p. 19). With \code{boot.stratified=TRUE}, the
+  default, the clusters with at least one case and the clusters without any
+  are drawn separately, so that each replicate has the same number of both as
+  the original sample (Rutter, 2000, p. 415). With
+  \code{boot.stratified=FALSE}, they are drawn together. The number of cases
+  and controls varies between the replicates either way. The bootstrap is
+  available for everything it is with the curves of \code{\link{roc}}:
+  partial AUC, sensitivities, specificities, thresholds, coordinates and
+  areas under the precision-recall curves. As the above, it relies on a large
+  number of clusters.
+
   The methods that assume independent observations are not available.
 }
 
@@ -88,7 +100,8 @@ clustered_roc(...)
   clusters (see \code{\link{are.paired}}). If the predictor of one of them
   is missing for some observations, they are compared on the
   observations of both curves by default
-  (\code{paired.na.action = na.omit}).
+  (\code{paired.na.action = na.omit}). The bootstrap can use all the
+  observations of each curve (\code{paired.na.action = na.pass}).
   They are unpaired if they have no cluster in common.
 
   Otherwise, the curves are neither paired nor independent, and cannot be
@@ -119,6 +132,15 @@ clustered_roc(...)
   Nancy A. Obuchowski (1997) ``Nonparametric analysis of clustered ROC
   curve data''. \emph{Biometrics} \bold{53}, 567--578.
   DOI: \doi{10.2307/2533958}.
+
+  Nancy A. Obuchowski and Jennifer A. Bullen (2018) ``Receiver operating
+  characteristic (ROC) curves: review of methods with applications in
+  diagnostic medicine''. \emph{Physics in Medicine & Biology} \bold{63},
+  07TR01. DOI: \doi{10.1088/1361-6560/aab4b1}.
+
+  Carolyn M. Rutter (2000) ``Bootstrap estimation of diagnostic accuracy
+  with patient-clustered data''. \emph{Academic Radiology} \bold{7},
+  413--419. DOI: \doi{10.1016/S1076-6332(00)80381-5}.
 }
 
 \seealso{
@@ -145,6 +167,7 @@ coords(curve, "best")
 plot(curve)
 
 confint(curve)
+confint(curve, "se", specificities = c(0.5, 0.9), boot.n = 100) # reduced for speed
 # as if the lesions were independent: too narrow
 confint(roc(malignant ~ marker, data = lesions))
 
